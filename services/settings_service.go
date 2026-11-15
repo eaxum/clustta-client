@@ -811,6 +811,16 @@ func (s *SettingsService) SetOpenTextFilesInClustta(enabled bool) error {
 	return settings.SetOpenTextFilesInClustta(enabled)
 }
 
+// GetCodeEditorPreferences returns persisted source editor preferences.
+func (s *SettingsService) GetCodeEditorPreferences() (settings.CodeEditorPreferences, error) {
+	return settings.GetCodeEditorPreferences()
+}
+
+// SetCodeEditorPreferences persists source editor preferences.
+func (s *SettingsService) SetCodeEditorPreferences(preferences settings.CodeEditorPreferences) error {
+	return settings.SetCodeEditorPreferences(preferences)
+}
+
 // GetIntegrationCredential retrieves integration credentials for an integration.
 // Credentials are stored per user per integration (not per project).
 func (s *SettingsService) GetIntegrationCredential(integrationId string) (settings.IntegrationCredential, error) {

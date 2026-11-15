@@ -16,6 +16,55 @@ import * as models$0 from "../server/models/models.js";
 // @ts-ignore: Unused imports
 import * as studio_service$0 from "../studio_service/models.js";
 
+export class CodeEditorPreferences {
+    /**
+     * Creates a new CodeEditorPreferences instance.
+     * @param {Partial<CodeEditorPreferences>} [$$source = {}] - The source object to create the CodeEditorPreferences.
+     */
+    constructor($$source = {}) {
+        if (!("tab_size" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["tab_size"] = 0;
+        }
+        if (!("insert_spaces" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["insert_spaces"] = false;
+        }
+        if (!("word_wrap" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["word_wrap"] = "";
+        }
+        if (!("font_size" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["font_size"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CodeEditorPreferences instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CodeEditorPreferences}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CodeEditorPreferences(/** @type {Partial<CodeEditorPreferences>} */($$parsedSource));
+    }
+}
+
 export class CodeEditorSession {
     /**
      * Creates a new CodeEditorSession instance.

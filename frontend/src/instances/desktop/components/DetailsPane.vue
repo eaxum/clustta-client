@@ -263,7 +263,10 @@ const collectionTypeOptions = computed(() => {
   }));
 });
 
-const isMultipleItems = computed(() => stage.markedItems.length > 1);
+const isMultipleItems = computed(() => (
+  stage.activeStage !== 'codeEditor'
+  && stage.markedItems.length > 1
+));
 
 const itemCounts = computed(() => {
   const counts = { collection: 0, asset: 0, untracked_asset: 0, untracked_collection: 0, resource: 0 };
@@ -312,6 +315,7 @@ const projectUsers = computed(() => {
 });
 
 const selectedPaneItem = computed(() => {
+  if (stage.activeStage === 'codeEditor') return panes.contextItem;
   if (stage.markedItems.length !== 1) return null;
 
   const selectedItemId = stage.markedItems[0];
@@ -323,12 +327,20 @@ const selectedPaneItem = computed(() => {
 
 const settingsItems = computed(() => {
   const isRemote = projectStore.activeProject?.has_remote;
+  const selectedItem = selectedPaneItem.value;
+  if (stage.activeStage === 'codeEditor' && selectedItem) {
+    const itemType = selectedItem.type || selectedItem.item_type;
+    if (itemType === 'asset' || itemType === 'resource') {
+      const availablePanes = selectedItem.is_link ? linkDetailPanes : assetDetailPanes;
+      return isRemote ? availablePanes : availablePanes.filter(p => !remoteOnlyTabs.includes(p.tab_name));
+    }
+    if (['untracked_asset', 'file'].includes(itemType)) return untrackedDetailPanes;
+  }
   if (!stage.markedItems.length) {
     return isRemote ? projectDetailPanes : projectDetailPanes.filter(p => !remoteOnlyTabs.includes(p.tab_name));
   }
   if (stage.markedItems.length > 1) return [];
 
-  const selectedItem = selectedPaneItem.value;
   const itemType = selectedItem?.type || selectedItem?.item_type;
   if (itemType === 'asset' || itemType === 'resource') {
     const availablePanes = selectedItem?.is_link ? linkDetailPanes : assetDetailPanes;

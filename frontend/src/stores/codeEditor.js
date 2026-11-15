@@ -13,6 +13,7 @@ import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
 import { useUserStore } from '@/stores/users';
 import { codePathsMatch, normalizeCodePath } from '@/lib/codeEditorPaths';
+import { disposeAllCodeEditorModels, disposeCodeEditorModel } from '@/lib/codeEditorModels';
 
 const SESSION_SAVE_DELAY = 250;
 const OPERATION_LOADING_DELAY = 250;
@@ -30,11 +31,16 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     explorerVisible: true,
     findVisible: false,
     findQuery: '',
+    replaceQuery: '',
+    replaceVisible: false,
     findMatchCount: 0,
     findMatchIndex: 0,
     findFocusRequest: 0,
     canUndo: false,
     canRedo: false,
+    cursorColumn: 1,
+    cursorLine: 1,
+    codeFileTypes: [],
     loading: false,
     projectId: '',
     projectSessions: {},
@@ -91,6 +97,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
     explorerFiles(state) {
       const projectStore = useProjectStore();
+      const browserTree = useBrowserTreeStore();
       const documentsByPath = new Map(
         state.documents.map((document) => [normalizeCodePath(document.path), document]),
       );
@@ -100,9 +107,43 @@ export const useCodeEditorStore = defineStore('codeEditor', {
           file,
         ]),
       );
-      const files = state.searchResults.map((file) => {
+      const sourceFiles = state.searchQuery.trim()
+        ? state.searchResults
+        : Object.values(browserTree.itemsByKey)
+          .filter((item) => {
+            const path = item.file_path || item.pointer;
+            if (!path || !['asset', 'resource', 'untracked_asset'].includes(item.type)) return false;
+            const itemName = item.name || path.split(/[/\\]/).pop();
+            const extension = item.extension || '';
+            const name = (extension && !itemName.toLowerCase().endsWith(extension.toLowerCase())
+              ? `${itemName}${extension}`
+              : itemName).toLowerCase();
+            return state.codeFileTypes.some((fileType) => (
+              fileType.filenames.some((filename) => filename.toLowerCase() === name)
+              || fileType.extensions.some((extension) => name.endsWith(extension))
+            ));
+          })
+          .map((item) => {
+            const extension = item.extension || '';
+            const path = item.file_path || item.pointer;
+            const itemName = item.name || path.split(/[/\\]/).pop();
+            const name = extension && !itemName.toLowerCase().endsWith(extension.toLowerCase())
+              ? `${itemName}${extension}`
+              : itemName;
+            const fileType = state.codeFileTypes.find((type) => (
+              type.filenames.some((filename) => filename.toLowerCase() === name.toLowerCase())
+              || type.extensions.some((suffix) => name.toLowerCase().endsWith(suffix))
+            ));
+            return {
+              path,
+              name,
+              asset: item,
+              language_id: fileType?.language_id || 'plaintext',
+            };
+          });
+      const files = sourceFiles.map((file) => {
         const document = documentsByPath.get(normalizeCodePath(file.path));
-        const asset = document?.asset || untrackedFilesByPath.get(normalizeCodePath(file.path));
+        const asset = document?.asset || file.asset || untrackedFilesByPath.get(normalizeCodePath(file.path));
         return { ...file, asset, missing: this.documentState(document).missing };
       });
       const resultPaths = new Set(files.map((file) => normalizeCodePath(file.path)));
@@ -133,6 +174,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         externalChanged: false,
         externalCheckQueued: false,
         externalIdentity: '',
+        externalContent: '',
+        compareVisible: false,
         diskOperationActive: false,
         fileMissing: false,
         saveError: '',
@@ -200,6 +243,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       }
 
       this.projectId = nextProjectId;
+      disposeAllCodeEditorModels();
       this.documents = [];
       this.activePath = '';
       this.searchResults = [];
@@ -228,6 +272,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         for (const savedDocument of savedDocuments) {
           try {
             const document = await FSService.ReadCodeFile(
+              useProjectStore().activeProject.uri,
               useProjectStore().activeProject.working_directory,
               savedDocument.path,
             );
@@ -294,6 +339,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.loading = true;
       try {
         const document = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.uri,
           useProjectStore().activeProject.working_directory,
           path,
         );
@@ -351,6 +397,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         dirty: false,
         externalChanged: false,
         externalIdentity: '',
+        externalContent: '',
+        compareVisible: false,
         fileMissing: false,
         saveError: '',
         savedContent: changed.content,
@@ -360,6 +408,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     async applyReadFailure(document, error) {
       const fileExists = await FSService.Exists(document.path);
       document.externalChanged = true;
+      document.compareVisible = false;
       document.fileMissing = !fileExists;
       document.saveError = fileExists ? (error.message || String(error)) : '';
       if (!fileExists) {
@@ -374,6 +423,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       let changed;
       try {
         changed = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.uri,
           useProjectStore().activeProject.working_directory,
           document.path,
         );
@@ -386,12 +436,15 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       if (changed.content_identity === document.content_identity) {
         document.externalChanged = false;
         document.externalIdentity = '';
+        document.externalContent = '';
+        document.compareVisible = false;
         document.saveError = '';
         return;
       }
       if (document.dirty) {
         document.externalChanged = true;
         document.externalIdentity = changed.content_identity;
+        document.externalContent = changed.content;
         document.saveError = '';
         return;
       }
@@ -424,6 +477,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       document.diskOperationActive = true;
       try {
         const saved = await FSService.WriteCodeFile(
+          useProjectStore().activeProject.uri,
           useProjectStore().activeProject.working_directory,
           document.path,
           document.content,
@@ -480,6 +534,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       document.diskOperationActive = true;
       try {
         const changed = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.uri,
           useProjectStore().activeProject.working_directory,
           path,
         );
@@ -515,6 +570,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
           [asset.id],
         );
         const changed = await FSService.ReadCodeFile(
+          projectStore.activeProject.uri,
           projectStore.activeProject.working_directory,
           document.path,
         );
@@ -547,8 +603,20 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       if (!document) return;
       document.content_identity = document.externalIdentity || document.content_identity;
       document.externalIdentity = '';
+      document.externalContent = '';
       document.externalChanged = false;
+      document.compareVisible = false;
       document.saveError = '';
+    },
+
+    showExternalCompare(path = this.activePath) {
+      const document = this.documentForPath(path);
+      if (document?.externalChanged && !document.fileMissing) document.compareVisible = true;
+    },
+
+    hideExternalCompare(path = this.activePath) {
+      const document = this.documentForPath(path);
+      if (document) document.compareVisible = false;
     },
 
     async saveAll() {
@@ -585,6 +653,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     closeDocument(path) {
       const index = this.documents.findIndex((document) => codePathsMatch(document.path, path));
       if (index < 0 || this.documents[index].dirty) return false;
+      disposeCodeEditorModel(path);
       this.documents.splice(index, 1);
       if (codePathsMatch(this.activePath, path)) {
         const nextDocument = this.documents[Math.min(index, this.documents.length - 1)];
@@ -642,14 +711,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       const asset = this.resolveDocumentAsset(document);
       if (!asset) return;
       document.asset = asset;
-      const stage = useStageStore();
       const selectionType = asset.type === 'untracked_asset' ? 'untracked_asset' : (asset.is_resource ? 'resource' : 'asset');
-      stage.markedItems = [asset.id];
-      stage.selectedItems = [asset];
-      stage.firstSelectedItemId = asset.id;
-      stage.lastSelectedItemId = '';
-      stage.selectItem(asset, selectionType, true);
+      useAssetStore().selectedAsset = asset;
       const panes = usePaneStore();
+      panes.setContext(asset);
       const assetPaneNames = new Set(['assetDetails', 'checkpoints', 'dependencies', 'console']);
       const paneName = selectionType === 'untracked_asset'
         ? 'untrackedItemDetails'
@@ -729,6 +794,13 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         collectionStore.navigateToCollection(null);
       }
       this.syncDocumentContext(document);
+      const stage = useStageStore();
+      const selectionType = asset.type === 'untracked_asset' ? 'untracked_asset' : (asset.is_resource ? 'resource' : 'asset');
+      stage.markedItems = [asset.id];
+      stage.selectedItems = [asset];
+      stage.firstSelectedItemId = asset.id;
+      stage.lastSelectedItemId = '';
+      stage.selectItem(asset, selectionType, true);
       useStageStore().setStageVisibility('browser', true);
       await nextTick();
       emitter.emit('refresh-browser', { hardRefresh: true });
@@ -742,6 +814,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     hideFind() {
       this.findVisible = false;
       this.findQuery = '';
+      this.replaceQuery = '';
+      this.replaceVisible = false;
       this.findMatchCount = 0;
       this.findMatchIndex = 0;
     },
@@ -751,13 +825,39 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.findMatchCount = matchCount;
     },
 
+    setEditorPosition(line, column) {
+      this.cursorLine = line;
+      this.cursorColumn = column;
+    },
+
+    async initializeCodeFileTypes() {
+      if (this.codeFileTypes.length) return;
+      try {
+        this.codeFileTypes = await FSService.ListCodeFileTypes();
+      } catch (error) {
+        console.error(error);
+      }
+    },
+
     async searchFiles(projectRoot, query = this.searchQuery) {
       if (!projectRoot) return;
       const requestId = ++this.searchRequestId;
       this.searchQuery = query;
+      if (!query.trim()) {
+        this.searchResults = [];
+        this.searchLoading = false;
+        return;
+      }
       this.searchLoading = true;
       try {
-        const results = await FSService.SearchCodeFiles(projectRoot, query, 200);
+        const ignoreList = useProjectStore().activeProject?.ignore_list || [];
+        const results = await FSService.SearchCodeFiles(
+          useProjectStore().activeProject.uri,
+          projectRoot,
+          query,
+          200,
+          ignoreList,
+        );
         if (requestId === this.searchRequestId) this.searchResults = results;
       } catch (error) {
         if (requestId === this.searchRequestId) {

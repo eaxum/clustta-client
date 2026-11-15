@@ -7,7 +7,7 @@
 
 <script setup>
 // imports
-import { computed, ref, onMounted } from 'vue';
+import { computed, defineAsyncComponent, ref, onMounted } from 'vue';
 
 // state imports
 import { useMenu } from '@/stores/menu';
@@ -32,7 +32,8 @@ import Settings from '@/instances/desktop/stages/Settings.vue'
 import ProjectSettings from '@/instances/desktop/stages/ProjectSettings.vue'
 import StudioSettings from '@/instances/desktop/stages/StudioSettings.vue'
 import ContextMenu from '@/instances/desktop/menus/ContextMenu.vue'
-import CodeEditorStage from '@/instances/desktop/stages/CodeEditorStage.vue'
+
+const CodeEditorStage = defineAsyncComponent(() => import('@/instances/desktop/stages/CodeEditorStage.vue'));
 
 const pageComponents = {
 	projects: Projects,

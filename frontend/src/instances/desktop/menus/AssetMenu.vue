@@ -610,6 +610,7 @@ onMounted(async () => {
   const filePath = selectedAsset?.pointer || selectedAsset?.file_path;
   if (!filePath || !await FSService.Exists(filePath)) return;
   const classification = await FSService.ClassifyCodeFile(
+    projectStore.activeProject.uri,
     projectStore.activeProject.working_directory,
     filePath,
   );

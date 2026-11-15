@@ -166,6 +166,8 @@ import { useStageStore } from '@/stores/stages';
 import { useAgentEntityCacheStore } from '@/stores/agentEntityCache';
 import { useAgentReferencesStore } from '@/stores/agentReferences';
 import { useBrowserTreeStore } from '@/stores/browserTree';
+import { useCodeEditorStore } from '@/stores/codeEditor';
+import { usePaneStore } from '@/stores/panes';
 
 const assetStore = useAssetStore();
 const collectionStore = useCollectionStore();
@@ -180,6 +182,8 @@ const stage = useStageStore();
 const agentEntityCache = useAgentEntityCacheStore();
 const agentReferences = useAgentReferencesStore();
 const browserTree = useBrowserTreeStore();
+const codeEditor = useCodeEditorStore();
+const panes = usePaneStore();
 
 // props
 const props = defineProps({
@@ -309,6 +313,7 @@ const shouldShowRetry = computed(() => {
 });
 
 const itemType = computed(() => {
+  if (stage.activeStage === 'codeEditor' && codeEditor.activeDocument) return 'file';
   if (assetStore.selectedAsset) return 'asset';
   if (collectionStore.selectedCollection) return 'collection';
   if (!stage.markedItems.length) return 'project';
@@ -1086,7 +1091,18 @@ const buildSelectionContext = (referencedScripts = [], referencedEntities = []) 
     entity_references: referencedEntities.map(({ token, type, id, name, path, extension, parent_id }) => ({
       token, type, id, name, path, extension, parent_id,
     })),
+    active_document: null,
   };
+
+  if (stage.activeStage === 'codeEditor' && codeEditor.activeDocument) {
+    const document = codeEditor.activeDocument;
+    context.active_document = {
+      name: document.name,
+      path: document.path,
+      language: document.classification?.language_id || 'plaintext',
+      tracked: codeEditor.activeDocumentState.tracked,
+    };
+  }
 
   // "Here" means the collection currently open in the browser. A selected
   // collection may merely be highlighted inside that location, so navigation
@@ -1112,7 +1128,9 @@ const buildSelectionContext = (referencedScripts = [], referencedEntities = []) 
     };
   }
 
-  const selected = stage.selectedItems?.length ? stage.selectedItems : (stage.selectedItem ? [stage.selectedItem] : []);
+  const selected = stage.activeStage === 'codeEditor'
+    ? (panes.contextItem ? [panes.contextItem] : [])
+    : (stage.selectedItems?.length ? stage.selectedItems : (stage.selectedItem ? [stage.selectedItem] : []));
   context.selection = selected.map((item) => ({
     type: item.type,
     id: item.id,
@@ -1136,7 +1154,7 @@ const buildSelectionContext = (referencedScripts = [], referencedEntities = []) 
     },
   }));
 
-  if (!context.current_location && !context.selection.length && !context.active_view
+  if (!context.current_location && !context.selection.length && !context.active_view && !context.active_document
     && !context.script_references.length && !context.entity_references.length) return '';
   return `[Context JSON]\n${JSON.stringify(context)}\n`;
 };

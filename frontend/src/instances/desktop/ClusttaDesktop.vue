@@ -127,6 +127,7 @@ watch(
 // lifecycle hooks
 onMounted(async () => {
 	document.addEventListener('click', hideContextMenu);
+	await codeEditor.initializeCodeFileTypes();
 });
 
 onBeforeUnmount(async () => {

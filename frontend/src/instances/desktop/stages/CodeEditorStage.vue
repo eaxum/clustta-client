@@ -15,10 +15,12 @@ import { useCodeEditorStore } from '@/stores/codeEditor';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
 import { useFsWatch } from '@/composables/useFsWatch';
+import { useCodeEditorController } from '@/composables/useCodeEditorController';
 
 const codeEditor = useCodeEditorStore();
 const panes = usePaneStore();
 const projectStore = useProjectStore();
+const editorController = useCodeEditorController();
 
 const handleShortcut = (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -28,7 +30,7 @@ const handleShortcut = (event) => {
   event.stopPropagation();
 
   if (key === 'b') codeEditor.toggleExplorer();
-  if (key === 'f') codeEditor.showFind();
+  if (key === 'f' && !editorController.openFind()) codeEditor.showFind();
   if (key === 'p') codeEditor.toggleDetailsPane();
   if (key === 's' && event.shiftKey) codeEditor.saveAll();
   else if (key === 's') codeEditor.saveDocument();

@@ -66,6 +66,7 @@ import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
 import { getCodeFileIcon } from '@/lib/codeFileIcons';
 import { useIconStore } from '@/stores/icons';
+import emitter from '@/lib/mitt';
 
 const codeEditor = useCodeEditorStore();
 const projectStore = useProjectStore();
@@ -84,10 +85,13 @@ const canCreateCheckpoint = (file) => (
   && codeEditor.documentState({ asset: file.asset }).canCreateCheckpoint
 );
 
-const refreshFiles = () => codeEditor.refreshExplorer(
-  projectStore.activeProject.working_directory,
-  codeEditor.searchQuery,
-);
+const refreshFiles = async () => {
+  emitter.emit('refresh-browser', { hardRefresh: true });
+  await codeEditor.refreshExplorer(
+    projectStore.activeProject.working_directory,
+    codeEditor.searchQuery,
+  );
+};
 
 const fetchFile = async (path) => {
   await codeEditor.revertDocument(path);
@@ -105,7 +109,7 @@ const openFile = (file) => {
     codeEditor.activateDocument(file.path);
     return;
   }
-  codeEditor.openDocument(file.path, null, true);
+  codeEditor.openDocument(file.path, file.asset || null, true);
 };
 
 const openPinned = async (file) => {
@@ -114,7 +118,7 @@ const openPinned = async (file) => {
     codeEditor.activateDocument(file.path);
     return;
   }
-  await codeEditor.openDocument(file.path, null, false);
+  await codeEditor.openDocument(file.path, file.asset || null, false);
 };
 
 watch(

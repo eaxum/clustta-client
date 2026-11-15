@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "关闭比较",
+    "compare": "比较",
+    "discardUnsavedChanges": "放弃编辑器中未保存的更改？",
+    "lineColumn": "第 {line} 行，第 {column} 列",
+    "replace": "替换",
+    "replaceAll": "全部替换",
+    "spaces": "空格: {size}",
+    "tabSize": "制表符大小: {size}",
+    "toggleReplace": "显示或隐藏替换",
     "addToChat": "添加到聊天",
     "chat": "聊天",
     "checkpointStateUnavailable": "检查点状态不可用",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "无法更新覆盖拖入文件设置"
   },
   "settings": {
+    "codeEditor": "代码编辑器",
+    "codeEditorTabSize": "制表符大小",
+    "codeEditorTabSizeDescription": "设置缩进使用的列数。",
+    "codeEditorInsertSpaces": "插入空格",
+    "codeEditorInsertSpacesDescription": "缩进时使用空格而不是制表符。",
+    "codeEditorWordWrap": "自动换行",
+    "codeEditorWordWrapDescription": "在编辑器视口内换行显示长行。",
+    "codeEditorFontSize": "字体大小",
+    "codeEditorFontSizeDescription": "设置代码编辑器的字体大小。",
     "navigation": {
       "general": "常规",
       "account": "账户",

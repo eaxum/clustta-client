@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "Закрыть сравнение",
+    "compare": "Сравнить",
+    "discardUnsavedChanges": "Отменить несохранённые изменения в редакторе?",
+    "lineColumn": "Стр. {line}, Стлб. {column}",
+    "replace": "Заменить",
+    "replaceAll": "Заменить всё",
+    "spaces": "Пробелы: {size}",
+    "tabSize": "Размер табуляции: {size}",
+    "toggleReplace": "Показать или скрыть замену",
     "addToChat": "Добавить в чат",
     "chat": "Чат",
     "checkpointStateUnavailable": "Статус контрольной точки недоступен",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "Не удалось обновить настройку перезаписи перетащенных файлов"
   },
   "settings": {
+    "codeEditor": "Редактор кода",
+    "codeEditorTabSize": "Размер табуляции",
+    "codeEditorTabSizeDescription": "Задайте количество столбцов для отступа.",
+    "codeEditorInsertSpaces": "Вставлять пробелы",
+    "codeEditorInsertSpacesDescription": "Используйте пробелы вместо символов табуляции для отступа.",
+    "codeEditorWordWrap": "Перенос строк",
+    "codeEditorWordWrapDescription": "Переносите длинные строки в пределах окна редактора.",
+    "codeEditorFontSize": "Размер шрифта",
+    "codeEditorFontSizeDescription": "Задайте размер шрифта редактора кода.",
     "navigation": {
       "general": "Общие",
       "account": "Учетная запись",

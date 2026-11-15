@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "比較を閉じる",
+    "compare": "比較",
+    "discardUnsavedChanges": "エディターの未保存の変更を破棄しますか？",
+    "lineColumn": "{line} 行、{column} 列",
+    "replace": "置換",
+    "replaceAll": "すべて置換",
+    "spaces": "スペース: {size}",
+    "tabSize": "タブサイズ: {size}",
+    "toggleReplace": "置換欄を表示または非表示",
     "addToChat": "チャットに追加",
     "chat": "チャット",
     "checkpointStateUnavailable": "チェックポイントの状態を取得できません",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "ドロップしたファイルの上書き設定を更新できませんでした"
   },
   "settings": {
+    "codeEditor": "コードエディター",
+    "codeEditorTabSize": "タブサイズ",
+    "codeEditorTabSizeDescription": "インデントに使用する列数を設定します。",
+    "codeEditorInsertSpaces": "スペースを挿入",
+    "codeEditorInsertSpacesDescription": "インデント時にタブ文字の代わりにスペースを使用します。",
+    "codeEditorWordWrap": "折り返し",
+    "codeEditorWordWrapDescription": "長い行をエディターの表示領域内で折り返します。",
+    "codeEditorFontSize": "フォントサイズ",
+    "codeEditorFontSizeDescription": "コードエディターのフォントサイズを設定します。",
     "navigation": {
       "general": "一般",
       "account": "アカウント",

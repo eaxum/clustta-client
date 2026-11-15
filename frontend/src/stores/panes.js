@@ -21,9 +21,13 @@ export const usePaneStore = defineStore("panes", {
     modalMaskVisible: false,
     enabledPanes: ['browser', 'codeEditor', 'projects'],
     showDetailsPane: false,
+    contextItem: null,
   }),
   getters: {},
   actions: {
+    setContext(item = null) {
+      this.contextItem = item;
+    },
     setPaneVisibility(paneName, value) {
       if (this.detailPanes.hasOwnProperty(paneName)) {
         // Check if the modal is already active

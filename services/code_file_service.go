@@ -2,6 +2,11 @@ package services
 
 import (
 	"bytes"
+	"clustta/internal/error_service"
+	"clustta/internal/ignore"
+	"clustta/internal/repository"
+	"clustta/internal/repository/models"
+	"clustta/internal/utils"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -14,6 +19,8 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/jmoiron/sqlx"
 )
 
 const (
@@ -73,7 +80,7 @@ var codeFileTypes = []CodeFileType{
 	{ID: "web", LanguageID: "html", Extensions: []string{".html", ".htm", ".vue"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "styles", LanguageID: "css", Extensions: []string{".css", ".scss", ".less"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "javascript", LanguageID: "javascript", Extensions: []string{".js", ".jsx", ".mjs", ".cjs"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
-	{ID: "typescript", LanguageID: "typescript", Extensions: []string{".ts", ".tsx"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "typescript", LanguageID: "typescript", Extensions: []string{".d.ts", ".ts", ".tsx"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "python", LanguageID: "python", Extensions: []string{".py"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "go", LanguageID: "go", Extensions: []string{".go"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "rust", LanguageID: "rust", Extensions: []string{".rs"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
@@ -82,15 +89,18 @@ var codeFileTypes = []CodeFileType{
 	{ID: "java", LanguageID: "java", Extensions: []string{".java"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "lua", LanguageID: "lua", Extensions: []string{".lua"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 	{ID: "shader", LanguageID: "plaintext", Extensions: []string{".gd", ".shader", ".glsl", ".vert", ".frag", ".hlsl", ".cginc", ".usf", ".ush"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
-	{ID: "shell", LanguageID: "shell", Extensions: []string{".sh", ".ps1", ".bat", ".cmd"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
-	{ID: "build", LanguageID: "plaintext", Extensions: []string{".cmake"}, Filenames: []string{"Dockerfile", "Containerfile", "Makefile", "CMakeLists.txt"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "shell", LanguageID: "shell", Extensions: []string{".sh"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "powershell", LanguageID: "powershell", Extensions: []string{".ps1"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "batch", LanguageID: "bat", Extensions: []string{".bat", ".cmd"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "build", LanguageID: "plaintext", Extensions: []string{".cmake"}, Filenames: []string{"Makefile", "CMakeLists.txt"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
+	{ID: "container", LanguageID: "dockerfile", Filenames: []string{"Dockerfile", "Containerfile"}, CanOpen: true, CanEdit: true, CanDiff: true, CanSearch: true},
 }
 
 func (f *FSService) ListCodeFileTypes() []CodeFileType {
 	return append([]CodeFileType(nil), codeFileTypes...)
 }
 
-func (f *FSService) ClassifyCodeFile(projectRoot, path string) (CodeFileClassification, error) {
+func (f *FSService) ClassifyCodeFile(projectPath, projectRoot, path string) (CodeFileClassification, error) {
 	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
 	if err != nil {
 		return CodeFileClassification{Reason: "outside_project"}, err
@@ -128,7 +138,10 @@ func (f *FSService) ClassifyCodeFile(projectRoot, path string) (CodeFileClassifi
 	}
 	content, encoding, ok := decodeCodeFile(data)
 	if !ok {
-		classification.Reason = "binary_content"
+		classification.Reason = "unsupported_encoding"
+		if bytes.IndexByte(data, 0) >= 0 {
+			classification.Reason = "binary_content"
+		}
 		return classification, nil
 	}
 
@@ -143,14 +156,22 @@ func (f *FSService) ClassifyCodeFile(projectRoot, path string) (CodeFileClassifi
 		classification.Editable = false
 		classification.Reason = "permission_denied"
 	}
+	if err := authorizeCodeFile(projectPath, projectRoot, canonicalPath, false); err != nil {
+		classification.Editable = false
+		classification.ReadOnly = true
+		classification.Reason = "permission_denied"
+	}
 	if !recognized {
 		classification.LanguageID = "plaintext"
 	}
 	return classification, nil
 }
 
-func (f *FSService) ReadCodeFile(projectRoot, path string) (CodeFileDocument, error) {
-	classification, err := f.ClassifyCodeFile(projectRoot, path)
+func (f *FSService) ReadCodeFile(projectPath, projectRoot, path string) (CodeFileDocument, error) {
+	if err := authorizeCodeFile(projectPath, projectRoot, path, false); err != nil {
+		return CodeFileDocument{}, err
+	}
+	classification, err := f.ClassifyCodeFile(projectPath, projectRoot, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -176,8 +197,11 @@ func (f *FSService) ReadCodeFile(projectRoot, path string) (CodeFileDocument, er
 	}, nil
 }
 
-func (f *FSService) WriteCodeFile(projectRoot, path, content, expectedIdentity string) (CodeFileDocument, error) {
-	document, err := f.ReadCodeFile(projectRoot, path)
+func (f *FSService) WriteCodeFile(projectPath, projectRoot, path, content, expectedIdentity string) (CodeFileDocument, error) {
+	if err := authorizeCodeFile(projectPath, projectRoot, path, true); err != nil {
+		return CodeFileDocument{}, err
+	}
+	document, err := f.ReadCodeFile(projectPath, projectRoot, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -219,10 +243,78 @@ func (f *FSService) WriteCodeFile(projectRoot, path, content, expectedIdentity s
 	if err := replaceCodeFile(temporaryPath, document.Path); err != nil {
 		return CodeFileDocument{}, err
 	}
-	return f.ReadCodeFile(projectRoot, document.Path)
+	return f.ReadCodeFile(projectPath, projectRoot, document.Path)
 }
 
-func (f *FSService) SearchCodeFiles(root, query string, maximumResults int) ([]CodeFileSearchResult, error) {
+func authorizeCodeFile(projectPath, projectRoot, path string, write bool) error {
+	if projectPath == "" {
+		return nil
+	}
+	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
+	if err != nil {
+		return err
+	}
+	relativePath, err := filepath.Rel(projectRoot, canonicalPath)
+	if err != nil {
+		return err
+	}
+	extension := filepath.Ext(relativePath)
+	assetPath := strings.TrimSuffix(filepath.ToSlash(relativePath), extension)
+	db, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	tx, err := db.Beginx()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	asset, assetErr := repository.GetAssetByPath(tx, assetPath, extension)
+	if assetErr != nil {
+		if !errors.Is(assetErr, error_service.ErrAssetNotFound) {
+			return assetErr
+		}
+		if !write {
+			return nil
+		}
+		_, role, roleErr := activeAssetRole(tx)
+		if roleErr != nil {
+			return roleErr
+		}
+		if !roleAllowsAssetAction(role, assetActionUpdate) {
+			return errors.New("user does not have update_asset permission")
+		}
+		return nil
+	}
+	if write {
+		return authorizeAssetActionTx(tx, assetActionUpdate, []string{asset.Id})
+	}
+	return authorizeCodeFileRead(tx, asset)
+}
+
+func authorizeCodeFileRead(tx *sqlx.Tx, asset models.Asset) error {
+	user, role, err := activeAssetRole(tx)
+	if err != nil {
+		return err
+	}
+	if role.Name == "admin" || role.ViewAsset || asset.AssigneeId == user.Id {
+		return nil
+	}
+	assets, err := repository.GetUserAssetsMinimal(tx, user.Id)
+	if err != nil {
+		return err
+	}
+	for _, visibleAsset := range assets {
+		if visibleAsset.Id == asset.Id {
+			return nil
+		}
+	}
+	return errors.New("user does not have permission to view this asset")
+}
+
+func (f *FSService) SearchCodeFiles(projectPath, root, query string, maximumResults int, ignoreLines []string) ([]CodeFileSearchResult, error) {
+	searchGeneration := f.codeSearchGeneration.Add(1)
 	canonicalRoot, err := canonicalCodeFilePath(root, root)
 	if err != nil {
 		return nil, err
@@ -231,15 +323,36 @@ func (f *FSService) SearchCodeFiles(root, query string, maximumResults int) ([]C
 		maximumResults = codeSearchLimit
 	}
 	query = strings.ToLower(strings.TrimSpace(query))
+	ignoreRules := ignore.CompileIgnoreLines(ignoreLines...)
+	deniedPaths, err := deniedCodeSearchPaths(projectPath)
+	if err != nil {
+		return nil, err
+	}
 	results := make([]CodeFileSearchResult, 0)
 	err = filepath.WalkDir(canonicalRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if searchGeneration != f.codeSearchGeneration.Load() {
+			return filepath.SkipAll
+		}
 		if walkErr != nil || len(results) >= maximumResults {
 			return walkErr
+		}
+		relativePath, relativeErr := filepath.Rel(canonicalRoot, path)
+		if relativeErr != nil {
+			return relativeErr
+		}
+		if relativePath != "." && ignoreRules.MatchesPath(filepath.ToSlash(relativePath)) {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		if entry.IsDir() {
 			if path != canonicalRoot && strings.HasPrefix(entry.Name(), ".") {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		if _, denied := deniedPaths[normalizeCodeFilePath(path)]; denied {
 			return nil
 		}
 		info, infoErr := entry.Info()
@@ -280,6 +393,53 @@ func (f *FSService) SearchCodeFiles(root, query string, maximumResults int) ([]C
 		return nil
 	})
 	return results, err
+}
+
+func deniedCodeSearchPaths(projectPath string) (map[string]struct{}, error) {
+	denied := make(map[string]struct{})
+	if projectPath == "" {
+		return denied, nil
+	}
+	db, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	tx, err := db.Beginx()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	user, role, err := activeAssetRole(tx)
+	if err != nil {
+		return nil, err
+	}
+	if role.Name == "admin" || role.ViewAsset {
+		return denied, nil
+	}
+	visibleAssets, err := repository.GetUserAssetsMinimal(tx, user.Id)
+	if err != nil {
+		return nil, err
+	}
+	visibleIDs := make(map[string]struct{}, len(visibleAssets))
+	for _, asset := range visibleAssets {
+		visibleIDs[asset.Id] = struct{}{}
+	}
+	assets, err := repository.GetAssets(tx, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, asset := range assets {
+		if _, visible := visibleIDs[asset.Id]; visible || asset.AssigneeId == user.Id {
+			continue
+		}
+		denied[normalizeCodeFilePath(asset.GetFilePath())] = struct{}{}
+	}
+	return denied, nil
+}
+
+func normalizeCodeFilePath(path string) string {
+	return strings.ToLower(filepath.Clean(path))
 }
 
 func findCodeFileType(name string) (CodeFileType, bool) {
@@ -331,7 +491,14 @@ func canonicalCodeFilePath(projectRoot, path string) (string, error) {
 	}
 	canonicalPath, err := filepath.EvalSymlinks(absolutePath)
 	if err != nil {
-		return "", err
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		canonicalParent, parentErr := filepath.EvalSymlinks(filepath.Dir(absolutePath))
+		if parentErr != nil {
+			return "", parentErr
+		}
+		canonicalPath = filepath.Join(canonicalParent, filepath.Base(absolutePath))
 	}
 	relativePath, err := filepath.Rel(canonicalRoot, canonicalPath)
 	if err != nil {

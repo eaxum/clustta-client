@@ -1,6 +1,7 @@
 import { computed, onMounted, reactive, ref, unref, watch } from 'vue';
 import { FSService } from '@/services';
 import { useIconStore } from '@/stores/icons';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 // Module-scoped cache shared across all callers (key = file_path, value = base64 string).
 const thumbnailCache = new Map();
@@ -30,8 +31,6 @@ export const getFileTypeIcon = (asset) => {
   const videoFormats = ['.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv', '.webm'];
   const audioFormats = ['.mp3', '.wav', '.flac', '.aac', '.ogg'];
   const archiveFormats = ['.zip', '.rar', '.7z', '.tar', '.gz', '.bz2'];
-  const textFormats = ['.txt', '.md', '.rtf'];
-  const codeFormats = ['.js', '.ts', '.css', '.html', '.vue', '.py', '.java', '.cpp', '.c', '.go', '.rs'];
   const spreadsheetFormats = ['.xls', '.xlsx', '.csv'];
   const presentationFormats = ['.ppt', '.pptx'];
   const wordFormats = ['.doc', '.docx'];
@@ -41,8 +40,12 @@ export const getFileTypeIcon = (asset) => {
   if (audioFormats.includes(extension)) return 'music';
   if (extension === '.pdf') return 'file-pdf';
   if (archiveFormats.includes(extension)) return 'file-zip';
-  if (textFormats.includes(extension)) return 'file-text';
-  if (codeFormats.includes(extension)) return 'file-code';
+  const codeFileType = useCodeEditorStore().codeFileTypes.find((fileType) => (
+    fileType.extensions.includes(extension)
+    || fileType.filenames.some((filename) => filename.toLowerCase() === asset?.name?.toLowerCase())
+  ));
+  if (codeFileType?.id === 'plaintext' || codeFileType?.id === 'markdown') return 'file-text';
+  if (codeFileType) return 'file-code';
   if (spreadsheetFormats.includes(extension)) return 'file-excel';
   if (presentationFormats.includes(extension)) return 'file-powerpoint';
   if (wordFormats.includes(extension)) return 'file-word';

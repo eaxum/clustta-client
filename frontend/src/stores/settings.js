@@ -29,6 +29,12 @@ export const useSettingsStore = defineStore("settings", {
     motionPreference: 'system',
     overwriteDroppedFiles: true,
     openTextFilesInClustta: false,
+    codeEditorPreferences: {
+      tabSize: 4,
+      insertSpaces: true,
+      wordWrap: 'off',
+      fontSize: 14,
+    },
     pendingTab: null,
     showTypeIcons: true,
     showFileTypeIcons: true,
@@ -270,6 +276,31 @@ export const useSettingsStore = defineStore("settings", {
       const newValue = !this.openTextFilesInClustta;
       await SettingsService.SetOpenTextFilesInClustta(newValue);
       this.openTextFilesInClustta = newValue;
+    },
+
+    async initializeCodeEditorPreferences() {
+      try {
+        const preferences = await SettingsService.GetCodeEditorPreferences();
+        this.codeEditorPreferences = {
+          tabSize: preferences.tab_size,
+          insertSpaces: preferences.insert_spaces,
+          wordWrap: preferences.word_wrap,
+          fontSize: preferences.font_size,
+        };
+      } catch (error) {
+        console.error(error);
+      }
+    },
+
+    async setCodeEditorPreferences(preferences) {
+      const nextPreferences = { ...this.codeEditorPreferences, ...preferences };
+      await SettingsService.SetCodeEditorPreferences({
+        tab_size: nextPreferences.tabSize,
+        insert_spaces: nextPreferences.insertSpaces,
+        word_wrap: nextPreferences.wordWrap,
+        font_size: nextPreferences.fontSize,
+      });
+      this.codeEditorPreferences = nextPreferences;
     },
 
     // Loads the show type icons state from user settings.

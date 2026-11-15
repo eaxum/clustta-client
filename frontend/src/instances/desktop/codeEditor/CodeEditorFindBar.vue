@@ -1,28 +1,33 @@
 <template>
   <div class="code-editor-find" @keydown.capture="handleKeydown">
-    <SearchBar
-      ref="searchBar"
-      v-model="codeEditor.findQuery"
-      :placeholder="$t('codeEditor.find')"
-      @input="search"
-      @clear="search"
-    />
-    <span class="find-count">{{ findCountLabel }}</span>
-    <ActionButton
-      :icon="getAppIcon('chevron-up')"
-      :buttonFunction="findPrevious"
-      v-tooltip="$t('codeEditor.previousMatch')"
-    />
-    <ActionButton
-      :icon="getAppIcon('chevron-down')"
-      :buttonFunction="findNext"
-      v-tooltip="$t('codeEditor.nextMatch')"
-    />
-    <ActionButton
-      :icon="getAppIcon('close')"
-      :buttonFunction="close"
-      v-tooltip="$t('codeEditor.close')"
-    />
+    <div class="find-row">
+      <ActionButton
+        :icon="getAppIcon(codeEditor.replaceVisible ? 'chevron-down' : 'chevron-right')"
+        :buttonFunction="toggleReplace"
+        v-tooltip="$t('codeEditor.toggleReplace')"
+      />
+      <SearchBar
+        ref="searchBar"
+        v-model="codeEditor.findQuery"
+        :placeholder="$t('codeEditor.find')"
+        @input="search"
+        @clear="search"
+      />
+      <span class="find-count">{{ findCountLabel }}</span>
+      <ActionButton :icon="getAppIcon('chevron-up')" :buttonFunction="findPrevious" v-tooltip="$t('codeEditor.previousMatch')" />
+      <ActionButton :icon="getAppIcon('chevron-down')" :buttonFunction="findNext" v-tooltip="$t('codeEditor.nextMatch')" />
+      <ActionButton :icon="getAppIcon('close')" :buttonFunction="close" v-tooltip="$t('codeEditor.close')" />
+    </div>
+    <div v-if="codeEditor.replaceVisible" class="find-row replace-row">
+      <span class="replace-spacer"></span>
+      <input
+        v-model="codeEditor.replaceQuery"
+        class="replace-input"
+        :placeholder="$t('codeEditor.replace')"
+      />
+      <ActionButton :icon="getAppIcon('edit')" :buttonFunction="replace" v-tooltip="$t('codeEditor.replace')" />
+      <ActionButton :icon="getAppIcon('refresh')" :buttonFunction="replaceAll" v-tooltip="$t('codeEditor.replaceAll')" />
+    </div>
   </div>
 </template>
 
@@ -51,6 +56,11 @@ const getAppIcon = (name) => iconStore.getAppIcon(name);
 const search = () => editorController.runFind('search', codeEditor.findQuery);
 const findNext = () => editorController.runFind('next', codeEditor.findQuery);
 const findPrevious = () => editorController.runFind('previous', codeEditor.findQuery);
+const replace = () => editorController.runReplace('replace', codeEditor.findQuery, codeEditor.replaceQuery);
+const replaceAll = () => editorController.runReplace('replace-all', codeEditor.findQuery, codeEditor.replaceQuery);
+const toggleReplace = () => {
+  codeEditor.replaceVisible = !codeEditor.replaceVisible;
+};
 const close = () => {
   codeEditor.hideFind();
   editorController.runFind('close');
@@ -86,6 +96,7 @@ watch(() => codeEditor.findFocusRequest, async () => {
   right: .75rem;
   z-index: 8;
   display: flex;
+  flex-direction: column;
   width: min(440px, calc(100% - 1.5rem));
   align-items: center;
   gap: .2rem;
@@ -96,6 +107,34 @@ watch(() => codeEditor.findFocusRequest, async () => {
   background-color: var(--surface-2);
   color: var(--text);
   box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+}
+
+.find-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .2rem;
+}
+
+.replace-spacer {
+  width: 32px;
+  flex: 0 0 32px;
+}
+
+.replace-input {
+  min-width: 0;
+  height: 32px;
+  flex: 1;
+  padding: 0 .75rem;
+  border: var(--transparent-line);
+  border-radius: var(--large-radius);
+  outline: none;
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.replace-input::placeholder {
+  color: var(--text-muted);
 }
 
 .code-editor-find :deep(.searchbar-container) {

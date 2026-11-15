@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "비교 닫기",
+    "compare": "비교",
+    "discardUnsavedChanges": "편집기의 저장되지 않은 변경 내용을 버리시겠습니까?",
+    "lineColumn": "{line}행, {column}열",
+    "replace": "바꾸기",
+    "replaceAll": "모두 바꾸기",
+    "spaces": "공백: {size}",
+    "tabSize": "탭 크기: {size}",
+    "toggleReplace": "바꾸기 표시 또는 숨기기",
     "addToChat": "채팅에 추가",
     "chat": "채팅",
     "checkpointStateUnavailable": "체크포인트 상태를 사용할 수 없음",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "드롭한 파일 덮어쓰기 설정을 업데이트하지 못했습니다"
   },
   "settings": {
+    "codeEditor": "코드 편집기",
+    "codeEditorTabSize": "탭 크기",
+    "codeEditorTabSizeDescription": "들여쓰기에 사용할 열 수를 설정합니다.",
+    "codeEditorInsertSpaces": "공백 삽입",
+    "codeEditorInsertSpacesDescription": "들여쓸 때 탭 문자 대신 공백을 사용합니다.",
+    "codeEditorWordWrap": "자동 줄 바꿈",
+    "codeEditorWordWrapDescription": "긴 줄을 편집기 화면 안에서 줄 바꿈합니다.",
+    "codeEditorFontSize": "글꼴 크기",
+    "codeEditorFontSizeDescription": "코드 편집기의 글꼴 크기를 설정합니다.",
     "navigation": {
       "general": "일반",
       "account": "계정",

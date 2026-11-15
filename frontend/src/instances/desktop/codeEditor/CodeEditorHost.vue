@@ -4,6 +4,10 @@
     <ExternalFileChangeBanner />
     <CodeEditorFindBar v-if="codeEditor.findVisible" />
     <div v-if="codeEditor.loading" class="editor-loading">{{ $t('codeEditor.loading') }}</div>
+    <div v-else-if="codeEditor.activeDocument?.compareVisible" class="diff-host">
+      <ActionButton class="close-diff" :label="$t('codeEditor.closeCompare')" :showLabel="true" :buttonFunction="codeEditor.hideExternalCompare" />
+      <CodeDiffEditor />
+    </div>
     <PageState
       v-else-if="codeEditor.activeDocument?.fileMissing"
       class="missing-file-state"
@@ -17,6 +21,7 @@
 <script setup>
 import { defineAsyncComponent, h } from 'vue';
 import PageState from '@/instances/common/components/PageState.vue';
+import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import CodeEditorToolbar from '@/instances/desktop/codeEditor/CodeEditorToolbar.vue';
 import CodeEditorFindBar from '@/instances/desktop/codeEditor/CodeEditorFindBar.vue';
 import ExternalFileChangeBanner from '@/instances/desktop/codeEditor/ExternalFileChangeBanner.vue';
@@ -32,6 +37,7 @@ const MonacoEditor = defineAsyncComponent({
   loadingComponent: () => h('div', { class: 'editor-loading' }, i18n.global.t('codeEditor.loading')),
   delay: 0,
 });
+const CodeDiffEditor = defineAsyncComponent(() => import('@/instances/desktop/codeEditor/CodeDiffEditor.vue'));
 </script>
 
 <style scoped>
@@ -51,8 +57,7 @@ const MonacoEditor = defineAsyncComponent({
   border-top-right-radius: var(--very-large-radius);
 }
 
-.editor-empty,
-.editor-loading {
+.editor-empty {
   display: flex;
   flex: 1;
   align-items: center;
@@ -60,8 +65,31 @@ const MonacoEditor = defineAsyncComponent({
   color: var(--text-soft);
 }
 
+.code-editor-host :deep(.editor-loading) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-soft);
+  font-size: var(--font-size-emphasis);
+}
+
 .missing-file-state {
   flex: 1;
   min-height: 0;
+}
+
+.diff-host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.close-diff {
+  position: absolute;
+  top: .5rem;
+  right: 1.25rem;
+  z-index: 2;
 }
 </style>

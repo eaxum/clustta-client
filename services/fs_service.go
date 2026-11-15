@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -38,11 +39,12 @@ import (
 )
 
 type FSService struct {
-	Watcher          *fsnotify.Watcher
-	debounceTimers   map[string]*time.Timer
-	debounceMutex    sync.Mutex
-	debounceDuration time.Duration
-	app              *application.App
+	Watcher              *fsnotify.Watcher
+	debounceTimers       map[string]*time.Timer
+	debounceMutex        sync.Mutex
+	debounceDuration     time.Duration
+	app                  *application.App
+	codeSearchGeneration atomic.Uint64
 }
 
 type FileInfo struct {

@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "तुलना बंद करें",
+    "compare": "तुलना करें",
+    "discardUnsavedChanges": "एडिटर के बिना सहेजे बदलाव छोड़ें?",
+    "lineColumn": "पं. {line}, स्तं. {column}",
+    "replace": "बदलें",
+    "replaceAll": "सभी बदलें",
+    "spaces": "स्पेस: {size}",
+    "tabSize": "टैब आकार: {size}",
+    "toggleReplace": "बदलने का विकल्प दिखाएँ या छिपाएँ",
     "addToChat": "चैट में जोड़ें",
     "chat": "चैट",
     "checkpointStateUnavailable": "चेकपॉइंट स्थिति उपलब्ध नहीं है",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "Drop ki gayi files overwrite setting update nahi ho saki"
   },
   "settings": {
+    "codeEditor": "कोड एडिटर",
+    "codeEditorTabSize": "टैब आकार",
+    "codeEditorTabSizeDescription": "इंडेंटेशन के लिए उपयोग होने वाले कॉलम की संख्या तय करें।",
+    "codeEditorInsertSpaces": "स्पेस डालें",
+    "codeEditorInsertSpacesDescription": "इंडेंट करते समय टैब के बजाय स्पेस का उपयोग करें।",
+    "codeEditorWordWrap": "वर्ड रैप",
+    "codeEditorWordWrapDescription": "लंबी पंक्तियों को एडिटर के भीतर रैप करें।",
+    "codeEditorFontSize": "फ़ॉन्ट आकार",
+    "codeEditorFontSizeDescription": "कोड एडिटर का फ़ॉन्ट आकार तय करें।",
     "navigation": {
       "general": "सामान्य",
       "account": "खाता",

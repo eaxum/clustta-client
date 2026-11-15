@@ -85,6 +85,9 @@ const saveActive = async () => {
     console.error(error);
   }
 };
+const openFind = () => {
+  if (!editorController.openFind()) codeEditor.showFind();
+};
 
 const showFileMenu = (event) => menu.showCommandMenu(event, [
   { id: 'save', label: t('codeEditor.save'), icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
@@ -108,7 +111,7 @@ const showEditMenu = (event) => menu.showCommandMenu(event, [
   { id: 'undo', label: t('codeEditor.undo'), icon: 'undo', shortcut: 'undo', disabled: !codeEditor.canUndo, action: () => editorController.runCommand('undo') },
   { id: 'redo', label: t('codeEditor.redo'), icon: 'revert', shortcut: 'redo', disabled: !codeEditor.canRedo, action: () => editorController.runCommand('redo') },
   { id: 'divider-1', divider: true },
-  { id: 'find', label: t('codeEditor.find'), icon: 'file-search', shortcut: 'find', action: codeEditor.showFind },
+  { id: 'find', label: t('codeEditor.find'), icon: 'file-search', shortcut: 'find', action: openFind },
 ], { anchor: true, position: 'bottom' });
 
 const openChat = () => {

@@ -1,5 +1,14 @@
 {
   "codeEditor": {
+    "closeCompare": "Chiudi confronto",
+    "compare": "Confronta",
+    "discardUnsavedChanges": "Ignorare le modifiche non salvate dell'editor?",
+    "lineColumn": "Riga {line}, Col. {column}",
+    "replace": "Sostituisci",
+    "replaceAll": "Sostituisci tutto",
+    "spaces": "Spazi: {size}",
+    "tabSize": "Dimensione tabulazione: {size}",
+    "toggleReplace": "Mostra o nascondi sostituzione",
     "addToChat": "Aggiungi alla chat",
     "chat": "Chat",
     "checkpointStateUnavailable": "Stato del checkpoint non disponibile",
@@ -567,6 +576,15 @@
     "failedToUpdateOverwriteDroppedFiles": "Impossibile aggiornare l impostazione di sovrascrittura dei file rilasciati"
   },
   "settings": {
+    "codeEditor": "Editor di codice",
+    "codeEditorTabSize": "Dimensione tabulazione",
+    "codeEditorTabSizeDescription": "Imposta il numero di colonne usate per il rientro.",
+    "codeEditorInsertSpaces": "Inserisci spazi",
+    "codeEditorInsertSpacesDescription": "Usa spazi invece dei caratteri di tabulazione per il rientro.",
+    "codeEditorWordWrap": "A capo automatico",
+    "codeEditorWordWrapDescription": "Manda a capo le righe lunghe nella finestra dell'editor.",
+    "codeEditorFontSize": "Dimensione carattere",
+    "codeEditorFontSizeDescription": "Imposta la dimensione del carattere dell'editor di codice.",
     "navigation": {
       "general": "Generale",
       "account": "Account",

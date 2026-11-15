@@ -24,6 +24,7 @@
     </template>
     <template v-else-if="document.externalChanged">
       <ActionButton :label="$t('codeEditor.reload')" :showLabel="true" :showIcon="false" :buttonFunction="reload" />
+      <ActionButton :label="$t('codeEditor.compare')" :showLabel="true" :showIcon="false" :buttonFunction="compare" />
       <ActionButton :label="$t('codeEditor.keepLocal')" :showLabel="true" :showIcon="false" :buttonFunction="keepLocal" />
     </template>
   </div>
@@ -44,8 +45,15 @@ const message = computed(() => {
   if (documentState.value.showOutdatedBanner) return t('codeEditor.fileOutdatedMessage');
   return document.value?.saveError || t('codeEditor.fileChanged');
 });
-const reload = () => codeEditor.reloadDocument();
-const fetchFile = () => codeEditor.revertDocument();
+const reload = () => {
+  if (document.value?.dirty && !window.confirm(t('codeEditor.discardUnsavedChanges'))) return;
+  codeEditor.reloadDocument();
+};
+const compare = () => codeEditor.showExternalCompare();
+const fetchFile = () => {
+  if (document.value?.dirty && !window.confirm(t('codeEditor.discardUnsavedChanges'))) return;
+  codeEditor.revertDocument();
+};
 const keepLocal = () => codeEditor.keepLocalVersion();
 </script>
 

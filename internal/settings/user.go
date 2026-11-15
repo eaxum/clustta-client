@@ -158,21 +158,29 @@ type CodeEditorSession struct {
 	ActivePath string                      `json:"active_path"`
 }
 
+type CodeEditorPreferences struct {
+	TabSize      int    `json:"tab_size"`
+	InsertSpaces bool   `json:"insert_spaces"`
+	WordWrap     string `json:"word_wrap"`
+	FontSize     int    `json:"font_size"`
+}
+
 type Settings struct {
-	IconScheme             string `json:"icon_scheme"`
-	Theme                  string `json:"theme"`
-	ThemeTint              string `json:"theme_tint"`
-	InterfaceFont          string `json:"interface_font,omitempty"`
-	InterfaceTextSize      int    `json:"interface_text_size,omitempty"`
-	Language               string `json:"language"` // User's language preference (e.g., "en", "es", "fr")
-	EulaAccepted           bool   `json:"eula_accepted"`
-	ProjectGridView        bool   `json:"project_grid_view"`
-	DefaultViewMode        string `json:"default_view_mode"`
-	UntrackedVisibility    *bool  `json:"untracked_visibility,omitempty"`
-	ShowUntrackedProjects  bool   `json:"show_untracked_projects"`
-	ShowTypeIcons          *bool  `json:"show_type_icons,omitempty"`
-	ShowFileTypeIcons      *bool  `json:"show_file_type_icons,omitempty"`
-	OpenTextFilesInClustta *bool  `json:"open_text_files_in_clustta,omitempty"`
+	IconScheme             string                 `json:"icon_scheme"`
+	Theme                  string                 `json:"theme"`
+	ThemeTint              string                 `json:"theme_tint"`
+	InterfaceFont          string                 `json:"interface_font,omitempty"`
+	InterfaceTextSize      int                    `json:"interface_text_size,omitempty"`
+	Language               string                 `json:"language"` // User's language preference (e.g., "en", "es", "fr")
+	EulaAccepted           bool                   `json:"eula_accepted"`
+	ProjectGridView        bool                   `json:"project_grid_view"`
+	DefaultViewMode        string                 `json:"default_view_mode"`
+	UntrackedVisibility    *bool                  `json:"untracked_visibility,omitempty"`
+	ShowUntrackedProjects  bool                   `json:"show_untracked_projects"`
+	ShowTypeIcons          *bool                  `json:"show_type_icons,omitempty"`
+	ShowFileTypeIcons      *bool                  `json:"show_file_type_icons,omitempty"`
+	OpenTextFilesInClustta *bool                  `json:"open_text_files_in_clustta,omitempty"`
+	CodeEditorPreferences  *CodeEditorPreferences `json:"code_editor_preferences,omitempty"`
 
 	ProjectsDir         string `json:"projects_dir"`
 	ProjectsDirBookmark []byte `json:"projects_dir_bookmark,omitempty"`
@@ -927,6 +935,48 @@ func SetOpenTextFilesInClustta(enabled bool) error {
 	}
 	settings.OpenTextFilesInClustta = &enabled
 	return saveSettings(settings)
+}
+
+// GetCodeEditorPreferences returns persisted source editor preferences.
+func GetCodeEditorPreferences() (CodeEditorPreferences, error) {
+	userSettings, err := loadUserSettings()
+	if err != nil {
+		return CodeEditorPreferences{}, err
+	}
+	defaults := CodeEditorPreferences{TabSize: 4, InsertSpaces: true, WordWrap: "off", FontSize: 14}
+	if userSettings.CodeEditorPreferences == nil {
+		return defaults, nil
+	}
+	preferences := *userSettings.CodeEditorPreferences
+	if preferences.TabSize < 1 || preferences.TabSize > 8 {
+		preferences.TabSize = defaults.TabSize
+	}
+	if preferences.WordWrap != "on" && preferences.WordWrap != "off" {
+		preferences.WordWrap = defaults.WordWrap
+	}
+	if preferences.FontSize < 10 || preferences.FontSize > 32 {
+		preferences.FontSize = defaults.FontSize
+	}
+	return preferences, nil
+}
+
+// SetCodeEditorPreferences persists source editor preferences.
+func SetCodeEditorPreferences(preferences CodeEditorPreferences) error {
+	if preferences.TabSize < 1 || preferences.TabSize > 8 {
+		return fmt.Errorf("code editor tab size must be between 1 and 8")
+	}
+	if preferences.WordWrap != "on" && preferences.WordWrap != "off" {
+		return fmt.Errorf("code editor word wrap must be on or off")
+	}
+	if preferences.FontSize < 10 || preferences.FontSize > 32 {
+		return fmt.Errorf("code editor font size must be between 10 and 32")
+	}
+	userSettings, err := loadUserSettings()
+	if err != nil {
+		return err
+	}
+	userSettings.CodeEditorPreferences = &preferences
+	return saveSettings(userSettings)
 }
 
 func contains(s, substr string) bool {
