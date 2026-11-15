@@ -609,7 +609,10 @@ onMounted(async () => {
   const selectedAsset = assetStore.selectedAsset;
   const filePath = selectedAsset?.pointer || selectedAsset?.file_path;
   if (!filePath || !await FSService.Exists(filePath)) return;
-  const classification = await FSService.ClassifyCodeFile(filePath);
+  const classification = await FSService.ClassifyCodeFile(
+    projectStore.activeProject.working_directory,
+    filePath,
+  );
   canOpenInCodeEditor.value = classification.text;
 });
 

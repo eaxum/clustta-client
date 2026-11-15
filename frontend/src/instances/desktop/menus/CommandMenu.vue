@@ -1,6 +1,6 @@
 <template>
   <div class="filter-menu-container">
-    <template v-for="item in menu.codeEditorMenuData" :key="item.id">
+    <template v-for="item in menu.commandMenuData" :key="item.id">
       <span v-if="item.divider" class="menu-divider"></span>
       <ActionButton
         v-else

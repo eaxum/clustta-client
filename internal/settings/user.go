@@ -133,6 +133,31 @@ type IntegrationCredential struct {
 	UpdatedAt     string `json:"updated_at"`
 }
 
+type CodeEditorSessionClassification struct {
+	Recognized bool   `json:"recognized"`
+	Text       bool   `json:"text"`
+	LanguageID string `json:"language_id"`
+	Encoding   string `json:"encoding"`
+	LineEnding string `json:"line_ending"`
+	Editable   bool   `json:"editable"`
+	Diffable   bool   `json:"diffable"`
+	Searchable bool   `json:"searchable"`
+	ReadOnly   bool   `json:"read_only"`
+	Reason     string `json:"reason"`
+	Size       int64  `json:"size"`
+}
+
+type CodeEditorSessionDocument struct {
+	Path           string                          `json:"path"`
+	Name           string                          `json:"name"`
+	Classification CodeEditorSessionClassification `json:"classification"`
+}
+
+type CodeEditorSession struct {
+	Documents  []CodeEditorSessionDocument `json:"documents"`
+	ActivePath string                      `json:"active_path"`
+}
+
 type Settings struct {
 	IconScheme             string `json:"icon_scheme"`
 	Theme                  string `json:"theme"`
@@ -177,7 +202,7 @@ type Settings struct {
 	RecentProjects     map[string][]string              `json:"recent_projects"`
 	Studios            []Studio                         `json:"studios"`
 	WorkSpaces         map[string][]interface{}         `json:"workspaces"`
-	CodeEditorSessions map[string]interface{}           `json:"code_editor_sessions,omitempty"`
+	CodeEditorSessions map[string]CodeEditorSession     `json:"code_editor_sessions,omitempty"`
 	DependencyPresets  map[string][]interface{}         `json:"dependency_presets"`
 	IgnoreListPresets  map[string][]string              `json:"ignore_list_presets"`
 	IntegrationCreds   map[string]IntegrationCredential `json:"integration_credentials"`
@@ -1430,25 +1455,25 @@ func GetProjectWorkspaces(projectId string) ([]interface{}, error) {
 }
 
 // GetCodeEditorSession returns the saved editor session for a project.
-func GetCodeEditorSession(projectId string) (interface{}, error) {
+func GetCodeEditorSession(projectId string) (CodeEditorSession, error) {
 	settings, err := loadUserSettings()
 	if err != nil {
-		return nil, err
+		return CodeEditorSession{}, err
 	}
 	if settings.CodeEditorSessions == nil {
-		return nil, nil
+		return CodeEditorSession{}, nil
 	}
 	return settings.CodeEditorSessions[projectId], nil
 }
 
 // SetCodeEditorSession saves the editor session for a project.
-func SetCodeEditorSession(projectId string, session interface{}) error {
+func SetCodeEditorSession(projectId string, session CodeEditorSession) error {
 	settings, err := loadUserSettings()
 	if err != nil {
 		return err
 	}
 	if settings.CodeEditorSessions == nil {
-		settings.CodeEditorSessions = make(map[string]interface{})
+		settings.CodeEditorSessions = make(map[string]CodeEditorSession)
 	}
 	settings.CodeEditorSessions[projectId] = session
 	return saveSettings(settings)

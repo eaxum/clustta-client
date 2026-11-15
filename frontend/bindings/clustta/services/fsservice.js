@@ -45,11 +45,12 @@ export function BaseName(path) {
 }
 
 /**
+ * @param {string} projectRoot
  * @param {string} path
  * @returns {$CancellablePromise<$models.CodeFileClassification>}
  */
-export function ClassifyCodeFile(path) {
-    return $Call.ByID(160714497, path).then(/** @type {($result: any) => any} */(($result) => {
+export function ClassifyCodeFile(projectRoot, path) {
+    return $Call.ByID(160714497, projectRoot, path).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -350,11 +351,12 @@ export function PreparePreLaunch(projectPath, remoteURL, assetID) {
 }
 
 /**
+ * @param {string} projectRoot
  * @param {string} path
  * @returns {$CancellablePromise<$models.CodeFileDocument>}
  */
-export function ReadCodeFile(path) {
-    return $Call.ByID(1966118135, path).then(/** @type {($result: any) => any} */(($result) => {
+export function ReadCodeFile(projectRoot, path) {
+    return $Call.ByID(1966118135, projectRoot, path).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType8($result);
     }));
 }
@@ -465,13 +467,14 @@ export function UserProjectTemplatesPath() {
 }
 
 /**
+ * @param {string} projectRoot
  * @param {string} path
  * @param {string} content
  * @param {string} expectedIdentity
  * @returns {$CancellablePromise<$models.CodeFileDocument>}
  */
-export function WriteCodeFile(path, content, expectedIdentity) {
-    return $Call.ByID(1061941608, path, content, expectedIdentity).then(/** @type {($result: any) => any} */(($result) => {
+export function WriteCodeFile(projectRoot, path, content, expectedIdentity) {
+    return $Call.ByID(1061941608, projectRoot, path, content, expectedIdentity).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType8($result);
     }));
 }

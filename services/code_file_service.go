@@ -90,8 +90,8 @@ func (f *FSService) ListCodeFileTypes() []CodeFileType {
 	return append([]CodeFileType(nil), codeFileTypes...)
 }
 
-func (f *FSService) ClassifyCodeFile(path string) (CodeFileClassification, error) {
-	canonicalPath, err := canonicalCodeFilePath(path)
+func (f *FSService) ClassifyCodeFile(projectRoot, path string) (CodeFileClassification, error) {
+	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
 	if err != nil {
 		return CodeFileClassification{Reason: "outside_project"}, err
 	}
@@ -149,8 +149,8 @@ func (f *FSService) ClassifyCodeFile(path string) (CodeFileClassification, error
 	return classification, nil
 }
 
-func (f *FSService) ReadCodeFile(path string) (CodeFileDocument, error) {
-	classification, err := f.ClassifyCodeFile(path)
+func (f *FSService) ReadCodeFile(projectRoot, path string) (CodeFileDocument, error) {
+	classification, err := f.ClassifyCodeFile(projectRoot, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -158,7 +158,7 @@ func (f *FSService) ReadCodeFile(path string) (CodeFileDocument, error) {
 		return CodeFileDocument{}, fmt.Errorf("file is not editable text: %s", classification.Reason)
 	}
 
-	canonicalPath, err := canonicalCodeFilePath(path)
+	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -176,8 +176,8 @@ func (f *FSService) ReadCodeFile(path string) (CodeFileDocument, error) {
 	}, nil
 }
 
-func (f *FSService) WriteCodeFile(path, content, expectedIdentity string) (CodeFileDocument, error) {
-	document, err := f.ReadCodeFile(path)
+func (f *FSService) WriteCodeFile(projectRoot, path, content, expectedIdentity string) (CodeFileDocument, error) {
+	document, err := f.ReadCodeFile(projectRoot, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -189,6 +189,9 @@ func (f *FSService) WriteCodeFile(path, content, expectedIdentity string) (CodeF
 	}
 
 	encoded := encodeCodeFile(content, document.Classification.Encoding)
+	if codeContentIdentity(encoded) == document.ContentIdentity {
+		return document, nil
+	}
 	temporary, err := os.CreateTemp(filepath.Dir(document.Path), ".clustta-code-*.tmp")
 	if err != nil {
 		return CodeFileDocument{}, err
@@ -216,11 +219,11 @@ func (f *FSService) WriteCodeFile(path, content, expectedIdentity string) (CodeF
 	if err := replaceCodeFile(temporaryPath, document.Path); err != nil {
 		return CodeFileDocument{}, err
 	}
-	return f.ReadCodeFile(document.Path)
+	return f.ReadCodeFile(projectRoot, document.Path)
 }
 
 func (f *FSService) SearchCodeFiles(root, query string, maximumResults int) ([]CodeFileSearchResult, error) {
-	canonicalRoot, err := canonicalCodeFilePath(root)
+	canonicalRoot, err := canonicalCodeFilePath(root, root)
 	if err != nil {
 		return nil, err
 	}
@@ -239,24 +242,33 @@ func (f *FSService) SearchCodeFiles(root, query string, maximumResults int) ([]C
 			}
 			return nil
 		}
-		fileType, recognized := findCodeFileType(entry.Name())
-		if !recognized {
+		info, infoErr := entry.Info()
+		if infoErr != nil || info.Size() > codeFileMaximumBytes {
 			return nil
 		}
-		result := CodeFileSearchResult{Path: path, Name: entry.Name(), LanguageID: fileType.LanguageID}
-		if query != "" && !strings.Contains(strings.ToLower(entry.Name()), query) {
-			info, infoErr := entry.Info()
-			if infoErr != nil || info.Size() > codeFileMaximumBytes {
+		fileType, recognized := findCodeFileType(entry.Name())
+		languageID := "plaintext"
+		if recognized {
+			if !fileType.CanSearch {
 				return nil
 			}
-			data, readErr := os.ReadFile(path)
-			if readErr != nil {
-				return nil
-			}
-			content, _, valid := decodeCodeFile(data)
-			if !valid {
-				return nil
-			}
+			languageID = fileType.LanguageID
+		}
+		result := CodeFileSearchResult{Path: path, Name: entry.Name(), LanguageID: languageID}
+		nameMatches := query == "" || strings.Contains(strings.ToLower(entry.Name()), query)
+		if recognized && nameMatches {
+			results = append(results, result)
+			return nil
+		}
+		data, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return nil
+		}
+		content, _, valid := decodeCodeFile(data)
+		if !valid {
+			return nil
+		}
+		if !nameMatches {
 			line, preview, found := findCodeSearchMatch(content, query)
 			if !found {
 				return nil
@@ -304,7 +316,15 @@ func longestExtension(fileType CodeFileType) int {
 	return longest
 }
 
-func canonicalCodeFilePath(path string) (string, error) {
+func canonicalCodeFilePath(projectRoot, path string) (string, error) {
+	absoluteRoot, err := filepath.Abs(projectRoot)
+	if err != nil {
+		return "", err
+	}
+	canonicalRoot, err := filepath.EvalSymlinks(absoluteRoot)
+	if err != nil {
+		return "", err
+	}
 	absolutePath, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
@@ -312,6 +332,13 @@ func canonicalCodeFilePath(path string) (string, error) {
 	canonicalPath, err := filepath.EvalSymlinks(absolutePath)
 	if err != nil {
 		return "", err
+	}
+	relativePath, err := filepath.Rel(canonicalRoot, canonicalPath)
+	if err != nil {
+		return "", err
+	}
+	if relativePath == ".." || strings.HasPrefix(relativePath, ".."+string(filepath.Separator)) {
+		return "", errors.New("access denied: path is outside the requested project")
 	}
 	if err := validatePath(canonicalPath); err != nil {
 		return "", err

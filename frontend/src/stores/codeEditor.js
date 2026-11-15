@@ -12,10 +12,10 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
 import { useUserStore } from '@/stores/users';
+import { codePathsMatch, normalizeCodePath } from '@/lib/codeEditorPaths';
 
-const normalizedPath = (path) => path?.replace(/\\/g, '/').toLowerCase();
-const pathsMatch = (left, right) => normalizedPath(left) === normalizedPath(right);
 const SESSION_SAVE_DELAY = 250;
+const OPERATION_LOADING_DELAY = 250;
 export const CODE_FILE_RESTORE_STATES = new Set(['modified', 'outdated', 'fetchable', 'missing']);
 export const CODE_FILE_MISSING_STATES = new Set(['fetchable', 'missing']);
 const sessionSaveTimers = new Map();
@@ -44,7 +44,75 @@ export const useCodeEditorStore = defineStore('codeEditor', {
   }),
   getters: {
     activeDocument(state) {
-      return state.documents.find((document) => document.path === state.activePath) || null;
+      return state.documents.find((document) => codePathsMatch(document.path, state.activePath)) || null;
+    },
+    documentForPath: (state) => (path) => (
+      state.documents.find((document) => codePathsMatch(document.path, path)) || null
+    ),
+    documentState: () => (document) => {
+      const asset = document?.asset;
+      const tracked = !!asset?.id && asset.type !== 'untracked_asset';
+      const untracked = asset?.type === 'untracked_asset';
+      const status = asset?.file_status || '';
+      const missing = !!document?.fileMissing || CODE_FILE_MISSING_STATES.has(status);
+      const outdated = status === 'outdated';
+      const modified = status === 'modified';
+      const canCreateCheckpoint = !!asset && canCreateCheckpointForItem(asset)
+        && (untracked || modified);
+      const hasExternalConflict = !!document?.externalChanged && !missing;
+      const showOutdatedBanner = outdated && !hasExternalConflict && !document?.saveError;
+      let kind = 'unavailable';
+      if (missing) kind = 'missing';
+      else if (untracked) kind = 'untracked';
+      else if (modified) kind = 'modified';
+      else if (outdated) kind = 'outdated';
+      else if (status === 'normal') kind = 'normal';
+
+      return {
+        canCreateCheckpoint,
+        canFetch: missing && tracked,
+        canViewAssetPanes: tracked,
+        hasExternalConflict,
+        kind,
+        missing,
+        modified,
+        outdated,
+        primaryAction: missing && tracked
+          ? 'fetch'
+          : (outdated ? 'fetch' : (canCreateCheckpoint ? 'checkpoint' : '')),
+        showBanner: missing || showOutdatedBanner || hasExternalConflict || !!document?.saveError,
+        showOutdatedBanner,
+        tracked,
+        untracked,
+      };
+    },
+    activeDocumentState() {
+      return this.documentState(this.activeDocument);
+    },
+    explorerFiles(state) {
+      const projectStore = useProjectStore();
+      const documentsByPath = new Map(
+        state.documents.map((document) => [normalizeCodePath(document.path), document]),
+      );
+      const untrackedFilesByPath = new Map(
+        projectStore.untrackedFiles.map((file) => [
+          normalizeCodePath(file.file_path || file.path),
+          file,
+        ]),
+      );
+      const files = state.searchResults.map((file) => {
+        const document = documentsByPath.get(normalizeCodePath(file.path));
+        const asset = document?.asset || untrackedFilesByPath.get(normalizeCodePath(file.path));
+        return { ...file, asset, missing: this.documentState(document).missing };
+      });
+      const resultPaths = new Set(files.map((file) => normalizeCodePath(file.path)));
+      const query = state.searchQuery.trim().toLowerCase();
+      for (const document of state.documents) {
+        if (resultPaths.has(normalizeCodePath(document.path))) continue;
+        if (query && !document.name.toLowerCase().includes(query)) continue;
+        files.push({ ...document, missing: this.documentState(document).missing });
+      }
+      return files;
     },
   },
   actions: {
@@ -100,7 +168,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
           name: document.name,
           classification: document.classification,
         }));
-      const activeDocumentIsSaved = documents.some(({ path }) => pathsMatch(path, this.activePath));
+      const activeDocumentIsSaved = documents.some(({ path }) => codePathsMatch(path, this.activePath));
       return {
         documents,
         active_path: activeDocumentIsSaved ? this.activePath : '',
@@ -159,7 +227,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         const restoredDocuments = [];
         for (const savedDocument of savedDocuments) {
           try {
-            const document = await FSService.ReadCodeFile(savedDocument.path);
+            const document = await FSService.ReadCodeFile(
+              useProjectStore().activeProject.working_directory,
+              savedDocument.path,
+            );
             if (switchId !== this.projectSwitchId) return;
             restoredDocuments.push(this.createOpenDocument(document));
           } catch (error) {
@@ -174,7 +245,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         }
         if (switchId !== this.projectSwitchId) return;
         this.documents = restoredDocuments;
-        const activeDocument = restoredDocuments.find((document) => pathsMatch(document.path, savedSession?.active_path));
+        const activeDocument = restoredDocuments.find((document) => codePathsMatch(document.path, savedSession?.active_path));
         this.activePath = activeDocument?.path || restoredDocuments[0]?.path || '';
         await this.restoreProjectSessionContext();
       } catch (error) {
@@ -201,7 +272,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         this.loading = false;
         this.projectReadyId = this.projectId;
       }
-      const existing = this.documents.find((document) => pathsMatch(document.path, path));
+      const existing = this.documentForPath(path);
       if (existing) {
         if (asset) existing.asset = asset;
         if (!preview) existing.preview = false;
@@ -213,10 +284,19 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       const enteringEditor = stage.activeStage !== 'codeEditor';
       stage.setStageVisibility('codeEditor', true);
       if (enteringEditor) usePaneStore().showDetailsPane = false;
-      stage.operationActive = true;
+      let showStageOperation = false;
+      const stageOperationTimer = stage.operationActive
+        ? null
+        : window.setTimeout(() => {
+          showStageOperation = true;
+          stage.operationActive = true;
+        }, OPERATION_LOADING_DELAY);
       this.loading = true;
       try {
-        const document = await FSService.ReadCodeFile(path);
+        const document = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.working_directory,
+          path,
+        );
         const resolvedAsset = asset || await this.loadDocumentAsset(document);
         if (preview) {
           this.documents = this.documents.filter((openDocument) => !openDocument.preview || openDocument.dirty);
@@ -227,13 +307,14 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         if (!preview) this.persistSession();
         return openDocument;
       } finally {
+        if (stageOperationTimer) window.clearTimeout(stageOperationTimer);
         this.loading = false;
-        stage.operationActive = false;
+        if (showStageOperation) stage.operationActive = false;
       }
     },
 
     activateDocument(path) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       this.activePath = document.path;
       const stage = useStageStore();
@@ -247,7 +328,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     pinDocument(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (document) {
         document.preview = false;
         this.persistSession();
@@ -292,7 +373,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     async reconcileExternalDocument(document) {
       let changed;
       try {
-        changed = await FSService.ReadCodeFile(document.path);
+        changed = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.working_directory,
+          document.path,
+        );
       } catch (error) {
         await this.applyReadFailure(document, error);
         return;
@@ -335,11 +419,12 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async saveDocument(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document || !document.dirty) return document;
       document.diskOperationActive = true;
       try {
         const saved = await FSService.WriteCodeFile(
+          useProjectStore().activeProject.working_directory,
           document.path,
           document.content,
           document.content_identity,
@@ -360,7 +445,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async handleExternalChange(path) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       if (document.diskOperationActive) {
         document.externalCheckQueued = true;
@@ -390,11 +475,14 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async reloadDocument(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       document.diskOperationActive = true;
       try {
-        const changed = await FSService.ReadCodeFile(path);
+        const changed = await FSService.ReadCodeFile(
+          useProjectStore().activeProject.working_directory,
+          path,
+        );
         this.applyDiskDocument(document, changed);
         await this.refreshAssetState(document);
       } catch (error) {
@@ -405,7 +493,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async revertDocument(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       const asset = await this.loadDocumentAsset(document);
       const canRestoreAsset = asset?.id && asset.type !== 'untracked_asset';
@@ -426,7 +514,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
           projectStore.getActiveProjectUrl,
           [asset.id],
         );
-        const changed = await FSService.ReadCodeFile(document.path);
+        const changed = await FSService.ReadCodeFile(
+          projectStore.activeProject.working_directory,
+          document.path,
+        );
         this.applyDiskDocument(document, changed);
         await this.refreshAssetState(document);
         await this.refreshProjectUnsyncedState();
@@ -452,7 +543,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     keepLocalVersion(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       document.content_identity = document.externalIdentity || document.content_identity;
       document.externalIdentity = '';
@@ -466,11 +557,36 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       }
     },
 
+    async runPrimaryDocumentAction(path = this.activePath) {
+      const document = this.documentForPath(path);
+      const action = this.documentState(document).primaryAction;
+      if (action === 'fetch') return this.revertDocument(path);
+      if (action === 'checkpoint') return this.createCheckpoint(path);
+      return null;
+    },
+
+    toggleExplorer() {
+      this.explorerVisible = !this.explorerVisible;
+    },
+
+    toggleDetailsPane() {
+      const panes = usePaneStore();
+      panes.showDetailsPane = !panes.showDetailsPane;
+    },
+
+    discardDocument(path) {
+      const document = this.documentForPath(path);
+      if (!document) return false;
+      document.content = document.savedContent;
+      document.dirty = false;
+      return this.closeDocument(path);
+    },
+
     closeDocument(path) {
-      const index = this.documents.findIndex((document) => pathsMatch(document.path, path));
+      const index = this.documents.findIndex((document) => codePathsMatch(document.path, path));
       if (index < 0 || this.documents[index].dirty) return false;
       this.documents.splice(index, 1);
-      if (pathsMatch(this.activePath, path)) {
+      if (codePathsMatch(this.activePath, path)) {
         const nextDocument = this.documents[Math.min(index, this.documents.length - 1)];
         this.activePath = nextDocument?.path || '';
         if (!nextDocument) useStageStore().setStageVisibility('browser', true);
@@ -486,7 +602,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         ...useProjectStore().untrackedFiles,
         ...Object.values(useBrowserTreeStore().itemsByKey),
       ];
-      return candidates.find((item) => pathsMatch(item.file_path || item.path, document?.path)) || null;
+      return candidates.find((item) => codePathsMatch(item.file_path || item.path, document?.path)) || null;
     },
 
     async loadDocumentAsset(document) {
@@ -515,7 +631,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
 
     async loadAndSyncDocumentContext(document = this.activeDocument) {
       const asset = await this.loadDocumentAsset(document);
-      if (!asset || !pathsMatch(document?.path, this.activePath)) return;
+      if (!asset || !codePathsMatch(document?.path, this.activePath)) return;
       document.asset = asset;
       this.syncDocumentContext(document);
       await this.validateDocumentState(document);
@@ -562,7 +678,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async createCheckpoint(path = this.activePath) {
-      const document = this.documents.find((item) => pathsMatch(item.path, path));
+      const document = this.documentForPath(path);
       if (!document) return;
       const asset = await this.loadDocumentAsset(document);
       if (!asset || !canCreateCheckpointForItem(asset)) return;

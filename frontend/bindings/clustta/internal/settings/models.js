@@ -16,6 +16,189 @@ import * as models$0 from "../server/models/models.js";
 // @ts-ignore: Unused imports
 import * as studio_service$0 from "../studio_service/models.js";
 
+export class CodeEditorSession {
+    /**
+     * Creates a new CodeEditorSession instance.
+     * @param {Partial<CodeEditorSession>} [$$source = {}] - The source object to create the CodeEditorSession.
+     */
+    constructor($$source = {}) {
+        if (!("documents" in $$source)) {
+            /**
+             * @member
+             * @type {CodeEditorSessionDocument[]}
+             */
+            this["documents"] = [];
+        }
+        if (!("active_path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["active_path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CodeEditorSession instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CodeEditorSession}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("documents" in $$parsedSource) {
+            $$parsedSource["documents"] = $$createField0_0($$parsedSource["documents"]);
+        }
+        return new CodeEditorSession(/** @type {Partial<CodeEditorSession>} */($$parsedSource));
+    }
+}
+
+export class CodeEditorSessionClassification {
+    /**
+     * Creates a new CodeEditorSessionClassification instance.
+     * @param {Partial<CodeEditorSessionClassification>} [$$source = {}] - The source object to create the CodeEditorSessionClassification.
+     */
+    constructor($$source = {}) {
+        if (!("recognized" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["recognized"] = false;
+        }
+        if (!("text" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["text"] = false;
+        }
+        if (!("language_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["language_id"] = "";
+        }
+        if (!("encoding" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["encoding"] = "";
+        }
+        if (!("line_ending" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["line_ending"] = "";
+        }
+        if (!("editable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["editable"] = false;
+        }
+        if (!("diffable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["diffable"] = false;
+        }
+        if (!("searchable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["searchable"] = false;
+        }
+        if (!("read_only" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["read_only"] = false;
+        }
+        if (!("reason" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["reason"] = "";
+        }
+        if (!("size" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["size"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CodeEditorSessionClassification instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CodeEditorSessionClassification}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CodeEditorSessionClassification(/** @type {Partial<CodeEditorSessionClassification>} */($$parsedSource));
+    }
+}
+
+export class CodeEditorSessionDocument {
+    /**
+     * Creates a new CodeEditorSessionDocument instance.
+     * @param {Partial<CodeEditorSessionDocument>} [$$source = {}] - The source object to create the CodeEditorSessionDocument.
+     */
+    constructor($$source = {}) {
+        if (!("path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["path"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("classification" in $$source)) {
+            /**
+             * @member
+             * @type {CodeEditorSessionClassification}
+             */
+            this["classification"] = (new CodeEditorSessionClassification());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CodeEditorSessionDocument instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CodeEditorSessionDocument}
+     */
+    static createFrom($$source = {}) {
+        const $$createField2_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField2_0($$parsedSource["classification"]);
+        }
+        return new CodeEditorSessionDocument(/** @type {Partial<CodeEditorSessionDocument>} */($$parsedSource));
+    }
+}
+
 /**
  * IntegrationCredential stores user credentials for external integrations.
  * Stored per user locally, keyed by "projectId_integrationId".
@@ -230,7 +413,7 @@ export class ProjectLocation {
      */
     static createFrom($$source = {}) {
         const $$createField3_0 = $Create.ByteSlice;
-        const $$createField5_0 = $$createType0;
+        const $$createField5_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("bookmark" in $$parsedSource) {
             $$parsedSource["bookmark"] = $$createField3_0($$parsedSource["bookmark"]);
@@ -335,9 +518,9 @@ export class Studio {
      * @returns {Studio}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType1;
-        const $$createField9_0 = $$createType2;
-        const $$createField10_0 = $$createType4;
+        const $$createField8_0 = $$createType4;
+        const $$createField9_0 = $$createType5;
+        const $$createField10_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
             $$parsedSource["api"] = $$createField8_0($$parsedSource["api"]);
@@ -397,8 +580,11 @@ export class SystemBookmarksHealth {
  */
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = compatibility$0.APIInfo.createFrom;
-const $$createType2 = studio_service$0.StudioCapabilities.createFrom;
-const $$createType3 = models$0.StudioUserInfo.createFrom;
-const $$createType4 = $Create.Array($$createType3);
+const $$createType0 = CodeEditorSessionDocument.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = CodeEditorSessionClassification.createFrom;
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = compatibility$0.APIInfo.createFrom;
+const $$createType5 = studio_service$0.StudioCapabilities.createFrom;
+const $$createType6 = models$0.StudioUserInfo.createFrom;
+const $$createType7 = $Create.Array($$createType6);

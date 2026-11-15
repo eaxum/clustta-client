@@ -2350,6 +2350,7 @@
       {
         "name": "ClassifyCodeFile",
         "params": [
+          "projectRoot:string",
           "path:string"
         ],
         "returns": [
@@ -2659,6 +2660,7 @@
       {
         "name": "ReadCodeFile",
         "params": [
+          "projectRoot:string",
           "path:string"
         ],
         "returns": [
@@ -2762,6 +2764,7 @@
       {
         "name": "WriteCodeFile",
         "params": [
+          "projectRoot:string",
           "path:string",
           "content:string",
           "expectedIdentity:string"
@@ -3842,7 +3845,7 @@
           "projectId:string"
         ],
         "returns": [
-          "interface{}",
+          "settings.CodeEditorSession",
           "error"
         ]
       },
@@ -4267,7 +4270,7 @@
         "name": "SetCodeEditorSession",
         "params": [
           "projectId:string",
-          "session:interface{}"
+          "session:settings.CodeEditorSession"
         ],
         "returns": [
           "error"

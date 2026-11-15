@@ -2,12 +2,18 @@
   <aside class="code-explorer">
     <CodeSearchPanel />
     <div class="explorer-heading">
-      <span class="explorer-title">Files</span>
+      <span class="explorer-title">{{ $t('codeEditor.files') }}</span>
       <ActionButton
+        v-if="codeEditor.searchLoading"
+        :icon="getAppIcon('loading')"
+        :isLoading="true"
+        v-tooltip="$t('common.loading')"
+      />
+      <ActionButton
+        v-else
         :icon="getAppIcon('refresh')"
-        :isLoading="codeEditor.searchLoading"
         :buttonFunction="refreshFiles"
-        v-tooltip="'Refresh files'"
+        v-tooltip="$t('codeEditor.refreshFiles')"
       />
     </div>
     <div class="explorer-files app-scrollbar">
@@ -35,7 +41,7 @@
           class="explorer-file-action"
           :icon="getAppIcon('fetch')"
           :buttonFunction="() => fetchFile(file.path)"
-          v-tooltip="'Fetch file'"
+          v-tooltip="$t('codeEditor.fetchFile')"
         />
         <ActionButton
           v-else-if="canCreateCheckpoint(file)"
@@ -44,7 +50,7 @@
           :buttonFunction="() => createCheckpoint(file)"
           :useDanger="true"
           :noFilter="true"
-          v-tooltip="'Create checkpoint'"
+          v-tooltip="$t('codeEditor.createCheckpoint')"
         />
       </button>
     </div>
@@ -60,7 +66,6 @@ import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
 import { getCodeFileIcon } from '@/lib/codeFileIcons';
 import { useIconStore } from '@/stores/icons';
-import { canCreateCheckpointForItem } from '@/lib/permissions';
 
 const codeEditor = useCodeEditorStore();
 const projectStore = useProjectStore();
@@ -71,32 +76,12 @@ const showSkeleton = computed(() => (
   (codeEditor.loading || codeEditor.searchLoading) && codeEditor.searchResults.length === 0
 ));
 
-const normalizePath = (path) => path?.replace(/\\/g, '/').toLowerCase();
-const explorerFiles = computed(() => {
-  const documentsByPath = new Map(
-    codeEditor.documents.map((document) => [normalizePath(document.path), document]),
-  );
-  const untrackedFilesByPath = new Map(
-    projectStore.untrackedFiles.map((file) => [normalizePath(file.file_path || file.path), file]),
-  );
-  const files = codeEditor.searchResults.map((file) => {
-    const document = documentsByPath.get(normalizePath(file.path));
-    const asset = document?.asset || untrackedFilesByPath.get(normalizePath(file.path));
-    return { ...file, asset, missing: document?.fileMissing || false };
-  });
-  const resultPaths = new Set(files.map((file) => normalizePath(file.path)));
-  const query = codeEditor.searchQuery.trim().toLowerCase();
-  for (const document of codeEditor.documents) {
-    if (resultPaths.has(normalizePath(document.path))) continue;
-    if (query && !document.name.toLowerCase().includes(query)) continue;
-    files.push({ ...document, missing: document.fileMissing });
-  }
-  return files;
-});
+const explorerFiles = computed(() => codeEditor.explorerFiles);
 
 const getAppIcon = (name) => iconStore.getAppIcon(name);
 const canCreateCheckpoint = (file) => (
-  file.asset?.type === 'untracked_asset' && canCreateCheckpointForItem(file.asset)
+  file.asset?.type === 'untracked_asset'
+  && codeEditor.documentState({ asset: file.asset }).canCreateCheckpoint
 );
 
 const refreshFiles = () => codeEditor.refreshExplorer(
@@ -110,7 +95,7 @@ const fetchFile = async (path) => {
 };
 
 const createCheckpoint = async (file) => {
-  let document = codeEditor.documents.find((item) => normalizePath(item.path) === normalizePath(file.path));
+  let document = codeEditor.documentForPath(file.path);
   if (!document) document = await codeEditor.openDocument(file.path, file.asset, true);
   if (document) await codeEditor.createCheckpoint(document.path);
 };

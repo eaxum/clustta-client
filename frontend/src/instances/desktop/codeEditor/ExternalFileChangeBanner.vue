@@ -1,30 +1,30 @@
 <template>
   <div
-    v-if="document?.externalChanged || document?.saveError || showOutdated"
+    v-if="documentState.showBanner"
     class="external-change-banner"
-    :class="{ 'file-missing': document.fileMissing }"
+    :class="{ 'file-missing': documentState.missing }"
   >
     <span>{{ message }}</span>
-    <template v-if="document.fileMissing">
+    <template v-if="documentState.missing">
       <ActionButton
-        v-if="canFetch"
-        label="Fetch"
+        v-if="documentState.canFetch"
+        :label="$t('codeEditor.fetch')"
         :showLabel="true"
         :showIcon="false"
         :buttonFunction="fetchFile"
       />
     </template>
-    <template v-else-if="showOutdated">
+    <template v-else-if="documentState.showOutdatedBanner">
       <ActionButton
-        label="Update"
+        :label="$t('codeEditor.update')"
         :showLabel="true"
         :showIcon="false"
         :buttonFunction="fetchFile"
       />
     </template>
     <template v-else-if="document.externalChanged">
-      <ActionButton label="Reload" :showLabel="true" :showIcon="false" :buttonFunction="reload" />
-      <ActionButton label="Keep Local" :showLabel="true" :showIcon="false" :buttonFunction="keepLocal" />
+      <ActionButton :label="$t('codeEditor.reload')" :showLabel="true" :showIcon="false" :buttonFunction="reload" />
+      <ActionButton :label="$t('codeEditor.keepLocal')" :showLabel="true" :showIcon="false" :buttonFunction="keepLocal" />
     </template>
   </div>
 </template>
@@ -33,22 +33,16 @@
 import { computed } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
+import { useI18n } from 'vue-i18n';
 
 const codeEditor = useCodeEditorStore();
+const { t } = useI18n();
 const document = computed(() => codeEditor.activeDocument);
-const showOutdated = computed(() => (
-  document.value?.asset?.file_status === 'outdated'
-  && !document.value?.externalChanged
-  && !document.value?.saveError
-));
-const canFetch = computed(() => {
-  const asset = document.value?.asset;
-  return !!asset?.id && asset.type !== 'untracked_asset';
-});
+const documentState = computed(() => codeEditor.activeDocumentState);
 const message = computed(() => {
-  if (document.value?.fileMissing) return 'This file is not available on disk.';
-  if (showOutdated.value) return 'This file is not at the latest checkpoint.';
-  return document.value?.saveError || 'This file changed on disk.';
+  if (documentState.value.missing) return t('codeEditor.fileMissingMessage');
+  if (documentState.value.showOutdatedBanner) return t('codeEditor.fileOutdatedMessage');
+  return document.value?.saveError || t('codeEditor.fileChanged');
 });
 const reload = () => codeEditor.reloadDocument();
 const fetchFile = () => codeEditor.revertDocument();

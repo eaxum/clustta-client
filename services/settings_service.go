@@ -324,12 +324,12 @@ func (s *SettingsService) GetProjectWorkspaces(projectId string) ([]interface{},
 }
 
 // GetCodeEditorSession retrieves the editor session for a project.
-func (s *SettingsService) GetCodeEditorSession(projectId string) (interface{}, error) {
+func (s *SettingsService) GetCodeEditorSession(projectId string) (settings.CodeEditorSession, error) {
 	return settings.GetCodeEditorSession(projectId)
 }
 
 // SetCodeEditorSession saves the editor session for a project.
-func (s *SettingsService) SetCodeEditorSession(projectId string, session interface{}) error {
+func (s *SettingsService) SetCodeEditorSession(projectId string, session settings.CodeEditorSession) error {
 	return settings.SetCodeEditorSession(projectId, session)
 }
 

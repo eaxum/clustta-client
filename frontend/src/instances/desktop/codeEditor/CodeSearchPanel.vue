@@ -2,7 +2,7 @@
   <div class="code-search-panel">
     <SearchBar
       v-model="query"
-      placeholder="Quick open files"
+      :placeholder="$t('codeEditor.quickOpen')"
       :isDisabled="stage.operationActive"
       :isLoading="codeEditor.searchLoading"
       @input="queueSearch"

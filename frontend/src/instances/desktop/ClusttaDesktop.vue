@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { computed, watchEffect, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, watch, watchEffect, ref, onMounted, onBeforeUnmount } from 'vue';
 
 
 // components
@@ -53,6 +53,7 @@ import { useUserStore } from '@/stores/users';
 import { useProjectStore } from '@/stores/projects';
 import { useDndStore } from '@/stores/dnd';
 import { usePlatformStore } from '@/stores/platform';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 import { Events } from "@wailsio/runtime";
 
 // refs
@@ -68,6 +69,8 @@ const modals = useDesktopModalStore();
 const userStore = useUserStore();
 const dndStore = useDndStore();
 const platformStore = usePlatformStore();
+const projectStore = useProjectStore();
+const codeEditor = useCodeEditorStore();
 
 // computed properties
 const isUserActivated = computed(() => userStore.user !== null);
@@ -114,6 +117,12 @@ watchEffect(() => {
 		}
 	}
 });
+
+watch(
+	() => projectStore.activeProject?.id,
+	() => codeEditor.switchProject(projectStore.activeProject),
+	{ immediate: true },
+);
 
 // lifecycle hooks
 onMounted(async () => {

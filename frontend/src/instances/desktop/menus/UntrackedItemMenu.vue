@@ -285,7 +285,10 @@ onMounted(async () => {
   menu.popUpMenu = popUpMenu.value;
   const item = untrackedItemStore.selectedUntrackedItem;
   if (item?.type !== 'untracked_asset' || !await FSService.Exists(item.file_path)) return;
-  const classification = await FSService.ClassifyCodeFile(item.file_path);
+  const classification = await FSService.ClassifyCodeFile(
+    projectStore.activeProject.working_directory,
+    item.file_path,
+  );
   canOpenInCodeEditor.value = classification.text;
 });
 

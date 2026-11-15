@@ -3,7 +3,7 @@
     <SearchBar
       ref="searchBar"
       v-model="codeEditor.findQuery"
-      placeholder="Find"
+      :placeholder="$t('codeEditor.find')"
       @input="search"
       @clear="search"
     />
@@ -11,17 +11,17 @@
     <ActionButton
       :icon="getAppIcon('chevron-up')"
       :buttonFunction="findPrevious"
-      v-tooltip="'Previous match'"
+      v-tooltip="$t('codeEditor.previousMatch')"
     />
     <ActionButton
       :icon="getAppIcon('chevron-down')"
       :buttonFunction="findNext"
-      v-tooltip="'Next match'"
+      v-tooltip="$t('codeEditor.nextMatch')"
     />
     <ActionButton
       :icon="getAppIcon('close')"
       :buttonFunction="close"
-      v-tooltip="'Close'"
+      v-tooltip="$t('codeEditor.close')"
     />
   </div>
 </template>
@@ -32,27 +32,28 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useIconStore } from '@/stores/icons';
+import { useCodeEditorController } from '@/composables/useCodeEditorController';
+import { useI18n } from 'vue-i18n';
 
 const codeEditor = useCodeEditorStore();
 const iconStore = useIconStore();
+const editorController = useCodeEditorController();
+const { t } = useI18n();
 const searchBar = ref(null);
 
 const findCountLabel = computed(() => {
   if (!codeEditor.findQuery) return '';
-  if (!codeEditor.findMatchCount) return 'No results';
+  if (!codeEditor.findMatchCount) return t('codeEditor.noResults');
   return `${codeEditor.findMatchIndex} of ${codeEditor.findMatchCount}`;
 });
 
 const getAppIcon = (name) => iconStore.getAppIcon(name);
-const dispatchFind = (action) => window.dispatchEvent(new CustomEvent('code-editor-find', {
-  detail: { action, query: codeEditor.findQuery },
-}));
-const search = () => dispatchFind('search');
-const findNext = () => dispatchFind('next');
-const findPrevious = () => dispatchFind('previous');
+const search = () => editorController.runFind('search', codeEditor.findQuery);
+const findNext = () => editorController.runFind('next', codeEditor.findQuery);
+const findPrevious = () => editorController.runFind('previous', codeEditor.findQuery);
 const close = () => {
   codeEditor.hideFind();
-  dispatchFind('close');
+  editorController.runFind('close');
 };
 const handleKeydown = (event) => {
   if (event.key === 'Escape') {

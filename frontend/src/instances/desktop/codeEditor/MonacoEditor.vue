@@ -29,9 +29,13 @@ import 'monaco-editor/languages/definitions/xml/register';
 import 'monaco-editor/languages/definitions/yaml/register';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useMenu } from '@/stores/menu';
+import { useCodeEditorController } from '@/composables/useCodeEditorController';
+import { useI18n } from 'vue-i18n';
 
 const codeEditor = useCodeEditorStore();
 const menu = useMenu();
+const editorController = useCodeEditorController();
+const { t } = useI18n();
 const editorRoot = ref(null);
 let editor = null;
 let model = null;
@@ -77,10 +81,10 @@ const createModel = (_path, previousPath) => {
   changeSubscription = model.onDidChangeContent(() => {
     if (!applyingDocumentContent) codeEditor.updateContent(model.getValue());
     updateHistoryState();
-    if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
+    if (codeEditor.findVisible) runFind('search', codeEditor.findQuery);
   });
   updateHistoryState();
-  if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
+  if (codeEditor.findVisible) runFind('search', codeEditor.findQuery);
 };
 
 const cssColorToHex = (value) => {
@@ -142,12 +146,12 @@ const syncDocumentContent = () => {
   updateHistoryState();
 };
 
-const runCommand = (event) => {
+const runCommand = (requestedCommand) => {
   const commands = {
     undo: 'undo',
     redo: 'redo',
   };
-  const command = commands[event.detail];
+  const command = commands[requestedCommand];
   if (command) editor?.trigger('clustta', command, null);
 };
 
@@ -158,8 +162,7 @@ const selectFindMatch = () => {
   editor.revealRangeInCenterIfOutsideViewport(range);
 };
 
-const runFind = (event) => {
-  const { action, query = '' } = event.detail || {};
+const runFind = (action, query = '') => {
   if (action === 'close') {
     findMatches = [];
     findIndex = -1;
@@ -185,12 +188,14 @@ const runFind = (event) => {
   selectFindMatch();
 };
 
-const showEditorMenu = (event) => menu.showCodeEditorMenu(event, [
-  { id: 'cut', label: 'Cut', icon: 'scissors', action: () => editor?.trigger('clustta', 'editor.action.clipboardCutAction', null) },
-  { id: 'copy', label: 'Copy', icon: 'copy', action: () => editor?.trigger('clustta', 'editor.action.clipboardCopyAction', null) },
-  { id: 'paste', label: 'Paste', icon: 'clipboard', action: () => editor?.trigger('clustta', 'editor.action.clipboardPasteAction', null) },
+const controller = { runCommand, runFind };
+
+const showEditorMenu = (event) => menu.showCommandMenu(event, [
+  { id: 'cut', label: t('common.cut'), icon: 'scissors', action: () => editor?.trigger('clustta', 'editor.action.clipboardCutAction', null) },
+  { id: 'copy', label: t('common.copy'), icon: 'copy', action: () => editor?.trigger('clustta', 'editor.action.clipboardCopyAction', null) },
+  { id: 'paste', label: t('common.paste'), icon: 'clipboard', action: () => editor?.trigger('clustta', 'editor.action.clipboardPasteAction', null) },
   { id: 'divider-1', divider: true },
-  { id: 'find', label: 'Find', icon: 'file-search', action: codeEditor.showFind },
+  { id: 'find', label: t('codeEditor.find'), icon: 'file-search', action: codeEditor.showFind },
 ]);
 
 watch(() => codeEditor.activePath, createModel);
@@ -226,19 +231,19 @@ onMounted(() => {
   });
   editor.addAction({
     id: 'clustta-save-file',
-    label: 'Save',
+    label: t('codeEditor.save'),
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
     run: () => codeEditor.saveDocument(),
   });
   editor.addAction({
     id: 'clustta-find',
-    label: 'Find',
+    label: t('codeEditor.find'),
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyF],
     run: () => codeEditor.showFind(),
   });
   editor.addAction({
     id: 'clustta-save-all',
-    label: 'Save All',
+    label: t('codeEditor.saveAll'),
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS],
     run: () => codeEditor.saveAll(),
   });
@@ -247,13 +252,11 @@ onMounted(() => {
     monaco.editor.remeasureFonts();
     editor?.layout();
   });
-  window.addEventListener('code-editor-command', runCommand);
-  window.addEventListener('code-editor-find', runFind);
+  editorController.registerController(controller);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('code-editor-command', runCommand);
-  window.removeEventListener('code-editor-find', runFind);
+  editorController.unregisterController(controller);
   saveViewState(codeEditor.activePath);
   themeObserver?.disconnect();
   changeSubscription?.dispose();

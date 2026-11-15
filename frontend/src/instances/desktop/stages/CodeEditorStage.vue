@@ -27,9 +27,9 @@ const handleShortcut = (event) => {
   event.preventDefault();
   event.stopPropagation();
 
-  if (key === 'b') codeEditor.explorerVisible = !codeEditor.explorerVisible;
+  if (key === 'b') codeEditor.toggleExplorer();
   if (key === 'f') codeEditor.showFind();
-  if (key === 'p') panes.showDetailsPane = !panes.showDetailsPane;
+  if (key === 'p') codeEditor.toggleDetailsPane();
   if (key === 's' && event.shiftKey) codeEditor.saveAll();
   else if (key === 's') codeEditor.saveDocument();
 };

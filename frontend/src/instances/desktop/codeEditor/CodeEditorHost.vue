@@ -3,14 +3,14 @@
     <CodeEditorToolbar />
     <ExternalFileChangeBanner />
     <CodeEditorFindBar v-if="codeEditor.findVisible" />
-    <div v-if="codeEditor.loading" class="editor-loading">Loading...</div>
+    <div v-if="codeEditor.loading" class="editor-loading">{{ $t('codeEditor.loading') }}</div>
     <PageState
       v-else-if="codeEditor.activeDocument?.fileMissing"
       class="missing-file-state"
       illustration="/page-states/resources.png"
     />
     <MonacoEditor v-else-if="codeEditor.activeDocument" />
-    <div v-else class="editor-empty">Open a text file from the browser or explorer.</div>
+    <div v-else class="editor-empty">{{ $t('codeEditor.openPrompt') }}</div>
   </section>
 </template>
 
@@ -22,13 +22,14 @@ import CodeEditorFindBar from '@/instances/desktop/codeEditor/CodeEditorFindBar.
 import ExternalFileChangeBanner from '@/instances/desktop/codeEditor/ExternalFileChangeBanner.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { usePaneStore } from '@/stores/panes';
+import i18n from '@/i18n';
 
 const codeEditor = useCodeEditorStore();
 const panes = usePaneStore();
 
 const MonacoEditor = defineAsyncComponent({
   loader: () => import('@/instances/desktop/codeEditor/MonacoEditor.vue'),
-  loadingComponent: () => h('div', { class: 'editor-loading' }, 'Loading...'),
+  loadingComponent: () => h('div', { class: 'editor-loading' }, i18n.global.t('codeEditor.loading')),
   delay: 0,
 });
 </script>

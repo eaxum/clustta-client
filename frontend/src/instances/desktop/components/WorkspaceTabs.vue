@@ -55,14 +55,14 @@
               :useAlert="true"
               :noFilter="true"
               :buttonFunction="(event) => showDirtyCloseMenu(event, document)"
-              v-tooltip="'Modified'"
+              v-tooltip="$t('codeEditor.modified')"
             />
             <ActionButton
               v-else
               class="document-close"
               :icon="getAppIcon('close')"
               :buttonFunction="() => codeEditor.closeDocument(document.path)"
-              v-tooltip="'Close'"
+              v-tooltip="$t('codeEditor.close')"
             />
           </div>
         </div>
@@ -94,7 +94,7 @@ import { useCollectionStore } from '@/stores/collections';
 import { useCommonStore } from '@/stores/common';
 import { useProjectStore } from '@/stores/projects';
 import { useDesktopModalStore } from '@/stores/desktopModals';
-import { CODE_FILE_MISSING_STATES, useCodeEditorStore } from '@/stores/codeEditor';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useStageStore } from '@/stores/stages';
 import { useMenu } from '@/stores/menu';
 import { getCodeFileIcon } from '@/lib/codeFileIcons';
@@ -172,13 +172,13 @@ const isActiveDocument = (document) => (
 );
 
 const isDocumentMissing = (document) => (
-  document.fileMissing || CODE_FILE_MISSING_STATES.has(document.asset?.file_status)
+  codeEditor.documentState(document).missing
 );
 
-const showDirtyCloseMenu = (event, document) => menu.showCodeEditorMenu(event, [
+const showDirtyCloseMenu = (event, document) => menu.showCommandMenu(event, [
   {
     id: 'save-close',
-    label: 'Save and Close',
+    label: t('codeEditor.saveAndClose'),
     icon: 'circle-check',
     action: async () => {
       await codeEditor.saveDocument(document.path);
@@ -187,12 +187,9 @@ const showDirtyCloseMenu = (event, document) => menu.showCodeEditorMenu(event, [
   },
   {
     id: 'discard-close',
-    label: 'Discard and Close',
+    label: t('codeEditor.discardAndClose'),
     icon: 'close',
-    action: () => {
-      document.dirty = false;
-      codeEditor.closeDocument(document.path);
-    },
+    action: () => codeEditor.discardDocument(document.path),
   },
 ], { anchor: true, position: 'bottom' });
 
@@ -376,12 +373,6 @@ watch(
   () => [stage.activeStage, activeWorkspace.value, codeEditor.activePath],
   scheduleSelectionIndicatorUpdate,
 );
-watch(
-  () => projectStore.activeProject?.id,
-  () => codeEditor.switchProject(projectStore.activeProject),
-  { immediate: true },
-);
-
 onMounted(async () => {
   updateTabRects()
   window.addEventListener('resize', updateTabRects);

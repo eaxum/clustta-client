@@ -130,7 +130,10 @@ export const useAssetLauncher = () => {
     }
     const filePath = asset.pointer || asset.file_path;
     if (settingsStore.openTextFilesInClustta && await FSService.Exists(filePath)) {
-      const classification = await FSService.ClassifyCodeFile(filePath);
+      const classification = await FSService.ClassifyCodeFile(
+        projectStore.activeProject.working_directory,
+        filePath,
+      );
       if (classification.text) {
         await codeEditor.openDocument(filePath, asset, false);
         return;

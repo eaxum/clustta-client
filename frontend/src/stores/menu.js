@@ -33,7 +33,7 @@ export const useMenu = defineStore("useMenu", {
       viewMenu: false,
       checkpointSelectionMenu: false,
       roleSelectionMenu: false,
-      codeEditorMenu: false,
+      commandMenu: false,
     },
 
     // Sub-menu navigation state
@@ -64,10 +64,10 @@ export const useMenu = defineStore("useMenu", {
       'viewMenu',
       'checkpointSelectionMenu',
       'roleSelectionMenu',
-      'codeEditorMenu',
+      'commandMenu',
     ],
 
-    codeEditorMenuData: [],
+    commandMenuData: [],
 
     checkpointSelectionMenuData: {
       key: '',
@@ -224,9 +224,9 @@ export const useMenu = defineStore("useMenu", {
       await this.showContextMenu(event, 'roleSelectionMenu', true, { anchor: true, position: 'bottom' });
     },
 
-    async showCodeEditorMenu(event, items, options = false) {
-      this.codeEditorMenuData = items;
-      await this.showContextMenu(event, 'codeEditorMenu', true, options);
+    async showCommandMenu(event, items, options = false) {
+      this.commandMenuData = items;
+      await this.showContextMenu(event, 'commandMenu', true, options);
     },
 
     hideContextMenu(event) {

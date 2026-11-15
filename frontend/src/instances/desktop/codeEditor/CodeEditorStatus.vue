@@ -3,7 +3,7 @@
     <span>{{ document.classification.language_id }}</span>
     <span>{{ document.classification.encoding }}</span>
     <span>{{ document.classification.line_ending }}</span>
-    <span>{{ document.dirty ? 'Modified' : 'Saved' }}</span>
+    <span>{{ document.dirty ? $t('codeEditor.modified') : $t('codeEditor.saved') }}</span>
   </div>
 </template>
 
