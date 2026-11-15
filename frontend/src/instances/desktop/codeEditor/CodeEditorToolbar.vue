@@ -12,6 +12,7 @@
     <div class="toolbar-divider"></div>
     <ActionButton :label="$t('codeEditor.file')" :showLabel="true" :showIcon="false" @click="showFileMenu" />
     <ActionButton :label="$t('codeEditor.edit')" :showLabel="true" :showIcon="false" @click="showEditMenu" />
+    <ActionButton :label="$t('codeEditor.script')" :showLabel="true" :showIcon="false" @click="showScriptMenu" />
     <ActionButton :label="$t('codeEditor.view')" :showLabel="true" :showIcon="false" @click="showViewMenu" />
     <div class="toolbar-spacer"></div>
     <ActionButton
@@ -108,6 +109,18 @@ const showEditMenu = (event) => menu.showCommandMenu(event, [
   { id: 'redo', label: t('codeEditor.redo'), icon: 'revert', shortcut: 'redo', disabled: !codeEditor.canRedo, action: () => editorController.runCommand('redo') },
   { id: 'divider-1', divider: true },
   { id: 'find', label: t('codeEditor.find'), icon: 'file-search', shortcut: 'find', action: codeEditor.showFind },
+], { anchor: true, position: 'bottom' });
+
+const openChat = () => {
+  panes.showDetailsPane = true;
+  panes.setPaneVisibility('console', true);
+};
+
+const showScriptMenu = (event) => menu.showCommandMenu(event, [
+  { id: 'run', label: t('codeEditor.run'), icon: 'play-pause' },
+  { id: 'create-hook', label: t('codeEditor.createHook'), icon: 'hook' },
+  { id: 'add-to-chat', label: t('codeEditor.addToChat'), icon: 'console', action: openChat },
+  { id: 'script-settings', label: t('codeEditor.settings'), icon: 'settings' },
 ], { anchor: true, position: 'bottom' });
 
 const showViewMenu = (event) => menu.showCommandMenu(event, [
