@@ -93,6 +93,7 @@ watch(() => codeEditor.findFocusRequest, async () => {
   border: var(--transparent-line);
   border-radius: var(--large-radius);
   background-color: var(--surface-2);
+  color: var(--text);
   box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
 }
 
@@ -101,9 +102,21 @@ watch(() => codeEditor.findFocusRequest, async () => {
   height: 32px;
 }
 
+.code-editor-find :deep(.searchbar-input) {
+  color: var(--text);
+  caret-color: var(--text);
+  -webkit-text-fill-color: var(--text);
+}
+
+.code-editor-find :deep(.searchbar-input::placeholder) {
+  color: var(--text-muted);
+  opacity: 1;
+  -webkit-text-fill-color: var(--text-muted);
+}
+
 .find-count {
   min-width: 64px;
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 11px;
   text-align: center;
   white-space: nowrap;

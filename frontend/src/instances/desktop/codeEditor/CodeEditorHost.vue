@@ -4,6 +4,11 @@
     <ExternalFileChangeBanner />
     <CodeEditorFindBar v-if="codeEditor.findVisible" />
     <div v-if="codeEditor.loading" class="editor-loading">Loading...</div>
+    <PageState
+      v-else-if="codeEditor.activeDocument?.fileMissing"
+      class="missing-file-state"
+      illustration="/page-states/resources.png"
+    />
     <MonacoEditor v-else-if="codeEditor.activeDocument" />
     <div v-else class="editor-empty">Open a text file from the browser or explorer.</div>
   </section>
@@ -11,6 +16,7 @@
 
 <script setup>
 import { defineAsyncComponent, h } from 'vue';
+import PageState from '@/instances/common/components/PageState.vue';
 import CodeEditorToolbar from '@/instances/desktop/codeEditor/CodeEditorToolbar.vue';
 import CodeEditorFindBar from '@/instances/desktop/codeEditor/CodeEditorFindBar.vue';
 import ExternalFileChangeBanner from '@/instances/desktop/codeEditor/ExternalFileChangeBanner.vue';
@@ -38,7 +44,6 @@ const MonacoEditor = defineAsyncComponent({
   background-color: var(--surface-1);
   border-radius: var(--normal-radius);
   box-sizing: border-box;
-  /* background-color: blue; */
 }
 
 .code-editor-host-expanded {
@@ -52,5 +57,10 @@ const MonacoEditor = defineAsyncComponent({
   align-items: center;
   justify-content: center;
   color: var(--text-soft);
+}
+
+.missing-file-state {
+  flex: 1;
+  min-height: 0;
 }
 </style>

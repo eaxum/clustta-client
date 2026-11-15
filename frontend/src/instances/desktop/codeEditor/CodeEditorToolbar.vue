@@ -2,8 +2,8 @@
   <div class="code-editor-toolbar">
     <ActionButton
       :icon="getAppIcon(fileState.icon)"
-      :isInactive="!canViewCheckpoints"
-      :buttonFunction="codeEditor.viewCheckpoints"
+      :isInactive="!fileStateAction"
+      :buttonFunction="fileStateAction"
       :useAlert="fileState.alert"
       :useDanger="fileState.danger"
       :noFilter="fileState.noFilter"
@@ -15,6 +15,18 @@
     <ActionButton :label="'View'" :showLabel="true" :showIcon="false" @click="showViewMenu" />
     <div class="toolbar-spacer"></div>
     <ActionButton
+      v-if="canViewCheckpoints"
+      :icon="getAppIcon('checkpoint-stone')"
+      :buttonFunction="codeEditor.viewCheckpoints"
+      v-tooltip="'Checkpoints'"
+    />
+    <ActionButton
+      v-if="canViewCheckpoints"
+      :icon="getAppIcon('console')"
+      :buttonFunction="codeEditor.viewChat"
+      v-tooltip="'Chat'"
+    />
+    <ActionButton
       :icon="panes.showDetailsPane ? getAppIcon('collapse-right') : getAppIcon('collapse-left')"
       :buttonFunction="toggleDetailsPane"
       v-tooltip="{ text: panes.showDetailsPane ? 'Hide details' : 'Show details', shortcut: 'toggleDetails' }"
@@ -25,26 +37,38 @@
 <script setup>
 import { computed } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
-import { useCodeEditorStore } from '@/stores/codeEditor';
+import { CODE_FILE_RESTORE_STATES, useCodeEditorStore } from '@/stores/codeEditor';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { usePaneStore } from '@/stores/panes';
 import { useRevealLabel } from '@/composables/useRevealLabel';
+import { canCreateCheckpointForItem } from '@/lib/permissions';
 
 const codeEditor = useCodeEditorStore();
 const iconStore = useIconStore();
 const menu = useMenu();
 const panes = usePaneStore();
 const { showLabel } = useRevealLabel();
+const FILE_STATE_ACTION_STATES = new Set(['outdated', 'fetchable', 'missing']);
 
 const canViewCheckpoints = computed(() => {
   const asset = codeEditor.activeDocument?.asset;
   return !!asset?.id && asset.type !== 'untracked_asset';
 });
 
+const canCreateCheckpoint = computed(() => {
+  const asset = codeEditor.activeDocument?.asset;
+  const hasCheckpointChanges = asset?.type === 'untracked_asset' || asset?.file_status === 'modified';
+  return hasCheckpointChanges && canCreateCheckpointForItem(asset);
+});
+
 const fileState = computed(() => {
+  const document = codeEditor.activeDocument;
   const asset = codeEditor.activeDocument?.asset;
   if (!asset) return { icon: 'checkpoint-stone', label: 'Checkpoint state unavailable' };
+  if (document?.fileMissing && asset.id) {
+    return { icon: 'fetch', label: 'File is missing - restore latest checkpoint' };
+  }
   if (asset.type === 'untracked_asset') {
     return { icon: 'plus-stone', label: 'Not checkpointed', danger: true, noFilter: true };
   }
@@ -56,6 +80,15 @@ const fileState = computed(() => {
     outdated: { icon: 'circle-check', label: 'File is not at the latest checkpoint', alert: true, noFilter: true },
   };
   return states[asset.file_status] || { icon: 'checkpoint-stone', label: 'Checkpoint state unavailable' };
+});
+
+const fileStateAction = computed(() => {
+  const status = codeEditor.activeDocument?.asset?.file_status;
+  if (codeEditor.activeDocument?.fileMissing || FILE_STATE_ACTION_STATES.has(status)) {
+    return () => codeEditor.revertDocument();
+  }
+  if (canCreateCheckpoint.value) return () => codeEditor.createCheckpoint();
+  return null;
 });
 
 const getAppIcon = (name) => iconStore.getAppIcon(name);
@@ -71,7 +104,15 @@ const saveActive = async () => {
 const showFileMenu = (event) => menu.showCodeEditorMenu(event, [
   { id: 'save', label: 'Save', icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
   { id: 'save-all', label: 'Save All', icon: 'circle-check', shortcut: 'saveAll', action: codeEditor.saveAll },
-  { id: 'revert', label: 'Revert File', icon: 'revert', disabled: !codeEditor.activeDocument?.dirty, action: codeEditor.revertDocument },
+  {
+    id: 'revert',
+    label: 'Revert File',
+    icon: 'revert',
+    disabled: !codeEditor.activeDocument?.dirty
+      && !codeEditor.activeDocument?.externalChanged
+      && !CODE_FILE_RESTORE_STATES.has(codeEditor.activeDocument?.asset?.file_status),
+    action: codeEditor.revertDocument,
+  },
   { id: 'divider-1', divider: true },
   { id: 'view-in-project', label: 'View in project', icon: 'folder', disabled: !codeEditor.activeDocument, action: codeEditor.viewInProject },
   { id: 'view-in-explorer', label: showLabel.value, icon: 'folder-arrow-up-right', action: codeEditor.revealInExplorer },
@@ -79,29 +120,31 @@ const showFileMenu = (event) => menu.showCodeEditorMenu(event, [
 ], { anchor: true, position: 'bottom' });
 
 const showEditMenu = (event) => menu.showCodeEditorMenu(event, [
-  { id: 'undo', label: 'Undo', icon: 'undo', shortcut: 'undo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'undo' })) },
-  { id: 'redo', label: 'Redo', icon: 'revert', shortcut: 'redo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'redo' })) },
+  { id: 'undo', label: 'Undo', icon: 'undo', shortcut: 'undo', disabled: !codeEditor.canUndo, action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'undo' })) },
+  { id: 'redo', label: 'Redo', icon: 'revert', shortcut: 'redo', disabled: !codeEditor.canRedo, action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'redo' })) },
   { id: 'divider-1', divider: true },
   { id: 'find', label: 'Find', icon: 'file-search', shortcut: 'find', action: codeEditor.showFind },
 ], { anchor: true, position: 'bottom' });
 
 const showViewMenu = (event) => menu.showCodeEditorMenu(event, [
+  ...(canViewCheckpoints.value ? [
+    { id: 'view-checkpoints', label: 'Checkpoints', icon: 'checkpoint-stone', action: codeEditor.viewCheckpoints },
+    { id: 'view-chat', label: 'Chat', icon: 'console', action: codeEditor.viewChat },
+  ] : []),
   {
     id: 'toggle-code-browser',
-    label: codeEditor.explorerVisible ? 'Hide Code Browser' : 'Show Code Browser',
+    label: codeEditor.explorerVisible ? 'Hide Browser' : 'Show Browser',
     icon: 'folder',
     shortcut: 'toggleCodeBrowser',
     action: () => { codeEditor.explorerVisible = !codeEditor.explorerVisible; },
   },
   {
     id: 'toggle-details',
-    label: panes.showDetailsPane ? 'Hide Details' : 'Show Details',
-    icon: panes.showDetailsPane ? 'collapse-right' : 'collapse-left',
+    label: 'Details',
+    icon: 'info',
     shortcut: 'toggleDetails',
     action: toggleDetailsPane,
   },
-  { id: 'divider-1', divider: true },
-  { id: 'view-checkpoints', label: 'View checkpoints/history', icon: 'checkpoint-stone', disabled: !canViewCheckpoints.value, action: codeEditor.viewCheckpoints },
 ], { anchor: true, position: 'bottom' });
 
 </script>
@@ -113,11 +156,8 @@ const showViewMenu = (event) => menu.showCodeEditorMenu(event, [
   min-height: 38px;
   padding: 0 .45rem;
   background-color: var(--surface-2);
-  /* border-radius: var(--small-radius); */
   border-bottom-left-radius: var(--small-radius);
   border-bottom-right-radius: var(--small-radius);
-  /* outline: var(--transparent-line); */
-  /* outline-offset: -1px; */
 }
 
 .toolbar-divider {

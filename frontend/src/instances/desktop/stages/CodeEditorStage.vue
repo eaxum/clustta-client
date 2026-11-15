@@ -40,7 +40,10 @@ useFsWatch(
   { debounce: 150 },
 );
 
-onMounted(() => window.addEventListener('keydown', handleShortcut, true));
+onMounted(() => {
+  window.addEventListener('keydown', handleShortcut, true);
+  codeEditor.validateOpenDocuments();
+});
 onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut, true));
 </script>
 

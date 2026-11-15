@@ -39,6 +39,11 @@ let changeSubscription = null;
 let themeObserver = null;
 let findMatches = [];
 let findIndex = -1;
+let applyingDocumentContent = false;
+
+const updateHistoryState = () => {
+  codeEditor.setEditorHistoryState(model?.canUndo() || false, model?.canRedo() || false);
+};
 
 self.MonacoEnvironment = {
   getWorker() {
@@ -52,7 +57,7 @@ const saveViewState = (path) => {
   if (document) document.viewState = editor.saveViewState();
 };
 
-const createModel = (path, previousPath) => {
+const createModel = (_path, previousPath) => {
   const document = codeEditor.activeDocument;
   if (!document || !editor) return;
   saveViewState(previousPath);
@@ -70,9 +75,11 @@ const createModel = (path, previousPath) => {
   editor.updateOptions({ readOnly: !document.classification.editable });
   if (document.viewState) editor.restoreViewState(document.viewState);
   changeSubscription = model.onDidChangeContent(() => {
-    codeEditor.updateContent(model.getValue());
+    if (!applyingDocumentContent) codeEditor.updateContent(model.getValue());
+    updateHistoryState();
     if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
   });
+  updateHistoryState();
   if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
 };
 
@@ -125,8 +132,14 @@ const syncDocumentContent = () => {
   if (!document || !model || model.uri.fsPath !== monaco.Uri.file(document.path).fsPath) return;
   if (model.getValue() === document.content) return;
   const viewState = editor.saveViewState();
-  model.setValue(document.content);
+  applyingDocumentContent = true;
+  try {
+    model.setValue(document.content);
+  } finally {
+    applyingDocumentContent = false;
+  }
   if (viewState) editor.restoreViewState(viewState);
+  updateHistoryState();
 };
 
 const runCommand = (event) => {
@@ -177,7 +190,7 @@ const showEditorMenu = (event) => menu.showCodeEditorMenu(event, [
   { id: 'copy', label: 'Copy', icon: 'copy', action: () => editor?.trigger('clustta', 'editor.action.clipboardCopyAction', null) },
   { id: 'paste', label: 'Paste', icon: 'clipboard', action: () => editor?.trigger('clustta', 'editor.action.clipboardPasteAction', null) },
   { id: 'divider-1', divider: true },
-  { id: 'find', label: 'Find', icon: 'search', action: () => editor?.trigger('clustta', 'actions.find', null) },
+  { id: 'find', label: 'Find', icon: 'file-search', action: codeEditor.showFind },
 ]);
 
 watch(() => codeEditor.activePath, createModel);
@@ -246,6 +259,7 @@ onBeforeUnmount(() => {
   changeSubscription?.dispose();
   model?.dispose();
   editor?.dispose();
+  codeEditor.setEditorHistoryState(false, false);
 });
 </script>
 

@@ -39,6 +39,7 @@
           :class="{
             active: isActiveDocument(document),
             preview: document.preview,
+            missing: isDocumentMissing(document),
             'source-tab-first': documentIndex === 0,
           }"
           @click="codeEditor.activateDocument(document.path)"
@@ -93,7 +94,7 @@ import { useCollectionStore } from '@/stores/collections';
 import { useCommonStore } from '@/stores/common';
 import { useProjectStore } from '@/stores/projects';
 import { useDesktopModalStore } from '@/stores/desktopModals';
-import { useCodeEditorStore } from '@/stores/codeEditor';
+import { CODE_FILE_MISSING_STATES, useCodeEditorStore } from '@/stores/codeEditor';
 import { useStageStore } from '@/stores/stages';
 import { useMenu } from '@/stores/menu';
 import { getCodeFileIcon } from '@/lib/codeFileIcons';
@@ -168,6 +169,10 @@ const isActiveTab = (workspace) => {
 
 const isActiveDocument = (document) => (
   stage.activeStage === 'codeEditor' && codeEditor.activePath === document.path
+);
+
+const isDocumentMissing = (document) => (
+  document.fileMissing || CODE_FILE_MISSING_STATES.has(document.asset?.file_status)
 );
 
 const showDirtyCloseMenu = (event, document) => menu.showCodeEditorMenu(event, [
@@ -515,6 +520,11 @@ const getTabStyle = (index) => {
 
 .source-tab.preview .tab-title {
   font-style: italic;
+}
+
+.source-tab.missing .tab-title {
+  color: var(--danger);
+  text-decoration: line-through;
 }
 
 .code-file-icon {

@@ -12,7 +12,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount } from 'vue';
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useProjectStore } from '@/stores/projects';
@@ -21,7 +21,10 @@ import { useStageStore } from '@/stores/stages';
 const codeEditor = useCodeEditorStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
-const query = ref('');
+const query = computed({
+  get: () => codeEditor.searchQuery,
+  set: (value) => { codeEditor.searchQuery = value; },
+});
 let searchTimer = null;
 
 const search = () => {
