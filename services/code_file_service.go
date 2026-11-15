@@ -100,12 +100,25 @@ func (f *FSService) ListCodeFileTypes() []CodeFileType {
 	return append([]CodeFileType(nil), codeFileTypes...)
 }
 
-func (f *FSService) ClassifyCodeFile(projectPath, projectRoot, path string) (CodeFileClassification, error) {
+func (f *FSService) ClassifyCodeFile(projectPath, path string) (CodeFileClassification, error) {
+	projectRoot, err := codeProjectRoot(projectPath)
+	if err != nil {
+		return CodeFileClassification{}, err
+	}
 	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
 	if err != nil {
 		return CodeFileClassification{Reason: "outside_project"}, err
 	}
+	if err := authorizeCodeFile(projectPath, projectRoot, canonicalPath, false); err != nil {
+		return CodeFileClassification{
+			ReadOnly: true,
+			Reason:   "permission_denied",
+		}, nil
+	}
+	return classifyCodeFile(canonicalPath)
+}
 
+func classifyCodeFile(canonicalPath string) (CodeFileClassification, error) {
 	info, err := os.Stat(canonicalPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -156,22 +169,25 @@ func (f *FSService) ClassifyCodeFile(projectPath, projectRoot, path string) (Cod
 		classification.Editable = false
 		classification.Reason = "permission_denied"
 	}
-	if err := authorizeCodeFile(projectPath, projectRoot, canonicalPath, false); err != nil {
-		classification.Editable = false
-		classification.ReadOnly = true
-		classification.Reason = "permission_denied"
-	}
 	if !recognized {
 		classification.LanguageID = "plaintext"
 	}
 	return classification, nil
 }
 
-func (f *FSService) ReadCodeFile(projectPath, projectRoot, path string) (CodeFileDocument, error) {
-	if err := authorizeCodeFile(projectPath, projectRoot, path, false); err != nil {
+func (f *FSService) ReadCodeFile(projectPath, path string) (CodeFileDocument, error) {
+	projectRoot, err := codeProjectRoot(projectPath)
+	if err != nil {
 		return CodeFileDocument{}, err
 	}
-	classification, err := f.ClassifyCodeFile(projectPath, projectRoot, path)
+	if err := authorizeCodeFile(projectPath, projectRoot, path, false); err != nil {
+		return CodeFileDocument{}, fmt.Errorf("authorize code file read: %w", err)
+	}
+	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
+	if err != nil {
+		return CodeFileDocument{}, err
+	}
+	classification, err := classifyCodeFile(canonicalPath)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -179,10 +195,6 @@ func (f *FSService) ReadCodeFile(projectPath, projectRoot, path string) (CodeFil
 		return CodeFileDocument{}, fmt.Errorf("file is not editable text: %s", classification.Reason)
 	}
 
-	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
-	if err != nil {
-		return CodeFileDocument{}, err
-	}
 	data, err := os.ReadFile(canonicalPath)
 	if err != nil {
 		return CodeFileDocument{}, err
@@ -197,11 +209,15 @@ func (f *FSService) ReadCodeFile(projectPath, projectRoot, path string) (CodeFil
 	}, nil
 }
 
-func (f *FSService) WriteCodeFile(projectPath, projectRoot, path, content, expectedIdentity string) (CodeFileDocument, error) {
-	if err := authorizeCodeFile(projectPath, projectRoot, path, true); err != nil {
+func (f *FSService) WriteCodeFile(projectPath, path, content, expectedIdentity string) (CodeFileDocument, error) {
+	projectRoot, err := codeProjectRoot(projectPath)
+	if err != nil {
 		return CodeFileDocument{}, err
 	}
-	document, err := f.ReadCodeFile(projectPath, projectRoot, path)
+	if err := authorizeCodeFile(projectPath, projectRoot, path, true); err != nil {
+		return CodeFileDocument{}, fmt.Errorf("authorize code file write: %w", err)
+	}
+	document, err := f.ReadCodeFile(projectPath, path)
 	if err != nil {
 		return CodeFileDocument{}, err
 	}
@@ -243,13 +259,34 @@ func (f *FSService) WriteCodeFile(projectPath, projectRoot, path, content, expec
 	if err := replaceCodeFile(temporaryPath, document.Path); err != nil {
 		return CodeFileDocument{}, err
 	}
-	return f.ReadCodeFile(projectPath, projectRoot, document.Path)
+	return f.ReadCodeFile(projectPath, document.Path)
+}
+
+func codeProjectRoot(projectPath string) (string, error) {
+	if projectPath == "" {
+		return "", errors.New("project path is required")
+	}
+	db, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return "", fmt.Errorf("open project database: %w", err)
+	}
+	defer db.Close()
+	tx, err := db.Beginx()
+	if err != nil {
+		return "", fmt.Errorf("read project configuration: %w", err)
+	}
+	defer tx.Rollback()
+	workingDirectory, err := utils.GetProjectWorkingDir(tx)
+	if err != nil {
+		return "", fmt.Errorf("get project working directory: %w", err)
+	}
+	if strings.TrimSpace(workingDirectory) == "" {
+		return "", errors.New("project working directory is not configured")
+	}
+	return workingDirectory, nil
 }
 
 func authorizeCodeFile(projectPath, projectRoot, path string, write bool) error {
-	if projectPath == "" {
-		return nil
-	}
 	canonicalPath, err := canonicalCodeFilePath(projectRoot, path)
 	if err != nil {
 		return err
@@ -262,18 +299,18 @@ func authorizeCodeFile(projectPath, projectRoot, path string, write bool) error 
 	assetPath := strings.TrimSuffix(filepath.ToSlash(relativePath), extension)
 	db, err := utils.OpenDb(projectPath)
 	if err != nil {
-		return err
+		return fmt.Errorf("open project database: %w", err)
 	}
 	defer db.Close()
 	tx, err := db.Beginx()
 	if err != nil {
-		return err
+		return fmt.Errorf("begin code file authorization: %w", err)
 	}
 	defer tx.Rollback()
 	asset, assetErr := repository.GetAssetByPath(tx, assetPath, extension)
 	if assetErr != nil {
 		if !errors.Is(assetErr, error_service.ErrAssetNotFound) {
-			return assetErr
+			return fmt.Errorf("resolve code file asset: %w", assetErr)
 		}
 		if !write {
 			return nil
@@ -313,8 +350,12 @@ func authorizeCodeFileRead(tx *sqlx.Tx, asset models.Asset) error {
 	return errors.New("user does not have permission to view this asset")
 }
 
-func (f *FSService) SearchCodeFiles(projectPath, root, query string, maximumResults int, ignoreLines []string) ([]CodeFileSearchResult, error) {
+func (f *FSService) SearchCodeFiles(projectPath, query string, maximumResults int, ignoreLines []string) ([]CodeFileSearchResult, error) {
 	searchGeneration := f.codeSearchGeneration.Add(1)
+	root, err := codeProjectRoot(projectPath)
+	if err != nil {
+		return nil, err
+	}
 	canonicalRoot, err := canonicalCodeFilePath(root, root)
 	if err != nil {
 		return nil, err
@@ -397,9 +438,6 @@ func (f *FSService) SearchCodeFiles(projectPath, root, query string, maximumResu
 
 func deniedCodeSearchPaths(projectPath string) (map[string]struct{}, error) {
 	denied := make(map[string]struct{})
-	if projectPath == "" {
-		return denied, nil
-	}
 	db, err := utils.OpenDb(projectPath)
 	if err != nil {
 		return nil, err

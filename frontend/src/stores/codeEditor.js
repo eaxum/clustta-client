@@ -278,7 +278,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
           try {
             const document = await FSService.ReadCodeFile(
               useProjectStore().activeProject.uri,
-              useProjectStore().activeProject.working_directory,
               savedDocument.path,
             );
             if (switchId !== this.projectSwitchId) return;
@@ -416,7 +415,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       try {
         const document = await FSService.ReadCodeFile(
           useProjectStore().activeProject.uri,
-          useProjectStore().activeProject.working_directory,
           path,
         );
         const resolvedAsset = asset || await this.loadDocumentAsset(document);
@@ -499,7 +497,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       try {
         changed = await FSService.ReadCodeFile(
           useProjectStore().activeProject.uri,
-          useProjectStore().activeProject.working_directory,
           document.path,
         );
       } catch (error) {
@@ -553,7 +550,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       try {
         const saved = await FSService.WriteCodeFile(
           useProjectStore().activeProject.uri,
-          useProjectStore().activeProject.working_directory,
           document.path,
           document.content,
           document.content_identity,
@@ -612,7 +608,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       try {
         const changed = await FSService.ReadCodeFile(
           useProjectStore().activeProject.uri,
-          useProjectStore().activeProject.working_directory,
           path,
         );
         this.applyDiskDocument(document, changed);
@@ -650,7 +645,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         );
         const changed = await FSService.ReadCodeFile(
           projectStore.activeProject.uri,
-          projectStore.activeProject.working_directory,
           document.path,
         );
         this.applyDiskDocument(document, changed);
@@ -931,7 +925,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         const ignoreList = useProjectStore().activeProject?.ignore_list || [];
         const results = await FSService.SearchCodeFiles(
           useProjectStore().activeProject.uri,
-          projectRoot,
           query,
           200,
           ignoreList,

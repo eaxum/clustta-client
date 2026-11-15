@@ -2,25 +2,29 @@ package services
 
 import (
 	"clustta/internal/settings"
+	"clustta/internal/utils"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
 
-func prepareCodeFileProject(t *testing.T) string {
+func prepareCodeFileProject(t *testing.T) (string, string) {
 	t.Helper()
-	projectRoot, err := os.MkdirTemp(".", ".code-file-test-")
+	projectPath, projectRoot := setupTrackAssetProject(t)
+	db, err := utils.OpenDb(projectPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	projectRoot, err = filepath.Abs(projectRoot)
-	if err != nil {
+	if _, err := db.Exec("UPDATE role SET update_asset = 1 WHERE id = 'admin-role'"); err != nil {
+		db.Close()
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(projectRoot) })
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
 	settings.SetActiveProjectWorkingDir(projectRoot)
-	return projectRoot
+	return projectPath, projectRoot
 }
 
 func TestFindCodeFileTypeMatchesExactFilename(t *testing.T) {
@@ -67,7 +71,7 @@ func TestCodeFileEncodingRoundTripsUTF16(t *testing.T) {
 }
 
 func TestWriteCodeFileSkipsUnchangedContent(t *testing.T) {
-	projectRoot := prepareCodeFileProject(t)
+	projectPath, projectRoot := prepareCodeFileProject(t)
 	path := filepath.Join(projectRoot, "script.py")
 	if err := os.WriteFile(path, []byte("print('hello')\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -80,11 +84,11 @@ func TestWriteCodeFileSkipsUnchangedContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := &FSService{}
-	document, err := service.ReadCodeFile("", projectRoot, path)
+	document, err := service.ReadCodeFile(projectPath, path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.WriteCodeFile("", projectRoot, path, document.Content, document.ContentIdentity); err != nil {
+	if _, err := service.WriteCodeFile(projectPath, path, document.Content, document.ContentIdentity); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(path)
@@ -97,7 +101,7 @@ func TestWriteCodeFileSkipsUnchangedContent(t *testing.T) {
 }
 
 func TestSearchCodeFilesIncludesUnknownTextFiles(t *testing.T) {
-	projectRoot := prepareCodeFileProject(t)
+	projectPath, projectRoot := prepareCodeFileProject(t)
 	path := filepath.Join(projectRoot, "custom.notes")
 	if err := os.WriteFile(path, []byte("searchable text"), 0o644); err != nil {
 		t.Fatal(err)
@@ -105,7 +109,7 @@ func TestSearchCodeFilesIncludesUnknownTextFiles(t *testing.T) {
 	if !settings.IsPathAllowed(path) {
 		t.Fatalf("expected test path to be allowed: %s", path)
 	}
-	results, err := (&FSService{}).SearchCodeFiles("", projectRoot, "searchable", 10, nil)
+	results, err := (&FSService{}).SearchCodeFiles(projectPath, "searchable", 10, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +119,7 @@ func TestSearchCodeFilesIncludesUnknownTextFiles(t *testing.T) {
 }
 
 func TestSearchCodeFilesAppliesIgnoreRules(t *testing.T) {
-	projectRoot := prepareCodeFileProject(t)
+	projectPath, projectRoot := prepareCodeFileProject(t)
 	ignoredDirectory := filepath.Join(projectRoot, "generated")
 	if err := os.MkdirAll(ignoredDirectory, 0o755); err != nil {
 		t.Fatal(err)
@@ -123,7 +127,7 @@ func TestSearchCodeFilesAppliesIgnoreRules(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(ignoredDirectory, "ignored.py"), []byte("needle"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	results, err := (&FSService{}).SearchCodeFiles("", projectRoot, "needle", 10, []string{"generated/"})
+	results, err := (&FSService{}).SearchCodeFiles(projectPath, "needle", 10, []string{"generated/"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,15 +137,15 @@ func TestSearchCodeFilesAppliesIgnoreRules(t *testing.T) {
 }
 
 func TestClassifyCodeFileReportsMissingPath(t *testing.T) {
-	projectRoot := prepareCodeFileProject(t)
-	classification, err := (&FSService{}).ClassifyCodeFile("", projectRoot, filepath.Join(projectRoot, "missing.py"))
+	projectPath, projectRoot := prepareCodeFileProject(t)
+	classification, err := (&FSService{}).ClassifyCodeFile(projectPath, filepath.Join(projectRoot, "missing.py"))
 	if err == nil || classification.Reason != "missing" {
 		t.Fatalf("expected missing reason, got %#v, %v", classification, err)
 	}
 }
 
 func TestReadCodeFileRejectsPathOutsideRequestedProject(t *testing.T) {
-	projectRoot := prepareCodeFileProject(t)
+	projectPath, _ := prepareCodeFileProject(t)
 	outsideRoot, err := os.MkdirTemp(".", ".code-file-outside-")
 	if err != nil {
 		t.Fatal(err)
@@ -151,7 +155,7 @@ func TestReadCodeFileRejectsPathOutsideRequestedProject(t *testing.T) {
 	if err := os.WriteFile(path, []byte("print('outside')"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (&FSService{}).ReadCodeFile("", projectRoot, path); err == nil {
+	if _, err := (&FSService{}).ReadCodeFile(projectPath, path); err == nil {
 		t.Fatal("expected path outside requested project to be rejected")
 	}
 }
