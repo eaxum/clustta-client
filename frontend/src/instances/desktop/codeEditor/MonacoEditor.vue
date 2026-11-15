@@ -158,6 +158,13 @@ onMounted(() => {
     fontLigatures: false,
     minimap: { enabled: false },
     padding: { top: 12 },
+    scrollbar: {
+      horizontalScrollbarSize: 10,
+      horizontalSliderSize: 7,
+      useShadows: false,
+      verticalScrollbarSize: 10,
+      verticalSliderSize: 7,
+    },
     scrollBeyondLastLine: false,
     theme: 'clustta',
   });
@@ -203,5 +210,17 @@ onBeforeUnmount(() => {
   height: 100%;
   overflow: hidden;
   background-color: var(--surface-1);
+}
+
+.monaco-editor-root :deep(.monaco-scrollable-element > .scrollbar > .slider) {
+  border-radius: var(--large-radius);
+}
+
+.monaco-editor-root :deep(.monaco-scrollable-element > .scrollbar.vertical) {
+  right: 2px !important;
+}
+
+.monaco-editor-root :deep(.monaco-scrollable-element > .scrollbar.horizontal) {
+  bottom: 2px !important;
 }
 </style>

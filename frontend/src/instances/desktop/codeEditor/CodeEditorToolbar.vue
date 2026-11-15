@@ -2,7 +2,8 @@
   <div class="code-editor-toolbar">
     <ActionButton
       :icon="getAppIcon(fileState.icon)"
-      :isInactive="true"
+      :isInactive="!canViewCheckpoints"
+      :buttonFunction="codeEditor.viewCheckpoints"
       :useAlert="fileState.alert"
       :useDanger="fileState.danger"
       :noFilter="fileState.noFilter"
@@ -27,11 +28,18 @@ import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { usePaneStore } from '@/stores/panes';
+import { useRevealLabel } from '@/composables/useRevealLabel';
 
 const codeEditor = useCodeEditorStore();
 const iconStore = useIconStore();
 const menu = useMenu();
 const panes = usePaneStore();
+const { showLabel } = useRevealLabel();
+
+const canViewCheckpoints = computed(() => {
+  const asset = codeEditor.activeDocument?.asset;
+  return !!asset?.id && asset.type !== 'untracked_asset';
+});
 
 const fileState = computed(() => {
   const asset = codeEditor.activeDocument?.asset;
@@ -63,6 +71,11 @@ const showFileMenu = (event) => menu.showCodeEditorMenu(event, [
   { id: 'save', label: 'Save', icon: 'circle-check', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
   { id: 'save-all', label: 'Save All', icon: 'circle-check', action: codeEditor.saveAll },
   { id: 'divider-1', divider: true },
+  { id: 'view-in-project', label: 'View in project', icon: 'folder', disabled: !codeEditor.activeDocument?.asset, action: codeEditor.viewInProject },
+  { id: 'view-in-explorer', label: showLabel.value, icon: 'folder-arrow-up-right', action: codeEditor.revealInExplorer },
+  { id: 'edit-externally', label: 'Edit externally', icon: 'launch', action: codeEditor.editExternally },
+  { id: 'view-checkpoints', label: 'View checkpoints/history', icon: 'checkpoint-stone', disabled: !canViewCheckpoints.value, action: codeEditor.viewCheckpoints },
+  { id: 'divider-2', divider: true },
   { id: 'close', label: 'Close', icon: 'close', disabled: codeEditor.activeDocument?.dirty, action: () => codeEditor.closeDocument(codeEditor.activePath) },
 ], { anchor: true, position: 'bottom' });
 

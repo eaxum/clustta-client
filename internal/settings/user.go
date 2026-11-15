@@ -173,15 +173,16 @@ type Settings struct {
 
 	AgentProviderModels map[string]string `json:"agent_provider_models,omitempty"`
 
-	PinnedProjects    map[string][]string              `json:"pinned_projects"`
-	RecentProjects    map[string][]string              `json:"recent_projects"`
-	Studios           []Studio                         `json:"studios"`
-	WorkSpaces        map[string][]interface{}         `json:"workspaces"`
-	DependencyPresets map[string][]interface{}         `json:"dependency_presets"`
-	IgnoreListPresets map[string][]string              `json:"ignore_list_presets"`
-	IntegrationCreds  map[string]IntegrationCredential `json:"integration_credentials"`
-	LastStudio        string                           `json:"last_studio"`
-	CurrentVersion    string                           `json:"current_version"`
+	PinnedProjects     map[string][]string              `json:"pinned_projects"`
+	RecentProjects     map[string][]string              `json:"recent_projects"`
+	Studios            []Studio                         `json:"studios"`
+	WorkSpaces         map[string][]interface{}         `json:"workspaces"`
+	CodeEditorSessions map[string]interface{}           `json:"code_editor_sessions,omitempty"`
+	DependencyPresets  map[string][]interface{}         `json:"dependency_presets"`
+	IgnoreListPresets  map[string][]string              `json:"ignore_list_presets"`
+	IntegrationCreds   map[string]IntegrationCredential `json:"integration_credentials"`
+	LastStudio         string                           `json:"last_studio"`
+	CurrentVersion     string                           `json:"current_version"`
 }
 
 func loadUserSettings() (Settings, error) {
@@ -1426,6 +1427,31 @@ func GetProjectWorkspaces(projectId string) ([]interface{}, error) {
 	}
 	projectWorkspaces = append([]interface{}{projectWorkspace, myTasksWorkspace}, projectWorkspaces...)
 	return projectWorkspaces, nil
+}
+
+// GetCodeEditorSession returns the saved editor session for a project.
+func GetCodeEditorSession(projectId string) (interface{}, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return nil, err
+	}
+	if settings.CodeEditorSessions == nil {
+		return nil, nil
+	}
+	return settings.CodeEditorSessions[projectId], nil
+}
+
+// SetCodeEditorSession saves the editor session for a project.
+func SetCodeEditorSession(projectId string, session interface{}) error {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return err
+	}
+	if settings.CodeEditorSessions == nil {
+		settings.CodeEditorSessions = make(map[string]interface{})
+	}
+	settings.CodeEditorSessions[projectId] = session
+	return saveSettings(settings)
 }
 
 func AddProjectWorkspace(projectId string, workspaceData interface{}) error {

@@ -1,7 +1,7 @@
 <template>
-  <div class="searchbar-container" :class="{ 'searchbar-large': size === 'large' }" v-esc="handleClear">
+  <div class="searchbar-container" :class="{ 'searchbar-large': size === 'large', disabled: isDisabled }" v-esc="handleClear">
     <input ref="inputRef" v-model="model" class="searchbar-input" type="text" :placeholder="placeholder"
-      @input="$emit('input', $event)" spellcheck="false" />
+      :disabled="isDisabled" @input="$emit('input', $event)" spellcheck="false" />
     <ActionButton v-if="model.length" :isLoading="isLoading" :icon="getAppIcon( isLoading? 'loading' : 'close')" :allowDeactivate="true"
       v-tooltip="isLoading ? $t('components.searchBar.loading') : $t('components.searchBar.clearSearch')" :buttonFunction="handleClear" />
   </div>
@@ -23,6 +23,7 @@ const iconStore = useIconStore();
 const props = defineProps({
   placeholder: { type: String, default: 'Search' },
   isLoading: { type: Boolean, default: false },
+  isDisabled: { type: Boolean, default: false },
   size: { type: String, default: 'normal' } // 'normal' | 'large'
 });
 
@@ -42,6 +43,7 @@ const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 
 // Clears the search input and emits clear event.
 const handleClear = () => {
+  if (props.isDisabled) return;
   model.value = '';
   emit('clear');
   nextTick(() => focus());
@@ -76,6 +78,11 @@ defineExpose({ focus });
 .searchbar-container:hover {
   outline: var(--transparent-line);
   outline-offset: 1px;
+}
+
+.searchbar-container.disabled {
+  cursor: not-allowed;
+  opacity: .45;
 }
 
 .searchbar-input {

@@ -3,6 +3,8 @@
     <SearchBar
       v-model="query"
       placeholder="Quick open files"
+      :isDisabled="stage.operationActive"
+      :isLoading="codeEditor.searchLoading"
       @input="queueSearch"
       @clear="search"
     />
@@ -14,9 +16,11 @@ import { onBeforeUnmount, ref } from 'vue';
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useProjectStore } from '@/stores/projects';
+import { useStageStore } from '@/stores/stages';
 
 const codeEditor = useCodeEditorStore();
 const projectStore = useProjectStore();
+const stage = useStageStore();
 const query = ref('');
 let searchTimer = null;
 

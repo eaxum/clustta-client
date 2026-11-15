@@ -323,6 +323,16 @@ func (s *SettingsService) GetProjectWorkspaces(projectId string) ([]interface{},
 	return projectWorkspaces, nil
 }
 
+// GetCodeEditorSession retrieves the editor session for a project.
+func (s *SettingsService) GetCodeEditorSession(projectId string) (interface{}, error) {
+	return settings.GetCodeEditorSession(projectId)
+}
+
+// SetCodeEditorSession saves the editor session for a project.
+func (s *SettingsService) SetCodeEditorSession(projectId string, session interface{}) error {
+	return settings.SetCodeEditorSession(projectId, session)
+}
+
 // AddDependencyPreset adds a dependency preset to a project.
 func (s *SettingsService) AddDependencyPreset(projectId string, presetData interface{}) error {
 	err := settings.AddDependencyPreset(projectId, presetData)

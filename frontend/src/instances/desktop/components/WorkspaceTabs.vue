@@ -217,6 +217,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 let resizeObserver = null;
 let indicatorNavigationId = 0;
 let visibleIndicatorIndex = null;
+let skipNextIndicatorTransition = false;
 
 const parseTransitionTime = (value) => {
   const duration = Number.parseFloat(value);
@@ -271,6 +272,14 @@ const scheduleSelectionIndicatorUpdate = async () => {
 };
 
 const transitionSelectionIndicator = async () => {
+  if (skipNextIndicatorTransition) {
+    skipNextIndicatorTransition = false;
+    isIndicatorTeleporting.value = true;
+    await scheduleSelectionIndicatorUpdate();
+    await waitForAnimationFrame();
+    isIndicatorTeleporting.value = false;
+    return;
+  }
   const navigationId = ++indicatorNavigationId;
   isIndicatorTeleporting.value = false;
   await nextTick();
@@ -301,7 +310,7 @@ const transitionSelectionIndicator = async () => {
 };
 
 
-const setWorkspace = (workspaceName) => {
+const setWorkspace = async (workspaceName) => {
   // Do nothing if already on the workspace being set
   if (commonStore.activeWorkspace === workspaceName && stage.activeStage === 'browser') {
     return;
@@ -310,7 +319,8 @@ const setWorkspace = (workspaceName) => {
   if (workspaceName === 'Project') {
     setDefaultWorkspace();
     stage.setStageVisibility('browser', true);
-    if (browserIsActive) refreshWorkspace();
+    if (!browserIsActive) await nextTick();
+    refreshWorkspace();
     return
   }
   const workspace = commonStore.workspaces.find((item) => item.name === workspaceName);
@@ -326,7 +336,8 @@ const setWorkspace = (workspaceName) => {
   
   commonStore.setActiveWorkspace(workspace);
   stage.setStageVisibility('browser', true);
-  if (browserIsActive) refreshWorkspace();
+  if (!browserIsActive) await nextTick();
+  refreshWorkspace();
 };
 
 const deleteWorkspace = async (workspaceName) => {
@@ -429,10 +440,26 @@ const updateTabRects = () => {
 
 watch(workspaceTabs, scheduleSelectionIndicatorUpdate, { deep: true });
 watch(
+  () => [workspaceTabs.value.length, codeEditor.documents.length],
+  () => {
+    skipNextIndicatorTransition = true;
+    isIndicatorTeleporting.value = true;
+    scheduleSelectionIndicatorUpdate().then(async () => {
+      await waitForAnimationFrame();
+      isIndicatorTeleporting.value = false;
+    });
+  },
+  { flush: 'sync' },
+);
+watch(
   () => [stage.activeStage, activeWorkspace.value, codeEditor.activePath],
   transitionSelectionIndicator,
 );
-watch(() => codeEditor.documents.length, scheduleSelectionIndicatorUpdate);
+watch(
+  () => projectStore.activeProject?.id,
+  () => codeEditor.switchProject(projectStore.activeProject),
+  { immediate: true },
+);
 
 onMounted(async () => {
   updateTabRects()

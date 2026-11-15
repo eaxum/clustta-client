@@ -792,6 +792,17 @@
         ]
       },
       {
+        "name": "GetVisibleAssetByID",
+        "params": [
+          "projectPath:string",
+          "assetId:string"
+        ],
+        "returns": [
+          "models.Asset",
+          "error"
+        ]
+      },
+      {
         "name": "MoveAssetsToCollection",
         "params": [
           "projectPath:string",
@@ -1252,6 +1263,25 @@
         ]
       },
       {
+        "name": "AddCheckpointFromFileWithSource",
+        "params": [
+          "projectPath:string",
+          "assetPath:string",
+          "extension:string",
+          "contentPath:string",
+          "message:string",
+          "previewPath:string",
+          "groupId:string",
+          "useAsThumbnail:bool",
+          "sendToIntegration:bool",
+          "sourceCheckpointId:string"
+        ],
+        "returns": [
+          "[]models.Checkpoint",
+          "error"
+        ]
+      },
+      {
         "name": "AddCheckpointWithSource",
         "params": [
           "projectPath:string",
@@ -1467,6 +1497,18 @@
           "checkpointId:string"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "RevertUnmodified",
+        "params": [
+          "projectPath:string",
+          "remoteUrl:string",
+          "assetIds:[]string"
+        ],
+        "returns": [
+          "FetchResult",
           "error"
         ]
       },
@@ -2274,7 +2316,7 @@
     ]
   },
   "FSService": {
-    "file": "services/fs_service.go",
+    "file": "services/code_file_service.go",
     "methods": [
       {
         "name": "AddWatcherFolder",
@@ -2303,6 +2345,16 @@
         ],
         "returns": [
           "string"
+        ]
+      },
+      {
+        "name": "ClassifyCodeFile",
+        "params": [
+          "path:string"
+        ],
+        "returns": [
+          "CodeFileClassification",
+          "error"
         ]
       },
       {
@@ -2579,6 +2631,13 @@
         ]
       },
       {
+        "name": "ListCodeFileTypes",
+        "params": null,
+        "returns": [
+          "[]CodeFileType"
+        ]
+      },
+      {
         "name": "MakeDirs",
         "params": [
           "path:string"
@@ -2594,6 +2653,16 @@
         ],
         "returns": [
           "PreLaunchTrustInfo",
+          "error"
+        ]
+      },
+      {
+        "name": "ReadCodeFile",
+        "params": [
+          "path:string"
+        ],
+        "returns": [
+          "CodeFileDocument",
           "error"
         ]
       },
@@ -2643,6 +2712,18 @@
         "returns": null
       },
       {
+        "name": "SearchCodeFiles",
+        "params": [
+          "root:string",
+          "query:string",
+          "maximumResults:int"
+        ],
+        "returns": [
+          "[]CodeFileSearchResult",
+          "error"
+        ]
+      },
+      {
         "name": "SetApp",
         "params": [
           "app:*application.App"
@@ -2675,6 +2756,18 @@
         "params": null,
         "returns": [
           "string",
+          "error"
+        ]
+      },
+      {
+        "name": "WriteCodeFile",
+        "params": [
+          "path:string",
+          "content:string",
+          "expectedIdentity:string"
+        ],
+        "returns": [
+          "CodeFileDocument",
           "error"
         ]
       },
@@ -2979,6 +3072,16 @@
         "params": [
           "projectPath:string",
           "assetID:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "UnlinkAssets",
+        "params": [
+          "projectPath:string",
+          "assetIDs:[]string"
         ],
         "returns": [
           "error"
@@ -3734,6 +3837,16 @@
         ]
       },
       {
+        "name": "GetCodeEditorSession",
+        "params": [
+          "projectId:string"
+        ],
+        "returns": [
+          "interface{}",
+          "error"
+        ]
+      },
+      {
         "name": "GetCurrentVersion",
         "params": null,
         "returns": [
@@ -3872,6 +3985,14 @@
         "params": null,
         "returns": [
           "string",
+          "error"
+        ]
+      },
+      {
+        "name": "GetOpenTextFilesInClustta",
+        "params": null,
+        "returns": [
+          "bool",
           "error"
         ]
       },
@@ -4143,6 +4264,16 @@
         ]
       },
       {
+        "name": "SetCodeEditorSession",
+        "params": [
+          "projectId:string",
+          "session:interface{}"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
         "name": "SetCurrentVersion",
         "params": [
           "versionNumber:string"
@@ -4245,6 +4376,15 @@
         "name": "SetMotionPreference",
         "params": [
           "preference:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "SetOpenTextFilesInClustta",
+        "params": [
+          "enabled:bool"
         ],
         "returns": [
           "error"

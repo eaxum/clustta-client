@@ -155,6 +155,15 @@ export function GetBridgeEnabled() {
 }
 
 /**
+ * GetCodeEditorSession retrieves the editor session for a project.
+ * @param {string} projectId
+ * @returns {$CancellablePromise<any>}
+ */
+export function GetCodeEditorSession(projectId) {
+    return $Call.ByID(2683060558, projectId);
+}
+
+/**
  * GetCurrentVersion retrieves the current application version number.
  * @returns {$CancellablePromise<string>}
  */
@@ -584,6 +593,16 @@ export function SaveIntegrationCredential(cred) {
  */
 export function SetBridgeEnabled(enabled) {
     return $Call.ByID(2597264452, enabled);
+}
+
+/**
+ * SetCodeEditorSession saves the editor session for a project.
+ * @param {string} projectId
+ * @param {any} session
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetCodeEditorSession(projectId, session) {
+    return $Call.ByID(4080360898, projectId, session);
 }
 
 /**

@@ -1679,7 +1679,7 @@ onUnmounted(() => {
 onBeforeUnmount(() => {
 	stage.expandedCollections = {};
 	stage.markedCollections = [];
-	panes.showDetailsPane = false;
+	if (stage.activeStage !== 'codeEditor') panes.showDetailsPane = false;
 	document.removeEventListener('click', handleClickOutside);
 	window.removeEventListener('keydown', detectModifier);
 	window.removeEventListener('keyup', detectModifier);
