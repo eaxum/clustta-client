@@ -34,16 +34,15 @@ import CheckpointGroup from '@/instances/desktop/components/CheckpointGroup.vue'
 import CheckpointListSkeleton from '@/instances/common/components/CheckpointListSkeleton.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
+import { usePaneAssetContext } from '@/composables/usePaneItemContext';
 
 // store/state imports
-import { useAssetStore } from '@/stores/assets';
 import { useNotificationStore } from '@/stores/notifications';
 import { useProjectStore } from '@/stores/projects';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 
 // stores/states
-const assetStore = useAssetStore();
 const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
 const trayStates = useTrayStates();
@@ -114,7 +113,7 @@ const getGroupKey = (dateStr, now) => {
 };
 
 // computed properties
-const checkpointCollection = computed(() => assetStore.selectedAsset);
+const checkpointCollection = usePaneAssetContext();
 
 // Groups checkpoints by date tier.
 const groupedCheckpoints = computed(() => {
@@ -140,19 +139,19 @@ watch(checkpointCollection, () => {
 const refreshCheckpoints = async () => {
 
   assetHash.value = "";
-  if (assetStore.selectedAsset && await FSService.Exists(assetStore.selectedAsset.file_path)) {
-    assetHash.value = await FSService.FileHash(assetStore.selectedAsset.file_path);
+  if (checkpointCollection.value && await FSService.Exists(checkpointCollection.value.file_path)) {
+    assetHash.value = await FSService.FileHash(checkpointCollection.value.file_path);
   }
 
   trayStates.checkpointsLoaded = false;
   checkpoints.value = [];
 
-  if (!assetStore.selectedAsset) {
+  if (!checkpointCollection.value) {
     trayStates.checkpointsLoaded = true;
     return;
   }
 
-  let asset = assetStore.selectedAsset;
+  let asset = checkpointCollection.value;
   const [assetCheckpoints, checkpointTags, referenceCounts] = await Promise.all([
     CheckpointService.GetCheckpoints(projectStore.activeProject.uri, asset.id),
     CheckpointService.GetCheckpointTags(projectStore.activeProject.uri, asset.id),
@@ -247,13 +246,13 @@ const refreshCheckpoints = async () => {
 
 const updateAssetHash = async () => {
   assetHash.value = "";
-  if (assetStore.selectedAsset && await FSService.Exists(assetStore.selectedAsset.file_path)) {
-    assetHash.value = await FSService.FileHash(assetStore.selectedAsset.file_path);
+  if (checkpointCollection.value && await FSService.Exists(checkpointCollection.value.file_path)) {
+    assetHash.value = await FSService.FileHash(checkpointCollection.value.file_path);
   }
 };
 
 const updateRestoredAssetHash = async (payload = {}) => {
-  const selectedAssetId = assetStore.selectedAsset?.id;
+  const selectedAssetId = checkpointCollection.value?.id;
   if (!selectedAssetId) return;
 
   const restoredAssetIds = payload.assetIds || (payload.assetId ? [payload.assetId] : []);

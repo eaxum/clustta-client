@@ -321,18 +321,15 @@ const reloadStudio = async () => {
 }
 
 const selectStudio = async (studio) => {
+  if (!await projectStore.selectStudio(studio)) return;
 
   if(stage.activeStage !== 'studioSettings'){
     stage.setStageVisibility('projects', true);
   }
 
-  projectStore.activeProject = null
-  projectStore.projects = []
   projectStore.untrackedFiles = []
   projectStore.untrackedFolders = []
   studioStore.studioUsers = []
-
-  await projectStore.selectStudio(studio);
 
   if(projectStore.selectedStudio?.name !== 'Personal'){
     await studioStore.getStudioUsers();

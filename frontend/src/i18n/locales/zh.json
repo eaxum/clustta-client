@@ -52,6 +52,7 @@
     "save": "保存",
     "saveAll": "全部保存",
     "saveAndClose": "保存并关闭",
+    "saveChangesBeforeContinue": "继续之前保存未保存的编辑器更改？",
     "saved": "已保存",
     "script": "脚本",
     "settings": "设置",

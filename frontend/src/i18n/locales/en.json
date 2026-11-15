@@ -50,6 +50,7 @@
     "save": "Save",
     "saveAll": "Save All",
     "saveAndClose": "Save and Close",
+    "saveChangesBeforeContinue": "Save unsaved editor changes before continuing?",
     "saved": "Saved",
     "script": "Script",
     "settings": "Settings",

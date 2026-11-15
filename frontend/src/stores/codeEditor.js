@@ -9,11 +9,13 @@ import { useBrowserTreeStore } from '@/stores/browserTree';
 import { useCollectionStore } from '@/stores/collections';
 import { useCommonStore } from '@/stores/common';
 import { useDesktopModalStore } from '@/stores/desktopModals';
+import { useTrayStates } from '@/stores/TrayStates';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
 import { useUserStore } from '@/stores/users';
 import { codePathsMatch, normalizeCodePath } from '@/lib/codeEditorPaths';
 import { disposeAllCodeEditorModels, disposeCodeEditorModel } from '@/lib/codeEditorModels';
+import { t } from '@/i18n';
 
 const SESSION_SAVE_DELAY = 250;
 const OPERATION_LOADING_DELAY = 250;
@@ -51,6 +53,9 @@ export const useCodeEditorStore = defineStore('codeEditor', {
   getters: {
     activeDocument(state) {
       return state.documents.find((document) => codePathsMatch(document.path, state.activePath)) || null;
+    },
+    dirtyDocuments(state) {
+      return state.documents.filter((document) => document.dirty);
     },
     documentForPath: (state) => (path) => (
       state.documents.find((document) => codePathsMatch(document.path, path)) || null
@@ -303,6 +308,77 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       }
     },
 
+    async prepareForProjectChange() {
+      return this.prepareDirtyDocuments(this.dirtyDocuments);
+    },
+
+    async prepareForDestructiveOperation(paths = []) {
+      const normalizedPaths = paths.filter(Boolean).map(normalizeCodePath);
+      const documents = normalizedPaths.length
+        ? this.dirtyDocuments.filter((document) => {
+          const documentPath = normalizeCodePath(document.path);
+          return normalizedPaths.some((path) => (
+            documentPath === path || documentPath.startsWith(`${path}/`)
+          ));
+        })
+        : this.dirtyDocuments;
+      return this.prepareDirtyDocuments(documents);
+    },
+
+    async prepareDirtyDocuments(documents) {
+      if (!documents.length) return true;
+      const modals = useDesktopModalStore();
+      const trayStates = useTrayStates();
+
+      if (modals.activeModal) {
+        modals.disableAllModals();
+        await nextTick();
+      }
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (result) => {
+          if (settled) return;
+          settled = true;
+          trayStates.popUpModalCancelFunction = null;
+          trayStates.popUpModalSecondaryFunction = null;
+          modals.setModalVisibility('popUpModal', false);
+          resolve(result);
+        };
+        const discard = () => {
+          for (const document of documents) {
+            document.content = document.savedContent;
+            document.dirty = false;
+          }
+          finish(true);
+        };
+        const save = async () => {
+          trayStates.popUpModalLoading = true;
+          try {
+            for (const document of documents) await this.saveDocument(document.path);
+            if (documents.every((document) => !document.dirty)) finish(true);
+          } catch (error) {
+            console.error(error);
+          } finally {
+            trayStates.popUpModalLoading = false;
+          }
+        };
+
+        trayStates.popUpModalTitle = t('codeEditor.modified');
+        trayStates.popUpModalMessage = t('codeEditor.saveChangesBeforeContinue');
+        trayStates.popUpModalIcon = 'file';
+        trayStates.popUpModalButtons = [
+          t('common.cancel'),
+          t('common.discard'),
+          t('codeEditor.save'),
+        ];
+        trayStates.popUpModalCancelFunction = () => finish(false);
+        trayStates.popUpModalSecondaryFunction = discard;
+        trayStates.popUpModalFunction = save;
+        modals.setModalVisibility('popUpModal', true);
+      });
+    },
+
     async restoreProjectSessionContext() {
       if (useStageStore().activeStage !== 'codeEditor') return;
       const document = this.activeDocument;
@@ -411,10 +487,9 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       document.compareVisible = false;
       document.fileMissing = !fileExists;
       document.saveError = fileExists ? (error.message || String(error)) : '';
-      if (!fileExists) {
+      if (!fileExists && !document.dirty) {
         document.content = '';
         document.savedContent = '';
-        document.dirty = false;
       }
       await this.refreshAssetState(document);
     },
@@ -531,6 +606,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     async reloadDocument(path = this.activePath) {
       const document = this.documentForPath(path);
       if (!document) return;
+      const canReload = !document.dirty || await this.prepareDirtyDocuments([document]);
+      if (!canReload) return;
       document.diskOperationActive = true;
       try {
         const changed = await FSService.ReadCodeFile(
@@ -550,6 +627,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     async revertDocument(path = this.activePath) {
       const document = this.documentForPath(path);
       if (!document) return;
+      const canRevert = !document.dirty || await this.prepareDirtyDocuments([document]);
+      if (!canRevert) return;
       const asset = await this.loadDocumentAsset(document);
       const canRestoreAsset = asset?.id && asset.type !== 'untracked_asset';
       const shouldRestoreCheckpoint = canRestoreAsset
@@ -712,7 +791,6 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       if (!asset) return;
       document.asset = asset;
       const selectionType = asset.type === 'untracked_asset' ? 'untracked_asset' : (asset.is_resource ? 'resource' : 'asset');
-      useAssetStore().selectedAsset = asset;
       const panes = usePaneStore();
       panes.setContext(asset);
       const assetPaneNames = new Set(['assetDetails', 'checkpoints', 'dependencies', 'console']);

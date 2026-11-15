@@ -20,6 +20,8 @@
 
       <div class="pop-up-actions">
         <GeneralButton v-if="leftButton" :label="leftButton" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
+        <GeneralButton v-if="middleButton" :label="middleButton" :fullWidth="true"
+          :buttonFunction="trayStates.popUpModalSecondaryFunction" :colored="false" />
         <GeneralButton v-if="trayStates.popUpModalFunction && rightButton" :label="rightButton" :fullWidth="true"
           @click="trayStates.popUpModalFunction" :isActive="true" :loading="trayStates.popUpModalLoading" />
       </div>
@@ -51,9 +53,9 @@ const { t } = useI18n();
 const popUpInput = ref(null);
 
 // constants
-const icon = trayStates.popUpModalIcon;
 const showSearch = false;
-const title = trayStates.popUpModalTitle;
+const icon = computed(() => trayStates.popUpModalIcon);
+const title = computed(() => trayStates.popUpModalTitle);
 
 // computed
 // Returns the left button label.
@@ -62,17 +64,25 @@ const leftButton = computed(() => {
   return label === 'Cancel' ? t('common.cancel') : label;
 });
 
+const middleButton = computed(() => {
+  if (trayStates.popUpModalButtons.length < 3) return '';
+  return trayStates.popUpModalButtons[1];
+});
+
 // Returns the right button label.
 const rightButton = computed(() => {
-  const label = trayStates.popUpModalButtons[1];
+  const label = trayStates.popUpModalButtons.at(-1);
   return label === 'Confirm' ? t('common.confirm') : label;
 });
 
 // methods
 // Closes the modal and resets input value.
 const closeModal = () => {
+  const cancel = trayStates.popUpModalCancelFunction;
+  trayStates.popUpModalCancelFunction = null;
   modals.disableAllModals();
   trayStates.popUpModalInputValue = '';
+  cancel?.();
 };
 
 // Handles enter key press to execute modal function.
@@ -84,7 +94,9 @@ const handleEnterKey = (event) => {
 
 // lifecycle hooks
 onBeforeUnmount(() => {
+  const cancel = trayStates.popUpModalCancelFunction;
   trayStates.resetPopUpModal();
+  cancel?.();
 });
 </script>
 

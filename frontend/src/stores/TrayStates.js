@@ -87,6 +87,8 @@ export const useTrayStates = defineStore("useTrayStates", {
     popUpModalMessage: "",
     popUpModalIcon: "",
     popUpModalFunction: null,
+    popUpModalSecondaryFunction: null,
+    popUpModalCancelFunction: null,
     popUpModalLoading: false,
     popUpModalInputValue: null,
     popUpModalPlaceholder: "",
@@ -129,6 +131,8 @@ export const useTrayStates = defineStore("useTrayStates", {
       this.popUpModalMessage = "";
       this.popUpModalIcon = "";
       this.popUpModalFunction = null;
+      this.popUpModalSecondaryFunction = null;
+      this.popUpModalCancelFunction = null;
       this.popUpModalLoading = false;
       this.popUpModalInputValue = null;
       this.popUpModalPlaceholder = "";

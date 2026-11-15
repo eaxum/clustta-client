@@ -422,6 +422,7 @@ const extractArchive = async () => {
 const freeUpSpace = async () => {
   let asset = assetStore.selectedAsset;
   let assetDir = asset.file_path.replace(/\\/g, '/');
+  if (!await codeEditor.prepareForDestructiveOperation([assetDir])) return;
   await FSService.DeleteFile(assetDir)
     .then(() => {
       asset.file_status = 'fetchable';
@@ -551,7 +552,9 @@ const renameAsset = () => {
 
 // Reverts the asset to its last checkpointed state.
 const revertAsset = async () => {
-  let assetId = assetStore.selectedAsset.id;
+  const asset = assetStore.selectedAsset;
+  if (!await codeEditor.prepareForDestructiveOperation([asset.file_path])) return;
+  let assetId = asset.id;
   CheckpointService.Revert(projectStore.activeProject.uri, projectStore.getActiveProjectUrl, [assetId])
     .then(() => {
       assetStore.selectedAsset.file_status = "normal";

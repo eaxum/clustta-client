@@ -50,6 +50,7 @@
     "save": "Speichern",
     "saveAll": "Alle speichern",
     "saveAndClose": "Speichern und schließen",
+    "saveChangesBeforeContinue": "Ungespeicherte Editoränderungen vor dem Fortfahren speichern?",
     "saved": "Gespeichert",
     "script": "Skript",
     "settings": "Einstellungen",

@@ -5,6 +5,7 @@ import { useTrayStates } from "@/stores/TrayStates";
 import { useAccountStore } from "@/stores/accounts";
 import { useEntitlementStore } from "@/stores/entitlements";
 import { useUserStore } from "@/stores/users";
+import { useCodeEditorStore } from '@/stores/codeEditor';
 import emitter from '@/lib/mitt';
 
 // Refreshes entitlements based on the current studio context.
@@ -48,6 +49,7 @@ function checkRemoteAccess() {
 
 export async function syncData() {
   if (!checkRemoteAccess()) return;
+  if (!await useCodeEditorStore().prepareForDestructiveOperation()) return;
   
   const projectStore = useProjectStore();
   const notificationStore = useNotificationStore();
@@ -86,6 +88,7 @@ export async function syncData() {
 
 export async function pullData() {
   if (!checkRemoteAccess()) return;
+  if (!await useCodeEditorStore().prepareForDestructiveOperation()) return;
   
   const projectStore = useProjectStore();
   const notificationStore = useNotificationStore();
@@ -147,6 +150,7 @@ export async function updateProject() {
 
 export async function syncFullData() {
   if (!checkRemoteAccess()) return;
+  if (!await useCodeEditorStore().prepareForDestructiveOperation()) return;
   
   const projectStore = useProjectStore();
   const notificationStore = useNotificationStore();

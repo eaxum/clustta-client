@@ -20,6 +20,7 @@ import { useStageStore } from "./stages";
 import { usePaneStore } from "./panes";
 import { useTrayStates } from "./TrayStates";
 import { useSettingsStore } from "./settings";
+import { useCodeEditorStore } from './codeEditor';
 import { t } from "@/i18n";
 
 let isProjectGridView = true;
@@ -234,11 +235,18 @@ export const useProjectStore = defineStore("projects", {
       return request;
     },
     async setActiveProject(project) {
+      const currentProjectIdentifier = this.activeProject?.uri || this.activeProject?.id;
+      const nextProjectIdentifier = project?.uri || project?.id;
+      if (currentProjectIdentifier && currentProjectIdentifier !== nextProjectIdentifier) {
+        const canChangeProject = await useCodeEditorStore().prepareForProjectChange();
+        if (!canChangeProject) return false;
+      }
       const commonStore = useCommonStore();
       this.activeProject = project;
       commonStore.workspaces = await SettingsService.GetProjectWorkspaces(
         project.id
       );
+      return true;
     },
     // Selectable means a tracked, downloaded project (untracked and undownloaded
     // projects are excluded from multi-select operations).
@@ -389,7 +397,7 @@ export const useProjectStore = defineStore("projects", {
     },
     async gotoProject(project) {
       const isSameProject = this.activeProject?.uri === project.uri;
-      await this.setActiveProject(project);
+      if (!await this.setActiveProject(project)) return false;
       const commonStore = useCommonStore();
       const collectionStore = useCollectionStore();
       const assetStore = useAssetStore();
@@ -710,6 +718,7 @@ export const useProjectStore = defineStore("projects", {
         });
     },
     async selectStudio(studio) {
+      if (this.activeProject && !await useCodeEditorStore().prepareForProjectChange()) return false;
       const commonStore = useCommonStore();
       this.activeProject = null;
       this.projects = [];
@@ -720,7 +729,8 @@ export const useProjectStore = defineStore("projects", {
       commonStore.resetFilters();
       commonStore.snapshotWorkspace();
       await this.loadProjects();
-      SettingsService.SetLastStudio(studio.name)
+      SettingsService.SetLastStudio(studio.name);
+      return true;
     },
     async refreshUntrackedItems() {
       let untrackedFiles = [];

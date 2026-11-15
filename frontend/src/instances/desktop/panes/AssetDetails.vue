@@ -1,6 +1,6 @@
 <template>
   
-  <div v-if="assetStore.selectedAsset" class="general-pane-root">
+  <div v-if="contextAsset" class="general-pane-root">
     <div class="general-pane-container">
 
       <div v-if="showAssetThumbnail" class="collection-thumb-container asset-thumb-preview">
@@ -17,21 +17,21 @@
 
           <div v-if="canUpdateAsset" class="action-bar-section">
             <ActionButton :isInactive="true" :icon="getAppIcon('file-plus')" :label="$t('panes.type')" />
-            <DropDownBox :items="assetTypeOptions" :selectedItem="assetStore.selectedAsset?.asset_type_name"
+            <DropDownBox :items="assetTypeOptions" :selectedItem="contextAsset?.asset_type_name"
               :onSelect="changeAssetType" :fixedWidth="true" />
           </div>
 
-          <div v-if="canChangeAssetStatus && !assetStore.selectedAsset.is_resource" class="action-bar-section">
+          <div v-if="canChangeAssetStatus && !contextAsset.is_resource" class="action-bar-section">
             <ActionButton :isInactive="true" :icon="getAppIcon('clock')" :label="$t('panes.status')" />
-            <DropDownBox :items="projectStatuses" :selectedItem="assetStore.selectedAsset.status_short_name"
+            <DropDownBox :items="projectStatuses" :selectedItem="contextAsset.status_short_name"
               :onSelect="setStatus" :fixedWidth="true" />
           </div>
 
-          <div v-if="canUpdateAsset && !assetStore.selectedAsset.assignee_id" class="action-bar-section">
+          <div v-if="canUpdateAsset && !contextAsset.assignee_id" class="action-bar-section">
             <ActionButton :isInactive="true" :icon="getAppIcon('kanban')" :label="$t('panes.task')" />
 
-            <ToggleSwitch v-tooltip="!assetStore.selectedAsset.is_resource ? $t('panes.unsetAsTask') : $t('panes.setAsTask')"
-              @click="toggleIsTask" :switchValueProp="!assetStore.selectedAsset.is_resource" />
+            <ToggleSwitch v-tooltip="!contextAsset.is_resource ? $t('panes.unsetAsTask') : $t('panes.setAsTask')"
+              @click="toggleIsTask" :switchValueProp="!contextAsset.is_resource" />
           </div>
 
         </div>
@@ -55,7 +55,7 @@
               {{ $t('panes.parent') }}
             </div>
             <div class="simple-text-value">
-              {{ assetStore.selectedAsset.collection_name }}
+              {{ contextAsset.collection_name }}
             </div>
           </div>
 
@@ -72,12 +72,12 @@
             </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_link" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_link" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.extension') }}
             </div>
             <div class="simple-text-value">
-              {{ assetStore.selectedAsset.extension }}
+              {{ contextAsset.extension }}
             </div>
           </div>
 
@@ -90,7 +90,7 @@
             </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_resource" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_resource" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.assignedTo') }}
             </div>
@@ -106,7 +106,7 @@
             </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_link" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_link" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.checkpointComment') }}
             </div>
@@ -115,7 +115,7 @@
             </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_link"
+          <div v-if="!contextAsset.is_link"
             class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.checkpointDate') }}
@@ -126,12 +126,12 @@
           </div>
           
 
-          <div v-if="!assetStore.selectedAsset.is_link" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_link" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.location') }}
             </div>
-              <div class="simple-text-value truncate-path" v-tooltip="assetStore.selectedAsset.file_path">
-                {{ assetStore.selectedAsset.file_path }}
+              <div class="simple-text-value truncate-path" v-tooltip="contextAsset.file_path">
+                {{ contextAsset.file_path }}
               </div>
               <div v-if="!platformStore.isWeb" class="pane-parameter-actions">
                 <ActionButton :icon="getAppIcon('copy')" v-tooltip="$t('common.copyPath')" @click="copyAssetPath('asset')"/>
@@ -139,16 +139,16 @@
               </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_link" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_link" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.fileState') }}
             </div>
             <div class="simple-text-value">
-              {{ assetStore.selectedAsset.file_status }}
+              {{ contextAsset.file_status }}
             </div>
           </div>
 
-          <div v-if="!assetStore.selectedAsset.is_link" class="pane-parameter-detail">
+          <div v-if="!contextAsset.is_link" class="pane-parameter-detail">
           <div class="simple-text-key">
           {{ $t('panes.size') }}
           </div>
@@ -161,8 +161,8 @@
             <div class="simple-text-key">
               ID
             </div>
-            <div class="simple-text-value truncate-path" v-tooltip="assetStore.selectedAsset.id">
-              {{ assetStore.selectedAsset.id }}
+            <div class="simple-text-value truncate-path" v-tooltip="contextAsset.id">
+              {{ contextAsset.id }}
             </div>
             <div class="pane-parameter-actions">
               <ActionButton :icon="getAppIcon('copy')" v-tooltip="$t('common.copyId')" @click="copyAssetId" />
@@ -206,6 +206,7 @@
 import { ref, computed, onMounted, watch, onBeforeUnmount, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRevealLabel } from '@/composables/useRevealLabel';
+import { usePaneAssetContext } from '@/composables/usePaneItemContext';
 import { FSService, TagService } from '@/services';
 import { Browser, Clipboard } from '@wailsio/runtime';
 import utils from '@/services/utils';
@@ -227,6 +228,7 @@ import { useCommonStore } from '@/stores/common';
 import { usePlatformStore } from '@/stores/platform';
 import { useTagStore } from '@/stores/tags';
 import { useTrayStates } from '@/stores/TrayStates';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 // services
 import { AssetService, CheckpointService, IntegrationService, CollectionService } from "@/services";
@@ -241,6 +243,7 @@ import AssigneeItem from '@/instances/common/components/AssigneeItem.vue';
 
 // stores
 const assetStore = useAssetStore();
+const contextAsset = usePaneAssetContext();
 const stage = useStageStore();
 const userStore = useUserStore();
 const modals = useDesktopModalStore();
@@ -252,6 +255,7 @@ const commonStore = useCommonStore();
 const platformStore = usePlatformStore();
 const tagStore = useTagStore();
 const trayStates = useTrayStates();
+const codeEditor = useCodeEditorStore();
 const { t } = useI18n();
 const { revealLabel } = useRevealLabel();
 
@@ -306,11 +310,11 @@ const projectStatuses = computed(() => {
 });
 
 const canUpdateAsset = computed(() => {
-  return canActOnAsset('update_asset', assetStore.selectedAsset);
+  return canActOnAsset('update_asset', contextAsset.value);
 });
 
 const canChangeAssetStatus = computed(() => {
-  return canActOnAsset('change_status', assetStore.selectedAsset);
+  return canActOnAsset('change_status', contextAsset.value);
 });
 
 const canEditAssetDetails = computed(() => {
@@ -333,31 +337,33 @@ const showInIntegrationIcon = computed(() => {
 
 const singleAsset = computed(() => {
   numberOfSelectedAssets.value = stage.markedAssets.length;
-  const isSingleAsset = stage.markedAssets.length <= 1 && assetStore.selectedAsset;
+  const isSingleAsset = stage.activeStage === 'codeEditor'
+    ? !!contextAsset.value
+    : stage.markedAssets.length <= 1 && !!contextAsset.value;
   return isSingleAsset
 });
 
 const selectedAssetName = computed(() => {
-  if (assetStore.selectedAsset) {
-    return singleAsset.value ? assetStore.selectedAsset.name : t('panes.multipleAssetsSelected')
+  if (contextAsset.value) {
+    return singleAsset.value ? contextAsset.value.name : t('panes.multipleAssetsSelected')
   }
 });
 
 const selectedAssetIcon = computed(() => {
-  if (assetStore.selectedAsset) {
-    return singleAsset.value ? assetStore.selectedAsset.icon : '/icons/categories.svg'
+  if (contextAsset.value) {
+    return singleAsset.value ? contextAsset.value.icon : '/icons/categories.svg'
   }
 });
 
 // Whether the selected asset is an image file (controls on-disk thumbnail loading).
 const isImageAsset = computed(() => {
-  const asset = assetStore.selectedAsset;
+  const asset = contextAsset.value;
   return !!asset && singleAsset.value && getFileTypeIcon(asset) === 'image';
 });
 
 // Reactive on-disk thumbnail for image assets (embedded preview, else OS-generated).
 const { displayThumbnail, isFallbackIcon } = useAssetThumbnail(
-  () => assetStore.selectedAsset,
+  () => contextAsset.value,
   { enabled: () => isImageAsset.value }
 );
 
@@ -372,9 +378,9 @@ const addTag = async () => {
   const name = tagInputValue.value.trim();
   if (!name || !canUpdateAsset.value) return;
   try {
-    const assetId = assetStore.selectedAsset.id;
+    const assetId = contextAsset.value.id;
     const updatedNames = await tagStore.addTagToAsset(assetId, name);
-    assetStore.selectedAsset.tags = updatedNames;
+    contextAsset.value.tags = updatedNames;
     emitAssetUpdates(assetId, [{ property: 'tags', value: updatedNames }]);
     await loadAssetTags();
     tagInputValue.value = '';
@@ -402,7 +408,7 @@ const emitAssetUpdates = (assetId, updates) => {
 };
 
 const copyAssetPath = async (pathType) => {
-  let asset = assetStore.selectedAsset;
+  let asset = contextAsset.value;
   let assetPath = asset.file_path;
   assetPath = assetPath.replace(/\\/g, '/');
   let assetDir = assetPath.split('/').slice(0, -1).join('/');
@@ -419,7 +425,7 @@ const copyAssetPath = async (pathType) => {
 };
 
 const copyAssetId = async () => {
-  await Clipboard.SetText(assetStore.selectedAsset.id);
+  await Clipboard.SetText(contextAsset.value.id);
   notificationStore.addNotification(t('notifications.idCopied'), '', 'success');
 };
 
@@ -427,8 +433,8 @@ const showAllAssets = () => {
   commonStore.activeWorkspace = 'Project'
   commonStore.resetFilters();
   commonStore.navigatorMode = false;
-  if (assetStore.selectedAsset?.assignee_id) {
-    const assignee = userStore.getUserData(assetStore.selectedAsset.assignee_id);
+  if (contextAsset.value?.assignee_id) {
+    const assignee = userStore.getUserData(contextAsset.value.assignee_id);
     if (assignee) {
       const assigneeFilter = {
         name: `${assignee.first_name} ${assignee.last_name}`,
@@ -445,7 +451,7 @@ const showAllAssets = () => {
 };
 
 const unassignAsset = async () => {
-  const asset = assetStore.selectedAsset;
+  const asset = contextAsset.value;
   const projectPath = projectStore.activeProject?.uri;
   if (!asset?.id || !projectPath || !canUnassignAsset.value || isUnassigning.value) return;
 
@@ -479,7 +485,7 @@ const openTagInput = () => {
 // Opens the image viewer modal with the current asset, preferring the full-resolution file.
 const openImageViewer = () => {
   if (!displayThumbnail.value) return;
-  const asset = assetStore.selectedAsset;
+  const asset = contextAsset.value;
   modals.openImageViewer(
     displayThumbnail.value,
     asset?.name || '',
@@ -496,7 +502,7 @@ const openIntegrationLink = () => {
 
 const confirmUnlinkIntegration = () => {
   const details = assetIntegrationDetails.value;
-  const asset = assetStore.selectedAsset;
+  const asset = contextAsset.value;
   const projectPath = projectStore.activeProject?.uri;
   if (!details?.mapped || !asset?.id || !projectPath) return;
 
@@ -529,9 +535,9 @@ const confirmUnlinkIntegration = () => {
 const removeTag = async (tag) => {
   if (!canUpdateAsset.value) return;
   try {
-    const assetId = assetStore.selectedAsset.id;
+    const assetId = contextAsset.value.id;
     const updatedNames = await tagStore.removeTagFromAsset(assetId, tag.id);
-    assetStore.selectedAsset.tags = updatedNames;
+    contextAsset.value.tags = updatedNames;
     emitAssetUpdates(assetId, [{ property: 'tags', value: updatedNames }]);
     await loadAssetTags();
   } catch (error) {
@@ -540,11 +546,12 @@ const removeTag = async (tag) => {
 };
 
 const revealInExplorer = async () => {
-  const assetId = assetStore.selectedAsset.id;
-  if(assetStore.selectedAsset.file_status == "fetchable"){
+  const assetId = contextAsset.value.id;
+  if(contextAsset.value.file_status == "fetchable"){
+    if (!await codeEditor.prepareForDestructiveOperation([contextAsset.value.file_path])) return;
     await CheckpointService.Revert(projectStore.activeProject.uri, projectStore.getActiveProjectUrl, [assetId])
     .then( async (response) => {
-      const selectedAsset = assetStore.selectedAsset;
+      const selectedAsset = contextAsset.value;
       assetStore.fetchableAssetsPath = assetStore.fetchableAssetsPath.filter(assetPath => assetPath !== selectedAsset.asset_path + selectedAsset.extension)
       assetStore.outdatedAssetsPath = assetStore.outdatedAssetsPath.filter(assetPath => assetPath !== selectedAsset.asset_path + selectedAsset.extension);
       emitter.emit('get-project-data')
@@ -555,21 +562,21 @@ const revealInExplorer = async () => {
     });
 
   } 
-  AssetService.RevealAsset(projectStore.activeProject.uri, assetStore.selectedAsset.id);
+  AssetService.RevealAsset(projectStore.activeProject.uri, contextAsset.value.id);
 };
 
 const toggleIsTask = async () => {
   if (!canUpdateAsset.value) return;
   stage.operationActive = true;
   const projectPath = projectStore.activeProject.uri;
-  const targetIsTask = assetStore.selectedAsset.is_resource;
-  let asset = assetStore.selectedAsset;
+  const targetIsTask = contextAsset.value.is_resource;
+  let asset = contextAsset.value;
     
   await AssetService.BulkToggleIsTask(projectPath, [asset.id], targetIsTask)
     .then((result) => {
       notificationStore.notifyMetadataUpdate(result, 'Task status updated successfully', false);
 
-      assetStore.selectedAsset.is_resource = !targetIsTask;
+      contextAsset.value.is_resource = !targetIsTask;
       emitAssetUpdates(asset.id, [
         { property: 'is_resource', value: !targetIsTask }
       ]);
@@ -591,7 +598,7 @@ const changeAssetType = async (assetTypeName) => {
   newAssetType = assetTypes.find((item) => item.name === assetTypeName);
 
   const projectPath = projectStore.activeProject.uri;
-  let asset = assetStore.selectedAsset;
+  let asset = contextAsset.value;
 
   await AssetService.ChangeAssetType(projectPath, asset.id, newAssetType.id)
     .then((result) => {
@@ -626,7 +633,7 @@ const setStatus = async (statusName) => {
 
   stage.operationActive = true;
   const projectPath = projectStore.activeProject.uri;
-  let asset = assetStore.selectedAsset;
+  let asset = contextAsset.value;
   
   await AssetService.ChangeStatus(projectPath, [asset.id], status.id)
     .then((result) => {
@@ -649,7 +656,7 @@ const setStatus = async (statusName) => {
 };
 
 const assignedUser = computed(() => {
-  const assigneeId = assetStore.selectedAsset?.assignee_id;
+  const assigneeId = contextAsset.value?.assignee_id;
   return assigneeId ? userStore.getUserData(assigneeId) : null;
 });
 
@@ -658,20 +665,20 @@ const assignedUserAvatarColor = computed(() => {
 });
 
 const canUnassignAsset = computed(() => {
-  return canActOnAsset('unassign_asset', assetStore.selectedAsset);
+  return canActOnAsset('unassign_asset', contextAsset.value);
 });
 
 const userFullName = computed(() => {
   if (assignedUser.value) {
     return `${assignedUser.value.first_name} ${assignedUser.value.last_name}`;
   }
-  return assetStore.selectedAsset?.assignee_id
+  return contextAsset.value?.assignee_id
     ? t('notifications.removedUser')
     : t('panes.nobody');
 });
 
 const lastCheckpoint = computed(() => {
-  let asset = assetStore.selectedAsset;
+  let asset = contextAsset.value;
   if (asset.is_link) return { comment: '', created_at: asset.created_at };
   
   if (latestCheckpoint.value) {
@@ -688,29 +695,29 @@ const loadLatestCheckpoint = async () => {
   sourceAsset.value = null;
   latestCheckpoint.value = null;
   
-  if (!assetStore.selectedAsset || assetStore.selectedAsset.is_link) {
+  if (!contextAsset.value || contextAsset.value.is_link) {
     return;
   }
 
-  const assetId = assetStore.selectedAsset.id;
+  const assetId = contextAsset.value.id;
   try {
     const checkpoint = await CheckpointService.GetLatestCheckpoint(
       projectStore.activeProject.uri,
       assetId
     );
-    if (assetStore.selectedAsset?.id !== assetId) return;
+    if (contextAsset.value?.id !== assetId) return;
     latestCheckpoint.value = checkpoint;
     if (checkpoint.source_checkpoint_id) {
       try {
         const source = await CheckpointService.GetCheckpoint(projectStore.activeProject.uri, checkpoint.source_checkpoint_id);
         const asset = await AssetService.GetAssetByID(projectStore.activeProject.uri, source.asset_id);
-        if (assetStore.selectedAsset?.id === assetId) sourceAsset.value = asset;
+        if (contextAsset.value?.id === assetId) sourceAsset.value = asset;
       } catch (error) {
         console.warn('Source checkpoint is unavailable:', error);
       }
     }
   } catch (error) {
-    if (assetStore.selectedAsset?.id !== assetId) return;
+    if (contextAsset.value?.id !== assetId) return;
     console.log('No checkpoint found or error:', error);
     latestCheckpoint.value = null;
   }
@@ -733,24 +740,24 @@ const editAsset = () => {
 
 // Loads full tag objects for the selected asset.
 const loadAssetTags = async () => {
-  if (!assetStore.selectedAsset) {
+  if (!contextAsset.value) {
     assetTags.value = [];
     return;
   }
-  const assetId = assetStore.selectedAsset.id;
+  const assetId = contextAsset.value.id;
   try {
     const tags = await TagService.GetAssetTags(projectStore.activeProject.uri, assetId);
-    if (assetStore.selectedAsset?.id !== assetId) return;
+    if (contextAsset.value?.id !== assetId) return;
     assetTags.value = tags;
   } catch (error) {
-    if (assetStore.selectedAsset?.id !== assetId) return;
+    if (contextAsset.value?.id !== assetId) return;
     assetTags.value = [];
   }
 };
 
 const loadAssetIntegrationDetails = async () => {
   assetIntegrationDetails.value = null;
-  const asset = assetStore.selectedAsset;
+  const asset = contextAsset.value;
   const projectPath = projectStore.activeProject?.uri;
   if (!asset?.id || !projectPath || !singleAsset.value) return;
 
@@ -758,11 +765,11 @@ const loadAssetIntegrationDetails = async () => {
   const assetTypeID = asset.asset_type_id;
   try {
     const details = await IntegrationService.GetAssetIntegrationDetails(projectPath, assetID);
-    const selectedAsset = assetStore.selectedAsset;
+    const selectedAsset = contextAsset.value;
     if (selectedAsset?.id !== assetID || selectedAsset.asset_type_id !== assetTypeID) return;
     assetIntegrationDetails.value = details?.integration_name ? details : null;
   } catch (error) {
-    const selectedAsset = assetStore.selectedAsset;
+    const selectedAsset = contextAsset.value;
     if (selectedAsset?.id !== assetID || selectedAsset.asset_type_id !== assetTypeID) return;
     assetIntegrationDetails.value = null;
   }
@@ -771,7 +778,7 @@ const loadAssetIntegrationDetails = async () => {
 const assetSize = ref(0);
 
 const assetPath = computed(() => {
-  const path = assetStore.selectedAsset?.file_path;
+  const path = contextAsset.value?.file_path;
   return path?.replace(/\\/g, '/')
 });
 
@@ -795,7 +802,7 @@ const loadImageResolution = async () => {
 }
 
 const getProjectData = async () => {
-  if (!assetStore.selectedAsset) {
+  if (!contextAsset.value) {
     assetSize.value = 0;
     imageResolution.value = '';
     assetTags.value = [];
@@ -817,13 +824,13 @@ const getProjectData = async () => {
   loadImageResolution();
 }
 
-watch(() => assetStore.selectedAsset, () => {
+watch(() => contextAsset.value, () => {
   assetSize.value = 0;
   imageResolution.value = '';
   getProjectData();
 });
 
-watch(() => assetStore.selectedAsset?.asset_type_id, () => {
+watch(() => contextAsset.value?.asset_type_id, () => {
   loadAssetIntegrationDetails();
 });
 

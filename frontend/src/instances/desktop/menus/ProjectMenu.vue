@@ -86,6 +86,7 @@ import { useTemplateStore } from '@/stores/template';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useWorkflowStore } from '@/stores/workflow';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 const { t } = useI18n();
 const { showLabel } = useRevealLabel();
@@ -103,6 +104,7 @@ const templateStore = useTemplateStore();
 const trayStates = useTrayStates();
 const userStore = useUserStore();
 const workflowStore = useWorkflowStore();
+const codeEditor = useCodeEditorStore();
 
 // refs
 const collectionMenu = ref(null);
@@ -176,6 +178,7 @@ const emptyTrash = async () => {
 const freeUpCollectionSpace = async () => {
   let collection = collectionStore.navigatedCollection;
   let collectionDir = collection.file_path.replace(/\\/g, '/');
+  if (!await codeEditor.prepareForDestructiveOperation([collectionDir])) return;
   await FSService.DeleteFolder(collectionDir)
     .then(() => {
       emitter.emit('refresh-browser');
@@ -189,6 +192,7 @@ const freeUpCollectionSpace = async () => {
 // Frees up space by deleting the project's working directory.
 const freeUpProjectSpace = async () => {
   let project = projectStore.getActiveProject;
+  if (!await codeEditor.prepareForDestructiveOperation([project.working_directory])) return;
   await FSService.DeleteFolder(project.working_directory)
     .then(() => {
       projectStore.refreshProjects();
@@ -414,6 +418,7 @@ const pasteItems = async () => {
 // Fetches all assets in the current context.
 const fetchAll = async () => { 
   menu.hideContextMenu();
+  if (!await codeEditor.prepareForDestructiveOperation()) return;
   const path = collectionStore.navigatedCollection?.collection_path;
   const navigatedCollectionId = collectionStore.navigatedCollection?.id;
   const fetchableAssetsPath = assetStore.fetchableAssetsPath;

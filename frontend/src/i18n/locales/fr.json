@@ -50,6 +50,7 @@
     "save": "Enregistrer",
     "saveAll": "Tout enregistrer",
     "saveAndClose": "Enregistrer et fermer",
+    "saveChangesBeforeContinue": "Enregistrer les modifications non enregistrées avant de continuer ?",
     "saved": "Enregistré",
     "script": "Script",
     "settings": "Paramètres",

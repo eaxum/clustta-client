@@ -45,15 +45,9 @@ const message = computed(() => {
   if (documentState.value.showOutdatedBanner) return t('codeEditor.fileOutdatedMessage');
   return document.value?.saveError || t('codeEditor.fileChanged');
 });
-const reload = () => {
-  if (document.value?.dirty && !window.confirm(t('codeEditor.discardUnsavedChanges'))) return;
-  codeEditor.reloadDocument();
-};
+const reload = () => codeEditor.reloadDocument();
 const compare = () => codeEditor.showExternalCompare();
-const fetchFile = () => {
-  if (document.value?.dirty && !window.confirm(t('codeEditor.discardUnsavedChanges'))) return;
-  codeEditor.revertDocument();
-};
+const fetchFile = () => codeEditor.revertDocument();
 const keepLocal = () => codeEditor.keepLocalVersion();
 </script>
 

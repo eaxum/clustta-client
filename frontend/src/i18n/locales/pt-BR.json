@@ -52,6 +52,7 @@
     "save": "Salvar",
     "saveAll": "Salvar tudo",
     "saveAndClose": "Salvar e fechar",
+    "saveChangesBeforeContinue": "Salvar as alterações não salvas antes de continuar?",
     "saved": "Salvo",
     "script": "Script",
     "settings": "Configurações",

@@ -52,6 +52,7 @@
     "save": "保存",
     "saveAll": "すべて保存",
     "saveAndClose": "保存して閉じる",
+    "saveChangesBeforeContinue": "続行する前に未保存の変更を保存しますか？",
     "saved": "保存済み",
     "script": "スクリプト",
     "settings": "設定",

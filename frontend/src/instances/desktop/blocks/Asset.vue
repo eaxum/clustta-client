@@ -412,6 +412,7 @@ import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 const assetStore = useAssetStore();
 const browserTreeStore = useBrowserTreeStore();
@@ -430,6 +431,7 @@ const settingsStore = useSettingsStore();
 const stage = useStageStore();
 const trayStates = useTrayStates();
 const userStore = useUserStore();
+const codeEditor = useCodeEditorStore();
 const { t } = useI18n();
 const { launchAsset, renameAssetPath } = useAssetLauncher();
 
@@ -802,6 +804,7 @@ const emitAssetUpdates = (assetId, updates) => {
 const freeUpSpace = async () => {
   let asset = assetStore.selectedAsset;
   let assetDir = asset.file_path.replace(/\\/g, '/');
+  if (!await codeEditor.prepareForDestructiveOperation([assetDir])) return;
   await FSService.DeleteFile(assetDir)
     .then((response) => {
       asset.file_status = 'fetchable';
@@ -950,6 +953,7 @@ const profileColor = (uuid) => {
 // Reverts a asset to its last checkpoint.
 const revertAsset = async (index, asset, event) => {
   handleClick(index, asset, event);
+  if (!await codeEditor.prepareForDestructiveOperation([asset.file_path])) return;
   const assetId = asset.id;
 
   notificationStore.cancleFunction = SyncService.CancelSync;

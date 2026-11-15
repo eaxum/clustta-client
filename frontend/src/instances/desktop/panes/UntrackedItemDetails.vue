@@ -1,6 +1,6 @@
 <template>
   <div v-if="debugging && untrackedItem" class="general-pane-header">
-    <HeaderArea :title="utils.capitalizeStr(projectStore.selectedUntrackedItem?.name)" :notModal="true" :icon="getAppIcon(itemIcon)" />
+    <HeaderArea :title="utils.capitalizeStr(untrackedItem?.name)" :notModal="true" :icon="getAppIcon(itemIcon)" />
   </div>
 
   <div v-if="debugging && untrackedItem" class="general-pane-root">
@@ -15,16 +15,16 @@
 
         <div class="asset-details">
 
-          <div v-if="projectStore.selectedUntrackedItem.type === 'untracked_asset'" class="pane-parameter-detail">
+          <div v-if="untrackedItem.type === 'untracked_asset'" class="pane-parameter-detail">
             <div class="simple-text-key">
               {{ $t('panes.extension') }}
             </div>
             <div class="simple-text-value">
-              {{ projectStore.selectedUntrackedItem.extension }}
+              {{ untrackedItem.extension }}
             </div>
           </div>
 
-          <div v-if="projectStore.selectedUntrackedItem.type === 'untracked_asset'" class="pane-parameter-detail">
+          <div v-if="untrackedItem.type === 'untracked_asset'" class="pane-parameter-detail">
             <div class="simple-text-key">
             {{ $t('panes.size') }}
             </div>
@@ -33,7 +33,7 @@
             </div>
           </div>
 
-          <div v-if="projectStore.selectedUntrackedItem.type === 'untracked_collection'" class="pane-parameter-detail">
+          <div v-if="untrackedItem.type === 'untracked_collection'" class="pane-parameter-detail">
             <div class="simple-text-key">
             {{ $t('panes.size') }}
             </div>
@@ -72,6 +72,7 @@ import { Clipboard } from '@wailsio/runtime';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRevealLabel } from '@/composables/useRevealLabel';
+import { usePaneUntrackedItemContext } from '@/composables/usePaneItemContext';
 import utils from '@/services/utils';
 import emitter from '@/lib/mitt';
 
@@ -88,6 +89,7 @@ import { usePaneStore } from '@/stores/panes';
 import { useAssetStore } from '@/stores/assets';
 import { usePlatformStore } from '@/stores/platform';
 import { useNotificationStore } from '@/stores/notifications';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 // state imports
 import { useTrayStates } from '@/stores/TrayStates';
@@ -112,9 +114,11 @@ const panes = usePaneStore();
 const assetStore = useAssetStore();
 const notificationStore = useNotificationStore();
 const platformStore = usePlatformStore();
+const codeEditor = useCodeEditorStore();
 
 const { t } = useI18n();
 const { revealLabel } = useRevealLabel();
+const untrackedItem = usePaneUntrackedItemContext();
 
 // vars
 const debugging = ref(true);
@@ -125,13 +129,13 @@ const getAppIcon = (iconName) => {
 };
 
 const parentName = computed(() => {
-  const parentId = projectStore.selectedUntrackedItem.parent_id
+  const parentId = untrackedItem.value.parent_id
   const parent = collectionStore.getCollections.find((item) => item.id === parentId)
   return parent ? parent.name : 'None'
 });
 
 const itemIcon = computed(() => {
-  const item = projectStore.selectedUntrackedItem;
+  const item = untrackedItem.value;
   if (item?.type === 'untracked_asset') {
     return 'file'
   } else if (item?.type === 'untracked_collection') {
@@ -139,15 +143,12 @@ const itemIcon = computed(() => {
   }
 });
 
-const untrackedItem = computed(() => {
-  return projectStore.selectedUntrackedItem
-});
-
 const deleteItem = () => {
   prepDeleteUntrackedItemPopUpModal();
 };
 
-const deleteUntrackedFolder = () => {
+const deleteUntrackedFolder = async () => {
+  if (!await codeEditor.prepareForDestructiveOperation([untrackedItem.value.file_path])) return;
   FSService.DeleteFolder(untrackedItem.value.file_path);
   projectStore.removeUntrackedCollection(untrackedItem.value.id);
   panes.setPaneVisibility('projectDetails', true)
@@ -157,11 +158,13 @@ const deleteUntrackedFolder = () => {
   modals.disableAllModals();
 };
 
-const deleteUntrackedFile = () => {
+const deleteUntrackedFile = async () => {
+  if (!await codeEditor.prepareForDestructiveOperation([untrackedItem.value.file_path])) return;
   FSService.DeleteFile(untrackedItem.value.file_path);
   projectStore.removeUntrackedAsset(untrackedItem.value.id);
   panes.setPaneVisibility('projectDetails', true)
-  assetStore.selectedAsset = null;
+  if (stage.activeStage === 'codeEditor') panes.setContext(null);
+  else assetStore.selectedAsset = null;
   stage.markedItems = [];
   emitter.emit('refresh-browser')
   modals.disableAllModals();
@@ -245,11 +248,11 @@ const itemSize = ref(0);
 const collectionSize = ref(0);
 
 const itemType = computed(() => {
-  return projectStore.selectedUntrackedItem?.type;
+  return untrackedItem.value?.type;
 })
 
 const itemPath = computed(() => {
-  const path = projectStore.selectedUntrackedItem?.file_path;
+  const path = untrackedItem.value?.file_path;
   if (!path) return '';
   return path.replace(/\\/g, '/')
 });
@@ -288,7 +291,7 @@ const getProjectData = async () => {
   }
 }
 
-watch(() => projectStore.selectedUntrackedItem, () => {
+watch(() => untrackedItem.value, () => {
   itemSize.value = 0;
   collectionSize.value = 0;
   getProjectData();

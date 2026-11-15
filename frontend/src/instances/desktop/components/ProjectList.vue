@@ -20,7 +20,7 @@
 
 
 			<div ref="listItem" class="project-avatar-item" v-tooltip="sidePaneActive ? '' : project.name"
-				@click="projectStore.gotoProject(project)"
+				@click.stop="projectStore.gotoProject(project)"
 				:class="{ 'project-avatar-item-centered': !sidePaneActive, 'project-avatar-item-active': isActiveProject(project) }">
 
 				<span v-if="project.icon.length < 10" class="project-icon">{{ decodeEmoji(project.icon) }}</span>
@@ -44,7 +44,7 @@
 
 
 			<div ref="listItem" class="project-avatar-item" v-tooltip="sidePaneActive ? '' : project.name"
-				@click="projectStore.gotoProject(project)"
+				@click.stop="projectStore.gotoProject(project)"
 				:class="{ 'project-avatar-item-centered': !sidePaneActive, 'project-avatar-item-active': isActiveProject(project) }">
 
 				<span v-if="project.icon.length < 10" class="project-icon">{{ decodeEmoji(project.icon) }}</span>

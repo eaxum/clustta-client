@@ -122,6 +122,7 @@ import { useTemplateStore } from '@/stores/template';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useWorkflowStore } from '@/stores/workflow';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 const assetStore = useAssetStore();
 const collectionStore = useCollectionStore();
@@ -138,6 +139,7 @@ const templateStore = useTemplateStore();
 const trayStates = useTrayStates();
 const userStore = useUserStore();
 const workflowStore = useWorkflowStore();
+const codeEditor = useCodeEditorStore();
 const { t } = useI18n();
 const { showLabel } = useRevealLabel();
 
@@ -300,6 +302,7 @@ const editCollection = () => {
 const freeUpSpace = async () => {
   let collection = collectionStore.selectedCollection;
   let collectionDir = collection.file_path.replace(/\\/g, '/');
+  if (!await codeEditor.prepareForDestructiveOperation([collectionDir])) return;
   await FSService.DeleteFolder(collectionDir)
     .then(() => {
       emitter.emit('refresh-browser');
@@ -550,6 +553,7 @@ const revertContents = async () => {
   
   const collection = collectionStore.selectedCollection;
   if (!collection) return;
+  if (!await codeEditor.prepareForDestructiveOperation([collection.file_path])) return;
   
   const collectionId = collection.id;
   await collectionStore.reloadItemsForCheckpoint(collectionId, null);
@@ -600,6 +604,7 @@ const updateContents = async () => {
   
   const collection = collectionStore.selectedCollection;
   if (!collection) return;
+  if (!await codeEditor.prepareForDestructiveOperation([collection.file_path])) return;
   
   const collectionPath = collection.collection_path;
   const outdatedAssetsPath = assetStore.outdatedAssetsPath;

@@ -50,6 +50,7 @@
     "save": "Guardar",
     "saveAll": "Guardar todo",
     "saveAndClose": "Guardar y cerrar",
+    "saveChangesBeforeContinue": "¿Guardar los cambios no guardados del editor antes de continuar?",
     "saved": "Guardado",
     "script": "Script",
     "settings": "Configuración",

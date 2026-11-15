@@ -76,6 +76,7 @@ import { canActOnAsset } from '@/lib/permissions';
 import { VERSIONED_DEPENDENCIES } from '@/lib/apiCapabilities';
 import utils from '@/services/utils';
 import { isValidWeblink } from '@/lib/pointer';
+import { usePaneAssetContext } from '@/composables/usePaneItemContext';
 
 // services
 import { AssetService, CollectionService, SettingsService } from "@/services";
@@ -124,9 +125,7 @@ const availableDependencies = ref([]);
 const dependencySelectorRefs = new Map();
 
 // computed props
-const selectedAsset = computed(() => {
-  return assetStore.selectedAsset
-});
+const selectedAsset = usePaneAssetContext();
 
 const canManageDependencies = computed(() => {
   return canActOnAsset('manage_dependencies', selectedAsset.value);
@@ -276,7 +275,7 @@ const openSavePresetModal = () => {
 
 const applyPreset = async (preset) => {
   if (!canManageDependencies.value) return;
-  const asset = assetStore.selectedAsset;
+  const asset = selectedAsset.value;
   if (!asset) return;
 
   const existingAssetDeps = asset.dependencies || [];
@@ -356,8 +355,8 @@ const getAssetDependencies = async() => {
     return;
   }
   let allDependencies;
-  const selectedAssetDependencies = assetStore.selectedAsset?.dependencies || [] ;
-  const selectedAssetCollectionDependencies = assetStore.selectedAsset?.collection_dependencies || [];
+  const selectedAssetDependencies = selectedAsset.value?.dependencies || [] ;
+  const selectedAssetCollectionDependencies = selectedAsset.value?.collection_dependencies || [];
   allDependencies = [ ...selectedAssetDependencies, ...selectedAssetCollectionDependencies];
   const [children, dependencyEdges] = await Promise.all([
     AssetService.GetAssetDependencies(project.uri, allDependencies),
@@ -435,7 +434,7 @@ const handleAddDependency = (payload) => {
 
 const removeDependency = async (dependencyId, itemType) => {
   if (!canManageDependencies.value) return;
-  const asset = assetStore.selectedAsset;
+  const asset = selectedAsset.value;
   let selectedAssetDependencies;
 
   if (itemType === "asset") {
@@ -470,7 +469,7 @@ const removeDependency = async (dependencyId, itemType) => {
 
 const addDependency = async (dependencyId, itemType, selector = null) => {
   if (!canManageDependencies.value) return;
-  const asset = assetStore.selectedAsset;
+  const asset = selectedAsset.value;
   let selectedAssetDependencies;
   if (itemType === "asset") {
     selectedAssetDependencies = asset.dependencies || [];
@@ -562,7 +561,7 @@ watch(
   { deep: true }
 );
 
-watch(() => assetStore.selectedAsset?.id, async () => {
+watch(() => selectedAsset.value?.id, async () => {
   allDependencies.value = [];
   availableDependencies.value = [];
   await getAssetDependencies();
