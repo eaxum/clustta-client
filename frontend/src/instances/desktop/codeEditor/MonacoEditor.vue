@@ -37,6 +37,8 @@ let editor = null;
 let model = null;
 let changeSubscription = null;
 let themeObserver = null;
+let findMatches = [];
+let findIndex = -1;
 
 self.MonacoEnvironment = {
   getWorker() {
@@ -69,7 +71,9 @@ const createModel = (path, previousPath) => {
   if (document.viewState) editor.restoreViewState(document.viewState);
   changeSubscription = model.onDidChangeContent(() => {
     codeEditor.updateContent(model.getValue());
+    if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
   });
+  if (codeEditor.findVisible) runFind({ detail: { action: 'search', query: codeEditor.findQuery } });
 };
 
 const cssColorToHex = (value) => {
@@ -129,10 +133,43 @@ const runCommand = (event) => {
   const commands = {
     undo: 'undo',
     redo: 'redo',
-    find: 'actions.find',
   };
   const command = commands[event.detail];
   if (command) editor?.trigger('clustta', command, null);
+};
+
+const selectFindMatch = () => {
+  if (!editor || findIndex < 0 || !findMatches[findIndex]) return;
+  const range = findMatches[findIndex].range;
+  editor.setSelection(range);
+  editor.revealRangeInCenterIfOutsideViewport(range);
+};
+
+const runFind = (event) => {
+  const { action, query = '' } = event.detail || {};
+  if (action === 'close') {
+    findMatches = [];
+    findIndex = -1;
+    codeEditor.setFindResult(0, 0);
+    editor?.focus();
+    return;
+  }
+  if (!model || !query) {
+    findMatches = [];
+    findIndex = -1;
+    codeEditor.setFindResult(0, 0);
+    return;
+  }
+  if (action === 'search') {
+    findMatches = model.findMatches(query, false, false, false, null, false);
+    findIndex = findMatches.length ? 0 : -1;
+  } else if (action === 'previous' && findMatches.length) {
+    findIndex = (findIndex - 1 + findMatches.length) % findMatches.length;
+  } else if (action === 'next' && findMatches.length) {
+    findIndex = (findIndex + 1) % findMatches.length;
+  }
+  codeEditor.setFindResult(findIndex + 1, findMatches.length);
+  selectFindMatch();
 };
 
 const showEditorMenu = (event) => menu.showCodeEditorMenu(event, [
@@ -181,6 +218,12 @@ onMounted(() => {
     run: () => codeEditor.saveDocument(),
   });
   editor.addAction({
+    id: 'clustta-find',
+    label: 'Find',
+    keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyF],
+    run: () => codeEditor.showFind(),
+  });
+  editor.addAction({
     id: 'clustta-save-all',
     label: 'Save All',
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS],
@@ -192,10 +235,12 @@ onMounted(() => {
     editor?.layout();
   });
   window.addEventListener('code-editor-command', runCommand);
+  window.addEventListener('code-editor-find', runFind);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('code-editor-command', runCommand);
+  window.removeEventListener('code-editor-find', runFind);
   saveViewState(codeEditor.activePath);
   themeObserver?.disconnect();
   changeSubscription?.dispose();

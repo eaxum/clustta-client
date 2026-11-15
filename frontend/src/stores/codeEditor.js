@@ -25,6 +25,11 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     searchResults: [],
     searchLoading: false,
     explorerVisible: true,
+    findVisible: false,
+    findQuery: '',
+    findMatchCount: 0,
+    findMatchIndex: 0,
+    findFocusRequest: 0,
     loading: false,
     projectId: '',
     projectSessions: {},
@@ -150,10 +155,11 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.loading = true;
       try {
         const document = await FSService.ReadCodeFile(path);
+        const resolvedAsset = asset || await this.loadDocumentAsset(document);
         if (preview) {
           this.documents = this.documents.filter((openDocument) => !openDocument.preview || openDocument.dirty);
         }
-        const openDocument = this.createOpenDocument(document, asset, preview);
+        const openDocument = this.createOpenDocument(document, resolvedAsset, preview);
         this.documents.push(openDocument);
         this.activateDocument(openDocument.path);
         if (!preview) this.persistSession();
@@ -170,6 +176,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.activePath = document.path;
       useStageStore().setStageVisibility('codeEditor', true);
       this.syncDocumentContext(document);
+      if (!document.asset) this.loadAndSyncDocumentContext(document);
       this.persistSession();
     },
 
@@ -271,6 +278,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       };
     },
 
+    async revertDocument(path = this.activePath) {
+      await this.reloadDocument(path);
+    },
+
     keepLocalVersion(path = this.activePath) {
       const document = this.documents.find((item) => pathsMatch(item.path, path));
       if (!document) return;
@@ -309,6 +320,37 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       return candidates.find((item) => pathsMatch(item.file_path || item.path, document?.path)) || null;
     },
 
+    async loadDocumentAsset(document) {
+      const cachedAsset = this.resolveDocumentAsset(document);
+      if (cachedAsset) return cachedAsset;
+
+      const project = useProjectStore().activeProject;
+      const projectRoot = project?.working_directory?.replace(/\\/g, '/').replace(/\/$/, '');
+      const documentPath = document?.path?.replace(/\\/g, '/');
+      const normalizedProjectRoot = projectRoot?.toLowerCase();
+      const normalizedDocumentPath = documentPath?.toLowerCase();
+      if (!project?.uri || !projectRoot || !normalizedDocumentPath?.startsWith(`${normalizedProjectRoot}/`)) return null;
+
+      const relativePath = documentPath.slice(projectRoot.length + 1);
+      const extensionIndex = relativePath.lastIndexOf('.');
+      if (extensionIndex < 0) return null;
+      const extension = relativePath.slice(extensionIndex);
+      const assetPath = relativePath.slice(0, extensionIndex);
+      try {
+        return await AssetService.GetAssetByPath(project.uri, assetPath, extension);
+      } catch (error) {
+        console.debug('Code editor file is not a tracked asset', error);
+        return null;
+      }
+    },
+
+    async loadAndSyncDocumentContext(document = this.activeDocument) {
+      const asset = await this.loadDocumentAsset(document);
+      if (!asset || !pathsMatch(document?.path, this.activePath)) return;
+      document.asset = asset;
+      this.syncDocumentContext(document);
+    },
+
     syncDocumentContext(document = this.activeDocument) {
       if (!document) return;
       const asset = this.resolveDocumentAsset(document);
@@ -324,9 +366,9 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       usePaneStore().setPaneVisibility(selectionType === 'untracked_asset' ? 'untrackedItemDetails' : 'assetDetails', true);
     },
 
-    viewCheckpoints() {
+    async viewCheckpoints() {
       const document = this.activeDocument;
-      const asset = this.resolveDocumentAsset(document);
+      const asset = await this.loadDocumentAsset(document);
       if (!asset?.id || asset.type === 'untracked_asset') return;
       document.asset = asset;
       this.syncDocumentContext(document);
@@ -344,26 +386,52 @@ export const useCodeEditorStore = defineStore('codeEditor', {
 
     async viewInProject() {
       const document = this.activeDocument;
-      const asset = this.resolveDocumentAsset(document);
-      if (!asset) return;
-      document.asset = asset;
+      const asset = await this.loadDocumentAsset(document);
 
       const commonStore = useCommonStore();
       const collectionStore = useCollectionStore();
       commonStore.activeWorkspace = 'Project';
-      commonStore.viewSearchQuery = '';
       commonStore.resetFilters();
-      commonStore.navigatorMode = true;
+      if (!asset) {
+        commonStore.viewSearchQuery = document?.name || '';
+        commonStore.navigatorMode = false;
+        collectionStore.navigateToCollection(null);
+        useStageStore().setStageVisibility('browser', true);
+        await nextTick();
+        emitter.emit('refresh-browser', { hardRefresh: true });
+        return;
+      }
+
+      document.asset = asset;
       if (asset.collection_id) {
+        commonStore.navigatorMode = true;
         const parent = await CollectionService.GetCollectionByID(useProjectStore().activeProject.uri, asset.collection_id);
         collectionStore.navigateToCollection(parent || null);
       } else {
+        commonStore.navigatorMode = false;
         collectionStore.navigateToCollection(null);
       }
       this.syncDocumentContext(document);
       useStageStore().setStageVisibility('browser', true);
       await nextTick();
       emitter.emit('refresh-browser', { hardRefresh: true });
+    },
+
+    showFind() {
+      this.findVisible = true;
+      this.findFocusRequest += 1;
+    },
+
+    hideFind() {
+      this.findVisible = false;
+      this.findQuery = '';
+      this.findMatchCount = 0;
+      this.findMatchIndex = 0;
+    },
+
+    setFindResult(matchIndex, matchCount) {
+      this.findMatchIndex = matchIndex;
+      this.findMatchCount = matchCount;
     },
 
     async searchFiles(projectRoot, query = this.searchQuery) {

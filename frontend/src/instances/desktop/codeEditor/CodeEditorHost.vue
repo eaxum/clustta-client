@@ -2,6 +2,7 @@
   <section class="code-editor-host" :class="{ 'code-editor-host-expanded' :!panes.showDetailsPane}">
     <CodeEditorToolbar />
     <ExternalFileChangeBanner />
+    <CodeEditorFindBar v-if="codeEditor.findVisible" />
     <div v-if="codeEditor.loading" class="editor-loading">Loading...</div>
     <MonacoEditor v-else-if="codeEditor.activeDocument" />
     <div v-else class="editor-empty">Open a text file from the browser or explorer.</div>
@@ -11,6 +12,7 @@
 <script setup>
 import { defineAsyncComponent, h } from 'vue';
 import CodeEditorToolbar from '@/instances/desktop/codeEditor/CodeEditorToolbar.vue';
+import CodeEditorFindBar from '@/instances/desktop/codeEditor/CodeEditorFindBar.vue';
 import ExternalFileChangeBanner from '@/instances/desktop/codeEditor/ExternalFileChangeBanner.vue';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { usePaneStore } from '@/stores/panes';
@@ -27,6 +29,7 @@ const MonacoEditor = defineAsyncComponent({
 
 <style scoped>
 .code-editor-host {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -34,6 +37,8 @@ const MonacoEditor = defineAsyncComponent({
   overflow: hidden;
   background-color: var(--surface-1);
   border-radius: var(--normal-radius);
+  box-sizing: border-box;
+  /* background-color: blue; */
 }
 
 .code-editor-host-expanded {

@@ -1,14 +1,9 @@
 <template>
   <div class="tabs-container">
     <div ref="tabBar" class="tab-bar">
-      <div ref="selectionIndicator" class="selection-indicator" :class="{
-        'selection-indicator-ready': isIndicatorReady,
-        'selection-indicator-teleporting': isIndicatorTeleporting,
-      }"
-        :style="indicatorStyle" aria-hidden="true"></div>
+      <div class="selection-indicator" :style="indicatorStyle" aria-hidden="true"></div>
 
-      <TransitionGroup name="tab-list">
-        <div v-for="(workspace, index) in workspaceTabs" ref="workspaceTabElements" :key="workspace.name"
+        <div v-for="(workspace, index) in workspaceTabs" :key="workspace.name"
           :data-workspace-name="workspace.name" class="tab"
           :class="{ 'active': isActiveTab(workspace), 'dragging': draggedTabIndex === index }"
           @mousedown="startDrag($event, index)" @click="setWorkspace(workspace.name)" :style="getTabStyle(index)">
@@ -35,9 +30,7 @@
           </div>
 
         </div>
-      </TransitionGroup>
 
-      <TransitionGroup name="tab-list">
         <div
           v-for="(document, documentIndex) in codeEditor.documents"
           :key="document.path"
@@ -72,7 +65,6 @@
             />
           </div>
         </div>
-      </TransitionGroup>
       
       <span class="workspace-tab-button">
           <ActionButton v-if="addWorkspaceVisible" :icon="getAppIcon('plus-circle')" 
@@ -205,39 +197,9 @@ const mouseOffset = ref({ x: 0, y: 0 })
 const dragPosition = ref({ x: 0, y: 0 })
 const tabRects = ref([]);
 const indicatorStyle = ref({ opacity: 0 });
-const isIndicatorReady = ref(false);
-const isIndicatorTeleporting = ref(false);
 const tabBar = ref(null);
-const selectionIndicator = ref(null);
-const workspaceTabElements = ref([]);
-
-const DISTANT_TAB_THRESHOLD = 1;
-const MILLISECONDS_PER_SECOND = 1000;
 
 let resizeObserver = null;
-let indicatorNavigationId = 0;
-let visibleIndicatorIndex = null;
-let skipNextIndicatorTransition = false;
-
-const parseTransitionTime = (value) => {
-  const duration = Number.parseFloat(value);
-  if (Number.isNaN(duration)) return 0;
-  return value.trim().endsWith('ms') ? duration : duration * MILLISECONDS_PER_SECOND;
-};
-
-const getIndicatorTransitionDuration = () => {
-  if (!selectionIndicator.value) return 0;
-
-  const styles = window.getComputedStyle(selectionIndicator.value);
-  const durations = styles.transitionDuration.split(',').map(parseTransitionTime);
-  return Math.max(0, ...durations);
-};
-
-const waitForAnimationFrame = () => {
-  return new Promise((resolve) => {
-    window.requestAnimationFrame(resolve);
-  });
-};
 
 const updateSelectionIndicator = () => {
   if (!tabBar.value) return;
@@ -250,7 +212,6 @@ const updateSelectionIndicator = () => {
 
   if (!selectedElement) {
     indicatorStyle.value = { opacity: 0 };
-    visibleIndicatorIndex = null;
     return;
   }
 
@@ -263,52 +224,12 @@ const updateSelectionIndicator = () => {
     opacity: 1,
     transform: `translate3d(${selectedBounds.left - tabBarBounds.left}px, ${selectedBounds.top - tabBarBounds.top}px, 0)`,
   };
-  visibleIndicatorIndex = tabElements.indexOf(selectedElement);
 };
 
 const scheduleSelectionIndicatorUpdate = async () => {
   await nextTick();
   updateSelectionIndicator();
 };
-
-const transitionSelectionIndicator = async () => {
-  if (skipNextIndicatorTransition) {
-    skipNextIndicatorTransition = false;
-    isIndicatorTeleporting.value = true;
-    await scheduleSelectionIndicatorUpdate();
-    await waitForAnimationFrame();
-    isIndicatorTeleporting.value = false;
-    return;
-  }
-  const navigationId = ++indicatorNavigationId;
-  isIndicatorTeleporting.value = false;
-  await nextTick();
-  if (navigationId !== indicatorNavigationId) return;
-
-  const activeKey = stage.activeStage === 'codeEditor' ? codeEditor.activePath : activeWorkspace.value;
-  const tabElements = Array.from(tabBar.value.querySelectorAll('.tab'));
-  const targetIndex = tabElements.findIndex((element) => (
-    element.dataset.tabKey === activeKey || element.dataset.workspaceName === activeKey
-  ));
-  const tabDistance = Math.abs(targetIndex - visibleIndicatorIndex);
-
-  if (visibleIndicatorIndex === null || targetIndex < 0 || getIndicatorTransitionDuration() === 0) {
-    updateSelectionIndicator();
-    return;
-  }
-
-  if (tabDistance > DISTANT_TAB_THRESHOLD) {
-    isIndicatorTeleporting.value = true;
-    await nextTick();
-    updateSelectionIndicator();
-    await waitForAnimationFrame();
-    isIndicatorTeleporting.value = false;
-    return;
-  }
-
-  updateSelectionIndicator();
-};
-
 
 const setWorkspace = async (workspaceName) => {
   // Do nothing if already on the workspace being set
@@ -325,7 +246,9 @@ const setWorkspace = async (workspaceName) => {
   }
   const workspace = commonStore.workspaces.find((item) => item.name === workspaceName);
   
-  // Restore collection view if workspace has a saved collection
+  commonStore.setActiveWorkspace(workspace);
+
+  // Restore collection navigation after the workspace view mode is applied.
   if (workspace.collection) {
     commonStore.navigatorMode = true;
     collectionStore.navigatedCollection = workspace.collection;
@@ -333,8 +256,8 @@ const setWorkspace = async (workspaceName) => {
     commonStore.navigatorMode = false;
     collectionStore.navigatedCollection = null;
   }
-  
-  commonStore.setActiveWorkspace(workspace);
+  commonStore.snapshotWorkspace();
+
   stage.setStageVisibility('browser', true);
   if (!browserIsActive) await nextTick();
   refreshWorkspace();
@@ -441,19 +364,12 @@ const updateTabRects = () => {
 watch(workspaceTabs, scheduleSelectionIndicatorUpdate, { deep: true });
 watch(
   () => [workspaceTabs.value.length, codeEditor.documents.length],
-  () => {
-    skipNextIndicatorTransition = true;
-    isIndicatorTeleporting.value = true;
-    scheduleSelectionIndicatorUpdate().then(async () => {
-      await waitForAnimationFrame();
-      isIndicatorTeleporting.value = false;
-    });
-  },
+  scheduleSelectionIndicatorUpdate,
   { flush: 'sync' },
 );
 watch(
   () => [stage.activeStage, activeWorkspace.value, codeEditor.activePath],
-  transitionSelectionIndicator,
+  scheduleSelectionIndicatorUpdate,
 );
 watch(
   () => projectStore.activeProject?.id,
@@ -467,16 +383,11 @@ onMounted(async () => {
 
   await scheduleSelectionIndicatorUpdate();
 
-  requestAnimationFrame(() => {
-    isIndicatorReady.value = true;
-  });
-
   resizeObserver = new ResizeObserver(updateSelectionIndicator);
   resizeObserver.observe(tabBar.value);
 })
 
 onUnmounted(() => {
-  indicatorNavigationId += 1;
   window.removeEventListener('resize', updateTabRects)
   resizeObserver?.disconnect();
 });
@@ -636,17 +547,6 @@ const getTabStyle = (index) => {
   opacity: 0;
 }
 
-.selection-indicator-ready {
-  transition:
-    transform var(--motion-duration-layout) ease-out,
-    width var(--motion-duration-layout) ease-out,
-    height var(--motion-duration-layout) ease-out,
-    opacity var(--motion-duration-layout) ease-out;
-}
-
-.selection-indicator-teleporting {
-  transition: none;
-}
 
 .tab {
   color: var(--text);
@@ -858,10 +758,6 @@ const getTabStyle = (index) => {
 
 .tab-content {
   padding: 16px;
-}
-
-.tab-list-move {
-  transition: transform var(--motion-duration-layout) ease;
 }
 
 .tab:hover .dirty-indicator {

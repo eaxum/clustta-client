@@ -12,11 +12,12 @@
     <div class="toolbar-divider"></div>
     <ActionButton :label="'File'" :showLabel="true" :showIcon="false" @click="showFileMenu" />
     <ActionButton :label="'Edit'" :showLabel="true" :showIcon="false" @click="showEditMenu" />
+    <ActionButton :label="'View'" :showLabel="true" :showIcon="false" @click="showViewMenu" />
     <div class="toolbar-spacer"></div>
     <ActionButton
       :icon="panes.showDetailsPane ? getAppIcon('collapse-right') : getAppIcon('collapse-left')"
       :buttonFunction="toggleDetailsPane"
-      v-tooltip="panes.showDetailsPane ? 'Hide details' : 'Show details'"
+      v-tooltip="{ text: panes.showDetailsPane ? 'Hide details' : 'Show details', shortcut: 'toggleDetails' }"
     />
   </div>
 </template>
@@ -68,22 +69,39 @@ const saveActive = async () => {
 };
 
 const showFileMenu = (event) => menu.showCodeEditorMenu(event, [
-  { id: 'save', label: 'Save', icon: 'circle-check', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
-  { id: 'save-all', label: 'Save All', icon: 'circle-check', action: codeEditor.saveAll },
+  { id: 'save', label: 'Save', icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
+  { id: 'save-all', label: 'Save All', icon: 'circle-check', shortcut: 'saveAll', action: codeEditor.saveAll },
+  { id: 'revert', label: 'Revert File', icon: 'revert', disabled: !codeEditor.activeDocument?.dirty, action: codeEditor.revertDocument },
   { id: 'divider-1', divider: true },
-  { id: 'view-in-project', label: 'View in project', icon: 'folder', disabled: !codeEditor.activeDocument?.asset, action: codeEditor.viewInProject },
+  { id: 'view-in-project', label: 'View in project', icon: 'folder', disabled: !codeEditor.activeDocument, action: codeEditor.viewInProject },
   { id: 'view-in-explorer', label: showLabel.value, icon: 'folder-arrow-up-right', action: codeEditor.revealInExplorer },
   { id: 'edit-externally', label: 'Edit externally', icon: 'launch', action: codeEditor.editExternally },
-  { id: 'view-checkpoints', label: 'View checkpoints/history', icon: 'checkpoint-stone', disabled: !canViewCheckpoints.value, action: codeEditor.viewCheckpoints },
-  { id: 'divider-2', divider: true },
-  { id: 'close', label: 'Close', icon: 'close', disabled: codeEditor.activeDocument?.dirty, action: () => codeEditor.closeDocument(codeEditor.activePath) },
 ], { anchor: true, position: 'bottom' });
 
 const showEditMenu = (event) => menu.showCodeEditorMenu(event, [
-  { id: 'undo', label: 'Undo', icon: 'undo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'undo' })) },
-  { id: 'redo', label: 'Redo', icon: 'redo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'redo' })) },
+  { id: 'undo', label: 'Undo', icon: 'undo', shortcut: 'undo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'undo' })) },
+  { id: 'redo', label: 'Redo', icon: 'revert', shortcut: 'redo', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'redo' })) },
   { id: 'divider-1', divider: true },
-  { id: 'find', label: 'Find', icon: 'search', action: () => window.dispatchEvent(new CustomEvent('code-editor-command', { detail: 'find' })) },
+  { id: 'find', label: 'Find', icon: 'file-search', shortcut: 'find', action: codeEditor.showFind },
+], { anchor: true, position: 'bottom' });
+
+const showViewMenu = (event) => menu.showCodeEditorMenu(event, [
+  {
+    id: 'toggle-code-browser',
+    label: codeEditor.explorerVisible ? 'Hide Code Browser' : 'Show Code Browser',
+    icon: 'folder',
+    shortcut: 'toggleCodeBrowser',
+    action: () => { codeEditor.explorerVisible = !codeEditor.explorerVisible; },
+  },
+  {
+    id: 'toggle-details',
+    label: panes.showDetailsPane ? 'Hide Details' : 'Show Details',
+    icon: panes.showDetailsPane ? 'collapse-right' : 'collapse-left',
+    shortcut: 'toggleDetails',
+    action: toggleDetailsPane,
+  },
+  { id: 'divider-1', divider: true },
+  { id: 'view-checkpoints', label: 'View checkpoints/history', icon: 'checkpoint-stone', disabled: !canViewCheckpoints.value, action: codeEditor.viewCheckpoints },
 ], { anchor: true, position: 'bottom' });
 
 </script>
@@ -94,8 +112,12 @@ const showEditMenu = (event) => menu.showCodeEditorMenu(event, [
   align-items: center;
   min-height: 38px;
   padding: 0 .45rem;
-  border-bottom: var(--transparent-line);
   background-color: var(--surface-2);
+  /* border-radius: var(--small-radius); */
+  border-bottom-left-radius: var(--small-radius);
+  border-bottom-right-radius: var(--small-radius);
+  /* outline: var(--transparent-line); */
+  /* outline-offset: -1px; */
 }
 
 .toolbar-divider {

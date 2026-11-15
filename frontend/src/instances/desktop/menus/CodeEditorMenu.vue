@@ -9,6 +9,7 @@
         :fullWidth="true"
         :label="item.label"
         :isDisabled="item.disabled"
+        :shortcut="item.shortcut"
         :buttonFunction="() => runAction(item)"
       />
     </template>

@@ -7,6 +7,7 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted } from 'vue';
 import CodeEditorHost from '@/instances/desktop/codeEditor/CodeEditorHost.vue';
 import CodeExplorer from '@/instances/desktop/codeEditor/CodeExplorer.vue';
 import DetailsPane from '@/instances/desktop/components/DetailsPane.vue';
@@ -19,11 +20,28 @@ const codeEditor = useCodeEditorStore();
 const panes = usePaneStore();
 const projectStore = useProjectStore();
 
+const handleShortcut = (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (!['b', 'f', 'p', 's'].includes(key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (key === 'b') codeEditor.explorerVisible = !codeEditor.explorerVisible;
+  if (key === 'f') codeEditor.showFind();
+  if (key === 'p') panes.showDetailsPane = !panes.showDetailsPane;
+  if (key === 's' && event.shiftKey) codeEditor.saveAll();
+  else if (key === 's') codeEditor.saveDocument();
+};
+
 useFsWatch(
   () => projectStore.activeProject?.working_directory,
   (changedPath) => codeEditor.handleExternalChange(changedPath),
   { debounce: 150 },
 );
+
+onMounted(() => window.addEventListener('keydown', handleShortcut, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut, true));
 </script>
 
 <style scoped>

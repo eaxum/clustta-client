@@ -1615,9 +1615,9 @@ watch(() => commonStore.navigatorMode, async () => {
 });
 
 watch(() => commonStore.viewMode, (viewMode) => {
-	if (viewMode === 'columns' || viewMode === 'list') {
+	if (viewMode === 'columns') {
 		commonStore.navigatorMode = false;
-		if (viewMode === 'columns' && stage.selectedItem) {
+		if (stage.selectedItem) {
 			let selectedLocation = null;
 			if (stage.selectedItem.type?.includes('collection')) {
 				selectedLocation = stage.selectedItem;
@@ -1632,6 +1632,7 @@ watch(() => commonStore.viewMode, (viewMode) => {
 		}
 		return;
 	}
+	if (viewMode === 'list') return;
 	if (viewMode === 'grid' && collectionStore.navigatedCollection) {
 		commonStore.navigatorMode = true;
 	}

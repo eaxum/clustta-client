@@ -18,12 +18,19 @@ export const SHORTCUTS = Object.freeze({
   newLink: [MODIFIER_KEY, 'L'],
   newProject: [MODIFIER_KEY, 'N'],
   refresh: ['F5'],
+  find: [MODIFIER_KEY, 'F'],
+  redo: [MODIFIER_KEY, 'Shift', 'Z'],
   removeProject: ['Del'],
   rename: ['F2'],
+  save: [MODIFIER_KEY, 'S'],
+  saveAll: [MODIFIER_KEY, 'Shift', 'S'],
   sync: [MODIFIER_KEY, 'Alt', 'S'],
+  toggleCodeBrowser: [MODIFIER_KEY, 'B'],
+  toggleDetails: [MODIFIER_KEY, 'P'],
   toggleExtensions: [MODIFIER_KEY, 'E'],
   togglePathVisibility: [MODIFIER_KEY, 'P'],
   toggleUILock: [MODIFIER_KEY, 'U'],
+  undo: [MODIFIER_KEY, 'Z'],
 });
 
 export const getShortcutKeys = (shortcut, isMac = false) => {
