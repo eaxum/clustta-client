@@ -156,16 +156,17 @@ const goToDependency = async (dependency) => {
     commonStore.viewSearchQuery = '';
     commonStore.resetFilters();
     commonStore.navigatorMode = true;
-    stage.deselectAllItems();
     collectionStore.navigateToCollection(collection);
 
-    if (isCollection) {
-      collectionStore.selectCollection(dependency);
-    } else {
-      assetStore.selectAsset(dependency);
-    }
+    const itemType = isCollection ? 'collection' : 'asset';
+    stage.selectItem(dependency, itemType, true);
+    stage.selectedItem = dependency;
+    stage.selectedItems = [dependency];
     stage.firstSelectedItemId = dependency.id;
+    stage.lastSelectedItemId = '';
     stage.markedItems = [dependency.id];
+    stage.markedAssets = isCollection ? [] : [dependency.id];
+    stage.markedCollections = isCollection ? [dependency.id] : [];
     emitter.emit('view-details');
     emitter.emit('refresh-browser');
     return true;
