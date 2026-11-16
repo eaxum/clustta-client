@@ -695,6 +695,13 @@ export class DependencyBuildPlanEntry {
              */
             this["checkpoint_id"] = "";
         }
+        if (!("dependency_depth" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["dependency_depth"] = 0;
+        }
         if (!("resolution_mode" in $$source)) {
             /**
              * @member
@@ -754,10 +761,10 @@ export class DependencyBuildPlanEntry {
      * @returns {DependencyBuildPlanEntry}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType0;
+        const $$createField6_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("resolution_path" in $$parsedSource) {
-            $$parsedSource["resolution_path"] = $$createField5_0($$parsedSource["resolution_path"]);
+            $$parsedSource["resolution_path"] = $$createField6_0($$parsedSource["resolution_path"]);
         }
         return new DependencyBuildPlanEntry(/** @type {Partial<DependencyBuildPlanEntry>} */($$parsedSource));
     }

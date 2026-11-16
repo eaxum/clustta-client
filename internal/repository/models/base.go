@@ -256,6 +256,7 @@ type DependencyGraphPlan struct {
 type DependencyBuildPlanEntry struct {
 	AssetId            string   `json:"asset_id"`
 	CheckpointId       string   `json:"checkpoint_id"`
+	DependencyDepth    int      `json:"dependency_depth"`
 	ResolutionMode     string   `json:"resolution_mode"`
 	DependencyEdgeId   string   `json:"dependency_edge_id,omitempty"`
 	RequestedByAssetId string   `json:"requested_by_asset_id,omitempty"`

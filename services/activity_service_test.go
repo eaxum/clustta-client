@@ -13,7 +13,7 @@ import (
 
 func TestDependencyBuildRequiresFingerprintBeforeQueue(t *testing.T) {
 	before := len(activities.List().Operations)
-	_, err := (&CheckpointService{}).ExecuteDependencyBuildPlan("missing", "", "asset", "", false)
+	_, err := (&CheckpointService{}).ExecuteDependencyBuildPlan("missing", "", "asset", "", nil, false)
 	if err == nil || !strings.Contains(err.Error(), "fingerprint is required") {
 		t.Fatalf("expected fingerprint error, got %v", err)
 	}

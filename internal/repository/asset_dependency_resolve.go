@@ -252,8 +252,13 @@ func (r *dependencyBuildResolver) resolveAssetRequirements(assetId string) (mode
 	}
 
 	selected := validRequirements[0]
+	dependencyDepth := len(selected.path) - 1
 	exactCheckpoints := map[string]bool{}
 	for _, requirement := range validRequirements {
+		depth := len(requirement.path) - 1
+		if depth < dependencyDepth {
+			dependencyDepth = depth
+		}
 		if requirement.resolutionMode == DependencyResolutionFloating {
 			continue
 		}
@@ -300,6 +305,7 @@ func (r *dependencyBuildResolver) resolveAssetRequirements(assetId string) (mode
 	entry := models.DependencyBuildPlanEntry{
 		AssetId:            assetId,
 		CheckpointId:       selected.checkpointId,
+		DependencyDepth:    dependencyDepth,
 		ResolutionMode:     selected.resolutionMode,
 		DependencyEdgeId:   selected.dependencyEdgeId,
 		RequestedByAssetId: selected.requestedByAssetId,
@@ -350,6 +356,7 @@ func buildPlanFingerprint(plan models.DependencyBuildPlan) string {
 		parts = append(parts, strings.Join([]string{
 			entry.AssetId,
 			entry.CheckpointId,
+			fmt.Sprintf("%d", entry.DependencyDepth),
 			entry.ResolutionMode,
 			entry.DependencyEdgeId,
 			entry.RequestedByAssetId,

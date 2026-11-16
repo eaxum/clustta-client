@@ -1204,6 +1204,7 @@ type dependencyBuildProgress struct {
 // ExecuteDependencyBuildPlan queues and restores a revalidated exact-checkpoint plan.
 func (c *CheckpointService) ExecuteDependencyBuildPlan(
 	projectPath, remoteUrl, rootAssetId, expectedFingerprint string,
+	selectedAssetIds []string,
 	allowModified bool,
 ) (models.DependencyBuildResult, error) {
 	if expectedFingerprint == "" {
@@ -1213,7 +1214,7 @@ func (c *CheckpointService) ExecuteDependencyBuildPlan(
 	if err != nil {
 		return models.DependencyBuildResult{}, err
 	}
-	if err = prepareDependencyBuildActivity(action, rootAssetId, expectedFingerprint, allowModified); err != nil {
+	if err = prepareDependencyBuildActivity(action, rootAssetId, expectedFingerprint, selectedAssetIds, allowModified); err != nil {
 		action.finish(err)
 		return models.DependencyBuildResult{}, err
 	}
@@ -1223,6 +1224,7 @@ func (c *CheckpointService) ExecuteDependencyBuildPlan(
 		remoteUrl,
 		rootAssetId,
 		expectedFingerprint,
+		selectedAssetIds,
 		allowModified,
 		action.user.Id,
 		true,
@@ -1290,6 +1292,7 @@ func ExecuteDependencyBuildPlanDirect(
 		remoteUrl,
 		rootAssetId,
 		expectedFingerprint,
+		nil,
 		allowModified,
 		user.Id,
 		false,
@@ -1300,6 +1303,7 @@ func ExecuteDependencyBuildPlanDirect(
 func prepareDependencyBuildActivity(
 	action *transferAction,
 	rootAssetId, expectedFingerprint string,
+	selectedAssetIds []string,
 	allowModified bool,
 ) error {
 	db, err := utils.OpenDb(action.path)
@@ -1316,6 +1320,7 @@ func prepareDependencyBuildActivity(
 		tx,
 		rootAssetId,
 		expectedFingerprint,
+		selectedAssetIds,
 		allowModified,
 		action.user.Id,
 	)
@@ -1343,6 +1348,7 @@ func prepareDependencyBuildActivity(
 func validateDependencyBuildPlanTx(
 	tx *sqlx.Tx,
 	rootAssetId, expectedFingerprint string,
+	selectedAssetIds []string,
 	allowModified bool,
 	expectedUserId string,
 ) (models.DependencyBuildPlan, []string, error) {
@@ -1355,6 +1361,10 @@ func validateDependencyBuildPlanTx(
 	}
 	if len(plan.Conflicts) > 0 {
 		return models.DependencyBuildPlan{}, nil, errors.New("build plan contains dependency conflicts")
+	}
+	plan, err = selectDependencyBuildEntries(plan, selectedAssetIds)
+	if err != nil {
+		return models.DependencyBuildPlan{}, nil, err
 	}
 	user, role, err := activeAssetRole(tx)
 	if err != nil {
@@ -1382,9 +1392,43 @@ func validateDependencyBuildPlanTx(
 	return plan, checkpointIdsToDownload, nil
 }
 
+func selectDependencyBuildEntries(
+	plan models.DependencyBuildPlan,
+	selectedAssetIds []string,
+) (models.DependencyBuildPlan, error) {
+	if selectedAssetIds == nil {
+		return plan, nil
+	}
+	if len(selectedAssetIds) == 0 {
+		return models.DependencyBuildPlan{}, errors.New("select at least one asset to download")
+	}
+
+	availableAssetIds := make(map[string]bool, len(plan.Entries))
+	for _, entry := range plan.Entries {
+		availableAssetIds[entry.AssetId] = true
+	}
+	selected := make(map[string]bool, len(selectedAssetIds))
+	for _, assetId := range selectedAssetIds {
+		if !availableAssetIds[assetId] {
+			return models.DependencyBuildPlan{}, fmt.Errorf("asset %s is not part of the build plan", assetId)
+		}
+		selected[assetId] = true
+	}
+
+	entries := make([]models.DependencyBuildPlanEntry, 0, len(selected))
+	for _, entry := range plan.Entries {
+		if selected[entry.AssetId] {
+			entries = append(entries, entry)
+		}
+	}
+	plan.Entries = entries
+	return plan, nil
+}
+
 func (c *CheckpointService) executeDependencyBuildPlan(
 	ctx context.Context,
 	projectPath, remoteUrl, rootAssetId, expectedFingerprint string,
+	selectedAssetIds []string,
 	allowModified bool,
 	userId string,
 	acquireWrite bool,
@@ -1416,6 +1460,7 @@ func (c *CheckpointService) executeDependencyBuildPlan(
 		tx,
 		rootAssetId,
 		expectedFingerprint,
+		selectedAssetIds,
 		allowModified,
 		userId,
 	)

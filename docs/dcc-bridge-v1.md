@@ -271,7 +271,9 @@ referenced assignments cannot be deleted.
 
 Build plans resolve the complete graph to dependency-first exact checkpoint
 entries. Each plan reports conflicts, missing chunks, locally modified files,
-and a fingerprint. A plan with conflicts cannot be executed.
+and a fingerprint. Each entry includes `dependency_depth`, where the root is
+depth `0`, direct dependencies are depth `1`, and transitive dependencies are
+depth `2` or greater. A plan with conflicts cannot be executed.
 
 The desktop graph uses the separate Wails method
 `AssetService.ResolveDependencyGraphPlan(projectPath, assetId)`. Its response
@@ -306,6 +308,8 @@ The bridge resolves the graph again before writing files and rejects stale
 fingerprints. Set `allow_modified` only after the DCC has explicitly confirmed
 that locally modified dependency files may be overwritten. Execution downloads
 missing chunks and restores the exact checkpoint IDs in dependency-first order.
+Bridge execution continues to restore the complete plan. The desktop Wails
+execution method additionally accepts selected asset IDs for partial downloads.
 
 ## Jobs
 

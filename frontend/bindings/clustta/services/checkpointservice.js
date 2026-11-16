@@ -169,11 +169,12 @@ export function DeleteCheckpointTag(projectPath, tagId) {
  * @param {string} remoteUrl
  * @param {string} rootAssetId
  * @param {string} expectedFingerprint
+ * @param {string[]} selectedAssetIds
  * @param {boolean} allowModified
  * @returns {$CancellablePromise<models$0.DependencyBuildResult>}
  */
-export function ExecuteDependencyBuildPlan(projectPath, remoteUrl, rootAssetId, expectedFingerprint, allowModified) {
-    return $Call.ByID(2431386892, projectPath, remoteUrl, rootAssetId, expectedFingerprint, allowModified).then(/** @type {($result: any) => any} */(($result) => {
+export function ExecuteDependencyBuildPlan(projectPath, remoteUrl, rootAssetId, expectedFingerprint, selectedAssetIds, allowModified) {
+    return $Call.ByID(2431386892, projectPath, remoteUrl, rootAssetId, expectedFingerprint, selectedAssetIds, allowModified).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType3($result);
     }));
 }

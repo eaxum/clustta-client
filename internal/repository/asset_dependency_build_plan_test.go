@@ -86,6 +86,13 @@ func TestDependencyBuildPlanUsesExactSelectorsAndDetectsConflicts(t *testing.T) 
 	if len(plan.Entries) != 4 || plan.Entries[len(plan.Entries)-1].AssetId != "root" {
 		t.Fatalf("expected dependency-first entries ending in root, got %+v", plan.Entries)
 	}
+	depths := map[string]int{}
+	for _, entry := range plan.Entries {
+		depths[entry.AssetId] = entry.DependencyDepth
+	}
+	if depths["root"] != 0 || depths["left"] != 1 || depths["right"] != 1 || depths["boy"] != 2 {
+		t.Fatalf("expected root, direct, and transitive dependency depths, got %+v", depths)
+	}
 	boyEntry := models.DependencyBuildPlanEntry{}
 	for _, entry := range plan.Entries {
 		if entry.AssetId == "boy" {
