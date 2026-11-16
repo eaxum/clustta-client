@@ -127,6 +127,7 @@ import { useI18n } from 'vue-i18n';
 import { v4 as uuidv4 } from 'uuid';
 import emitter from '@/lib/mitt';
 import { canCreateCheckpointForItem } from '@/lib/permissions';
+import utils from '@/services/utils';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -186,6 +187,8 @@ const modifiedItemTabs = [
   { name: 'modified', icon: 'plus-stone', iconClass: 'modified-items-tab-alert' },
   { name: 'new', icon: 'plus-stone', iconClass: 'modified-items-tab-danger' },
 ];
+
+const COLLECTION_NOT_FOUND_ERROR = 'collection not found';
 
 const getModifiedAssetKey = (assetState) => `${assetState.asset_path}${assetState.extension || ''}`;
 
@@ -492,22 +495,46 @@ const resolveUntrackedItemByPath = (filePath = '') => {
 };
 
 // Returns the tracked or untracked parent collection for an untracked item.
-const resolveUntrackedParent = (item) => {
+const resolveUntrackedParent = async (item) => {
   const collectionPath = normalizePath(item.collection_path || getParentPath(getUntrackedDisplayPath(item)));
   if (!collectionPath) return null;
 
-  return collectionStore.collections.find((collection) => normalizePath(collection.collection_path) === collectionPath)
-    || projectStore.untrackedFolders.find((collection) => normalizePath(collection.item_path) === collectionPath)
-    || {
-      id: collectionPath,
-      name: getFileName(collectionPath),
-      item_path: collectionPath,
-      collection_path: getParentPath(collectionPath),
-      file_path: getAbsoluteProjectPath(collectionPath),
-      item_type: 'folder',
-      type: 'untracked_collection',
-      collection_type_icon: 'folder',
-    };
+  const comparableCollectionPath = normalizeCollectionPath(collectionPath);
+  const canonicalCollectionPath = `/${comparableCollectionPath}/`;
+  let trackedCollection;
+
+  try {
+    trackedCollection = await CollectionService.GetCollectionByPath(
+      projectStore.activeProject.uri,
+      canonicalCollectionPath,
+    );
+  } catch (error) {
+    const errorMessage = String(error?.message || error).toLowerCase();
+    if (!errorMessage.includes(COLLECTION_NOT_FOUND_ERROR)) throw error;
+  }
+
+  if (trackedCollection?.id) return trackedCollection;
+
+  const workingDirectory = normalizePath(projectStore.activeProject.working_directory).replace(/\/$/, '');
+  const absoluteCollectionPath = `${workingDirectory}${canonicalCollectionPath.slice(0, -1)}`;
+  const parentPathParts = comparableCollectionPath.split('/').filter(Boolean);
+  parentPathParts.pop();
+  const parentPath = parentPathParts.length ? `/${parentPathParts.join('/')}/` : '';
+  const absoluteParentPath = parentPath
+    ? `${workingDirectory}${parentPath.slice(0, -1)}`
+    : '';
+
+  return {
+    id: utils.getMD5Hash(absoluteCollectionPath),
+    name: getFileName(collectionPath),
+    item_path: canonicalCollectionPath,
+    collection_path: canonicalCollectionPath,
+    file_path: absoluteCollectionPath,
+    parent_id: absoluteParentPath ? utils.getMD5Hash(absoluteParentPath) : '',
+    item_type: 'folder',
+    type: 'untracked_collection',
+    collection_type_icon: 'folder',
+  };
 };
 
 // Waits briefly for the browser to render the target element after navigation.
@@ -563,7 +590,7 @@ const goToItem = async (item) => {
     }
 
     let untrackedItem = resolveUntrackedItemByPath(item.fullPath) || item.source;
-    const parent = resolveUntrackedParent(untrackedItem);
+    const parent = await resolveUntrackedParent(untrackedItem);
     collectionStore.navigateToCollection(parent);
     stage.deselectAllItems();
     projectStore.selectUntrackedItem(untrackedItem);
@@ -602,6 +629,11 @@ const handleModifiedItemsFilterChange = (filter) => {
 // Normalizes a filesystem path for display comparisons.
 const normalizePath = (filePath = '') => {
   return filePath.replace(/\\/g, '/');
+};
+
+// Returns a collection path without boundary slashes for reliable comparisons.
+const normalizeCollectionPath = (collectionPath = '') => {
+  return normalizePath(collectionPath).replace(/^\/+|\/+$/g, '');
 };
 
 // Removes an item from the checkpoint list.

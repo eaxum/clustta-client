@@ -1197,7 +1197,8 @@ const fullRefresh = async () => {
 	else {
 		const navigatedCollectionId = collectionStore.navigatedCollection?.id;
 		const collection_file_path = collectionStore.navigatedCollection?.file_path;
-		children = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, false);
+		const isUntrackedCollection = collectionStore.navigatedCollection?.type === 'untracked_collection';
+		children = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, isUntrackedCollection);
 		children.assets = await getNavigatedTrackedAssets(navigatedCollectionId, children.assets);
 	}
 	const recursiveCollectionId = commonStore.navigatorMode && collectionStore.navigatedCollection?.type === 'collection'
@@ -1264,7 +1265,8 @@ const refreshBrowserData = async (options = {}, isSoftRefresh = false) => {
 		} else {
 			const navigatedCollectionId = collectionStore.navigatedCollection?.id;
 			const collection_file_path = collectionStore.navigatedCollection?.file_path;
-			collectionItems = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, false);
+			const isUntrackedCollection = collectionStore.navigatedCollection?.type === 'untracked_collection';
+			collectionItems = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, isUntrackedCollection);
 			children.untracked_collections = collectionItems.untracked_collections;
 			const recursiveCollectionId = collectionStore.navigatedCollection?.type === 'collection' ? navigatedCollectionId : "root";
 			children.untracked_assets = commonStore.onlyAssets
@@ -1287,7 +1289,8 @@ const refreshBrowserData = async (options = {}, isSoftRefresh = false) => {
 		else {
 			const navigatedCollectionId = collectionStore.navigatedCollection?.id;
 			const collection_file_path = collectionStore.navigatedCollection?.file_path;
-			children = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, false);
+			const isUntrackedCollection = collectionStore.navigatedCollection?.type === 'untracked_collection';
+			children = await CollectionService.GetCollectionChildren(project.uri, navigatedCollectionId, project.working_directory, collection_file_path, project.ignore_list, isUntrackedCollection);
 			children.assets = await getNavigatedTrackedAssets(navigatedCollectionId, children.assets);
 		}
 		const recursiveCollectionId = commonStore.navigatorMode && collectionStore.navigatedCollection?.type === 'collection'
@@ -1599,7 +1602,7 @@ watch(() => projectStore.activeProject, async () => {
 
 watch(() => collectionStore.navigatedCollection, async () => {
 	if (!commonStore.navigatorMode) return;
-	await hardRefresh();
+	await handleBrowserRefresh({ hardRefresh: true });
 });
 
 watch(() => commonStore.showAssets, async () => {
