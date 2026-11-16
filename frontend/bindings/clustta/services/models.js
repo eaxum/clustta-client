@@ -816,6 +816,73 @@ export class ClusttaFileInfo {
     }
 }
 
+export class CodeCheckpointDocument {
+    /**
+     * Creates a new CodeCheckpointDocument instance.
+     * @param {Partial<CodeCheckpointDocument>} [$$source = {}] - The source object to create the CodeCheckpointDocument.
+     */
+    constructor($$source = {}) {
+        if (!("checkpoint_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["checkpoint_id"] = "";
+        }
+        if (!("comment" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["comment"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["created_at"] = "";
+        }
+        if (!("content" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["content"] = "";
+        }
+        if (!("content_identity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["content_identity"] = "";
+        }
+        if (!("classification" in $$source)) {
+            /**
+             * @member
+             * @type {CodeFileClassification}
+             */
+            this["classification"] = (new CodeFileClassification());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CodeCheckpointDocument instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CodeCheckpointDocument}
+     */
+    static createFrom($$source = {}) {
+        const $$createField5_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("classification" in $$parsedSource) {
+            $$parsedSource["classification"] = $$createField5_0($$parsedSource["classification"]);
+        }
+        return new CodeCheckpointDocument(/** @type {Partial<CodeCheckpointDocument>} */($$parsedSource));
+    }
+}
+
 export class CodeFileClassification {
     /**
      * Creates a new CodeFileClassification instance.

@@ -76,6 +76,27 @@ export function AddCheckpointWithSource(projectPath, assetPaths, extensions, mes
 }
 
 /**
+ * AddCodeCheckpoint checkpoints staged text without replacing the working file.
+ * @param {string} projectPath
+ * @param {string} assetId
+ * @param {string} content
+ * @param {string} encoding
+ * @param {string} expectedWorkingIdentity
+ * @param {string} message
+ * @param {string} previewPath
+ * @param {string} groupId
+ * @param {boolean} useAsThumbnail
+ * @param {boolean} sendToIntegration
+ * @param {string} sourceCheckpointId
+ * @returns {$CancellablePromise<models$0.Checkpoint[]>}
+ */
+export function AddCodeCheckpoint(projectPath, assetId, content, encoding, expectedWorkingIdentity, message, previewPath, groupId, useAsThumbnail, sendToIntegration, sourceCheckpointId) {
+    return $Call.ByID(2941376639, projectPath, assetId, content, encoding, expectedWorkingIdentity, message, previewPath, groupId, useAsThumbnail, sendToIntegration, sourceCheckpointId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * @param {string} projectPath
  * @returns {$CancellablePromise<void>}
  */
@@ -232,6 +253,19 @@ export function GetTimeline(projectPath) {
 }
 
 /**
+ * ReadCodeCheckpoint materializes checkpoint text without changing the working file.
+ * @param {string} projectPath
+ * @param {string} assetId
+ * @param {string} checkpointId
+ * @returns {$CancellablePromise<$models.CodeCheckpointDocument>}
+ */
+export function ReadCodeCheckpoint(projectPath, assetId, checkpointId) {
+    return $Call.ByID(658231278, projectPath, assetId, checkpointId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType9($result);
+    }));
+}
+
+/**
  * ResolveCheckpointSource returns an exact source ID, resolving Latest only when requested.
  * @param {string} projectPath
  * @param {string} assetId
@@ -252,7 +286,7 @@ export function ResolveCheckpointSource(projectPath, assetId, checkpointId) {
  */
 export function Revert(projectPath, remoteUrl, assetIds) {
     return $Call.ByID(3999685591, projectPath, remoteUrl, assetIds).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType10($result);
     }));
 }
 
@@ -300,7 +334,7 @@ export function RevertToCheckpoint(projectPath, remoteUrl, assetId, checkpointId
  */
 export function RevertUnmodified(projectPath, remoteUrl, assetIds) {
     return $Call.ByID(2347537687, projectPath, remoteUrl, assetIds).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType10($result);
     }));
 }
 
@@ -384,4 +418,5 @@ const $$createType5 = models$0.AssetCheckpointTag.createFrom;
 const $$createType6 = $Create.Array($$createType5);
 const $$createType7 = repository$0.CompatTimeline.createFrom;
 const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $models.FetchResult.createFrom;
+const $$createType9 = $models.CodeCheckpointDocument.createFrom;
+const $$createType10 = $models.FetchResult.createFrom;

@@ -42,6 +42,7 @@ import { CODE_FILE_RESTORE_STATES, useCodeEditorStore } from '@/stores/codeEdito
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { usePaneStore } from '@/stores/panes';
+import { useNotificationStore } from '@/stores/notifications';
 import { useRevealLabel } from '@/composables/useRevealLabel';
 import { useCodeEditorController } from '@/composables/useCodeEditorController';
 import { useI18n } from 'vue-i18n';
@@ -50,6 +51,7 @@ const codeEditor = useCodeEditorStore();
 const iconStore = useIconStore();
 const menu = useMenu();
 const panes = usePaneStore();
+const notificationStore = useNotificationStore();
 const { showLabel } = useRevealLabel();
 const editorController = useCodeEditorController();
 const { t } = useI18n();
@@ -119,6 +121,14 @@ const openChat = () => {
   panes.setPaneVisibility('console', true);
 };
 
+const compareCheckpoints = async () => {
+  try {
+    await codeEditor.openCheckpointComparison();
+  } catch (error) {
+    notificationStore.errorNotification(t('codeEditor.compareFailed'), error);
+  }
+};
+
 const showScriptMenu = (event) => menu.showCommandMenu(event, [
   { id: 'run', label: t('codeEditor.run'), icon: 'play-pause' },
   { id: 'create-hook', label: t('codeEditor.createHook'), icon: 'hook' },
@@ -129,6 +139,7 @@ const showScriptMenu = (event) => menu.showCommandMenu(event, [
 const showViewMenu = (event) => menu.showCommandMenu(event, [
   ...(canViewCheckpoints.value ? [
     { id: 'view-checkpoints', label: t('codeEditor.checkpoints'), icon: 'checkpoint-stone', action: codeEditor.viewCheckpoints },
+    { id: 'compare-checkpoints', label: t('codeEditor.compareCheckpoints'), icon: 'checkpoint-stone', action: compareCheckpoints },
     { id: 'view-chat', label: t('codeEditor.chat'), icon: 'console', action: codeEditor.viewChat },
   ] : []),
   {

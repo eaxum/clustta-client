@@ -5,7 +5,6 @@
     <CodeEditorFindBar v-if="codeEditor.findVisible" />
     <div v-if="codeEditor.loading" class="editor-loading">{{ $t('codeEditor.loading') }}</div>
     <div v-else-if="codeEditor.activeDocument?.compareVisible" class="diff-host">
-      <ActionButton class="close-diff" :label="$t('codeEditor.closeCompare')" :showLabel="true" :buttonFunction="codeEditor.hideExternalCompare" />
       <CodeDiffEditor />
     </div>
     <PageState
@@ -21,7 +20,6 @@
 <script setup>
 import { defineAsyncComponent, h } from 'vue';
 import PageState from '@/instances/common/components/PageState.vue';
-import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import CodeEditorToolbar from '@/instances/desktop/codeEditor/CodeEditorToolbar.vue';
 import CodeEditorFindBar from '@/instances/desktop/codeEditor/CodeEditorFindBar.vue';
 import ExternalFileChangeBanner from '@/instances/desktop/codeEditor/ExternalFileChangeBanner.vue';
@@ -86,10 +84,4 @@ const CodeDiffEditor = defineAsyncComponent(() => import('@/instances/desktop/co
   min-height: 0;
 }
 
-.close-diff {
-  position: absolute;
-  top: .5rem;
-  right: 1.25rem;
-  z-index: 2;
-}
 </style>

@@ -33,6 +33,7 @@ import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useSettingsStore } from '@/stores/settings';
 import { useMenu } from '@/stores/menu';
 import { useCodeEditorController } from '@/composables/useCodeEditorController';
+import { applyClusttaMonacoTheme, clusttaMonacoScrollbar } from '@/lib/monacoTheme';
 import { getCodeEditorModel, setCodeEditorModel } from '@/lib/codeEditorModels';
 import { codePathsMatch } from '@/lib/codeEditorPaths';
 import { useI18n } from 'vue-i18n';
@@ -118,48 +119,9 @@ const createModel = (_path, previousPath) => {
   if (codeEditor.findVisible) runFind('search', codeEditor.findQuery);
 };
 
-const cssColorToHex = (value) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, 1, 1);
-  context.fillStyle = value;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-  const channels = [red, green, blue, alpha]
-    .map((channel) => channel.toString(16).padStart(2, '0'));
-  return `#${channels.join('')}`;
-};
-
-const getThemeColor = (name) => {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return cssColorToHex(value);
-};
-
 const applyClusttaTheme = () => {
   if (!editor) return;
-  const mode = document.documentElement.dataset.mode;
-  monaco.editor.defineTheme('clustta', {
-    base: mode === 'dark' ? 'vs-dark' : 'vs',
-    inherit: true,
-    rules: [],
-    colors: {
-      'editor.background': getThemeColor('--surface-1'),
-      'editor.foreground': getThemeColor('--text'),
-      'editorLineNumber.foreground': getThemeColor('--text-muted'),
-      'editorLineNumber.activeForeground': getThemeColor('--text'),
-      'editor.selectionBackground': getThemeColor('--selected'),
-      'editor.inactiveSelectionBackground': getThemeColor('--selected-soft'),
-      'editor.lineHighlightBackground': getThemeColor('--hover'),
-      'editorCursor.foreground': getThemeColor('--accent'),
-      'editorGutter.background': getThemeColor('--surface-1'),
-      'minimap.background': getThemeColor('--surface-1'),
-      'scrollbarSlider.background': getThemeColor('--surface-4'),
-      'scrollbarSlider.hoverBackground': getThemeColor('--surface-5'),
-    },
-  });
-  monaco.editor.setTheme('clustta');
+  applyClusttaMonacoTheme(monaco);
 };
 
 const syncDocumentContent = () => {
@@ -332,13 +294,7 @@ onMounted(async () => {
     showFoldingControls: 'mouseover',
     minimap: { enabled: false },
     padding: { top: 12 },
-    scrollbar: {
-      horizontalScrollbarSize: 10,
-      horizontalSliderSize: 7,
-      useShadows: false,
-      verticalScrollbarSize: 10,
-      verticalSliderSize: 7,
-    },
+    scrollbar: clusttaMonacoScrollbar,
     scrollBeyondLastLine: false,
     theme: 'clustta',
   });

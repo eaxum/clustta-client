@@ -88,6 +88,7 @@ export {
     ChatUIMessage,
     CheckoutResult,
     ClusttaFileInfo,
+    CodeCheckpointDocument,
     CodeFileClassification,
     CodeFileDocument,
     CodeFileSearchResult,

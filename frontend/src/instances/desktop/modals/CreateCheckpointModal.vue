@@ -99,7 +99,7 @@ import StatusMenu from '@/instances/desktop/menus/StatusMenu.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 
 // services
-import { CheckpointService, ClipboardService, DialogService, SettingsService, SyncService } from '@/services';
+import { AssetService, CheckpointService, ClipboardService, DialogService, SettingsService, SyncService } from '@/services';
 
 // stores
 import { useAssetStore } from '@/stores/assets';
@@ -111,6 +111,7 @@ import { useProjectStore } from '@/stores/projects';
 import { useStatusStore } from '@/stores/status';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
+import { useCodeEditorStore } from '@/stores/codeEditor';
 
 const assetStore = useAssetStore();
 const iconStore = useIconStore();
@@ -121,6 +122,7 @@ const projectStore = useProjectStore();
 const statusStore = useStatusStore();
 const trayStates = useTrayStates();
 const userStore = useUserStore();
+const codeEditor = useCodeEditorStore();
 const { t } = useI18n();
 
 // refs
@@ -215,6 +217,7 @@ const addImageFromClipBoard = () => {
 
 // Closes the modal.
 const closeModal = () => {
+  codeEditor.clearCheckpointDraft();
   modals.disableAllModals();
 };
 
@@ -236,30 +239,101 @@ const applyCheckpointTag = async (groupId) => {
   }
 };
 
+const removeModifiedAssetPath = (asset) => {
+  const assetPath = asset.asset_path + asset.extension;
+  assetStore.modifiedAssetsPath = assetStore.modifiedAssetsPath
+    .filter((path) => path !== assetPath);
+};
+
+const refreshCodeCheckpointState = async (asset) => {
+  asset.file_status = await AssetService.GetAssetState(
+    projectStore.activeProject.uri,
+    asset.id,
+  );
+  if (codeEditor.activeDocument?.asset?.id === asset.id) {
+    codeEditor.activeDocument.asset.file_status = asset.file_status;
+  }
+  if (asset.file_status === 'normal') removeModifiedAssetPath(asset);
+};
+
+const createCodeCheckpoint = async (asset, draft, groupId, sourceId) => {
+  await CheckpointService.AddCodeCheckpoint(
+    projectStore.activeProject.uri,
+    asset.id,
+    draft.content,
+    draft.encoding,
+    draft.expectedIdentity,
+    message.value,
+    trayStates.previewFullPath,
+    groupId,
+    useImageAsCover.value,
+    sendToIntegrationEnabled.value,
+    sourceId,
+  );
+  await refreshCodeCheckpointState(asset);
+};
+
+const createTrackedAssetCheckpoint = async (asset, groupId, sourceId) => {
+  const draft = codeEditor.checkpointDraft;
+  if (draft?.assetId === asset.id) {
+    await createCodeCheckpoint(asset, draft, groupId, sourceId);
+    return true;
+  }
+  await CheckpointService.AddCheckpointWithSource(
+    projectStore.activeProject.uri,
+    [asset.asset_path],
+    [asset.extension],
+    message.value,
+    trayStates.previewFullPath,
+    groupId,
+    useImageAsCover.value,
+    sendToIntegrationEnabled.value,
+    sourceId,
+  );
+  removeModifiedAssetPath(asset);
+  asset.file_status = 'normal';
+  return false;
+};
+
+const createUntrackedAssetCheckpoint = async (asset, groupId, sourceId) => {
+  await CheckpointService.AddUntrackedAssetWithSource(
+    projectStore.activeProject.uri,
+    projectStore.activeProject.working_directory,
+    [asset.asset_path],
+    0,
+    1,
+    message.value,
+    trayStates.previewFullPath,
+    groupId,
+    sourceId,
+  );
+  assetStore.untrackedAssetsPath = assetStore.untrackedAssetsPath
+    .filter((path) => path !== asset.asset_path);
+};
+
 // Creates a checkpoint for the selected asset.
 const createCheckPoint = async () => {
   if (isAwaitingResponse.value || !sourceSelectionValid.value) return;
   isAwaitingResponse.value = true;
   const asset = assetStore.selectedAsset;
   const groupId = uuidv4();
+  let createdFromCodeEditorDraft = false;
   try {
     const sourceId = await sourceSelector.value.resolve();
     if (asset.type === 'asset') {
-      await CheckpointService.AddCheckpointWithSource(projectStore.activeProject.uri,
-        [asset.asset_path], [asset.extension], message.value, trayStates.previewFullPath,
-        groupId, useImageAsCover.value, sendToIntegrationEnabled.value, sourceId);
-      assetStore.modifiedAssetsPath = assetStore.modifiedAssetsPath.filter(path => path !== asset.asset_path + asset.extension);
-      asset.file_status = 'normal';
+      createdFromCodeEditorDraft = await createTrackedAssetCheckpoint(
+        asset,
+        groupId,
+        sourceId,
+      );
     } else {
-      await CheckpointService.AddUntrackedAssetWithSource(projectStore.activeProject.uri,
-        projectStore.activeProject.working_directory, [asset.asset_path], 0, 1,
-        message.value, trayStates.previewFullPath, groupId, sourceId);
-      assetStore.untrackedAssetsPath = assetStore.untrackedAssetsPath.filter(path => path !== asset.asset_path);
+      await createUntrackedAssetCheckpoint(asset, groupId, sourceId);
     }
     await applyCheckpointTag(groupId);
     emitter.emit('refresh-browser');
     emitter.emit('update-checkpoints');
     projectStore.refreshProjects();
+    if (createdFromCodeEditorDraft) codeEditor.hideExternalCompare();
     closeModal();
     if (syncAfterCheckpointEnabled.value) syncAsset();
   } catch (error) {

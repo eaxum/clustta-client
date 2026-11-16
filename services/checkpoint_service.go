@@ -26,6 +26,15 @@ import (
 
 type CheckpointService struct{}
 
+type CodeCheckpointDocument struct {
+	CheckpointID    string                 `json:"checkpoint_id"`
+	Comment         string                 `json:"comment"`
+	CreatedAt       string                 `json:"created_at"`
+	Content         string                 `json:"content"`
+	ContentIdentity string                 `json:"content_identity"`
+	Classification  CodeFileClassification `json:"classification"`
+}
+
 // isImageFile checks whether a file path has an image extension.
 func isImageFile(path string) bool {
 	ext := strings.ToLower(filepath.Ext(path))
@@ -810,6 +819,175 @@ func (c *CheckpointService) GetLatestCheckpoint(projectPath, assetId string) (mo
 		return models.Checkpoint{}, err
 	}
 	return checkpoint, nil
+}
+
+// ReadCodeCheckpoint materializes checkpoint text without changing the working file.
+func (c *CheckpointService) ReadCodeCheckpoint(projectPath, assetId, checkpointId string) (CodeCheckpointDocument, error) {
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	defer tx.Rollback()
+
+	asset, err := repository.GetAsset(tx, assetId)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	checkpoint, err := repository.GetCheckpoint(tx, checkpointId)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	if checkpoint.AssetId != asset.Id {
+		return CodeCheckpointDocument{}, errors.New("checkpoint does not belong to the requested asset")
+	}
+	user, role, err := activeAssetRole(tx)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	if err = authorizeCheckpointRestoreTx(tx, user, role, []string{asset.Id}); err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	if !checkpoint.IsDownloaded {
+		return CodeCheckpointDocument{}, errors.New("checkpoint content is not available locally")
+	}
+
+	temporary, err := os.CreateTemp("", ".clustta-code-checkpoint-*"+asset.Extension)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	temporaryPath := temporary.Name()
+	if err = temporary.Close(); err != nil {
+		os.Remove(temporaryPath)
+		return CodeCheckpointDocument{}, err
+	}
+	defer os.Remove(temporaryPath)
+
+	callback := func(current int, total int, message string, extraMessage string) {}
+	if err = repository.RevertToCheckpoint(tx, checkpoint.Id, temporaryPath, callback); err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	classification, err := classifyCodeFile(temporaryPath)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	if !classification.Text || !classification.Diffable {
+		return CodeCheckpointDocument{}, fmt.Errorf("checkpoint is not diffable text: %s", classification.Reason)
+	}
+	data, err := os.ReadFile(temporaryPath)
+	if err != nil {
+		return CodeCheckpointDocument{}, err
+	}
+	content, _, valid := decodeCodeFile(data)
+	if !valid {
+		return CodeCheckpointDocument{}, errors.New("checkpoint uses an unsupported text encoding")
+	}
+	return CodeCheckpointDocument{
+		CheckpointID:    checkpoint.Id,
+		Comment:         checkpoint.Comment,
+		CreatedAt:       checkpoint.CreatedAt,
+		Content:         content,
+		ContentIdentity: codeContentIdentity(data),
+		Classification:  classification,
+	}, nil
+}
+
+// AddCodeCheckpoint checkpoints staged text without replacing the working file.
+func (c *CheckpointService) AddCodeCheckpoint(
+	projectPath string,
+	assetId string,
+	content string,
+	encoding string,
+	expectedWorkingIdentity string,
+	message string,
+	previewPath string,
+	groupId string,
+	useAsThumbnail bool,
+	sendToIntegration bool,
+	sourceCheckpointId string,
+) ([]models.Checkpoint, error) {
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		dbConn.Close()
+		return nil, err
+	}
+	asset, err := repository.GetAsset(tx, assetId)
+	if err != nil {
+		tx.Rollback()
+		dbConn.Close()
+		return nil, err
+	}
+	if err = authorizeAssetActionTx(tx, assetActionCreateCheckpoint, []string{asset.Id}); err != nil {
+		tx.Rollback()
+		dbConn.Close()
+		return nil, err
+	}
+	if err = tx.Rollback(); err != nil {
+		dbConn.Close()
+		return nil, err
+	}
+	if err = dbConn.Close(); err != nil {
+		return nil, err
+	}
+
+	projectRoot, err := codeProjectRoot(projectPath)
+	if err != nil {
+		return nil, err
+	}
+	workingPath, err := canonicalCodeFilePath(projectRoot, asset.GetFilePath())
+	if err != nil {
+		return nil, err
+	}
+	workingData, err := os.ReadFile(workingPath)
+	if err != nil {
+		return nil, err
+	}
+	if codeContentIdentity(workingData) != expectedWorkingIdentity {
+		return nil, errors.New("file changed since the staged comparison was created")
+	}
+
+	encodedContent := encodeCodeFile(content, encoding)
+	if len(encodedContent) > codeFileMaximumBytes {
+		return nil, errors.New("staged checkpoint exceeds the code file size limit")
+	}
+	temporary, err := os.CreateTemp("", ".clustta-code-stage-*"+asset.Extension)
+	if err != nil {
+		return nil, err
+	}
+	temporaryPath := temporary.Name()
+	defer os.Remove(temporaryPath)
+	if _, err = temporary.Write(encodedContent); err != nil {
+		temporary.Close()
+		return nil, err
+	}
+	if err = temporary.Sync(); err != nil {
+		temporary.Close()
+		return nil, err
+	}
+	if err = temporary.Close(); err != nil {
+		return nil, err
+	}
+
+	return c.AddCheckpointFromFileWithSource(
+		projectPath,
+		asset.AssetPath,
+		asset.Extension,
+		temporaryPath,
+		message,
+		previewPath,
+		groupId,
+		useAsThumbnail,
+		sendToIntegration,
+		sourceCheckpointId,
+	)
 }
 
 // GetTimeline retrieves the project timeline showing checkpoint history.

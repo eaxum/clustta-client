@@ -21,6 +21,7 @@ const SESSION_SAVE_DELAY = 250;
 const OPERATION_LOADING_DELAY = 250;
 export const CODE_FILE_RESTORE_STATES = new Set(['modified', 'outdated', 'fetchable', 'missing']);
 export const CODE_FILE_MISSING_STATES = new Set(['fetchable', 'missing']);
+export const CODE_WORKING_COMPARISON_ID = 'working';
 const sessionSaveTimers = new Map();
 
 export const useCodeEditorStore = defineStore('codeEditor', {
@@ -30,7 +31,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     searchQuery: '',
     searchResults: [],
     searchLoading: false,
-    explorerVisible: true,
+    explorerVisible: false,
     findVisible: false,
     findQuery: '',
     replaceQuery: '',
@@ -49,6 +50,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     projectSwitchId: 0,
     projectReadyId: '',
     searchRequestId: 0,
+    comparison: null,
+    checkpointDraft: null,
   }),
   getters: {
     activeDocument(state) {
@@ -255,6 +258,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.searchQuery = '';
       this.searchRequestId += 1;
       this.searchLoading = false;
+      this.comparison = null;
+      this.checkpointDraft = null;
       this.loading = false;
       this.projectReadyId = '';
       if (!nextProjectId) return;
@@ -684,12 +689,101 @@ export const useCodeEditorStore = defineStore('codeEditor', {
 
     showExternalCompare(path = this.activePath) {
       const document = this.documentForPath(path);
-      if (document?.externalChanged && !document.fileMissing) document.compareVisible = true;
+      if (document?.externalChanged && !document.fileMissing) {
+        this.clearVisibleComparisons();
+        this.comparison = null;
+        document.compareVisible = true;
+      }
     },
 
-    hideExternalCompare(path = this.activePath) {
-      const document = this.documentForPath(path);
+    hideExternalCompare() {
+      const document = this.activeDocument;
       if (document) document.compareVisible = false;
+      this.comparison = null;
+    },
+
+    clearVisibleComparisons() {
+      for (const document of this.documents) document.compareVisible = false;
+    },
+
+    async loadCheckpointComparisonSide(checkpoint) {
+      const document = this.activeDocument;
+      const asset = await this.loadDocumentAsset(document);
+      if (!document || !asset?.id) return null;
+      const project = useProjectStore().activeProject;
+      if (!checkpoint.is_downloaded) {
+        await SyncService.DownloadCheckpoint(project.uri, useProjectStore().getActiveProjectUrl, checkpoint.id);
+        checkpoint.is_downloaded = true;
+      }
+      const checkpointDocument = await CheckpointService.ReadCodeCheckpoint(
+        project.uri,
+        asset.id,
+        checkpoint.id,
+      );
+      return {
+        id: checkpoint.id,
+        label: checkpoint.comment || checkpoint.id.slice(0, 8),
+        content: checkpointDocument.content,
+        contentIdentity: checkpointDocument.content_identity,
+      };
+    },
+
+    workingComparisonSide(document = this.activeDocument) {
+      if (!document) return null;
+      return {
+        id: CODE_WORKING_COMPARISON_ID,
+        label: t('codeEditor.workingFile'),
+        content: document.content,
+        contentIdentity: document.content_identity,
+      };
+    },
+
+    async openCheckpointComparison() {
+      const document = this.activeDocument;
+      const asset = await this.loadDocumentAsset(document);
+      if (!document || !asset?.id || asset.type === 'untracked_asset') return;
+      document.asset = asset;
+      const project = useProjectStore().activeProject;
+      const checkpoints = await CheckpointService.GetCheckpoints(project.uri, asset.id);
+      if (!checkpoints.length) return;
+      const checkpoint = await this.loadCheckpointComparisonSide(checkpoints[0]);
+      if (!checkpoint) return;
+      this.clearVisibleComparisons();
+      this.comparison = {
+        assetId: asset.id,
+        checkpoints,
+        original: this.workingComparisonSide(document),
+        modified: checkpoint,
+        path: document.path,
+      };
+      document.compareVisible = true;
+    },
+
+    async setCheckpointComparison(id) {
+      const comparison = this.comparison;
+      const document = this.activeDocument;
+      if (!comparison || !document || !codePathsMatch(comparison.path, document.path)) return;
+      const checkpoint = comparison.checkpoints.find((item) => item.id === id);
+      if (!checkpoint) return;
+      const value = await this.loadCheckpointComparisonSide(checkpoint);
+      if (value) comparison.modified = value;
+    },
+
+    async createCheckpointFromContent(content, expectedIdentity) {
+      const document = this.activeDocument;
+      const asset = await this.loadDocumentAsset(document);
+      if (!document || !asset?.id || !canCreateCheckpointForItem(asset)) return;
+      this.checkpointDraft = {
+        assetId: asset.id,
+        content,
+        encoding: document.classification.encoding || 'utf-8',
+        expectedIdentity,
+      };
+      await this.createCheckpoint(document.path, true);
+    },
+
+    clearCheckpointDraft() {
+      this.checkpointDraft = null;
     },
 
     async saveAll() {
@@ -728,6 +822,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       if (index < 0 || this.documents[index].dirty) return false;
       disposeCodeEditorModel(path);
       this.documents.splice(index, 1);
+      if (codePathsMatch(this.comparison?.path, path)) this.comparison = null;
       if (codePathsMatch(this.activePath, path)) {
         const nextDocument = this.documents[Math.min(index, this.documents.length - 1)];
         this.activePath = nextDocument?.path || '';
@@ -814,12 +909,13 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       panes.setPaneVisibility(paneName, true);
     },
 
-    async createCheckpoint(path = this.activePath) {
+    async createCheckpoint(path = this.activePath, keepDraft = false) {
       const document = this.documentForPath(path);
       if (!document) return;
       const asset = await this.loadDocumentAsset(document);
       if (!asset || !canCreateCheckpointForItem(asset)) return;
       document.asset = asset;
+      if (!keepDraft) this.clearCheckpointDraft();
       this.syncDocumentContext(document);
       useAssetStore().selectAsset(asset);
       useDesktopModalStore().setModalVisibility('createCheckpointModal', true);

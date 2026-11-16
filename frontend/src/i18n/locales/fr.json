@@ -1,5 +1,12 @@
 {
   "codeEditor": {
+    "changedLine": "Line {line}",
+    "changedLines": "Lines {start}-{end}",
+    "checkpointAllChanges": "Checkpoint all changes",
+    "checkpointSelectedChanges": "Checkpoint selected",
+    "compareCheckpoints": "Compare checkpoints",
+    "compareFailed": "Could not compare checkpoints",
+    "workingFile": "Working file",
     "addToChat": "Ajouter au chat",
     "chat": "Chat",
     "checkpointStateUnavailable": "État du checkpoint indisponible",

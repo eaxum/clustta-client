@@ -1,5 +1,12 @@
 {
   "codeEditor": {
+    "changedLine": "Line {line}",
+    "changedLines": "Lines {start}-{end}",
+    "checkpointAllChanges": "Checkpoint all changes",
+    "checkpointSelectedChanges": "Checkpoint selected",
+    "compareCheckpoints": "Compare checkpoints",
+    "compareFailed": "Could not compare checkpoints",
+    "workingFile": "Working file",
     "closeCompare": "比較を閉じる",
     "compare": "比較",
     "discardUnsavedChanges": "エディターの未保存の変更を破棄しますか？",
