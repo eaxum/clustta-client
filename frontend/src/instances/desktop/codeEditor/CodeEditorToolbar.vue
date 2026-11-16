@@ -98,6 +98,9 @@ const showFileMenu = (event) => menu.showCommandMenu(event, [
     id: 'revert',
     label: t('codeEditor.revertFile'),
     icon: 'revert',
+    confirmInline: true,
+    noFilter: true,
+    useAlert: true,
     disabled: !codeEditor.activeDocument?.dirty
       && !codeEditor.activeDocument?.externalChanged
       && !CODE_FILE_RESTORE_STATES.has(codeEditor.activeDocument?.asset?.file_status),

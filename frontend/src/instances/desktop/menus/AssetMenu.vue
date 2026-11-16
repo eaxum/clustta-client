@@ -66,7 +66,7 @@
       :label="$t('common.extract')" :buttonFunction="extractArchive" />
 
     <!-- Checkpoints -->
-    <ActionButton v-if="!platformStore.isWeb && isAssetModified" :noFilter="true" :icon="getAppIcon('revert')" :useAlert="true" :showLabel="true" :fullWidth="true"
+    <ActionButton v-if="!platformStore.isWeb && isAssetModified" :noFilter="true" :icon="getAppIcon('revert')" :confirmIcon="getAppIcon('info')" :useAlert="true" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="asset-revert"
       :label="$t('menus.revertFile')" :buttonFunction="revertAsset" />
 
     <!-- Sync Asset -->
@@ -76,11 +76,11 @@
     <span v-if="canDeleteAsset || !isNotOnDisk" class="menu-divider"></span>
 
     <!-- Free space -->
-    <ActionButton :icon="getAppIcon('two-drives')" v-if="!platformStore.isWeb && !isNotOnDisk" :showLabel="true" :fullWidth="true"
-      :label="$t('common.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="prepFreeUpSpacePopUpModal" />
+    <ActionButton :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" v-if="!platformStore.isWeb && !isNotOnDisk" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="asset-free-space"
+      :label="$t('common.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
 
     <!-- Delete Asset -->
-    <ActionButton :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')"
+    <ActionButton :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')" :confirmInline="true" confirmationId="asset-delete"
       v-if="canDeleteAsset" shortcut="delete" :buttonFunction="deleteAsset" />
 
   </div>
@@ -116,7 +116,6 @@ import { usePaneStore } from '@/stores/panes';
 import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
-import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useStudioStore } from '@/stores/studio';
 import { useCodeEditorStore } from '@/stores/codeEditor';
@@ -133,7 +132,6 @@ const panes = usePaneStore();
 const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
-const trayStates = useTrayStates();
 const userStore = useUserStore();
 const studioStore = useStudioStore();
 const codeEditor = useCodeEditorStore();
@@ -434,7 +432,7 @@ const freeUpSpace = async () => {
     .catch((error) => {
       console.error(error);
     });
-  modals.disableAllModals();
+  menu.hideContextMenu();
 };
 
 // Returns the icon path for a given icon name.
@@ -531,16 +529,6 @@ const moveToCollection = () => {
     type: 'move-to-collection',
     title: t('menus.selectCollection')
   });
-};
-
-// Prepares and shows the free up space confirmation modal.
-const prepFreeUpSpacePopUpModal = () => {
-  trayStates.popUpModalTitle = t('menus.freeUpAssetSpace');
-  trayStates.popUpModalMessage = t('confirmations.deleteWorkingFiles', { item: 'asset' });
-  trayStates.popUpModalIcon = 'two-drives';
-  trayStates.popUpModalFunction = freeUpSpace;
-  modals.setModalVisibility('popUpModal', true);
-  menu.hideContextMenu();
 };
 
 // Emits event to rename the asset.

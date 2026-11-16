@@ -39,16 +39,16 @@
       shortcut="fetch" :buttonFunction="fetchAll" />
 
     <!-- Purge untracked -->
-    <ActionButton v-if="canPurgeUntracked" :icon="getAppIcon('broom')" :showLabel="true" :fullWidth="true"
-      :label="$t('common.purgeUntracked')" :buttonFunction="prepPurgeUntrackedPopUpModal" />
+    <ActionButton v-if="canPurgeUntracked" :icon="getAppIcon('broom')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true"
+      :label="$t('common.purgeUntracked')" :confirmInline="true" confirmationId="project-purge" :buttonFunction="purgeUntracked" />
 
     <!-- Free space -->
-    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('two-drives')" :showLabel="true" :fullWidth="true" :label="$t('common.freeUpSpace')"
-      :buttonFunction="prepFreeUpSpacePopUpModal" />
+    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.freeUpSpace')"
+      :confirmInline="true" confirmationId="project-free-space" :buttonFunction="freeUpSpace" />
 
     <!-- Clear Trash -->
-    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true" :label="$t('common.emptyTrash')"
-      :buttonFunction="prepEmptyTrashPopUpModal" />
+    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.emptyTrash')"
+      :confirmInline="true" confirmationId="project-empty-trash" :buttonFunction="emptyTrash" />
 
 
   </div>
@@ -162,16 +162,15 @@ const createAsset = () => {
 
 // Empties the project trash.
 const emptyTrash = async () => {
-  await ProjectService.Purge(projectStore.activeProject.uri)
-    .then(() => {
-      trayStates.trashables = [];
-      modals.disableAllModals();
-    })
-    .catch((error) => {
-      console.error(error.message);
-      notificationStore.addNotification(t('notifications.errorSyncingData'), error.message, "error", false);
-      modals.disableAllModals();
-    });
+  try {
+    await ProjectService.Purge(projectStore.activeProject.uri);
+    trayStates.trashables = [];
+  } catch (error) {
+    console.error(error.message);
+    notificationStore.addNotification(t('notifications.errorSyncingData'), error.message, 'error', false);
+  } finally {
+    menu.hideContextMenu();
+  }
 };
 
 // Frees up space by deleting the navigated collection's files.
@@ -186,7 +185,7 @@ const freeUpCollectionSpace = async () => {
     .catch((error) => {
       console.error(error);
     });
-  modals.disableAllModals();
+  menu.hideContextMenu();
 };
 
 // Frees up space by deleting the project's working directory.
@@ -212,8 +211,12 @@ const freeUpProjectSpace = async () => {
     .catch((error) => {
       console.error(error);
     });
-  modals.disableAllModals();
+  menu.hideContextMenu();
 };
+
+const freeUpSpace = () => (
+  commonStore.navigatorMode ? freeUpCollectionSpace() : freeUpProjectSpace()
+);
 
 const purgeSummary = (result) => {
   const deletedCount = (result?.deleted_files || 0) + (result?.deleted_folders || 0);
@@ -234,7 +237,6 @@ const purgeUntracked = async () => {
     ? (collectionStore.navigatedCollection?.id || 'root')
     : 'root';
 
-  trayStates.popUpModalLoading = true;
   try {
     const result = await CollectionService.PurgeRecursiveUntrackedItems(
       project.uri,
@@ -252,8 +254,6 @@ const purgeUntracked = async () => {
   } catch (error) {
     notificationStore.errorNotification(t('notifications.failedToPurgeUntrackedItems'), error);
   } finally {
-    trayStates.popUpModalLoading = false;
-    modals.disableAllModals();
     menu.hideContextMenu();
   }
 };
@@ -359,51 +359,6 @@ const importItems = async () => {
     stage.operationActive = false;
     menu.hideContextMenu();
   }
-};
-
-// Prepares and shows the empty trash confirmation modal.
-const prepEmptyTrashPopUpModal = () => {
-  menu.hideContextMenu();
-  trayStates.popUpModalIcon = 'trash';
-  trayStates.popUpModalTitle = t('common.emptyTrash');
-  trayStates.popUpModalMessage = t('confirmations.emptyTrash');
-  trayStates.popUpModalFunction = emptyTrash;
-  modals.setModalVisibility('popUpModal', true);
-};
-
-// Prepares and shows the free up space confirmation modal.
-const prepFreeUpSpacePopUpModal = () => {
-  menu.hideContextMenu();
-  let project = projectStore.getActiveProject;
-  if (commonStore.navigatorMode) {
-    const navigatedCollection = collectionStore.navigatedCollection;
-    trayStates.popUpModalTitle = t('confirmations.deleteFilesIn', { name: navigatedCollection.name });
-    trayStates.popUpModalMessage = t('confirmations.clearContentsCollection', { name: navigatedCollection.name });
-    trayStates.popUpModalFunction = freeUpCollectionSpace;
-  } else {
-    trayStates.popUpModalTitle = t('confirmations.deleteFilesIn', { name: project.name });
-    trayStates.popUpModalMessage = t('confirmations.clearContentsProject');
-    trayStates.popUpModalFunction = freeUpProjectSpace;
-  }
-  trayStates.popUpModalIcon = 'two-drives';
-  modals.setModalVisibility('popUpModal', true);
-};
-
-// Prepares and shows the purge untracked confirmation modal.
-const prepPurgeUntrackedPopUpModal = () => {
-  menu.hideContextMenu();
-  const project = projectStore.getActiveProject;
-  if (commonStore.navigatorMode) {
-    const navigatedCollection = collectionStore.navigatedCollection;
-    trayStates.popUpModalTitle = t('confirmations.purgeUntrackedCollectionTitle', { name: navigatedCollection?.name || t('common.collection') });
-    trayStates.popUpModalMessage = t('confirmations.purgeUntrackedCollection');
-  } else {
-    trayStates.popUpModalTitle = t('confirmations.purgeUntrackedProjectTitle', { name: project?.name || t('common.project') });
-    trayStates.popUpModalMessage = t('confirmations.purgeUntrackedProject');
-  }
-  trayStates.popUpModalIcon = 'broom';
-  trayStates.popUpModalFunction = purgeUntracked;
-  modals.setModalVisibility('popUpModal', true);
 };
 
 // Pastes clipboard items to the current location.

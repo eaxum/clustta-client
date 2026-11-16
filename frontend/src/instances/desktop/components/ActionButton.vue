@@ -1,41 +1,50 @@
 <template>
-  <span v-stop-propagation @click="buttonFunction" :style="{ backgroundColor: color }" :class="{
+  <span v-stop-propagation @click="handleClick" :style="{ backgroundColor: color }" :class="{
     'button-background': useBackground, 'alert-background': isAlert, 'full-width': fullWidth, 'outline': useOutline, 'icon-after': iconAfter, 'centered':
       centered, 'button-active': isActive, 'is-inactive': isInactive, 'is-disabled': isDead, 'plain-background' : plainBackground, 'use-alert': useAlert, 'use-danger': useDanger, 'use-go': useGo,
     'force-light': forceIconColor === 'light', 'force-dark': forceIconColor === 'dark', 'has-custom-icon': (emoji || customIconUrl) && iconAfter, 'has-shortcut': shortcut, 'is-mini': isMini,
+    'inline-confirm': confirming,
   }" class="action-button" ref="buttonRef">
     <Teleport to="#app">
       <div v-if="showIndicator && buttonPosition" class="filter-button-indicator" :style="indicatorStyle"></div>
     </Teleport>
     <span v-if="emoji" class="button-emoji no-cursor no-filter">{{ decodeEmoji(emoji) }}</span>
     <img v-else-if="customIconUrl" class="small-icons no-cursor"  :class="{ 'no-filter' : noFilter}" :src="customIconUrl">
-    <img v-else-if="showIcon && !iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter, 'loading-icon' : isLoading, 'loading-icon-reverse' : reverseLoading }" :src="icon">
-    <div v-if="showLabel || label" class="small-icons button-label no-cursor" :class="{ 'label-force-light': forceIconColor === 'light', 'label-force-dark': forceIconColor === 'dark' }">{{ label }}</div>
+    <img v-else-if="showIcon && !iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter, 'loading-icon' : isLoading, 'loading-icon-reverse' : reverseLoading }" :src="displayedIcon">
+    <div v-if="showLabel || label" class="small-icons button-label no-cursor" :class="{ 'label-force-light': forceIconColor === 'light', 'label-force-dark': forceIconColor === 'dark' }">{{ displayedLabel }}</div>
     <slot name="trailing">
       <ShortcutBadge v-if="shortcut && (showLabel || label)" :shortcut="shortcut" />
     </slot>
-    <img v-if="showIcon && iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter }" :src="icon">
+    <img v-if="showIcon && iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter }" :src="displayedIcon">
   </span>
 </template>
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { decodeEmoji } from '@/services/utils';
+import { useI18n } from 'vue-i18n';
 import { useStageStore } from '@/stores/stages';
 import { useNotificationStore } from '@/stores/notifications';
+import { useMenu } from '@/stores/menu';
 import ShortcutBadge from '@/instances/desktop/components/ShortcutBadge.vue';
 
 const stage = useStageStore();
 const notificationStore = useNotificationStore();
+const menu = useMenu();
+const { t } = useI18n();
 
 
 const props = defineProps({
   icon: String,
+  confirmIcon: { type: String, default: '' },
   label: String,
   color: String,
   emoji: { type: String, default: '' },
   customIconUrl: { type: String, default: '' },
   buttonFunction: Function,
+  confirmInline: { type: Boolean, default: false },
+  confirmationId: { type: String, default: '' },
+  confirmLabel: { type: String, default: '' },
   noFilter: { type: Boolean, default: false },
   showIcon: { type: Boolean, default: true },
   smallIcons: { type: Boolean, default: false },
@@ -78,6 +87,30 @@ const isDead = computed(() => {
   
   return notEnabled && !props.allowDeactivate;
 })
+
+const confirmationId = computed(() => props.confirmationId || props.label);
+const confirming = computed(() => (
+  props.confirmInline && menu.inlineConfirmationId === confirmationId.value
+));
+const displayedLabel = computed(() => (
+  confirming.value ? props.confirmLabel || t('common.confirm') : props.label
+));
+const displayedIcon = computed(() => (
+  confirming.value && props.confirmIcon ? props.confirmIcon : props.icon
+));
+
+const handleClick = async (event) => {
+  if (isDead.value || props.isInactive) return;
+  if (props.confirmInline && !confirming.value) {
+    menu.setInlineConfirmation(confirmationId.value);
+    return;
+  }
+  try {
+    await props.buttonFunction?.(event);
+  } finally {
+    menu.clearInlineConfirmation(confirmationId.value);
+  }
+};
 
 const buttonRef = ref(null);
 const buttonPosition = ref(null);
@@ -354,6 +387,18 @@ onBeforeUnmount(() => {
 
 .use-go img {
   filter: brightness(0) saturate(100%) invert(50%) sepia(74%) saturate(486%) hue-rotate(75deg) brightness(96%) contrast(87%);
+}
+
+.inline-confirm,
+.inline-confirm:hover {
+  background-color: var(--danger) !important;
+  color: var(--accent-fg) !important;
+  opacity: 1;
+}
+
+.inline-confirm img,
+[data-theme="dark"] .inline-confirm img {
+  filter: none !important;
 }
 
 /* Force icon/label color regardless of theme */

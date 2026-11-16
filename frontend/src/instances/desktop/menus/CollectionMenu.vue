@@ -50,8 +50,8 @@
       :buttonFunction="updateContents" />
 
     <!-- Revert Contents -->
-    <ActionButton v-if="!platformStore.isWeb && collectionStateFlags.has_modified" :noFilter="true" :icon="getAppIcon('revert')" :useAlert="true" :showLabel="true" :fullWidth="true" 
-      :label="$t('menus.revertContents')" :buttonFunction="prepRevertContentsPopUpModal" />
+    <ActionButton v-if="!platformStore.isWeb && collectionStateFlags.has_modified" :noFilter="true" :icon="getAppIcon('revert')" :confirmIcon="getAppIcon('info')" :useAlert="true" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="collection-revert"
+      :label="$t('menus.revertContents')" :buttonFunction="revertContents" />
 
 
 
@@ -74,15 +74,15 @@
       :label="$t('menus.copyClusttaLink')" :buttonFunction="copyDeepLink" />
 
     <!-- Purge untracked -->
-    <ActionButton v-if="canPurgeUntracked" :icon="getAppIcon('broom')" :showLabel="true" :fullWidth="true"
-      :label="$t('common.purgeUntracked')" :buttonFunction="prepPurgeUntrackedPopUpModal" />
+    <ActionButton v-if="canPurgeUntracked" :icon="getAppIcon('broom')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="collection-purge"
+      :label="$t('common.purgeUntracked')" :buttonFunction="purgeUntracked" />
 
     <!-- Free space -->
-    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('two-drives')" :showLabel="true" :fullWidth="true" :label="$t('common.freeUpSpace')"
-      shortcut="freeUpSpace" :buttonFunction="prepFreeUpSpacePopUpModal" />
+    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.freeUpSpace')" :confirmInline="true" confirmationId="collection-free-space"
+      shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
 
     <!-- Delete Asset -->
-    <ActionButton :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')"
+    <ActionButton :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')" :confirmInline="true" confirmationId="collection-delete"
       v-if="userStore.canDo('delete_collection')" shortcut="delete" :buttonFunction="deleteCollection" />
 
   </div>
@@ -310,7 +310,6 @@ const freeUpSpace = async () => {
     .catch((error) => {
       console.error(error);
     });
-  modals.disableAllModals();
   menu.hideContextMenu();
 };
 
@@ -329,7 +328,6 @@ const purgeUntracked = async () => {
   const project = projectStore.activeProject;
   if (!collection?.file_path || !project?.working_directory) return;
 
-  trayStates.popUpModalLoading = true;
   try {
     const result = await CollectionService.PurgeRecursiveUntrackedItems(
       project.uri,
@@ -346,8 +344,6 @@ const purgeUntracked = async () => {
   } catch (error) {
     notificationStore.errorNotification(t('notifications.failedToPurgeUntrackedItems'), error);
   } finally {
-    trayStates.popUpModalLoading = false;
-    modals.disableAllModals();
     menu.hideContextMenu();
   }
 };
@@ -493,37 +489,6 @@ const prepCreateCheckpointsModal = () => {
   menu.hideContextMenu();
 };
 
-// Prepares and shows the free up space confirmation modal.
-const prepFreeUpSpacePopUpModal = () => {
-  trayStates.popUpModalTitle = t('menus.freeUpCollectionSpace');
-  trayStates.popUpModalMessage = t('confirmations.deleteWorkingFiles', { item: 'collection' });
-  trayStates.popUpModalIcon = 'two-drives';
-  trayStates.popUpModalFunction = freeUpSpace;
-  modals.setModalVisibility('popUpModal', true);
-  menu.hideContextMenu();
-};
-
-// Prepares and shows the purge untracked confirmation modal.
-const prepPurgeUntrackedPopUpModal = () => {
-  const collection = collectionStore.selectedCollection;
-  trayStates.popUpModalTitle = t('confirmations.purgeUntrackedCollectionTitle', { name: collection?.name || t('common.collection') });
-  trayStates.popUpModalMessage = t('confirmations.purgeUntrackedCollection');
-  trayStates.popUpModalIcon = 'broom';
-  trayStates.popUpModalFunction = purgeUntracked;
-  modals.setModalVisibility('popUpModal', true);
-  menu.hideContextMenu();
-};
-
-// Prepares and shows the revert contents confirmation modal.
-const prepRevertContentsPopUpModal = () => {
-  trayStates.popUpModalIcon = 'revert';
-  trayStates.popUpModalTitle = t('menus.revertContents');
-  trayStates.popUpModalMessage = t('confirmations.revertContents');
-  trayStates.popUpModalFunction = revertContents;
-  modals.setModalVisibility('popUpModal', true);
-  menu.hideContextMenu();
-};
-
 // Fetches the collection contents.
 const fetchCollection = () => {
   menu.hideContextMenu();
@@ -549,8 +514,6 @@ const renameCollection = () => {
 
 // Reverts all modified contents in the collection.
 const revertContents = async () => {
-  modals.setModalVisibility('popUpModal', false);
-  
   const collection = collectionStore.selectedCollection;
   if (!collection) return;
   if (!await codeEditor.prepareForDestructiveOperation([collection.file_path])) return;

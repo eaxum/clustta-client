@@ -68,6 +68,7 @@ export const useMenu = defineStore("useMenu", {
     ],
 
     commandMenuData: [],
+    inlineConfirmationId: '',
 
     checkpointSelectionMenuData: {
       key: '',
@@ -124,6 +125,7 @@ export const useMenu = defineStore("useMenu", {
   },
   actions: {
     async showContextMenu(event, menuName, value, options = false) {
+      this.clearInlineConfirmation();
       this.setMenuVisibility(menuName, value);
 
       const targetRect = event.target.getBoundingClientRect();
@@ -237,6 +239,15 @@ export const useMenu = defineStore("useMenu", {
       }
     },
 
+    setInlineConfirmation(id) {
+      this.inlineConfirmationId = id;
+    },
+
+    clearInlineConfirmation(id = '') {
+      if (id && this.inlineConfirmationId !== id) return;
+      this.inlineConfirmationId = '';
+    },
+
     setMenuVisibility(menuName, value) {
       if (this.menuStates.hasOwnProperty(menuName)) {
         // Check if the menu is already active
@@ -269,6 +280,7 @@ export const useMenu = defineStore("useMenu", {
         selectedId: '',
         onSelect: null,
       };
+      this.clearInlineConfirmation();
       this.activeMenu = null;
       this.contextMenuVisible = false;
     },

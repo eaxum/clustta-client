@@ -8,8 +8,14 @@
         :showLabel="true"
         :fullWidth="true"
         :label="item.label"
+        :confirmInline="item.confirmInline"
+        :confirmIcon="item.confirmInline ? getAppIcon(item.confirmIcon || 'info') : ''"
+        :confirmLabel="item.confirmLabel"
+        :confirmationId="`command-${item.id}`"
         :isDisabled="item.disabled"
+        :noFilter="item.noFilter"
         :shortcut="item.shortcut"
+        :useAlert="item.useAlert"
         :buttonFunction="() => runAction(item)"
       />
     </template>
@@ -26,8 +32,9 @@ const menu = useMenu();
 
 const getAppIcon = (name) => iconStore.getAppIcon(name);
 const runAction = async (item) => {
+  if (item.disabled) return;
   try {
-    if (!item.disabled) await item.action?.();
+    await item.action?.();
   } catch (error) {
     console.error(error);
   } finally {
