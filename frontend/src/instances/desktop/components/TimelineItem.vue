@@ -88,6 +88,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CheckpointService, CollectionService, AssetService, TrashService } from "@/services";
+import emitter from '@/lib/mitt';
 import utils from '@/services/utils';
 import { generateAvatar } from '@/lib/avatar';
 import { useCollectionStore } from '@/stores/collections';
@@ -219,18 +220,28 @@ const getAssetName = (assetPath, index) => {
 };
 
 const findItem = async (assetPath, extension) => {
-    const asset = await AssetService.GetAssetByPath(projectStore.activeProject.uri, assetPath, extension);
-    if (!asset?.id) return;
-    const assetParent = await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id);
-    if(assetParent){
+    try {
+        const asset = await AssetService.GetAssetByPath(projectStore.activeProject.uri, assetPath, extension);
+        if (!asset?.id) return;
+        const assetParent = asset.collection_id
+            ? await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id)
+            : null;
+
         collectionStore.navigateToCollection(assetParent);
         commonStore.navigatorMode = true;
-    } 
-    stage.deselectAllItems();
-    assetStore.selectAsset(asset.id)
-    stage.firstSelectedItemId = asset.id;
-    stage.markedItems = [asset.id];
-    selectedAssetId.value = asset.id; 
+        stage.selectItem(asset, 'asset', true);
+        stage.selectedItem = asset;
+        stage.selectedItems = [asset];
+        stage.firstSelectedItemId = asset.id;
+        stage.lastSelectedItemId = '';
+        stage.markedItems = [asset.id];
+        stage.markedAssets = [asset.id];
+        selectedAssetId.value = asset.id;
+        emitter.emit('view-details');
+        emitter.emit('refresh-browser');
+    } catch (error) {
+        notificationStore.errorNotification(t('notifications.errorNavigatingToItem'), error);
+    }
 };
 
 const scrollIntoView = () => {
