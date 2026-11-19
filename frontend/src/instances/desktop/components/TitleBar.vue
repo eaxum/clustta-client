@@ -321,11 +321,11 @@ const reloadStudio = async () => {
 }
 
 const selectStudio = async (studio) => {
-  if (!await projectStore.selectStudio(studio)) return;
-
   if(stage.activeStage !== 'studioSettings'){
     stage.setStageVisibility('projects', true);
   }
+
+  if (!await projectStore.selectStudio(studio)) return;
 
   projectStore.untrackedFiles = []
   projectStore.untrackedFolders = []
