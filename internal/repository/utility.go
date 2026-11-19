@@ -3,13 +3,18 @@ package repository
 import (
 	"bytes"
 	"clustta/internal/chunk_service"
+	"clustta/internal/error_service"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	kzstd "github.com/klauspost/compress/zstd"
@@ -19,6 +24,31 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 )
+
+const (
+	windowsErrorSharingViolation syscall.Errno = 32
+	windowsErrorLockViolation    syscall.Errno = 33
+)
+
+func restoreDestinationError(filePath string, err error) error {
+	errorKind := error_service.ErrCheckpointFileReplaceFailed
+	if errors.Is(err, fs.ErrPermission) {
+		errorKind = error_service.ErrCheckpointFilePermissionDenied
+	} else if isFileInUseError(err) {
+		errorKind = error_service.ErrCheckpointFileInUse
+	}
+	return fmt.Errorf("%w: %s: %v", errorKind, filepath.Base(filePath), err)
+}
+
+func isFileInUseError(err error) bool {
+	if errors.Is(err, syscall.EBUSY) {
+		return true
+	}
+	if runtime.GOOS != "windows" {
+		return false
+	}
+	return errors.Is(err, windowsErrorSharingViolation) || errors.Is(err, windowsErrorLockViolation)
+}
 
 func StoreFileChunks(tx *sqlx.Tx, filePath string, callback func(int, int, string, string)) (string, error) {
 
@@ -149,7 +179,7 @@ func RestoreFileFromChunks(tx *sqlx.Tx, chunks string, filePath string, timeModi
 
 	file, err := os.Create(filePath)
 	if err != nil {
-		return err
+		return restoreDestinationError(filePath, err)
 	}
 	defer file.Close()
 	totalChunks := len(chunkHashes)

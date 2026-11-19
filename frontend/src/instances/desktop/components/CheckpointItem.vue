@@ -181,6 +181,9 @@ const itemVersionId = ref(null);
 const elements = ref([]);
 const justViewed = ref('');
 const MAX_VISIBLE_TAGS = 3;
+const checkpointFileInUseCode = 'checkpoint_file_in_use';
+const checkpointFilePermissionCode = 'checkpoint_file_permission_denied';
+const checkpointFileReplaceCode = 'checkpoint_file_replace_failed';
 
 // computed properties
 const isItemExpanded = computed(() => props.expandedId === props.checkpoint.checkpoint_id);
@@ -211,6 +214,32 @@ const downloadCheckpoint = async (checkpointId) => {
     }
 };
 
+const getRevertErrorNotification = (error) => {
+    const message = error?.message || String(error);
+    if (message.includes(checkpointFileInUseCode)) {
+        return {
+            title: t('components.checkpointItem.fileInUseTitle'),
+            message: t('components.checkpointItem.fileInUseMessage'),
+        };
+    }
+    if (message.includes(checkpointFilePermissionCode)) {
+        return {
+            title: t('components.checkpointItem.filePermissionTitle'),
+            message: t('components.checkpointItem.filePermissionMessage'),
+        };
+    }
+    if (message.includes(checkpointFileReplaceCode)) {
+        return {
+            title: t('components.checkpointItem.fileReplaceTitle'),
+            message: t('components.checkpointItem.fileReplaceMessage'),
+        };
+    }
+    return {
+        title: t('components.checkpointItem.errorReverting'),
+        message,
+    };
+};
+
 const revertToVersion = (id, checkpointId) => {
     notificationStore.cancleFunction = SyncService.CancelSync
     notificationStore.canCancel = true
@@ -221,9 +250,10 @@ const revertToVersion = (id, checkpointId) => {
             assetStore.refreshDisplayedFilesStatus()
         })
         .catch((error) => {
+            const notification = getRevertErrorNotification(error);
             notificationStore.addNotification(
-                t('components.checkpointItem.errorReverting'),
-                error.message,
+                notification.title,
+                notification.message,
                 "error",
                 false
             )

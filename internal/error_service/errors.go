@@ -21,8 +21,11 @@ var (
 	ErrAssetNotFound           = errors.New("asset not found")
 	ErrAssetCheckPointNotFound = errors.New("asset checkpoint not found")
 
-	ErrCheckpointExists   = errors.New("checkpoint already exists")
-	ErrCheckpointNotFound = errors.New("checkpoint not found")
+	ErrCheckpointExists               = errors.New("checkpoint already exists")
+	ErrCheckpointNotFound             = errors.New("checkpoint not found")
+	ErrCheckpointFileInUse            = errors.New("checkpoint_file_in_use")
+	ErrCheckpointFilePermissionDenied = errors.New("checkpoint_file_permission_denied")
+	ErrCheckpointFileReplaceFailed    = errors.New("checkpoint_file_replace_failed")
 
 	ErrCollectionNotFound         = errors.New("collection not found")
 	ErrCollectionAssigneeNotFound = errors.New("collection assignee not found")
