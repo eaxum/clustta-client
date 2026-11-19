@@ -8,10 +8,22 @@
           <textarea v-model="message" class="desktop-input-long" type="text" :placeholder="suggestedComment" v-focus
             @keydown.enter="handleEnterKey" />
 
-          <CheckpointTagSelector v-model="checkpointTagName" :assetIds="checkpointTagAssetIds" />
+          <div class="advanced-section">
+            <button type="button" class="advanced-header"
+              :aria-label="showAdvanced ? $t('modals.hideAdvanced') : $t('modals.showAdvanced')"
+              :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
+              <img src="/icons/chevron_down_white.svg" alt="" class="advanced-chevron"
+                :class="{ 'advanced-chevron-expanded': showAdvanced }">
+              <span class="advanced-title">{{ $t('modals.advanced') }}</span>
+              <span class="advanced-divider"></span>
+            </button>
 
-          <CheckpointSourceSelector ref="sourceSelector" :disabled="isAwaitingResponse"
-            @validityChange="sourceSelectionValid = $event" />
+            <div v-show="showAdvanced" class="advanced-content">
+              <CheckpointTagSelector v-model="checkpointTagName" :assetIds="checkpointTagAssetIds" />
+              <CheckpointSourceSelector ref="sourceSelector" :disabled="isAwaitingResponse"
+                @validityChange="sourceSelectionValid = $event" />
+            </div>
+          </div>
 
           <div class="checkpoint-create-controls">
             <div v-if="!statusMenuDisplayed" class="attachment-area">
@@ -52,10 +64,10 @@
               <ToggleSwitch :switchValueProp="useImageAsCover" @click="useAsCover()" />
             </div>
 
-            <div v-if="isRemoteProject" class="horizontal-flex">
+            <!-- <div v-if="isRemoteProject" class="horizontal-flex">
               <div class="input-label"> {{ $t('modals.syncAfterCheckpoint') }}</div>
               <ToggleSwitch :switchValueProp="syncAfterCheckpointEnabled" @click="toggleSyncAfterCheckpoint()" />
-            </div>
+            </div> -->
 
             <div v-if="hasLinkedIntegration" class="horizontal-flex">
               <div class="input-label"> {{ $t('modals.sendToIntegration', { name: integrationName }) }}</div>
@@ -135,6 +147,7 @@ const isAwaitingResponse = ref(false);
 const message = ref('');
 const modalContainer = ref(null);
 const sendToIntegrationEnabled = ref(true);
+const showAdvanced = ref(false);
 const suggestedComment = ref('');
 const syncAfterCheckpointEnabled = ref(false);
 const useImageAsCover = ref(true);
@@ -583,6 +596,54 @@ onUnmounted(() => {
   flex-direction: column;
   gap: .5rem;
   min-width: 0;
+}
+
+.advanced-section {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  width: 100%;
+}
+
+.advanced-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .25rem .5rem;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.advanced-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.advanced-header .advanced-divider {
+  flex: 1;
+  height: 1px;
+  background: var(--surface-3);
+}
+
+.advanced-content {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.advanced-chevron {
+  width: 10px;
+  height: 10px;
+  opacity: .65;
+  transform: rotate(-90deg);
+  transition: transform .15s ease;
+}
+
+.advanced-chevron-expanded {
+  transform: rotate(0);
 }
 
 .checkpoint-create-controls {

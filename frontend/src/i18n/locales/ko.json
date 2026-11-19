@@ -874,6 +874,9 @@
     "openTextFilesInClusttaDescription": "지원되는 텍스트 파일의 기본 앱으로 코드 편집기를 사용합니다."
   },
   "modals": {
+    "advanced": "고급",
+    "showAdvanced": "고급 옵션 표시",
+    "hideAdvanced": "고급 옵션 숨기기",
     "export": {
       "title": "데이터 내보내기",
       "itemCount": "항목 {count}개",

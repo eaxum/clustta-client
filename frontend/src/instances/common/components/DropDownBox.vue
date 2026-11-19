@@ -61,6 +61,7 @@ import { useMenu } from '@/stores/menu';
 const menu = useMenu();
 const stage = useStageStore();
 const { t } = useI18n();
+const emit = defineEmits(['open']);
 
 // refs
 const listBoxParent = ref(null);
@@ -236,9 +237,16 @@ const stopScrollText = (event) => {
   });
 };
 
-const toggleList = () => {
+const toggleList = async () => {
   searchTerm.value = '';
   if (props.disabled) return;
+
+  const shouldExpand = !isExpanded.value;
+  if (shouldExpand) {
+    emitter.emit(openListBoxEvent, listBoxId);
+    emit('open');
+    await nextTick();
+  }
 
   const boundaryRect = listItemsBoundary.value ? listItemsBoundary.value.getBoundingClientRect() : null;
   const boundaryTop = boundaryRect ? boundaryRect.top : 0;
@@ -278,10 +286,6 @@ const toggleList = () => {
     return;
   }
 
-  const shouldExpand = !isExpanded.value;
-  if (shouldExpand) {
-    emitter.emit(openListBoxEvent, listBoxId);
-  }
   isExpanded.value = shouldExpand;
   if (isExpanded.value && isSearchable.value) {
     nextTick(() => searchBar.value?.focus());

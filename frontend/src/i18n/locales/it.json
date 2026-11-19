@@ -860,6 +860,9 @@
     "openTextFilesInClusttaDescription": "Usa l'editor di codice come applicazione predefinita per i file di testo supportati."
   },
   "modals": {
+    "advanced": "Avanzate",
+    "showAdvanced": "Mostra opzioni avanzate",
+    "hideAdvanced": "Nascondi opzioni avanzate",
     "export": {
       "title": "Esporta dati",
       "itemCount": "{count} elementi",

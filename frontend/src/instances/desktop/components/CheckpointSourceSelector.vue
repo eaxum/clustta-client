@@ -3,9 +3,13 @@
     <div class="source-row">
       <DropDownBox :items="assetOptions" :selectedItem="sourceAssetId" :onSelect="selectAsset"
         placeHolder="Source" searchable searchPlaceholder="Start typing..." :searchLoading="assetsLoading"
-        :disabled="disabled || loading">
+        :disabled="disabled || loading" @open="loadAssets">
         <template #item="{ item, close }">
-          <AssetItem :item="item.asset"
+          <div v-if="item.loading" class="source-loading" role="status">
+            <span class="source-loading-spinner"></span>
+            <span>{{ $t('common.loading') }}</span>
+          </div>
+          <AssetItem v-else :item="item.asset"
             :hideExtension="!showExtensions" :tooltip="showExtensions ? item.searchText : ''"
             variant="compact" :showBadge="false" :disableOutline="true">
             <template v-if="item.id === sourceAssetId" #actions>
@@ -64,21 +68,34 @@ const sourceAssetId = ref('');
 const checkpointId = ref(props.sourceCheckpointId);
 const latest = ref(!props.sourceCheckpointId);
 const checkpoints = ref([]);
-const assets = ref([]);
+const assets = ref(assetStore.assets);
 const assetsLoading = ref(false);
+const assetsLoaded = ref(false);
 const loading = ref(false);
 const error = ref('');
 const changed = ref(false);
 const isValid = computed(() => !sourceAssetId.value || latest.value || !!checkpointId.value);
-const assetOptions = computed(() => (
-  assets.value.filter(asset => !asset.is_link && !asset.trashed).map(asset => ({
+const loadingOptionId = 'checkpoint-source-loading';
+const assetOptions = computed(() => {
+  if (!assetsLoaded.value || assetsLoading.value) {
+    return [{
+      id: loadingOptionId,
+      name: t('common.loading'),
+      selectionValue: loadingOptionId,
+      disabled: true,
+      loading: true,
+    }];
+  }
+
+  const options = assets.value.filter(asset => !asset.is_link && !asset.trashed).map(asset => ({
     id: asset.id,
     name: props.showExtensions ? `${asset.name}${asset.extension || ''}` : asset.name,
     selectionValue: asset.id,
     searchText: asset.asset_path || asset.collection_path || '',
     asset,
-  }))
-));
+  }));
+  return options;
+});
 const checkpointOptions = computed(() => checkpoints.value
   .filter(checkpoint => checkpoint.id !== props.checkpointId)
   .map(checkpoint => {
@@ -144,6 +161,7 @@ const resolve = async () => {
   );
 };
 const loadAssets = async () => {
+  if (assetsLoading.value || props.disabled) return;
   assetsLoading.value = true;
   try {
     assets.value = await AssetService.GetAssets(projectStore.activeProject.uri);
@@ -151,6 +169,7 @@ const loadAssets = async () => {
     assets.value = assetStore.assets;
     error.value = `Unable to refresh project assets: ${cause}`;
   } finally {
+    assetsLoaded.value = true;
     assetsLoading.value = false;
   }
 };
@@ -158,8 +177,8 @@ const loadAssets = async () => {
 watch(isValid, value => emit('validityChange', value), { immediate: true });
 
 onMounted(async () => {
-  await loadAssets();
   if (!props.sourceCheckpointId) return;
+  await loadAssets();
   loading.value = true;
   try {
     const source = await CheckpointService.GetCheckpoint(projectStore.activeProject.uri, props.sourceCheckpointId);
@@ -231,5 +250,29 @@ defineExpose({ resolve });
 }
 .source-error {
   color: var(--error-color, #e78383);
+}
+
+.source-loading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.source-loading-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface-5);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: source-loading-spin .8s linear infinite;
+}
+
+@keyframes source-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

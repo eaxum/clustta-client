@@ -928,6 +928,9 @@
     "codeEditorFontSizeDescription": "Set the source editor font size."
   },
   "modals": {
+    "advanced": "Advanced",
+    "showAdvanced": "Show advanced options",
+    "hideAdvanced": "Hide advanced options",
     "export": {
       "title": "Export data",
       "itemCount": "{count} items",

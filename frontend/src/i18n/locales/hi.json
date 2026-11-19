@@ -860,6 +860,9 @@
     "openTextFilesInClusttaDescription": "समर्थित टेक्स्ट फ़ाइलों के लिए कोड एडिटर को डिफ़ॉल्ट एप के रूप में उपयोग करें।"
   },
   "modals": {
+    "advanced": "उन्नत",
+    "showAdvanced": "उन्नत विकल्प दिखाएं",
+    "hideAdvanced": "उन्नत विकल्प छिपाएं",
     "export": {
       "title": "डेटा निर्यात करें",
       "itemCount": "{count} आइटम",

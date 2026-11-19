@@ -860,6 +860,9 @@
     "codeEditorFontSizeDescription": "Define el tamaño de fuente del editor de código."
   },
   "modals": {
+    "advanced": "Avanzado",
+    "showAdvanced": "Mostrar opciones avanzadas",
+    "hideAdvanced": "Ocultar opciones avanzadas",
     "export": {
       "title": "Exportar datos",
       "itemCount": "{count} elementos",

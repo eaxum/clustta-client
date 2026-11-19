@@ -860,6 +860,9 @@
     "openTextFilesInClusttaDescription": "Usar o editor de código como aplicativo padrão para arquivos de texto compatíveis."
   },
   "modals": {
+    "advanced": "Avançado",
+    "showAdvanced": "Mostrar opções avançadas",
+    "hideAdvanced": "Ocultar opções avançadas",
     "export": {
       "title": "Exportar dados",
       "itemCount": "{count} itens",

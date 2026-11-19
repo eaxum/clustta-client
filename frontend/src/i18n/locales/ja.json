@@ -860,6 +860,9 @@
     "openTextFilesInClusttaDescription": "対応するテキストファイルの既定のアプリとしてコードエディターを使用します。"
   },
   "modals": {
+    "advanced": "詳細設定",
+    "showAdvanced": "詳細オプションを表示",
+    "hideAdvanced": "詳細オプションを非表示",
     "export": {
       "title": "データをエクスポート",
       "itemCount": "{count} 項目",

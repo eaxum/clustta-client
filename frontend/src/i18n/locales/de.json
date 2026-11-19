@@ -860,6 +860,9 @@
     "codeEditorFontSizeDescription": "Die Schriftgröße des Quelltexteditors festlegen."
   },
   "modals": {
+    "advanced": "Erweitert",
+    "showAdvanced": "Erweiterte Optionen anzeigen",
+    "hideAdvanced": "Erweiterte Optionen ausblenden",
     "export": {
       "title": "Daten exportieren",
       "itemCount": "{count} Elemente",

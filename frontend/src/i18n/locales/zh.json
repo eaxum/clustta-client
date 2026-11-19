@@ -860,6 +860,9 @@
     "openTextFilesInClusttaDescription": "将代码编辑器用作支持的文本文件的默认应用。"
   },
   "modals": {
+    "advanced": "高级",
+    "showAdvanced": "显示高级选项",
+    "hideAdvanced": "隐藏高级选项",
     "export": {
       "title": "导出数据",
       "itemCount": "{count} 个项目",
