@@ -1,9 +1,9 @@
 <template>
-    <div class="asset-skeleton-container"  :class="{ 'asset-skeleton-container-cards': cardView }">
+    <div ref="containerRef" class="asset-skeleton-container" :class="{ 'asset-skeleton-container-cards': cardView }">
 
     <div v-for="(skeleton, index) in skeletonArray" :key="index" class="asset-skeleton-item" 
     :class="{ 'asset-skeleton-item-cards': cardView }"
-    :style="{ animationDelay : `${(skeleton - 1) * 0.2}s` }">
+    :style="getAnimationStyle(index)">
         
         <!-- Preview image skeleton (only in card view) -->
         <div v-if="cardView" class="preview-skeleton-container">
@@ -32,19 +32,88 @@
 
 <script setup>
 
-import { ref, onMounted  } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
-import { useTrayStates } from '@/stores/TrayStates';
+const MINIMUM_SKELETON_COUNT = 13;
+const BASE_ANIMATION_DURATION_SECONDS = 3;
+const ROW_ANIMATION_DELAY_SECONDS = 0.2;
 
-const trayStates = useTrayStates();
-const skeletonArray = ref([1,2,3,4,5,6,7,8,9,10,11,12,13]);
+const containerRef = ref(null);
+const columnCount = ref(1);
+const visibleRowCount = ref(1);
+const totalRowCount = computed(() => {
+  const minimumRowCount = Math.ceil(MINIMUM_SKELETON_COUNT / columnCount.value);
+  return Math.max(minimumRowCount, visibleRowCount.value);
+});
+const skeletonArray = computed(() => {
+  const skeletonCount = totalRowCount.value * columnCount.value;
+  return Array.from({ length: skeletonCount }, (_, index) => index + 1);
+});
+let resizeObserver = null;
 
 const props = defineProps({
     cardView: { type: Boolean, default: false },
 });
 
-onMounted(async () => {
+const updateGridMetrics = () => {
+  if (!containerRef.value) return;
 
+  const containerStyles = getComputedStyle(containerRef.value);
+  const gridColumns = containerStyles.gridTemplateColumns
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  columnCount.value = Math.max(gridColumns.length, 1);
+
+  const firstSkeleton = containerRef.value.querySelector('.asset-skeleton-item');
+  const parentElement = containerRef.value.parentElement;
+  if (!firstSkeleton || !parentElement) return;
+
+  const parentStyles = getComputedStyle(parentElement);
+  const parentRect = parentElement.getBoundingClientRect();
+  const containerRect = containerRef.value.getBoundingClientRect();
+  const availableHeight = parentRect.bottom
+    - containerRect.top
+    - parseFloat(parentStyles.paddingBottom);
+  const contentHeight = availableHeight
+    - parseFloat(containerStyles.paddingTop)
+    - parseFloat(containerStyles.paddingBottom);
+  const itemHeight = firstSkeleton.getBoundingClientRect().height;
+  const rowGap = parseFloat(containerStyles.rowGap);
+  if (contentHeight <= 0 || itemHeight <= 0) return;
+
+  visibleRowCount.value = Math.max(
+    Math.ceil((contentHeight + rowGap) / (itemHeight + rowGap)),
+    1,
+  );
+};
+
+const getAnimationStyle = (index) => {
+  const rowIndex = Math.floor(index / columnCount.value);
+  const animationDuration = Math.max(
+    BASE_ANIMATION_DURATION_SECONDS,
+    (totalRowCount.value + 1) * ROW_ANIMATION_DELAY_SECONDS,
+  );
+  return {
+    animationDelay: `${rowIndex * ROW_ANIMATION_DELAY_SECONDS}s`,
+    animationDuration: `${animationDuration}s`,
+  };
+};
+
+onMounted(() => {
+  updateGridMetrics();
+  resizeObserver = new ResizeObserver(updateGridMetrics);
+  resizeObserver.observe(containerRef.value);
+  resizeObserver.observe(containerRef.value.parentElement);
+});
+
+onUnmounted(() => {
+  resizeObserver?.disconnect();
+});
+
+watch(() => props.cardView, async () => {
+  await nextTick();
+  updateGridMetrics();
 });
 
 </script>
