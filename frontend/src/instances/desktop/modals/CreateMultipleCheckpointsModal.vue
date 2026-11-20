@@ -8,15 +8,28 @@
           <textarea v-model="message" class="desktop-input-long" type="text" :placeholder="$t('placeholders.writeAComment')" v-focus
             @keydown.enter="handleEnterKey" />
 
-          <div class="checkpoint-tag-control">
-            <CheckpointTagSelector v-model="checkpointTagName" :assetIds="distinctTrackedAssetIds" />
-            <div v-if="checkpointTagName" class="checkpoint-tag-impact">
-              Dependencies following {{ checkpointTagName }} for these assets will use their new checkpoints.
+          <div class="advanced-section">
+            <button type="button" class="advanced-header"
+              :aria-label="showAdvanced ? $t('modals.hideAdvanced') : $t('modals.showAdvanced')"
+              :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
+              <img src="/icons/chevron_down_white.svg" alt="" class="advanced-chevron"
+                :class="{ 'advanced-chevron-expanded': showAdvanced }">
+              <span class="advanced-title">{{ $t('modals.advanced') }}</span>
+              <span class="advanced-divider"></span>
+            </button>
+
+            <div v-show="showAdvanced" class="advanced-content">
+              <div class="checkpoint-tag-control">
+                <CheckpointTagSelector v-model="checkpointTagName" :assetIds="distinctTrackedAssetIds" />
+                <div v-if="checkpointTagName" class="checkpoint-tag-impact">
+                  Dependencies following {{ checkpointTagName }} for these assets will use their new checkpoints.
+                </div>
+              </div>
+
+              <CheckpointSourceSelector ref="sourceSelector" :disabled="isAwaitingResponse"
+                :showExtensions="!hideExtensions" @validityChange="sourceSelectionValid = $event" />
             </div>
           </div>
-
-          <CheckpointSourceSelector ref="sourceSelector" :disabled="isAwaitingResponse"
-            :showExtensions="!hideExtensions" @validityChange="sourceSelectionValid = $event" />
 
           <div class="checkpoint-create-controls">
             <div v-if="assetStore.loadingAssetStates" class="horizontal-flex input-alert loading-items-count">
@@ -174,6 +187,7 @@ const includeUntrackedInCheckpoint = ref(commonStore.showUntracked);
 const message = ref('');
 const removedPaths = ref([]);
 const selectedModifiedItemsFilter = ref('all');
+const showAdvanced = ref(false);
 const showCheckpointItems = ref(false);
 const showFullPath = ref(false);
 const useImageAsCover = ref(true);
@@ -843,6 +857,54 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: .5rem;
   min-width: 0;
+}
+
+.advanced-section {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  width: 100%;
+}
+
+.advanced-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .25rem .5rem;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.advanced-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.advanced-header .advanced-divider {
+  flex: 1;
+  height: 1px;
+  background: var(--surface-3);
+}
+
+.advanced-content {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.advanced-chevron {
+  width: 10px;
+  height: 10px;
+  opacity: .65;
+  transform: rotate(-90deg);
+  transition: transform .15s ease;
+}
+
+.advanced-chevron-expanded {
+  transform: rotate(0);
 }
 
 .checkpoint-create-layout {
