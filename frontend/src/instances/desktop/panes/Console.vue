@@ -12,7 +12,8 @@
             <div class="msg-user-content">
               <div class="msg-user-bubble">
                 <div v-if="parseUserContext(message.content).context" class="msg-context-tag">{{ parseUserContext(message.content).context }}</div>
-                <span v-html="formatContent(parseUserContext(message.content).body)"></span>
+                <AgentMarkdown :blocks="formatContent(parseUserContext(message.content).body)"
+                  @copy-error="addMessage('error', $event)" />
               </div>
               <div class="msg-message-actions">
                 <ActionButton :icon="getAppIcon('copy')" :isDisabled="isProcessing"
@@ -25,6 +26,10 @@
             </div>
           </div>
 
+          <AgentFileChanges v-else-if="message.type === 'file-changes'" class="msg-file-changes"
+            :files="message.files" :canUndo="scriptActions.canUndo" :busy="undoBusy || isProcessing"
+            @undo="undoScriptChange(message, $event)" />
+
           <div v-else-if="message.type === 'tool-group'" class="msg-tool">
             <img class="msg-tool-icon small-icons" :src="getAppIcon(getToolIcon(message.toolName))">
             <span class="msg-tool-label">{{ formatToolLabel(message.toolName, message.count) }}</span>
@@ -36,7 +41,8 @@
           </div>
 
           <div v-else-if="message.type === 'error'" class="msg-error">
-            <div class="msg-error-text" v-html="formatContent(message.content)"></div>
+            <AgentMarkdown class="msg-error-text" :blocks="formatContent(message.content)"
+              @copy-error="addMessage('error', $event)" />
           </div>
 
           <div v-else class="msg-assistant">
@@ -44,7 +50,8 @@
               <template v-for="(segment, segIndex) in parseAssistantSegments(message.content)" :key="segIndex">
                 <ConsoleChip v-if="segment.type === 'chip'" :type="segment.entityType" :entityId="segment.id" :fallbackLabel="segment.label" />
 
-                <span v-else class="msg-assistant-segment" v-html="segment.html"></span>
+                <AgentMarkdown v-else class="msg-assistant-segment" :blocks="segment.blocks"
+                  @copy-error="addMessage('error', $event)" />
               </template>
               <div v-if="message.entities?.length && !hasInlineEntities(message.content)" class="msg-assistant-entities">
                 <ConsoleChip
@@ -141,6 +148,12 @@ import { useI18n } from 'vue-i18n';
 import { Events } from '@wailsio/runtime';
 import emitter from '@/lib/mitt';
 import { agentShortcuts, expandShortcut, isAgentShortcut, restoreShortcutDisplay } from '@/lib/agentShortcuts';
+import { useAgentScriptActions } from '@/composables/useAgentScriptActions';
+import AgentFileChanges from '@/instances/desktop/components/AgentFileChanges.vue';
+import { useCodeEditorController } from '@/composables/useCodeEditorController';
+import { parseAgentMarkdown } from '@/lib/agentMarkdown';
+import AgentMarkdown from '@/instances/desktop/components/AgentMarkdown.vue';
+import { appendScriptChanges } from '@/lib/agentScriptChanges';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -183,6 +196,9 @@ const agentEntityCache = useAgentEntityCacheStore();
 const agentReferences = useAgentReferencesStore();
 const browserTree = useBrowserTreeStore();
 const codeEditor = useCodeEditorStore();
+const editorController = useCodeEditorController();
+const scriptActions = useAgentScriptActions();
+const undoBusy = ref(false);
 const panes = usePaneStore();
 
 // props
@@ -349,6 +365,8 @@ const toolIconMap = {
   delete_asset_type: 'trash',
   delete_collection: 'trash',
   delete_collection_type: 'trash',
+  apply_active_script_edit: 'edit',
+  create_project_script: 'file-plus',
   generate_script: 'console',
   get_asset_details: 'file-search',
   get_asset_tags: 'tag',
@@ -393,6 +411,8 @@ const toolIconMap = {
   reveal_asset_on_disk: 'folder-arrow-up-right',
   reveal_in_browser: 'file-search',
   search_project_text: 'file-search',
+  read_project_script: 'file-search',
+  update_project_script: 'edit',
   update_asset_type: 'brush',
   update_collection_type: 'brush',
   update_role: 'scale',
@@ -545,31 +565,21 @@ const parseAssistantSegments = (text) => {
     let raw = chunk.raw;
     if (i > 0 && rawChunks[i - 1].type === 'chip') raw = stripLeadingEmphasis(raw);
     if (i < rawChunks.length - 1 && rawChunks[i + 1].type === 'chip') raw = stripTrailingEmphasis(raw);
-    if (raw) segments.push({ type: 'text', html: formatContent(raw) });
+    if (raw) segments.push({ type: 'text', blocks: formatContent(raw) });
   }
   if (hiddenEntityCount > 0) {
-    segments.push({ type: 'text', html: `<span class="msg-entity-overflow">+${hiddenEntityCount} more</span>` });
+    segments.push({ type: 'text', blocks: [{ type: 'html', html: `<span class="msg-entity-overflow">+${hiddenEntityCount} more</span>` }] });
   }
   return segments;
 };
 
-// Renders a small subset of markdown: ISO dates, code blocks, inline code, bold, line breaks.
 const formatContent = (text) => {
-  if (!text) return '';
+  if (!text) return [];
   const { protectedText, tokens } = protectAgentTokens(text);
-  let escaped = escapeHtml(protectedText);
-  escaped = escaped.replace(/(\d{4}-\d{2}-\d{2})[T ](?:at )?((\d{2}):(\d{2})(?::\d{2})?Z?)/g, (match, datePart, timePart, hours, minutes) => {
-    try {
-      const date = new Date(datePart + 'T' + timePart.replace('at ', '') + (timePart.endsWith('Z') ? '' : 'Z'));
-      if (isNaN(date)) return match;
-      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    } catch { return match; }
-  });
-  escaped = escaped.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code class="code-block">$2</code></pre>');
-  escaped = escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
-  escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  escaped = escaped.replace(/\n/g, '<br>');
-  return restoreAgentTokens(escaped, tokens);
+  const restoreCodeTokens = (code) => code.replace(/\uE000(\d+)\uE001/g, (_, index) => tokens[Number(index)] || '');
+  return parseAgentMarkdown(protectedText).map(block => block.type === 'code'
+    ? { ...block, code: restoreCodeTokens(block.code), language: restoreCodeTokens(block.language) }
+    : { ...block, html: restoreAgentTokens(block.html, tokens) });
 };
 
 const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
@@ -987,17 +997,25 @@ const loadChatHistory = async () => {
   if (!projectPath) return;
   try {
     const history = await AgentService.GetChatHistory(projectPath);
-    messages.value = (history || []).map((message, index) => {
+    const restored = [];
+    (history || []).forEach((message, index) => {
+      if (message.type === 'file-changes') {
+        appendScriptChanges(restored, JSON.parse(message.content));
+        return;
+      }
       const parsed = message.type === 'user' ? parseUserContext(message.content) : null;
       const restoredShortcut = parsed ? restoreShortcutDisplay(parsed.body) : '';
-      return {
+      restored.push({
         id: index + 1,
         ...message,
         content: restoredShortcut || message.content,
-      };
+      });
     });
+    messages.value = restored;
     scrollToBottom();
-  } catch { /* no history available */ }
+  } catch (error) {
+    console.error('Could not load Agent chat history:', error);
+  }
 };
 
 const removeAttachment = () => {
@@ -1096,11 +1114,19 @@ const buildSelectionContext = (referencedScripts = [], referencedEntities = []) 
 
   if (stage.activeStage === 'codeEditor' && codeEditor.activeDocument) {
     const document = codeEditor.activeDocument;
+    const editorSnapshot = editorController.getSnapshot();
     context.active_document = {
       name: document.name,
       path: document.path,
       language: document.classification?.language_id || 'plaintext',
       tracked: codeEditor.activeDocumentState.tracked,
+      content: document.content,
+      content_identity: document.content_identity,
+      revision: document.revision,
+      session_id: document.sessionId,
+      dirty: document.dirty,
+      cursor: editorSnapshot?.cursor || null,
+      selection: editorSnapshot?.selection || null,
     };
   }
 
@@ -1283,6 +1309,11 @@ const onAgentResponse = (event) => {
 const onAgentToolResult = (event) => {
   const data = event?.data?.data;
   if (!data) return;
+  if (data.warning) addMessage('error', data.warning);
+  if (data.changes?.length) {
+    appendScriptChanges(messages.value, data.changes);
+    scrollToBottom();
+  }
   agentEntityCache.rememberCommandResult(data);
   const found = new Map(recentResultEntities.value.map((entity) => [`${entity.type}:${entity.id}`, entity]));
   const visit = (value) => {
@@ -1297,6 +1328,18 @@ const onAgentToolResult = (event) => {
   };
   visit(data);
   recentResultEntities.value = [...found.values()];
+};
+
+const undoScriptChange = async (message, selectedFile) => {
+  if (undoBusy.value || isProcessing.value) return;
+  undoBusy.value = true;
+  try {
+    await scriptActions.undo(message.files.find(file => file.path === selectedFile.path));
+  } catch (error) {
+    addMessage('error', String(error));
+  } finally {
+    undoBusy.value = false;
+  }
 };
 
 const onAgentCommandProgress = (event) => {
@@ -1465,53 +1508,49 @@ watch(composerMenuItems, () => { composerMenuIndex.value = 0; });
 watch(currentMessage, () => saveComposerDraft());
 
 // lifecycle hooks
+const eventSubscriptions = [];
+let consoleMounted = false;
+
 onActivated(async () => {
   if (!projectStore.activeProjectCanQuery) return;
   await checkApiKeyStatus();
 });
 
 onMounted(async () => {
+  consoleMounted = true;
   restoreComposerDraft(projectStore.activeProject?.uri);
   if (!projectStore.activeProjectCanQuery) return;
   await checkApiKeyStatus();
   await loadChatHistory();
   await nextTick();
+  if (!consoleMounted) return;
   handleInput();
 
-  Events.On('agent-status', onAgentStatus);
-  Events.On('agent-tool-start', onAgentToolStart);
-  Events.On('agent-tool-result', onAgentToolResult);
-  Events.On('agent-command-progress', onAgentCommandProgress);
-  Events.On('agent-local-changes', onAgentLocalChanges);
-  Events.On('agent-response', onAgentResponse);
-  Events.On('agent-error', onAgentError);
-  Events.On('agent-done', onAgentDone);
-  Events.On('agent-cancelled', onAgentCancelled);
-  Events.On('ignore-list-updated', onIgnoreListUpdated);
-  Events.On('agent-reveal-in-browser', onAgentRevealInBrowser);
-  Events.On('agent-apply-filter', onAgentApplyFilter);
-  Events.On('agent-clear-filter', onAgentClearFilter);
-  Events.On('files-dropped', onFilesDropped);
+  const handlers = {
+    'agent-status': onAgentStatus,
+    'agent-tool-start': onAgentToolStart,
+    'agent-tool-result': onAgentToolResult,
+    'agent-command-progress': onAgentCommandProgress,
+    'agent-local-changes': onAgentLocalChanges,
+    'agent-response': onAgentResponse,
+    'agent-error': onAgentError,
+    'agent-done': onAgentDone,
+    'agent-cancelled': onAgentCancelled,
+    'ignore-list-updated': onIgnoreListUpdated,
+    'agent-reveal-in-browser': onAgentRevealInBrowser,
+    'agent-apply-filter': onAgentApplyFilter,
+    'agent-clear-filter': onAgentClearFilter,
+    'files-dropped': onFilesDropped,
+  };
+  for (const [event, handler] of Object.entries(handlers)) eventSubscriptions.push(Events.On(event, handler));
   emitter.on('refresh-browser', invalidateEntityReferences);
   window.addEventListener('resize', updateComposerMenuAnchor);
 });
 
 onUnmounted(() => {
+  consoleMounted = false;
   saveComposerDraft();
-  Events.Off('agent-status');
-  Events.Off('agent-tool-start');
-  Events.Off('agent-tool-result');
-  Events.Off('agent-command-progress');
-  Events.Off('agent-local-changes');
-  Events.Off('agent-response');
-  Events.Off('agent-error');
-  Events.Off('agent-done');
-  Events.Off('agent-cancelled');
-  Events.Off('ignore-list-updated');
-  Events.Off('agent-reveal-in-browser');
-  Events.Off('agent-apply-filter');
-  Events.Off('agent-clear-filter');
-  Events.Off('files-dropped');
+  eventSubscriptions.splice(0).forEach(unsubscribe => unsubscribe());
   emitter.off('refresh-browser', invalidateEntityReferences);
   window.removeEventListener('resize', updateComposerMenuAnchor);
 });
@@ -1613,7 +1652,7 @@ onUnmounted(() => {
 
 .console-input-container {
   height: min-content;
-  padding-bottom: 0.4rem;
+  padding: 8px;
   box-sizing: border-box;
 }
 
@@ -1621,14 +1660,15 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  background-color: var(--surface-3);
-  border-radius: var(--large-radius);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--normal-radius);
   transition: border-color 0.15s;
   outline-offset: -1px;
 }
 
 .console-input-wrapper:focus-within {
-  outline: var(--transparent-line);
+  border-color: var(--accent);
 }
 
 .console-toolbar {
@@ -1669,11 +1709,11 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  /* gap: 0.25rem; */
   min-height: 0;
-  padding: 0.75rem 0.5rem;
+  padding: 12px;
   overflow-y: auto;
-  /* background-color: crimson; */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .console-messages::-webkit-scrollbar {
@@ -1709,7 +1749,7 @@ onUnmounted(() => {
 .agent-inline-token {
   display: inline;
   padding: 0.08rem 0.35rem;
-  border-radius: 6px;
+  border-radius: var(--tiny-radius);
   color: var(--text);
   background: var(--surface-4);
   font-family: var(--font-family-code);
@@ -1732,7 +1772,6 @@ onUnmounted(() => {
 }
 
 .general-pane-root {
-  /* padding: .5rem 0; */
   box-sizing: border-box;
 }
 
@@ -1762,25 +1801,25 @@ onUnmounted(() => {
   max-width: 100%;
   box-sizing: border-box;
   padding: 0.5rem 0.75rem;
-  background-color: var(--bg);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
   color: var(--text);
-  border-radius: 12px 12px 2px 12px;
+  border-radius: var(--normal-radius);
   font-size: 13px;
   line-height: 1.45;
   word-wrap: break-word;
-  white-space: pre-wrap;
+  white-space: normal;
   flex-direction: column;
 }
 
 .msg-context-tag {
-  /* display: inline-block; */
   max-width: 100%;
   font-size: 10px;
   font-weight: 500;
   color: var(--text-muted);
   background-color: var(--surface-1);
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   margin-bottom: 0.25rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1813,10 +1852,10 @@ onUnmounted(() => {
 }
 
 .msg-message-actions :deep(.is-mini img) {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
 }
 
 /* Assistant message — no bubble, plain left-aligned text */
@@ -1826,7 +1865,7 @@ onUnmounted(() => {
 
 .msg-assistant-text {
   font-size: 13px;
-  line-height: 2;
+  line-height: 1.55;
   color: var(--text);
   font-weight: 400;
   word-wrap: break-word;
@@ -1859,24 +1898,102 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.msg-assistant-text :deep(.code-block) {
-  display: block;
-  padding: 0.625rem 0.75rem;
-  margin: 0.375rem 0;
+.console-messages :deep(.markdown-code) {
+  margin: 10px 0;
   background-color: var(--surface-1);
   border-radius: var(--small-radius);
-  border: 1px solid var(--surface-4);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.console-messages :deep(.code-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.console-messages :deep(pre) {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.console-messages :deep(pre code) {
   font-family: var(--font-family-code);
   font-size: 12px;
-  overflow-x: auto;
+  line-height: 1.5;
   white-space: pre;
+  color: var(--text);
+}
+
+.msg-assistant-text :deep(h2),
+.msg-assistant-text :deep(h3),
+.msg-assistant-text :deep(h4),
+.msg-assistant-text :deep(h5),
+.msg-assistant-text :deep(h6) {
+  margin: 12px 0 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.msg-assistant-text :deep(h2) {
+  font-size: 17px;
+}
+
+.msg-assistant-text :deep(h3) {
+  font-size: 16px;
+}
+
+.msg-assistant-text :deep(ul),
+.msg-assistant-text :deep(ol) {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+
+.msg-assistant-text :deep(li) {
+  margin: 3px 0;
+}
+
+.msg-assistant-text :deep(blockquote) {
+  margin: 8px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
   color: var(--text-muted);
 }
 
-.msg-assistant-text :deep(.inline-code) {
+.msg-assistant-text :deep(a) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.msg-assistant-text :deep(a:hover) {
+  text-decoration: underline;
+}
+
+.msg-assistant-text :deep(hr) {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 12px 0;
+}
+
+.msg-file-changes {
+  flex-shrink: 0;
+  margin: 8px 0;
+}
+
+.console-messages :deep(.inline-code) {
   padding: 0.1rem 0.35rem;
-  background-color: var(--surface-1);
-  border-radius: 3px;
+  background-color: var(--surface-2);
+  border-radius: var(--tiny-radius);
   font-family: var(--font-family-code);
   font-size: 12px;
   color: var(--text-muted);
@@ -1890,7 +2007,6 @@ onUnmounted(() => {
   padding: 0.25rem 0.5rem;
   margin: 0.125rem 0;
   border-radius: var(--small-radius);
-  cursor: pointer;
   user-select: none;
   transition: background-color 0.15s;
   color: var(--text);

@@ -11,7 +11,10 @@ const (
 
 // destructiveTools contains the remaining non-registry operations that require approval.
 var destructiveTools = map[string]bool{
-	"remove_user": true,
+	"remove_user":              true,
+	"apply_active_script_edit": true,
+	"create_project_script":    true,
+	"update_project_script":    true,
 
 	"delete_asset_type":      true,
 	"delete_collection_type": true,

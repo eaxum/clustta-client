@@ -6,6 +6,7 @@
     "checkpointSelectedChanges": "Checkpoint selected",
     "compareCheckpoints": "Compare checkpoints",
     "compareFailed": "Could not compare checkpoints",
+    "diff": "Diff",
     "workingFile": "Working file",
     "closeCompare": "关闭比较",
     "compare": "比较",

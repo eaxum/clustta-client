@@ -11,6 +11,7 @@ type turnContext struct {
 	Selection        []map[string]interface{} `json:"selection"`
 	ScriptReferences []map[string]interface{} `json:"script_references"`
 	EntityReferences []map[string]interface{} `json:"entity_references"`
+	ActiveDocument   map[string]interface{}   `json:"active_document"`
 }
 
 func parseTurnContext(message string) turnContext {
@@ -34,6 +35,32 @@ func parseTurnContext(message string) turnContext {
 func applyAuthoritativeScope(args map[string]interface{}, context turnContext) {
 	for _, key := range []string{"scope", "target_scope", "dependency_scope", "source_scope"} {
 		applyAuthoritativeScopeField(args, key, context)
+	}
+	applyAuthoritativeEditorContext(args, context)
+}
+
+func applyAuthoritativeEditorContext(args map[string]interface{}, context turnContext) {
+	toolName, _ := args["__tool_name"].(string)
+	delete(args, "__tool_name")
+	switch toolName {
+	case "apply_active_script_edit":
+		path := contextString(context.ActiveDocument, "path")
+		if path == "" {
+			return
+		}
+		args["path"] = path
+		args["expected_session"] = contextString(context.ActiveDocument, "session_id")
+		args["expected_identity"] = contextString(context.ActiveDocument, "content_identity")
+		originalContent, _ := context.ActiveDocument["content"].(string)
+		args["original_content"] = originalContent
+		args["language"] = contextString(context.ActiveDocument, "language")
+		if revision, ok := context.ActiveDocument["revision"].(float64); ok {
+			args["expected_revision"] = int(revision)
+		}
+	case "create_project_script":
+		if contextString(args, "directory") == "" {
+			args["directory"] = contextString(context.CurrentLocation, "path")
+		}
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"clustta/internal/utils"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 )
 
@@ -30,6 +31,13 @@ type ToolPreview struct {
 	Notes      []string               `json:"notes,omitempty"`   // extra warnings or context lines
 	Args       map[string]interface{} `json:"args,omitempty"`    // raw arguments for transparency
 	Blocked    bool                   `json:"blocked,omitempty"` // true when validation prevents execution
+	Diff       *ToolDiff              `json:"diff,omitempty"`
+}
+
+type ToolDiff struct {
+	Language string `json:"language"`
+	Original string `json:"original"`
+	Modified string `json:"modified"`
 }
 
 // buildToolPreview returns a ToolPreview describing the side effects of the given tool call.
@@ -103,6 +111,21 @@ func buildToolPreview(projectPath, toolName string, args map[string]interface{})
 	}
 
 	switch toolName {
+	case "apply_active_script_edit":
+		preview.Summary = "Apply an undoable edit and save the active script buffer to disk."
+		preview.Items = []map[string]string{{"name": filepath.Base(getStringArg(args, "path", "active script")), "action": getStringArg(args, "summary", "Edit script")}}
+		preview.Args = map[string]interface{}{"path": args["path"], "expected_revision": args["expected_revision"], "summary": args["summary"]}
+		preview.Diff = &ToolDiff{Language: getStringArg(args, "language", "plaintext"), Original: getStringArg(args, "original_content", ""), Modified: getStringArg(args, "content", "")}
+	case "create_project_script":
+		preview.Summary = "Create a new project script and open it in the Code Editor."
+		preview.Items = []map[string]string{{"name": getStringArg(args, "name", "script"), "action": getStringArg(args, "summary", "Create script")}}
+		preview.Args = map[string]interface{}{"directory": args["directory"], "name": args["name"], "summary": args["summary"]}
+		preview.Diff = &ToolDiff{Language: filepath.Ext(getStringArg(args, "name", "")), Modified: getStringArg(args, "content", "")}
+	case "update_project_script":
+		preview.Summary = "Apply an undoable edit and save the project script to disk."
+		preview.Items = []map[string]string{{"name": filepath.Base(getStringArg(args, "path", "script")), "action": getStringArg(args, "summary", "Edit script")}}
+		preview.Args = map[string]interface{}{"path": args["path"], "expected_identity": args["expected_identity"], "summary": args["summary"]}
+		preview.Diff = &ToolDiff{Original: getStringArg(args, "original_content", ""), Modified: getStringArg(args, "content", "")}
 	case "apply_workflow":
 		wfId, _ := args["workflow_id"].(string)
 		target, _ := args["entity_id"].(string)
@@ -196,6 +219,10 @@ func previewPresentation(toolName string) (string, string) {
 		return previewOperationUpdate, "asset type"
 	case "batch_update_collection_types":
 		return previewOperationUpdate, "collection type"
+	case "apply_active_script_edit", "update_project_script":
+		return previewOperationUpdate, "script"
+	case "create_project_script":
+		return previewOperationCreate, "script"
 	default:
 		return previewOperationUpdate, "item"
 	}

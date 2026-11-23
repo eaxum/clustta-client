@@ -22,7 +22,6 @@
       v-tooltip="$t('codeEditor.checkpoints')"
     />
     <ActionButton
-      v-if="canViewCheckpoints"
       :icon="getAppIcon('console')"
       :buttonFunction="codeEditor.viewChat"
       v-tooltip="$t('codeEditor.chat')"
@@ -94,6 +93,9 @@ const openFind = () => {
 const showFileMenu = (event) => menu.showCommandMenu(event, [
   { id: 'save', label: t('codeEditor.save'), icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
   { id: 'save-all', label: t('codeEditor.saveAll'), icon: 'circle-check', shortcut: 'saveAll', action: codeEditor.saveAll },
+  ...(canViewCheckpoints.value ? [
+    { id: 'diff', label: t('codeEditor.diff'), icon: 'checkpoint-stone', action: compareCheckpoints },
+  ] : []),
   {
     id: 'revert',
     label: t('codeEditor.revertFile'),
@@ -142,9 +144,8 @@ const showScriptMenu = (event) => menu.showCommandMenu(event, [
 const showViewMenu = (event) => menu.showCommandMenu(event, [
   ...(canViewCheckpoints.value ? [
     { id: 'view-checkpoints', label: t('codeEditor.checkpoints'), icon: 'checkpoint-stone', action: codeEditor.viewCheckpoints },
-    { id: 'compare-checkpoints', label: t('codeEditor.compareCheckpoints'), icon: 'checkpoint-stone', action: compareCheckpoints },
-    { id: 'view-chat', label: t('codeEditor.chat'), icon: 'console', action: codeEditor.viewChat },
   ] : []),
+  { id: 'view-chat', label: t('codeEditor.chat'), icon: 'console', action: codeEditor.viewChat },
   {
     id: 'toggle-code-browser',
     label: codeEditor.explorerVisible ? t('codeEditor.hideBrowser') : t('codeEditor.showBrowser'),

@@ -56,6 +56,19 @@ export function ClassifyCodeFile(projectPath, path) {
 }
 
 /**
+ * @param {string} projectPath
+ * @param {string} directory
+ * @param {string} name
+ * @param {string} content
+ * @returns {$CancellablePromise<$models.CodeFileDocument>}
+ */
+export function CreateCodeFile(projectPath, directory, name, content) {
+    return $Call.ByID(1022163015, projectPath, directory, name, content).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * DeleteFile removes a single file from the file system.
  * @param {string} path
  * @returns {$CancellablePromise<void>}
@@ -158,7 +171,7 @@ export function FileHash(path) {
  */
 export function FileStat(path) {
     return $Call.ByID(3553147132, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -210,7 +223,7 @@ export function GetFileIcon(ext) {
  */
 export function GetImageResolution(path) {
     return $Call.ByID(1528345435, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -234,7 +247,7 @@ export function GetOSThumbnail(filePath, size) {
  */
 export function GetOSThumbnails(filePaths, size) {
     return $Call.ByID(4150854623, filePaths, size).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -254,7 +267,7 @@ export function GetPersonalProjectsDirectory() {
  */
 export function GetPreLaunchTrust(projectPath, assetID) {
     return $Call.ByID(1649701236, projectPath, assetID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -268,7 +281,7 @@ export function GetPreLaunchTrust(projectPath, assetID) {
  */
 export function ImportClusttaFiles(sourcePaths, destinationDirectory) {
     return $Call.ByID(2186594820, sourcePaths, destinationDirectory).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -325,7 +338,7 @@ export function LaunchProjectAsset(projectPath, assetID) {
  */
 export function ListCodeFileTypes() {
     return $Call.ByID(3007903824).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType8($result);
     }));
 }
 
@@ -346,7 +359,7 @@ export function MakeDirs(path) {
  */
 export function PreparePreLaunch(projectPath, remoteURL, assetID) {
     return $Call.ByID(3115365191, projectPath, remoteURL, assetID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -357,7 +370,7 @@ export function PreparePreLaunch(projectPath, remoteURL, assetID) {
  */
 export function ReadCodeFile(projectPath, path) {
     return $Call.ByID(1966118135, projectPath, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType1($result);
     }));
 }
 
@@ -476,7 +489,7 @@ export function UserProjectTemplatesPath() {
  */
 export function WriteCodeFile(projectPath, path, content, expectedIdentity) {
     return $Call.ByID(1061941608, projectPath, path, content, expectedIdentity).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType1($result);
     }));
 }
 
@@ -493,13 +506,13 @@ export function WriteFile(path, data) {
 
 // Private type creation functions
 const $$createType0 = $models.CodeFileClassification.createFrom;
-const $$createType1 = $models.FileInfo.createFrom;
-const $$createType2 = $models.ImageResolution.createFrom;
-const $$createType3 = $Create.Map($Create.Any, $Create.Any);
-const $$createType4 = $models.PreLaunchTrustInfo.createFrom;
-const $$createType5 = $Create.Array($Create.Any);
-const $$createType6 = $models.CodeFileType.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = $models.CodeFileDocument.createFrom;
+const $$createType1 = $models.CodeFileDocument.createFrom;
+const $$createType2 = $models.FileInfo.createFrom;
+const $$createType3 = $models.ImageResolution.createFrom;
+const $$createType4 = $Create.Map($Create.Any, $Create.Any);
+const $$createType5 = $models.PreLaunchTrustInfo.createFrom;
+const $$createType6 = $Create.Array($Create.Any);
+const $$createType7 = $models.CodeFileType.createFrom;
+const $$createType8 = $Create.Array($$createType7);
 const $$createType9 = $models.CodeFileSearchResult.createFrom;
 const $$createType10 = $Create.Array($$createType9);

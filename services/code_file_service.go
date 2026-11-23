@@ -262,6 +262,66 @@ func (f *FSService) WriteCodeFile(projectPath, path, content, expectedIdentity s
 	return f.ReadCodeFile(projectPath, document.Path)
 }
 
+func (f *FSService) CreateCodeFile(projectPath, directory, name, content string) (CodeFileDocument, error) {
+	if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, `/\\`) {
+		return CodeFileDocument{}, errors.New("script name must be a filename")
+	}
+	if len([]byte(content)) > codeFileMaximumBytes {
+		return CodeFileDocument{}, errors.New("script content exceeds the editor size limit")
+	}
+	fileType, recognized := findCodeFileType(name)
+	if !recognized || !fileType.CanEdit {
+		return CodeFileDocument{}, errors.New("script type is not supported by the Code Editor")
+	}
+
+	projectRoot, err := codeProjectRoot(projectPath)
+	if err != nil {
+		return CodeFileDocument{}, err
+	}
+	destinationDirectory := filepath.Clean(directory)
+	if directory == "" || directory == "." {
+		destinationDirectory = projectRoot
+	} else if !filepath.IsAbs(destinationDirectory) || filepath.VolumeName(destinationDirectory) == "" {
+		destinationDirectory = filepath.Join(projectRoot, strings.TrimLeft(directory, `/\\`))
+	}
+	targetPath := filepath.Join(destinationDirectory, name)
+	canonicalPath, err := canonicalCodeFilePath(projectRoot, targetPath)
+	if err != nil {
+		return CodeFileDocument{}, fmt.Errorf("resolve script path: %w", err)
+	}
+	if err := authorizeCodeFile(projectPath, projectRoot, canonicalPath, true); err != nil {
+		return CodeFileDocument{}, fmt.Errorf("authorize code file creation: %w", err)
+	}
+
+	file, err := os.OpenFile(canonicalPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return CodeFileDocument{}, errors.New("a file with that name already exists")
+		}
+		return CodeFileDocument{}, fmt.Errorf("create code file: %w", err)
+	}
+	if _, err = file.Write([]byte(content)); err != nil {
+		file.Close()
+		_ = os.Remove(canonicalPath)
+		return CodeFileDocument{}, fmt.Errorf("write code file: %w", err)
+	}
+	if err = file.Sync(); err != nil {
+		file.Close()
+		_ = os.Remove(canonicalPath)
+		return CodeFileDocument{}, fmt.Errorf("sync code file: %w", err)
+	}
+	if err = file.Close(); err != nil {
+		_ = os.Remove(canonicalPath)
+		return CodeFileDocument{}, fmt.Errorf("close code file: %w", err)
+	}
+	document, err := f.ReadCodeFile(projectPath, canonicalPath)
+	if err != nil {
+		_ = os.Remove(canonicalPath)
+		return CodeFileDocument{}, err
+	}
+	return document, nil
+}
+
 func codeProjectRoot(projectPath string) (string, error) {
 	if projectPath == "" {
 		return "", errors.New("project path is required")
@@ -521,20 +581,26 @@ func canonicalCodeFilePath(projectRoot, path string) (string, error) {
 	}
 	canonicalRoot, err := filepath.EvalSymlinks(absoluteRoot)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("resolve project root: %w", err)
 	}
 	absolutePath, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
 	}
-	canonicalPath, err := filepath.EvalSymlinks(absolutePath)
-	if err != nil {
-		if !errors.Is(err, os.ErrNotExist) {
-			return "", err
+	var canonicalPath string
+	_, statErr := os.Lstat(absolutePath)
+	if statErr == nil {
+		canonicalPath, err = filepath.EvalSymlinks(absolutePath)
+		if err != nil {
+			return "", fmt.Errorf("resolve existing file: %w", err)
+		}
+	} else {
+		if !errors.Is(statErr, os.ErrNotExist) {
+			return "", fmt.Errorf("inspect file path: %w", statErr)
 		}
 		canonicalParent, parentErr := filepath.EvalSymlinks(filepath.Dir(absolutePath))
 		if parentErr != nil {
-			return "", parentErr
+			return "", fmt.Errorf("resolve file directory: %w", parentErr)
 		}
 		canonicalPath = filepath.Join(canonicalParent, filepath.Base(absolutePath))
 	}

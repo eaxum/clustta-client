@@ -100,6 +100,50 @@ func TestWriteCodeFileSkipsUnchangedContent(t *testing.T) {
 	}
 }
 
+func TestCreateCodeFileCreatesScriptInProjectDirectory(t *testing.T) {
+	projectPath, projectRoot := prepareCodeFileProject(t)
+	directory := filepath.Join(projectRoot, "Scripts")
+	if err := os.Mkdir(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	document, err := (&FSService{}).CreateCodeFile(projectPath, "Scripts", "validate.py", "print('ok')\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if document.Path != filepath.Join(directory, "validate.py") {
+		t.Fatalf("unexpected script path: %s", document.Path)
+	}
+	if document.Content != "print('ok')\n" {
+		t.Fatalf("unexpected script content: %q", document.Content)
+	}
+}
+
+func TestCreateCodeFileRejectsExistingFile(t *testing.T) {
+	projectPath, projectRoot := prepareCodeFileProject(t)
+	path := filepath.Join(projectRoot, "validate.py")
+	if err := os.WriteFile(path, []byte("original"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (&FSService{}).CreateCodeFile(projectPath, "", "validate.py", "replacement"); err == nil {
+		t.Fatal("expected existing script creation to fail")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "original" {
+		t.Fatalf("existing script was overwritten: %q", data)
+	}
+}
+
+func TestCreateCodeFileRejectsOutsideDirectory(t *testing.T) {
+	projectPath, _ := prepareCodeFileProject(t)
+	outsideRoot := t.TempDir()
+	if _, err := (&FSService{}).CreateCodeFile(projectPath, outsideRoot, "validate.py", "print('no')"); err == nil {
+		t.Fatal("expected outside script directory to be rejected")
+	}
+}
+
 func TestSearchCodeFilesIncludesUnknownTextFiles(t *testing.T) {
 	projectPath, projectRoot := prepareCodeFileProject(t)
 	path := filepath.Join(projectRoot, "custom.notes")

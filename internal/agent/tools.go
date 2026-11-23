@@ -32,6 +32,58 @@ type ToolResult struct {
 func GetToolDefinitions() []ToolDefinition {
 	tools := []ToolDefinition{
 		{
+			Name:        "read_project_script",
+			Description: "Read an editable text script inside the active project. Returns its content and identity. Use active_document instead when the user refers to the active editor buffer.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"path": map[string]interface{}{"type": "string", "description": "Absolute or project-relative script path."},
+				},
+				"required": []string{"path"},
+			},
+		},
+		{
+			Name:        "apply_active_script_edit",
+			Description: "Replace the active editor buffer with revised content. The application binds this to the active path and revision, shows approval, applies one undoable edit, and saves the buffer to disk without checkpointing or executing it.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"content": map[string]interface{}{"type": "string", "description": "Complete revised file content."},
+					"summary": map[string]interface{}{"type": "string", "description": "Concise description of the changes."},
+				},
+				"required": []string{"content", "summary"},
+			},
+		},
+		{
+			Name:        "create_project_script",
+			Description: "Create a new script inside the active project and open it in the Code Editor. Omit directory to use the active browser collection, then project root.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"name":      map[string]interface{}{"type": "string", "description": "Filename including a supported extension."},
+					"directory": map[string]interface{}{"type": "string", "description": "Optional project-relative destination directory."},
+					"content":   map[string]interface{}{"type": "string", "description": "Initial file content."},
+					"summary":   map[string]interface{}{"type": "string", "description": "Concise description of the new script."},
+				},
+				"required": []string{"name", "content", "summary"},
+			},
+		},
+		{
+			Name:        "update_project_script",
+			Description: "Open and revise a non-active project script after reading it with read_project_script. The approved edit is undoable in the Code Editor and saved to disk without checkpointing or executing it.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"path":              map[string]interface{}{"type": "string", "description": "Path returned by read_project_script."},
+					"expected_identity": map[string]interface{}{"type": "string", "description": "Content identity returned by read_project_script."},
+					"original_content":  map[string]interface{}{"type": "string", "description": "Exact content returned by read_project_script."},
+					"content":           map[string]interface{}{"type": "string", "description": "Complete revised file content."},
+					"summary":           map[string]interface{}{"type": "string", "description": "Concise description of the changes."},
+				},
+				"required": []string{"path", "expected_identity", "original_content", "content", "summary"},
+			},
+		},
+		{
 			Name:        "get_asset_details",
 			Description: "Get detailed information about a specific asset by ID.",
 			Parameters: map[string]interface{}{

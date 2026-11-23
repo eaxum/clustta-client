@@ -1,4 +1,18 @@
 {
+  "agentChanges": {
+    "editedFiles": "Changed 1 file | Changed {count} files",
+    "proposedFiles": "1 proposed file | {count} proposed files",
+    "reviewTitle": "Review script changes",
+    "editNotice": "Applying changes saves the updated editor buffer to disk, including existing unsaved edits. It does not run the script or create a checkpoint.",
+    "createNotice": "Creates a file on disk and opens it in the editor. It will not run or be checkpointed.",
+    "undo": "Undo",
+    "undone": "Undone",
+    "created": "Created",
+    "diffFor": "Changes to {name}",
+    "formatOnly": "Only line endings or the final newline changed.",
+    "largeDiff": "Large rewrite: showing the changed region in full.",
+    "unchangedLines": "{count} unchanged lines"
+  },
   "codeEditor": {
     "changedLine": "Line {line}",
     "changedLines": "Lines {start}-{end}",
@@ -17,6 +31,7 @@
     "createHook": "Create Hook...",
     "createCheckpoint": "Create checkpoint",
     "details": "Details",
+    "diff": "Diff",
     "discardAndClose": "Discard and Close",
     "discardUnsavedChanges": "Discard unsaved editor changes?",
     "edit": "Edit",
@@ -1010,6 +1025,7 @@
         "moveToTrash": "Move to trash"
       },
       "subjects": {
+        "script": "script | scripts",
         "item": "item | items",
         "asset": "asset | assets",
         "collection": "collection | collections",

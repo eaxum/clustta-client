@@ -8,7 +8,7 @@
           :selectedItem="comparison.modified.id" :onSelect="selectCheckpoint" searchable
           :fullWidth="false" :searchPlaceholder="$t('codeEditor.checkpoints')">
           <template #item="{ item }">
-            <div class="checkpoint-option" :title="item.name">
+            <div class="checkpoint-option" v-tooltip="item.name">
               <span class="checkpoint-option-message">{{ item.name }}</span>
               <span class="checkpoint-option-date">{{ item.formattedDate }}</span>
             </div>

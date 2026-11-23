@@ -11,6 +11,7 @@ import { useNotificationStore } from './stores/notifications';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useSyncConflictStore } from '@/stores/syncConflict';
 import { useAgentApprovalStore } from '@/stores/agentApproval';
+import { useAgentScriptActions } from '@/composables/useAgentScriptActions';
 import { Events } from "@wailsio/runtime";
 import emitter from '@/lib/mitt';
 import { pullData, updateProject } from '@/lib/sync';
@@ -48,6 +49,7 @@ const notificationStore = useNotificationStore();
 const modals = useDesktopModalStore();
 const syncConflictStore = useSyncConflictStore();
 const agentApprovalStore = useAgentApprovalStore();
+const agentScriptActions = useAgentScriptActions();
 const themeStore = useThemeStore();
 const settingsStore = useSettingsStore();
 const stageStore = useStageStore();
@@ -370,6 +372,7 @@ if (platformStore.isWeb) {
         console.log('Deep link received:', rawUrl);
         handleDeepLink(rawUrl);
     });
+    Events.On('agent-editor-action', agentScriptActions.handleEditorAction);
     Events.On('agent-tool-approval-request', async (message) => {
         handleAgentApprovalRequest(message.data);
     });

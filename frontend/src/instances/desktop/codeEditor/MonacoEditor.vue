@@ -148,6 +148,44 @@ const runCommand = (requestedCommand) => {
   if (command) editor?.trigger('clustta', command, null);
 };
 
+const getSnapshot = () => {
+  if (!editor || !model) return null;
+  const selection = editor.getSelection();
+  const position = editor.getPosition();
+  return {
+    cursor: position ? { line: position.lineNumber, column: position.column } : null,
+    selection: selection ? {
+      text: model.getValueInRange(selection),
+      start_line: selection.startLineNumber,
+      start_column: selection.startColumn,
+      end_line: selection.endLineNumber,
+      end_column: selection.endColumn,
+    } : null,
+  };
+};
+
+const applyAgentContent = (content, expectedRevision, expectedSession, originalContent) => {
+  const document = codeEditor.activeDocument;
+  if (!document || !editor || !model || getCodeEditorModel(document.path) !== model) {
+    return { success: false, error: 'The active script is not available.' };
+  }
+  if (!document.classification.editable) {
+    return { success: false, error: 'The active script is read-only.' };
+  }
+  if (document.revision !== expectedRevision || document.sessionId !== expectedSession
+    || document.content !== originalContent || model.getValue() !== originalContent) {
+    return { success: false, error: 'The script changed after the Agent read it.' };
+  }
+  if (model.getValue() === content) {
+    return { success: true, path: document.path, revision: document.revision, dirty: document.dirty };
+  }
+  editor.pushUndoStop();
+  const applied = editor.executeEdits('clustta-agent', [{ range: model.getFullModelRange(), text: content }]);
+  editor.pushUndoStop();
+  if (!applied) return { success: false, error: 'The script edit could not be applied.' };
+  return { success: true, path: document.path, revision: document.revision, dirty: document.dirty };
+};
+
 const selectFindMatch = () => {
   if (!editor || findIndex < 0 || !findMatches[findIndex]) return;
   const range = findMatches[findIndex].range;
@@ -264,7 +302,7 @@ const runReplace = (action, query = '', replacement = '') => {
   runFind('search', query);
 };
 
-const controller = { openFind, runCommand, runFind, runReplace };
+const controller = { applyAgentContent, getSnapshot, openFind, runCommand, runFind, runReplace };
 
 const showEditorMenu = (event) => menu.showCommandMenu(event, [
   { id: 'cut', label: t('common.cut'), icon: 'scissors', action: () => editor?.trigger('clustta', 'editor.action.clipboardCutAction', null) },

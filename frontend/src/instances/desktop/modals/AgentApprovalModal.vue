@@ -1,6 +1,6 @@
 <template>
   <div class="modal-container approval-modal" v-stop-propagation>
-    <HeaderArea :title="title" :icon="getAppIcon('alert')" :showSearch="false" />
+    <HeaderArea :title="title" :icon="getAppIcon(scriptFiles.length ? 'edit' : 'alert')" :showSearch="false" />
 
     <div class="general-container">
       <div class="risk-banner" :class="riskBannerClass">
@@ -10,7 +10,10 @@
 
       <div v-if="summaryText" class="preview-summary">{{ summaryText }}</div>
 
-      <div v-if="affectedItems.length" class="items-block">
+      <AgentFileChanges v-if="scriptFiles.length" :key="current.id" :files="scriptFiles"
+        :title="$t('agentChanges.proposedFiles', scriptFiles.length)" />
+
+      <div v-if="affectedItems.length && !scriptFiles.length" class="items-block">
         <div class="items-header">
           <span>{{ itemSectionTitle }}</span>
           <div v-if="isSelectable" class="selection-actions">
@@ -126,6 +129,7 @@ import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
 import CheckBox from '@/instances/common/components/CheckBox.vue';
 import AssigneeItem from '@/instances/common/components/AssigneeItem.vue';
+import AgentFileChanges from '@/instances/desktop/components/AgentFileChanges.vue';
 
 // services
 import { AgentService } from '@/services';
@@ -153,6 +157,13 @@ const operationMembership = 'membership';
 
 // computed
 const current = computed(() => approvalStore.current);
+const scriptFiles = computed(() => {
+  const preview = current.value?.preview;
+  if (preview?.files?.length) return preview.files;
+  if (!preview?.diff) return [];
+  const name = preview.args?.name || preview.items?.[0]?.name || 'script';
+  return [{ ...preview.diff, name, path: preview.args?.path || name }];
+});
 
 const pendingCount = computed(() => approvalStore.pendingCount);
 
@@ -167,7 +178,7 @@ const itemCount = computed(() => {
 
 const selectedCount = computed(() => selectedKeys.value.size);
 const operation = computed(() => current.value?.preview?.operation || operationUpdate);
-const isSelectable = computed(() => Boolean(current.value?.preview?.selectable && itemCount.value > 0));
+const isSelectable = computed(() => !scriptFiles.value.length && Boolean(current.value?.preview?.selectable && itemCount.value > 0));
 const approvalCount = computed(() => {
   if (isSelectable.value) return selectedCount.value;
   return Number(current.value?.preview?.counts?.changes || itemCount.value || 1);
@@ -180,6 +191,7 @@ const paginatedItems = computed(() => {
 
 const title = computed(() => {
   if (!current.value) return t('common.confirm');
+  if (scriptFiles.value.length) return t('agentChanges.reviewTitle');
 
   const count = approvalCount.value;
   const subjectKey = String(current.value.preview?.subject || 'item').replaceAll(' ', '');
@@ -203,6 +215,7 @@ const itemSectionTitle = computed(() => {
 });
 
 const riskBannerText = computed(() => {
+  if (scriptFiles.value.length) return t(operation.value === operationCreate ? 'agentChanges.createNotice' : 'agentChanges.editNotice');
   const keys = {
     [operationCreate]: 'createBanner',
     [operationUpdate]: 'updateBanner',
@@ -525,14 +538,17 @@ watch(paginatedItems, async (items) => {
 
 <style scoped>
 .approval-modal {
-  width: 840px;
-  min-width: min(840px, 90vw);
+  width: 760px;
+  min-width: min(760px, 90vw);
   max-width: 90vw;
+  border: 1px solid var(--border);
+  border-radius: var(--normal-radius);
 }
 
 .approval-modal > .general-container {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 12px;
   width: 100%;
   min-width: 0;
@@ -547,7 +563,8 @@ watch(paginatedItems, async (items) => {
   padding: 8px 12px;
   border-radius: var(--small-radius);
   font-size: 13px;
-  width: 96%;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .risk-delete {

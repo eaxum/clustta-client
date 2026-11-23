@@ -71,9 +71,12 @@ type EventEmitter func(eventName string, data interface{})
 // It returns true to allow execution, false to skip; preview is an optional structured summary.
 type ApprovalRequester func(ctx context.Context, toolCallID, toolName, riskLevel string, args map[string]interface{}, preview interface{}) bool
 
+// ExternalToolExecutor handles tools that require desktop service or editor state.
+type ExternalToolExecutor func(ctx context.Context, projectPath, toolCallID, toolName string, args map[string]interface{}) (ToolResult, bool)
+
 // RunAgent executes the agent loop: user message â†’ LLM â†’ tool calls â†’ repeat,
 // returning the updated history, whether any mutating tool succeeded, and any error.
-func RunAgent(ctx context.Context, projectPath string, history []Message, userMessage, attachmentContent, apiKey, provider, model string, emit EventEmitter, requestApproval ApprovalRequester) ([]Message, bool, error) {
+func RunAgent(ctx context.Context, projectPath string, history []Message, userMessage, attachmentContent, apiKey, provider, model string, emit EventEmitter, requestApproval ApprovalRequester, executeExternalTool ExternalToolExecutor) ([]Message, bool, error) {
 	if apiKey == "" && provider != "ollama" {
 		return history, false, fmt.Errorf("no API key configured")
 	}
@@ -145,6 +148,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 				if err := json.Unmarshal([]byte(tc.Function.Arguments), &args); err != nil {
 					args = map[string]interface{}{}
 				}
+				args["__tool_name"] = tc.Function.Name
 				applyAuthoritativeScope(args, authoritativeContext)
 
 				if IsDestructive(tc.Function.Name) {
@@ -222,7 +226,13 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 					"tool": tc.Function.Name, "id": tc.ID, "current": 0, "total": 1,
 					"percentage": 0, "message": "Applying approved changes locally",
 				})
-				result := ExecuteToolContext(ctx, projectPath, tc.Function.Name, args)
+				result, handled := ToolResult{}, false
+				if executeExternalTool != nil {
+					result, handled = executeExternalTool(ctx, projectPath, tc.ID, tc.Function.Name, args)
+				}
+				if !handled {
+					result = ExecuteToolContext(ctx, projectPath, tc.Function.Name, args)
+				}
 				if result.Success {
 					executedTools = append(executedTools, tc.Function.Name)
 					if isMutatingTool(tc.Function.Name) {
@@ -350,6 +360,7 @@ var readOnlyTools = map[string]bool{
 	"get_project_summary":   true,
 	"list_ignore_patterns":  true,
 	"generate_script":       true,
+	"read_project_script":   true,
 
 	"list_workflows":       true,
 	"list_roles":           true,
@@ -452,6 +463,11 @@ func buildSystemPrompt(projectContext string) string {
 - For listing assets or collections in a location, use query_entities with context.here_scope. It supports tracked and untracked entities.
 - For any count, existence, or contents question about the current location, call query_entities before answering. Never infer that an untracked collection is empty merely because it has no database row.
 - For script generation, display the script for user review â€” never claim to execute it
+- The structured active_document is the authoritative active editor buffer. It may contain unsaved content, selection, cursor, identity, dirty state, and revision.
+- Use apply_active_script_edit to change the active script. Supply the complete replacement content and a concise summary; the application binds the call to the authoritative path and revision.
+- To modify another script, call read_project_script first, then update_project_script with the exact returned path, content_identity, and original content.
+- Use create_project_script for a new script. Omit directory to use the active browser collection or project root fallback.
+- Approved script edits are undoable editor changes and are saved to disk, including existing unsaved buffer content. Only report a successful save when the tool returns saved=true; otherwise explain the warning. Saving is not a checkpoint and never runs the script.
 - Use exact IDs from the project data when calling tools â€” never guess IDs
 - Be concise and direct in responses
 - When the user asks about Clustta features, use search_knowledge to find accurate information

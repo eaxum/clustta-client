@@ -51,15 +51,22 @@ func migrateLegacyAgentIntegrationID() {
 
 // AgentService exposes the AI agent to the frontend via Wails bindings.
 type AgentService struct {
-	mu        sync.Mutex
-	history   map[string][]agent.Message       // keyed by projectPath
-	cancels   map[string]context.CancelFunc    // active runs keyed by projectPath
-	approvals map[string]chan approvalDecision // pending approval channels keyed by tool call ID
+	mu            sync.Mutex
+	history       map[string][]agent.Message           // keyed by projectPath
+	cancels       map[string]context.CancelFunc        // active runs keyed by projectPath
+	approvals     map[string]chan approvalDecision     // pending approval channels keyed by tool call ID
+	editorActions map[string]chan editorActionDecision // pending editor actions keyed by tool call ID
 }
 
 type approvalDecision struct {
 	approved     bool
 	selectedKeys []string
+}
+
+type editorActionDecision struct {
+	success bool
+	error   string
+	data    map[string]interface{}
 }
 
 // AgentKeyStatus reports whether an API key is configured and which provider is selected.
@@ -247,7 +254,10 @@ func (a *AgentService) SendMessage(projectPath, message, displayMessage, attachm
 		requestApproval := func(ctx context.Context, toolCallID, toolName, riskLevel string, args map[string]interface{}, preview interface{}) bool {
 			return a.requestApproval(ctx, projectPath, toolCallID, toolName, riskLevel, args, preview)
 		}
-		updatedHistory, mutated, err := agent.RunAgent(ctx, projectPath, history, message, attachmentContent, cred.AccessToken, provider, model, emit, requestApproval)
+		executeExternalTool := func(ctx context.Context, projectPath, toolCallID, toolName string, args map[string]interface{}) (agent.ToolResult, bool) {
+			return a.executeExternalTool(ctx, projectPath, toolCallID, toolName, args)
+		}
+		updatedHistory, mutated, err := agent.RunAgent(ctx, projectPath, history, message, attachmentContent, cred.AccessToken, provider, model, emit, requestApproval, executeExternalTool)
 		if displayMessage != "" {
 			for index := len(history); index < len(updatedHistory); index++ {
 				if updatedHistory[index].Role == "user" {
@@ -299,7 +309,128 @@ func (a *AgentService) CancelRun(projectPath string) error {
 		}
 		delete(a.approvals, id)
 	}
+	for id, ch := range a.editorActions {
+		select {
+		case ch <- editorActionDecision{error: "agent run cancelled"}:
+		default:
+		}
+		delete(a.editorActions, id)
+	}
 	return nil
+}
+
+func (a *AgentService) executeExternalTool(ctx context.Context, projectPath, toolCallID, toolName string, args map[string]interface{}) (agent.ToolResult, bool) {
+	switch toolName {
+	case "read_project_script":
+		path := strings.TrimSpace(getAgentStringArg(args, "path"))
+		if path == "" {
+			return agent.ToolResult{Success: false, Error: "path is required"}, true
+		}
+		if !filepath.IsAbs(path) {
+			projectRoot, err := codeProjectRoot(projectPath)
+			if err != nil {
+				return agent.ToolResult{Success: false, Error: err.Error()}, true
+			}
+			path = filepath.Join(projectRoot, filepath.FromSlash(path))
+		}
+		document, err := (&FSService{}).ReadCodeFile(projectPath, path)
+		if err != nil {
+			return agent.ToolResult{Success: false, Error: err.Error()}, true
+		}
+		return agent.ToolResult{Success: true, Data: document}, true
+	case "apply_active_script_edit", "update_project_script":
+		if err := validateAgentScriptEdit(projectPath, args); err != nil {
+			return agent.ToolResult{Success: false, Error: err.Error()}, true
+		}
+		return a.requestEditorAction(ctx, projectPath, toolCallID, toolName, args), true
+	case "create_project_script":
+		return a.requestEditorAction(ctx, projectPath, toolCallID, toolName, args), true
+	default:
+		return agent.ToolResult{}, false
+	}
+}
+
+func validateAgentScriptEdit(projectPath string, args map[string]interface{}) error {
+	path := getAgentStringArg(args, "path")
+	identity := getAgentStringArg(args, "expected_identity")
+	if path == "" || identity == "" {
+		return fmt.Errorf("script path and content identity are required")
+	}
+	content, ok := args["content"].(string)
+	if !ok || len([]byte(content)) > codeFileMaximumBytes {
+		return fmt.Errorf("script content is missing or exceeds the editor size limit")
+	}
+	document, err := (&FSService{}).ReadCodeFile(projectPath, path)
+	if err != nil {
+		return err
+	}
+	root, err := codeProjectRoot(projectPath)
+	if err != nil {
+		return err
+	}
+	if err := authorizeCodeFile(projectPath, root, document.Path, true); err != nil {
+		return err
+	}
+	if !document.Classification.Editable || document.ContentIdentity != identity {
+		return fmt.Errorf("script is read-only or changed on disk; read it again before editing")
+	}
+	return nil
+}
+
+func (a *AgentService) requestEditorAction(ctx context.Context, projectPath, toolCallID, toolName string, args map[string]interface{}) agent.ToolResult {
+	a.mu.Lock()
+	if a.editorActions == nil {
+		a.editorActions = map[string]chan editorActionDecision{}
+	}
+	decisionChannel := make(chan editorActionDecision, 1)
+	a.editorActions[toolCallID] = decisionChannel
+	a.mu.Unlock()
+
+	application.Get().Event.Emit("agent-editor-action", map[string]interface{}{
+		"id":           toolCallID,
+		"tool":         toolName,
+		"project_path": projectPath,
+		"args":         args,
+	})
+
+	select {
+	case decision := <-decisionChannel:
+		a.mu.Lock()
+		delete(a.editorActions, toolCallID)
+		a.mu.Unlock()
+		if !decision.success {
+			return agent.ToolResult{Success: false, Error: decision.error}
+		}
+		return agent.ToolResult{Success: true, Data: decision.data}
+	case <-ctx.Done():
+		a.mu.Lock()
+		delete(a.editorActions, toolCallID)
+		a.mu.Unlock()
+		return agent.ToolResult{Success: false, Error: "editor action cancelled"}
+	}
+}
+
+// ResolveEditorAction completes an editor action requested by the running agent.
+func (a *AgentService) ResolveEditorAction(toolCallID string, success bool, errorMessage string, data map[string]interface{}) error {
+	a.mu.Lock()
+	decisionChannel, exists := a.editorActions[toolCallID]
+	if exists {
+		delete(a.editorActions, toolCallID)
+	}
+	a.mu.Unlock()
+	if !exists {
+		return nil
+	}
+	select {
+	case decisionChannel <- editorActionDecision{success: success, error: errorMessage, data: data}:
+	default:
+	}
+	return nil
+}
+
+func getAgentStringArg(args map[string]interface{}, key string) string {
+	value, _ := args[key].(string)
+	return value
 }
 
 // requestApproval is the agent.ApprovalRequester implementation. It emits an
@@ -309,7 +440,8 @@ func (a *AgentService) CancelRun(projectPath string) error {
 func (a *AgentService) requestApproval(ctx context.Context, projectPath, toolCallID, toolName, riskLevel string, args map[string]interface{}, preview interface{}) bool {
 	// Honor the auto-approve setting.
 	_, isPlannedCommand := agentcommands.DefinitionFor(toolName)
-	if auto, _ := settings.GetAgentAutoApproveDestructive(); auto && !isPlannedCommand {
+	requiresManualApproval := toolName == "apply_active_script_edit" || toolName == "create_project_script" || toolName == "update_project_script"
+	if auto, _ := settings.GetAgentAutoApproveDestructive(); auto && !isPlannedCommand && !requiresManualApproval {
 		return true
 	}
 
@@ -572,7 +704,28 @@ func (a *AgentService) GetChatHistory(projectPath string) []ChatUIMessage {
 				content := fmt.Sprintf("%v", msg.Content)
 				result = append(result, ChatUIMessage{Type: "assistant", Content: content})
 			}
+		case "tool":
+			if content := scriptChangeHistory(msg.Content); content != "" {
+				result = append(result, ChatUIMessage{Type: "file-changes", Content: content, TurnIndex: turnIndex})
+			}
 		}
 	}
 	return result
+}
+
+func scriptChangeHistory(content interface{}) string {
+	var result struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Changes []json.RawMessage `json:"changes"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(fmt.Sprint(content)), &result); err != nil || !result.Success || len(result.Data.Changes) == 0 {
+		return ""
+	}
+	encoded, err := json.Marshal(result.Data.Changes)
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
 }

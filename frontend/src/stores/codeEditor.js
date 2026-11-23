@@ -177,6 +177,8 @@ export const useCodeEditorStore = defineStore('codeEditor', {
         ...document,
         asset,
         dirty: false,
+        revision: 0,
+        sessionId: crypto.randomUUID(),
         preview,
         savedContent: document.content,
         externalChanged: false,
@@ -463,7 +465,9 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     updateContent(content) {
       const document = this.activeDocument;
       if (!document?.classification.editable) return;
+      if (document.content === content) return;
       document.content = content;
+      document.revision += 1;
       document.dirty = content !== document.savedContent;
       if (document.dirty) {
         document.preview = false;
@@ -472,8 +476,10 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     applyDiskDocument(document, changed) {
+      const revision = (document.revision || 0) + 1;
       Object.assign(document, changed, {
         dirty: false,
+        revision,
         externalChanged: false,
         externalIdentity: '',
         externalContent: '',
@@ -528,19 +534,20 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       this.applyDiskDocument(document, changed);
     },
 
-    async finishDiskOperation(document) {
+    async finishDiskOperation(document, projectPath = useProjectStore().activeProject?.uri) {
       document.diskOperationActive = false;
       if (!document.externalCheckQueued) return;
       document.externalCheckQueued = false;
+      if (projectPath !== useProjectStore().activeProject?.uri) return;
       await this.reconcileExternalDocument(document);
     },
 
-    async refreshAssetState(document) {
+    async refreshAssetState(document, projectPath = useProjectStore().activeProject?.uri) {
       const asset = document?.asset;
       if (!asset?.id || asset.type === 'untracked_asset') return;
       try {
         asset.file_status = await AssetService.GetAssetState(
-          useProjectStore().activeProject.uri,
+          projectPath,
           asset.id,
         );
       } catch (error) {
@@ -551,24 +558,36 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     async saveDocument(path = this.activePath) {
       const document = this.documentForPath(path);
       if (!document || !document.dirty) return document;
+      if (document.diskOperationActive) throw new Error('A file operation is already in progress.');
+      const projectPath = useProjectStore().activeProject.uri;
+      const content = document.content;
+      const revision = document.revision;
       document.diskOperationActive = true;
       try {
         const saved = await FSService.WriteCodeFile(
-          useProjectStore().activeProject.uri,
+          projectPath,
           document.path,
-          document.content,
+          content,
           document.content_identity,
         );
-        this.applyDiskDocument(document, saved);
+        if (document.revision === revision && document.content === content) {
+          this.applyDiskDocument(document, saved);
+        } else {
+          // A save must not replace typing that happened while the disk write was pending.
+          document.savedContent = saved.content;
+          document.content_identity = saved.content_identity;
+          document.dirty = document.content !== saved.content;
+          document.saveError = '';
+        }
         document.preview = false;
-        await this.refreshAssetState(document);
-        await this.finishDiskOperation(document);
+        await this.refreshAssetState(document, projectPath);
+        await this.finishDiskOperation(document, projectPath);
         return document;
       } catch (error) {
         const saveError = error.message || String(error);
         document.diskOperationActive = false;
         document.externalCheckQueued = false;
-        await this.reconcileExternalDocument(document);
+        if (projectPath === useProjectStore().activeProject?.uri) await this.reconcileExternalDocument(document);
         if (!document.fileMissing) document.saveError = saveError;
         throw error;
       }
@@ -883,7 +902,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       const panes = usePaneStore();
       panes.setContext(asset);
       const assetPaneNames = new Set(['assetDetails', 'checkpoints', 'dependencies', 'console']);
-      const paneName = selectionType === 'untracked_asset'
+      const paneName = selectionType === 'untracked_asset' && panes.activeModal !== 'console'
         ? 'untrackedItemDetails'
         : (assetPaneNames.has(panes.activeModal) ? panes.activeModal : 'assetDetails');
       panes.setPaneVisibility(paneName, true);
@@ -899,6 +918,13 @@ export const useCodeEditorStore = defineStore('codeEditor', {
 
     async openDocumentPane(paneName) {
       const document = this.activeDocument;
+      if (!document) return;
+      if (paneName === 'console') {
+        const panes = usePaneStore();
+        panes.showDetailsPane = true;
+        panes.setPaneVisibility('console', true);
+        return;
+      }
       const asset = await this.loadDocumentAsset(document);
       if (!asset?.id || asset.type === 'untracked_asset') return;
       document.asset = asset;

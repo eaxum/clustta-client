@@ -144,6 +144,18 @@ export function RemoveAPIKey() {
 }
 
 /**
+ * ResolveEditorAction completes an editor action requested by the running agent.
+ * @param {string} toolCallID
+ * @param {boolean} success
+ * @param {string} errorMessage
+ * @param {{ [_ in string]?: any }} data
+ * @returns {$CancellablePromise<void>}
+ */
+export function ResolveEditorAction(toolCallID, success, errorMessage, data) {
+    return $Call.ByID(1480297665, toolCallID, success, errorMessage, data);
+}
+
+/**
  * RetryLastTurn cancels any running agent execution, deletes the last user message and subsequent assistant messages/errors, and restarts the run.
  * @param {string} projectPath
  * @returns {$CancellablePromise<void>}
