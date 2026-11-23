@@ -1,0 +1,150 @@
+package handlers
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"clustta/internal/auth_service"
+	"clustta/internal/repository"
+	"clustta/services"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/zalando/go-keyring"
+)
+
+func waitGroupJob(t *testing.T, id string) jobResponse {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		job, err := getJob(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.Status == jobSucceeded || job.Status == jobFailed || job.Status == jobCancelled {
+			return job
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("job timed out")
+	return jobResponse{}
+}
+
+func TestCheckpointGroupHTTPWorkflow(t *testing.T) {
+	keyring.MockInit()
+	t.Cleanup(keyring.MockInit)
+	if err := auth_service.AddAccountToken(auth_service.NewOfflineAccountToken()); err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	projectPath := filepath.Join(directory, "test.clst")
+	root := filepath.Join(directory, "workspace")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sqlx.Open("sqlite3", projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(repository.ProjectSchema); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(`
+		INSERT INTO role (id, mtime, name, create_collection, create_asset, create_checkpoint, synced)
+		VALUES ('role', 1, 'admin', 1, 1, 1, 1);
+		INSERT INTO user (id, mtime, added_at, first_name, last_name, username, email, role_id, synced)
+		VALUES ('offline-user', 1, 1, 'Offline', 'User', 'offline', 'offline@local', 'role', 1);
+		INSERT INTO collection_type (id, mtime, name, icon, synced) VALUES ('collection', 1, 'generic', 'folder', 1);
+		INSERT INTO asset_type (id, mtime, name, icon, synced) VALUES ('asset', 1, 'generic', 'file', 1);
+		INSERT INTO status (id, mtime, name, short_name, color, synced) VALUES ('todo', 1, 'todo', 'todo', '#ffffff', 1);
+		INSERT INTO config (name, value, mtime, synced) VALUES ('working_dir', ?, 1, 1);
+	`, root); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(root, "test.uasset"), []byte("unreal test content"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	projectCacheMu.Lock()
+	projectCacheItems[auth_service.OfflineUserID+"\x00group-test"] = projectCacheEntry{expiresAt: time.Now().Add(time.Minute), projects: []repository.ProjectInfo{{Id: "group-project", Uri: projectPath, WorkingDirectory: root}}}
+	projectCacheMu.Unlock()
+	t.Cleanup(invalidateProjectCache)
+	call := func(handler http.HandlerFunc, body []byte, key string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/v1/projects/group-project/checkpoint-groups", bytes.NewReader(body))
+		r.SetPathValue("projectId", "group-project")
+		r.Header.Set("X-Clustta-Studio", "group-test")
+		if key != "" {
+			r.Header.Set("Idempotency-Key", key)
+		}
+		w := httptest.NewRecorder()
+		handler(w, r)
+		return w
+	}
+	w := call(V1PreviewCheckpointGroup, []byte(`{"entries":[{"path":"test.uasset"}]}`), "")
+	if w.Code != http.StatusAccepted {
+		t.Fatalf("preview: %d %s", w.Code, w.Body.String())
+	}
+	var queued jobResponse
+	if err = json.Unmarshal(w.Body.Bytes(), &queued); err != nil {
+		t.Fatal(err)
+	}
+	preview := waitGroupJob(t, queued.ID)
+	if preview.Status != jobSucceeded {
+		t.Fatalf("preview failed: %+v", preview)
+	}
+	body, err := json.Marshal(preview.Result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response := call(V1CreateCheckpointGroup, body, ""); response.Code != http.StatusBadRequest {
+		t.Fatal("missing idempotency key accepted")
+	}
+	var firstGroup string
+	for attempt := 0; attempt < 2; attempt++ {
+		w = call(V1CreateCheckpointGroup, body, "stable-request")
+		if w.Code != http.StatusAccepted {
+			t.Fatalf("submit: %d %s", w.Code, w.Body.String())
+		}
+		if err = json.Unmarshal(w.Body.Bytes(), &queued); err != nil {
+			t.Fatal(err)
+		}
+		job := waitGroupJob(t, queued.ID)
+		if job.Status != jobSucceeded {
+			t.Fatalf("submit failed: %+v", job)
+		}
+		result := job.Result.(services.CheckpointGroupResult)
+		if attempt == 0 {
+			firstGroup = result.GroupID
+		} else if firstGroup != result.GroupID {
+			t.Fatal("duplicate checkpoint group")
+		}
+	}
+}
+
+func TestCheckpointGroupCancellationDoesNotReportCommittedWorkCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	started := make(chan struct{})
+	release := make(chan struct{})
+	job := startJobWithCancel("checkpoint-group", "", true, cancel, func(func(string, int)) (any, error) {
+		close(started)
+		<-release
+		return "committed", nil
+	})
+	<-started
+	if _, err := cancelJob(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ctx.Err() != context.Canceled {
+		t.Fatal("job-specific cancellation was not delivered")
+	}
+	close(release)
+	if result := waitGroupJob(t, job.ID); result.Status != jobSucceeded {
+		t.Fatalf("committed result lost: %+v", result)
+	}
+}

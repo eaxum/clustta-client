@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"time"
@@ -38,6 +39,7 @@ type bridgeJob struct {
 	jobResponse
 	idempotencyKey  string
 	cancelRequested bool
+	cancelOperation context.CancelFunc
 }
 
 type jobOperation func(update func(message string, progress int)) (any, error)
@@ -52,11 +54,18 @@ var (
 )
 
 func startJob(kind, idempotencyKey string, cancellable bool, operation jobOperation) jobResponse {
+	return startJobWithCancel(kind, idempotencyKey, cancellable, nil, operation)
+}
+
+func startJobWithCancel(kind, idempotencyKey string, cancellable bool, cancel context.CancelFunc, operation jobOperation) jobResponse {
 	jobsMu.Lock()
 	if idempotencyKey != "" {
 		if existingID, ok := idempotentJobs[idempotencyKey]; ok {
 			existing := jobs[existingID].jobResponse
 			jobsMu.Unlock()
+			if cancel != nil {
+				cancel()
+			}
 			return existing
 		}
 	}
@@ -71,7 +80,8 @@ func startJob(kind, idempotencyKey string, cancellable bool, operation jobOperat
 			CreatedAt:   now,
 			UpdatedAt:   now,
 		},
-		idempotencyKey: idempotencyKey,
+		idempotencyKey:  idempotencyKey,
+		cancelOperation: cancel,
 	}
 	jobs[job.ID] = job
 	if idempotencyKey != "" {
@@ -110,7 +120,7 @@ func runJob(jobID string, operation jobOperation) {
 	if !ok {
 		return
 	}
-	if job.cancelRequested {
+	if job.cancelRequested && (job.cancelOperation == nil || err != nil) {
 		setJobStatus(job, jobCancelled)
 		return
 	}
@@ -118,6 +128,10 @@ func runJob(jobID string, operation jobOperation) {
 		job.Error = err.Error()
 		if errors.Is(err, errSourceFileChanged) {
 			job.ErrorCode = "source_file_changed"
+			job.Retryable = true
+		}
+		if errors.Is(err, services.ErrCheckpointGroupChanged) {
+			job.ErrorCode = "selection_changed"
 			job.Retryable = true
 		}
 		setJobStatus(job, jobFailed)
@@ -180,9 +194,12 @@ func cancelJob(jobID string) (jobResponse, error) {
 		setJobStatus(job, jobCancelling)
 	}
 	response := job.jobResponse
+	cancelOperation := job.cancelOperation
 	jobsMu.Unlock()
 
-	if response.Status == jobCancelling {
+	if cancelOperation != nil {
+		cancelOperation()
+	} else if response.Status == jobCancelling {
 		syncService := &services.SyncService{}
 		syncService.CancelSync()
 	}

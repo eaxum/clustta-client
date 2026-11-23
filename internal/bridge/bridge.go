@@ -92,6 +92,8 @@ func Start() {
 	mux.HandleFunc("GET /v1/projects/{projectId}/workspace", handlers.V1ProjectWorkspace)
 	mux.HandleFunc("GET /v1/projects/{projectId}/assets", handlers.V1ListAssignedAssets)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets", handlers.V1TrackAsset)
+	mux.HandleFunc("POST /v1/projects/{projectId}/checkpoint-groups/preview", handlers.V1PreviewCheckpointGroup)
+	mux.HandleFunc("POST /v1/projects/{projectId}/checkpoint-groups", handlers.V1CreateCheckpointGroup)
 	mux.HandleFunc("GET /v1/projects/{projectId}/statuses", handlers.V1ListStatuses)
 	mux.HandleFunc("POST /v1/projects/{projectId}/integrations/ayon/workfiles/resolve", handlers.V1ResolveAYONWorkfile)
 	mux.HandleFunc("POST /v1/projects/{projectId}/integrations/ayon/workfiles/prepare", handlers.V1PrepareAYONWorkfile)

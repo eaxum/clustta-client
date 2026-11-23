@@ -184,6 +184,8 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 			"assets.get_latest",
 			"checkpoints.list",
 			"checkpoints.create",
+			"checkpoint_groups.preview",
+			"checkpoint_groups.create",
 			"checkpoints.sources",
 			"checkpoints.revert",
 			"checkpoint_tags.manage",

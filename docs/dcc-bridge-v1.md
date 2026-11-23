@@ -90,6 +90,8 @@ checkpoint set invalidates the cached status before the response is returned.
 ## Operations
 
 - `POST /v1/projects/{projectId}/assets`
+- `POST /v1/projects/{projectId}/checkpoint-groups/preview`
+- `POST /v1/projects/{projectId}/checkpoint-groups`
 - `POST /v1/projects/{projectId}/integrations/ayon/workfiles/resolve`
 - `POST /v1/projects/{projectId}/integrations/ayon/workfiles/prepare`
 - `POST /v1/projects/{projectId}/integrations/ayon/workfiles/import`
@@ -163,6 +165,10 @@ Open focuses the tracked asset in Clustta Desktop. Reveal opens the system file
 manager with the tracked asset selected. Both return `204 No Content`.
 
 ### Track an existing file
+
+For atomic selections of new, modified, renamed and deleted files, use the
+[local checkpoint-group contract](checkpoint-groups-v1.md). These operations
+create local checkpoints only and leave Sync under Desktop control.
 
 Create an asset and its initial checkpoint from an existing file inside the
 project working directory:
