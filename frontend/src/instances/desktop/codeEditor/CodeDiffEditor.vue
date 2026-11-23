@@ -1,10 +1,18 @@
 <template>
   <div class="code-diff-shell">
     <div class="diff-controls">
-      <template v-if="comparison">
-        <div class="working-copy-label">{{ $t('codeEditor.workingFile') }}</div>
-        <span class="diff-direction">→</span>
-        <DropDownBox class="diff-side-selector" :items="checkpointOptions"
+      <div class="diff-actions">
+        <ActionButton v-if="stageable && hunks.length" class="checkpoint-action" :label="$t('codeEditor.checkpointAll')" :showLabel="true"
+          :icon="icons.getAppIcon('plus-stone')" :useAlert="true" :noFilter="true"
+          :buttonFunction="checkpointAllChanges" v-tooltip="$t('codeEditor.checkpointAll')" />
+        <ActionButton v-if="stageable && hunks.length" class="checkpoint-action"
+          :label="$t('codeEditor.checkpointSelectedChanges')" :showLabel="true"
+          :icon="icons.getAppIcon('select-stone')" :useAlert="true" :noFilter="true"
+          :isDisabled="!selectedHunks.size" :buttonFunction="checkpointSelectedChanges"
+          v-tooltip="$t('codeEditor.checkpointSelectedChanges')" />
+      </div>
+      <div class="diff-selector-slot">
+        <DropDownBox v-if="showCheckpointSelector" class="diff-side-selector" :items="checkpointOptions"
           :selectedItem="comparison.modified.id" :onSelect="selectCheckpoint" searchable
           :fullWidth="false" :searchPlaceholder="$t('codeEditor.checkpoints')">
           <template #item="{ item }">
@@ -14,14 +22,11 @@
             </div>
           </template>
         </DropDownBox>
-      </template>
-      <div class="diff-spacer"></div>
-      <ActionButton v-if="stageable && hunks.length" :label="$t('codeEditor.checkpointAllChanges')" :showLabel="true"
-        :showIcon="false" :buttonFunction="checkpointAllChanges" />
-      <ActionButton v-if="stageable && hunks.length" :label="$t('codeEditor.checkpointSelectedChanges')" :showLabel="true"
-        :showIcon="false" :isInactive="!selectedHunks.size" :buttonFunction="checkpointSelectedChanges" />
-      <ActionButton :label="$t('codeEditor.closeCompare')" :showLabel="true" :showIcon="false"
-        :buttonFunction="closeCompare" />
+      </div>
+      <div class="diff-close-action">
+        <ActionButton :label="$t('codeEditor.close')" :showLabel="true" :icon="icons.getAppIcon('close')"
+          :buttonFunction="closeCompare" />
+      </div>
     </div>
 
     <div class="diff-body">
@@ -36,7 +41,8 @@ import { useI18n } from 'vue-i18n';
 import * as monaco from 'monaco-editor/editor/editor.api';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
-import { useCodeEditorStore } from '@/stores/codeEditor';
+import { CODE_COMPARISON_AGAINST, useCodeEditorStore } from '@/stores/codeEditor';
+import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
 import { applyClusttaMonacoTheme, clusttaMonacoScrollbar } from '@/lib/monacoTheme';
 import { buildSelectedChangeContent, reverseLineChanges } from '@/lib/codeDiff';
@@ -44,6 +50,7 @@ import { canCreateCheckpointForItem } from '@/lib/permissions';
 import utils from '@/services/utils';
 
 const codeEditor = useCodeEditorStore();
+const icons = useIconStore();
 const notificationStore = useNotificationStore();
 const { locale, t } = useI18n();
 const diffRoot = ref(null);
@@ -52,12 +59,17 @@ const selectedHunks = ref(new Set());
 let diffEditor = null;
 let diffSubscription = null;
 let hunkMouseSubscription = null;
-let hunkDecorationIds = [];
+let originalHunkDecorationIds = [];
+let modifiedHunkDecorationIds = [];
 let originalModel = null;
 let modifiedModel = null;
 let themeObserver = null;
+let modifiedLayoutSubscription = null;
 
 const comparison = computed(() => codeEditor.comparison);
+const showCheckpointSelector = computed(() => (
+  comparison.value?.mode === CODE_COMPARISON_AGAINST
+));
 const checkpointOptions = computed(() => {
   if (!comparison.value) return [];
   return comparison.value.checkpoints.map((checkpoint) => ({
@@ -73,18 +85,26 @@ const stageable = computed(() => (
   && canCreateCheckpointForItem(codeEditor.activeDocument?.asset)
 ));
 
-const hunkAnchorLine = (hunk) => {
+const hunkAnchorLine = (hunk, side = 'original') => {
+  const isOriginal = side === 'original';
   const lineNumber = Math.max(
     1,
-    hunk.originalStartLineNumber || hunk.originalEndLineNumber || 1,
+    (isOriginal ? hunk.originalStartLineNumber : hunk.modifiedStartLineNumber)
+      || (isOriginal ? hunk.originalEndLineNumber : hunk.modifiedEndLineNumber)
+      || 1,
   );
-  return Math.min(lineNumber, originalModel?.getLineCount() || lineNumber);
+  const model = isOriginal ? originalModel : modifiedModel;
+  return Math.min(lineNumber, model?.getLineCount() || lineNumber);
 };
 
 const clearHunkDecorations = () => {
-  if (!diffEditor || !hunkDecorationIds.length) return;
-  hunkDecorationIds = diffEditor.getOriginalEditor().deltaDecorations(
-    hunkDecorationIds,
+  if (!diffEditor) return;
+  originalHunkDecorationIds = diffEditor.getOriginalEditor().deltaDecorations(
+    originalHunkDecorationIds,
+    [],
+  );
+  modifiedHunkDecorationIds = diffEditor.getModifiedEditor().deltaDecorations(
+    modifiedHunkDecorationIds,
     [],
   );
 };
@@ -94,8 +114,13 @@ const updateHunkDecorations = () => {
     clearHunkDecorations();
     return;
   }
-  const decorations = hunks.value.map((hunk) => ({
-    range: new monaco.Range(hunkAnchorLine(hunk), 1, hunkAnchorLine(hunk), 1),
+  const decorationsFor = (side) => hunks.value.map((hunk) => ({
+    range: new monaco.Range(
+      hunkAnchorLine(hunk, side),
+      1,
+      hunkAnchorLine(hunk, side),
+      1,
+    ),
     options: {
       glyphMarginClassName: selectedHunks.value.has(hunk.index)
         ? 'code-diff-hunk-checkbox code-diff-hunk-checkbox-selected'
@@ -103,9 +128,13 @@ const updateHunkDecorations = () => {
       glyphMarginHoverMessage: { value: hunk.label },
     },
   }));
-  hunkDecorationIds = diffEditor.getOriginalEditor().deltaDecorations(
-    hunkDecorationIds,
-    decorations,
+  originalHunkDecorationIds = diffEditor.getOriginalEditor().deltaDecorations(
+    originalHunkDecorationIds,
+    decorationsFor('original'),
+  );
+  modifiedHunkDecorationIds = diffEditor.getModifiedEditor().deltaDecorations(
+    modifiedHunkDecorationIds,
+    decorationsFor('modified'),
   );
 };
 
@@ -178,11 +207,11 @@ const setHunkSelected = (index, selected) => {
   updateHunkDecorations();
 };
 
-const toggleHunkFromGlyphMargin = (event) => {
+const toggleHunkFromGlyphMargin = (event, side) => {
   if (event.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return;
   if (!event.target.element?.closest('.code-diff-hunk-checkbox')) return;
   const lineNumber = event.target.position?.lineNumber;
-  const hunk = hunks.value.find((item) => hunkAnchorLine(item) === lineNumber);
+  const hunk = hunks.value.find((item) => hunkAnchorLine(item, side) === lineNumber);
   if (!hunk) return;
   event.event.preventDefault();
   event.event.stopPropagation();
@@ -240,16 +269,30 @@ onMounted(() => {
     attributeFilter: ['data-mode', 'data-tint', 'style'],
   });
   diffSubscription = diffEditor.onDidUpdateDiff(updateHunks);
-  hunkMouseSubscription = diffEditor.getOriginalEditor().onMouseDown(
-    toggleHunkFromGlyphMargin,
-  );
+  hunkMouseSubscription = [
+    diffEditor.getOriginalEditor().onMouseDown((event) => (
+      toggleHunkFromGlyphMargin(event, 'original')
+    )),
+    diffEditor.getModifiedEditor().onMouseDown((event) => (
+      toggleHunkFromGlyphMargin(event, 'modified')
+    )),
+  ];
+  modifiedLayoutSubscription = diffEditor.getModifiedEditor().onDidLayoutChange(() => {
+    const isInline = !diffRoot.value?.querySelector('.monaco-diff-editor.side-by-side');
+    const modifiedEditor = diffEditor?.getModifiedEditor();
+    if (isInline && !modifiedEditor?.getOption(monaco.editor.EditorOption.glyphMargin)) {
+      modifiedEditor.updateOptions({ glyphMargin: true });
+    }
+  });
+  diffEditor.getModifiedEditor().updateOptions({ glyphMargin: true });
   updateModels();
 });
 
 onBeforeUnmount(() => {
   themeObserver?.disconnect();
   diffSubscription?.dispose();
-  hunkMouseSubscription?.dispose();
+  hunkMouseSubscription?.forEach((subscription) => subscription.dispose());
+  modifiedLayoutSubscription?.dispose();
   clearHunkDecorations();
   diffEditor?.dispose();
   disposeModels();
@@ -258,6 +301,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .code-diff-shell {
+  container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -266,7 +310,8 @@ onBeforeUnmount(() => {
 }
 
 .diff-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 320px) minmax(0, 1fr);
   align-items: center;
   gap: .5rem;
   min-height: 44px;
@@ -275,29 +320,26 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
-.diff-side-selector {
-  width: min(320px, 30%);
-}
-
-.working-copy-label {
+.diff-actions {
   display: flex;
   align-items: center;
-  min-width: 120px;
-  min-height: 35px;
-  padding: 0 .75rem;
-  border: 1px solid var(--surface-4);
-  border-radius: var(--small-radius);
-  background-color: var(--surface-1);
-  color: var(--text);
-  box-sizing: border-box;
+  gap: .5rem;
+  justify-self: start;
 }
 
-.diff-direction {
-  color: var(--text-muted);
+.diff-selector-slot {
+  width: 100%;
+  min-width: 0;
 }
 
-.diff-spacer {
-  flex: 1;
+.diff-side-selector {
+  width: 100%;
+}
+
+.diff-close-action {
+  display: flex;
+  align-items: center;
+  justify-self: end;
 }
 
 .checkpoint-option {
@@ -378,18 +420,29 @@ onBeforeUnmount(() => {
   bottom: 2px !important;
 }
 
+.code-diff-editor :deep(.monaco-editor .glyph-margin) {
+  border-right: 1px solid var(--surface-4);
+  background-color: var(--surface-2);
+  box-sizing: border-box;
+}
+
+.code-diff-editor :deep(.monaco-diff-editor.side-by-side .editor.modified .code-diff-hunk-checkbox) {
+  display: none;
+}
+
 .code-diff-editor :deep(.code-diff-hunk-checkbox) {
   cursor: pointer;
+  z-index: 2;
 }
 
 .code-diff-editor :deep(.code-diff-hunk-checkbox::before) {
   position: absolute;
   top: 50%;
-  left: calc(50% + 2px);
-  width: 18px;
-  height: 18px;
+  left: 50%;
+  width: 15px;
+  height: 15px;
   border: 1.5px solid var(--border-strong);
-  border-radius: 7px;
+  border-radius: 5px;
   background-color: var(--surface-1);
   box-sizing: border-box;
   content: '';
@@ -409,7 +462,7 @@ onBeforeUnmount(() => {
 .code-diff-editor :deep(.code-diff-hunk-checkbox-selected::after) {
   position: absolute;
   top: 50%;
-  left: calc(50% + 2px);
+  left: 50%;
   width: 5px;
   height: 9px;
   margin-top: -1px;
@@ -418,5 +471,11 @@ onBeforeUnmount(() => {
   border-bottom-right-radius: 3px;
   content: '';
   transform: translate(-50%, -50%) rotate(45deg);
+}
+
+@container (max-width: 900px) {
+  .checkpoint-action :deep(.button-label) {
+    display: none;
+  }
 }
 </style>

@@ -6,8 +6,15 @@ const source = readFileSync(new URL('./CodeEditorToolbar.vue', import.meta.url),
 const fileMenu = source.slice(source.indexOf('const showFileMenu'), source.indexOf('const showEditMenu'));
 const viewMenu = source.slice(source.indexOf('const showViewMenu'), source.indexOf('</script>'));
 
-test('exposes checkpoint comparison as File Diff rather than a View command', () => {
-  assert.match(fileMenu, /id: 'diff'.*label: t\('codeEditor\.diff'\).*action: compareCheckpoints/s);
-  assert.doesNotMatch(viewMenu, /compare-checkpoints|action: compareCheckpoints/);
+test('exposes the two comparison modes in the File menu', () => {
+  assert.match(fileMenu, /id: 'diff'.*disabled: !documentState\.value\.modified.*action: compareLatestCheckpoint/s);
+  assert.match(fileMenu, /id: 'diff-against'.*action: compareAgainstCheckpoint/s);
+  assert.doesNotMatch(viewMenu, /compareLatestCheckpoint|compareAgainstCheckpoint/);
   assert.match(viewMenu, /id: 'view-checkpoints'/);
+});
+
+test('places explorer on the left and file state before the collapse action', () => {
+  const template = source.slice(0, source.indexOf('<script setup>'));
+  assert.match(template, /getAppIcon\('folder'\).*codeEditor\.toggleExplorer/s);
+  assert.match(template, /codeEditor\.viewCheckpoints.*codeEditor\.viewChat.*fileState\.icon.*toggleDetailsPane/s);
 });

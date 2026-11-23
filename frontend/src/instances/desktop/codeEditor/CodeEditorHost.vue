@@ -1,6 +1,6 @@
 <template>
   <section class="code-editor-host" :class="{ 'code-editor-host-expanded' :!panes.showDetailsPane}">
-    <CodeEditorToolbar />
+    <CodeEditorToolbar v-if="!codeEditor.activeDocument?.compareVisible" />
     <ExternalFileChangeBanner />
     <CodeEditorFindBar v-if="codeEditor.findVisible" />
     <div v-if="codeEditor.loading" class="editor-loading">{{ $t('codeEditor.loading') }}</div>
@@ -68,8 +68,8 @@ const CodeDiffEditor = defineAsyncComponent(() => import('@/instances/desktop/co
   flex: 1;
   align-items: center;
   justify-content: center;
-  color: var(--text-soft);
-  font-size: var(--font-size-emphasis);
+  color: var(--text);
+  font-size: max(16px, calc(var(--font-size-emphasis) + 1px));
 }
 
 .missing-file-state {

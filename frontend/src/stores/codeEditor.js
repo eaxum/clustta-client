@@ -22,6 +22,8 @@ const OPERATION_LOADING_DELAY = 250;
 export const CODE_FILE_RESTORE_STATES = new Set(['modified', 'outdated', 'fetchable', 'missing']);
 export const CODE_FILE_MISSING_STATES = new Set(['fetchable', 'missing']);
 export const CODE_WORKING_COMPARISON_ID = 'working';
+export const CODE_COMPARISON_LATEST = 'latest';
+export const CODE_COMPARISON_AGAINST = 'against';
 const sessionSaveTimers = new Map();
 
 export const useCodeEditorStore = defineStore('codeEditor', {
@@ -747,31 +749,38 @@ export const useCodeEditorStore = defineStore('codeEditor', {
       };
     },
 
-    workingComparisonSide(document = this.activeDocument) {
+    async currentFileComparisonSide(document = this.activeDocument) {
       if (!document) return null;
+      const project = useProjectStore().activeProject;
+      const currentFile = await FSService.ReadCodeFile(project.uri, document.path);
       return {
         id: CODE_WORKING_COMPARISON_ID,
-        label: t('codeEditor.workingFile'),
-        content: document.content,
-        contentIdentity: document.content_identity,
+        label: t('codeEditor.currentFile'),
+        content: currentFile.content,
+        contentIdentity: currentFile.content_identity,
       };
     },
 
-    async openCheckpointComparison() {
+    async openCheckpointComparison(mode = CODE_COMPARISON_LATEST) {
       const document = this.activeDocument;
       const asset = await this.loadDocumentAsset(document);
       if (!document || !asset?.id || asset.type === 'untracked_asset') return;
+      if (mode === CODE_COMPARISON_LATEST && !this.documentState(document).modified) return;
       document.asset = asset;
       const project = useProjectStore().activeProject;
       const checkpoints = await CheckpointService.GetCheckpoints(project.uri, asset.id);
       if (!checkpoints.length) return;
-      const checkpoint = await this.loadCheckpointComparisonSide(checkpoints[0]);
-      if (!checkpoint) return;
+      const [currentFile, checkpoint] = await Promise.all([
+        this.currentFileComparisonSide(document),
+        this.loadCheckpointComparisonSide(checkpoints[0]),
+      ]);
+      if (!currentFile || !checkpoint) return;
       this.clearVisibleComparisons();
       this.comparison = {
         assetId: asset.id,
         checkpoints,
-        original: this.workingComparisonSide(document),
+        mode,
+        original: currentFile,
         modified: checkpoint,
         path: document.path,
       };

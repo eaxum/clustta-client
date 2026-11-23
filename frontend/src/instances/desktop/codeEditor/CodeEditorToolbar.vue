@@ -1,13 +1,10 @@
 <template>
   <div class="code-editor-toolbar">
     <ActionButton
-      :icon="getAppIcon(fileState.icon)"
-      :isInactive="!fileStateAction"
-      :buttonFunction="fileStateAction"
-      :useAlert="fileState.alert"
-      :useDanger="fileState.danger"
-      :noFilter="fileState.noFilter"
-      v-tooltip="fileState.label"
+      :icon="getAppIcon('folder')"
+      :isActive="codeEditor.explorerVisible"
+      :buttonFunction="codeEditor.toggleExplorer"
+      v-tooltip="{ text: codeEditor.explorerVisible ? $t('codeEditor.hideBrowser') : $t('codeEditor.showBrowser'), shortcut: 'toggleCodeBrowser' }"
     />
     <div class="toolbar-divider"></div>
     <ActionButton :label="$t('codeEditor.file')" :showLabel="true" :showIcon="false" @click="showFileMenu" />
@@ -15,29 +12,45 @@
     <ActionButton :label="$t('codeEditor.script')" :showLabel="true" :showIcon="false" @click="showScriptMenu" />
     <ActionButton :label="$t('codeEditor.view')" :showLabel="true" :showIcon="false" @click="showViewMenu" />
     <div class="toolbar-spacer"></div>
-    <ActionButton
-      v-if="canViewCheckpoints"
-      :icon="getAppIcon('checkpoint-stone')"
-      :buttonFunction="codeEditor.viewCheckpoints"
-      v-tooltip="$t('codeEditor.checkpoints')"
-    />
-    <ActionButton
-      :icon="getAppIcon('console')"
-      :buttonFunction="codeEditor.viewChat"
-      v-tooltip="$t('codeEditor.chat')"
-    />
-    <ActionButton
-      :icon="panes.showDetailsPane ? getAppIcon('collapse-right') : getAppIcon('collapse-left')"
-      :buttonFunction="toggleDetailsPane"
-      v-tooltip="{ text: panes.showDetailsPane ? $t('codeEditor.hideDetails') : $t('codeEditor.showDetails'), shortcut: 'toggleDetails' }"
-    />
+    <div class="toolbar-actions">
+      <ActionButton
+        v-if="canViewCheckpoints"
+        :icon="getAppIcon('checkpoint-stone')"
+        :buttonFunction="codeEditor.viewCheckpoints"
+        v-tooltip="$t('codeEditor.checkpoints')"
+      />
+      <ActionButton
+        :icon="getAppIcon('console')"
+        :buttonFunction="codeEditor.viewChat"
+        v-tooltip="$t('codeEditor.chat')"
+      />
+      <ActionButton
+        :icon="getAppIcon(fileState.icon)"
+        :isInactive="!fileStateAction"
+        :buttonFunction="fileStateAction"
+        :useAlert="fileState.alert"
+        :useDanger="fileState.danger"
+        :noFilter="fileState.noFilter"
+        v-tooltip="fileState.label"
+      />
+      <ActionButton
+        :icon="panes.showDetailsPane ? getAppIcon('collapse-right') : getAppIcon('collapse-left')"
+        :buttonFunction="toggleDetailsPane"
+        v-tooltip="{ text: panes.showDetailsPane ? $t('codeEditor.hideDetails') : $t('codeEditor.showDetails'), shortcut: 'toggleDetails' }"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
-import { CODE_FILE_RESTORE_STATES, useCodeEditorStore } from '@/stores/codeEditor';
+import {
+  CODE_COMPARISON_AGAINST,
+  CODE_COMPARISON_LATEST,
+  CODE_FILE_RESTORE_STATES,
+  useCodeEditorStore,
+} from '@/stores/codeEditor';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { usePaneStore } from '@/stores/panes';
@@ -94,7 +107,19 @@ const showFileMenu = (event) => menu.showCommandMenu(event, [
   { id: 'save', label: t('codeEditor.save'), icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
   { id: 'save-all', label: t('codeEditor.saveAll'), icon: 'circle-check', shortcut: 'saveAll', action: codeEditor.saveAll },
   ...(canViewCheckpoints.value ? [
-    { id: 'diff', label: t('codeEditor.diff'), icon: 'checkpoint-stone', action: compareCheckpoints },
+    {
+      id: 'diff',
+      label: t('codeEditor.diff'),
+      icon: 'arrows-sort',
+      disabled: !documentState.value.modified,
+      action: compareLatestCheckpoint,
+    },
+    {
+      id: 'diff-against',
+      label: t('codeEditor.diffAgainst'),
+      icon: 'checkpoint-stone',
+      action: compareAgainstCheckpoint,
+    },
   ] : []),
   {
     id: 'revert',
@@ -126,13 +151,15 @@ const openChat = () => {
   panes.setPaneVisibility('console', true);
 };
 
-const compareCheckpoints = async () => {
+const compareCheckpoint = async (mode) => {
   try {
-    await codeEditor.openCheckpointComparison();
+    await codeEditor.openCheckpointComparison(mode);
   } catch (error) {
     notificationStore.errorNotification(t('codeEditor.compareFailed'), error);
   }
 };
+const compareLatestCheckpoint = () => compareCheckpoint(CODE_COMPARISON_LATEST);
+const compareAgainstCheckpoint = () => compareCheckpoint(CODE_COMPARISON_AGAINST);
 
 const showScriptMenu = (event) => menu.showCommandMenu(event, [
   { id: 'run', label: t('codeEditor.run'), icon: 'play-pause' },
@@ -184,5 +211,11 @@ const showViewMenu = (event) => menu.showCommandMenu(event, [
 
 .toolbar-spacer {
   flex: 1;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
 }
 </style>
