@@ -4,6 +4,7 @@ import { useUserStore } from '@/stores/users';
 import { useProjectStore } from '@/stores/projects';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useThemeStore } from '@/stores/theme';
+import { useSettingsStore } from '@/stores/settings';
 import { useNotificationStore } from '@/stores/notifications';
 import { useStageStore } from '@/stores/stages';
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -206,6 +207,7 @@ export const useAccountStore = defineStore('accounts', {
       const integrationStore = useIntegrationStore();
       const trayStates = useTrayStates();
       const themeStore = useThemeStore();
+      const settingsStore = useSettingsStore();
       const iconStore = useIconStore();
       
       // Reset integration state and reload credentials for new user
@@ -218,6 +220,8 @@ export const useAccountStore = defineStore('accounts', {
       
       // Reset theme so it reloads from new user's settings
       themeStore.$reset();
+      await settingsStore.initializeInterfaceFont();
+      await settingsStore.initializeInterfaceTextSize();
       
       // Reload icon scheme from new user's settings
       await iconStore.reloadIconScheme();
