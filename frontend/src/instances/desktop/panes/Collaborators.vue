@@ -283,7 +283,7 @@ const getAppIcon = (iconName) => {
 
 // Returns the illustration path for the empty state.
 const illustration = () => {
-  return '/page-states/resources.png';
+  return searchQuery.value ? '/page-states/user.png' : '/page-states/users.png';
 };
 
 // Returns the message for the empty state.

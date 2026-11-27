@@ -15,7 +15,7 @@
 		</div>
 
 
-      <AssetListSkeleton v-if="!studioStore.studioUsers.length" />
+      <AssetListSkeleton v-if="isLoading" />
 
         <div v-else-if="filteredStudioCollaborators.length" class="project-list-container" ref="openProjectsContainer">
             <div class="project-list" >
@@ -66,6 +66,7 @@ const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
 const userStore = useUserStore();
 const modals = useDesktopModalStore();
+const isLoading = ref(true);
 
 const { t } = useI18n();
 
@@ -117,9 +118,13 @@ const addCollaborator = () => {
   modals.setModalVisibility('addCollaboratorModal', true);
 };
 
-const refresh = () => {
-    studioStore.studioUsers = []
-    studioStore.getStudioUsers();
+const refresh = async () => {
+  isLoading.value = true;
+  try {
+    await studioStore.getStudioUsers();
+  } finally {
+    isLoading.value = false;
+  }
 };
 
 const getAppIcon = (iconName) => {
@@ -161,7 +166,7 @@ const filterCollaborators = (collaborators, query) => {
 };
 
 const illustration = () => {
-  return '/page-states/resources.png';
+  return searchQuery.value ? '/page-states/user.png' : '/page-states/users.png';
 };
 
 const message = () => {
@@ -171,12 +176,16 @@ const message = () => {
   return t('notifications.noCollaboratorsOnProject');
 };
 
-onMounted( async () => {
-    const studio = projectStore.selectedStudio;
+onMounted(async () => {
+  const studio = projectStore.selectedStudio;
+  try {
     await studioStore.getStudioUsers();
     if (studio?.id && (!studio.hosting_mode || studio.hosting_mode === 'cloud')) {
       await entitlementStore.getStudioEntitlements(studio.id);
     }
+  } finally {
+    isLoading.value = false;
+  }
 });
 
 </script>

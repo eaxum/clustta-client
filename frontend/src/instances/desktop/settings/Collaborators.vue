@@ -228,7 +228,7 @@ const filterCollaborators = (collaborators, query) => {
 };
 
 const illustration = () => {
-  return '/page-states/resources.png';
+  return searchQuery.value ? '/page-states/user.png' : '/page-states/users.png';
 };
 
 const message = () => {
