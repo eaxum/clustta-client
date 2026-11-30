@@ -3048,6 +3048,13 @@ export class RecycleItem {
              */
             this["data"] = null;
         }
+        if (!("can_restore" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["can_restore"] = false;
+        }
 
         Object.assign(this, $$source);
     }

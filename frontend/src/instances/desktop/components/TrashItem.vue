@@ -9,8 +9,8 @@
         </div>
       </div>
 
-      <ActionButton v-if="!trashItem.checkpoints.length" :icon="getAppIcon(restoringIds.has(trashItem.id) ? 'loading' : 'undo')" :reverseLoading="restoringIds.has(trashItem.id)" v-tooltip="$t('components.trashItem.restore')" :buttonFunction="() => restoreItem(trashItem.id, trashItem.type)" />
-      <ActionButton v-else :icon="getAppIcon('chevron-right')" :class="{ 'chevron-expanded': isExpanded === trashItemIndex }" :buttonFunction="() => toggleVersions(trashItemIndex)" />
+      <ActionButton v-if="!trashItem.checkpoints.length && trashItem.can_restore" :icon="getAppIcon(restoringIds.has(trashItem.id) ? 'loading' : 'undo')" :reverseLoading="restoringIds.has(trashItem.id)" v-tooltip="$t('components.trashItem.restore')" :buttonFunction="() => restoreItem(trashItem.id, trashItem.type)" />
+      <ActionButton v-else-if="trashItem.checkpoints.length" :icon="getAppIcon('chevron-right')" :class="{ 'chevron-expanded': isExpanded === trashItemIndex }" :buttonFunction="() => toggleVersions(trashItemIndex)" />
     </div>
 
     <transition name="expand" appear>
@@ -20,7 +20,7 @@
           <div class="trash-child">
             <img class="trash-child-icon small-icons" :src="getAppIcon('checkpoint-stone')" />
             <div class="trash-child-label">{{ formatName(checkpoint.name) }}</div>
-            <ActionButton :icon="getAppIcon(restoringIds.has(checkpoint.id) ? 'loading' : 'undo')" :reverseLoading="restoringIds.has(checkpoint.id)" v-tooltip="$t('components.trashItem.restore')" :buttonFunction="() => restoreItem(checkpoint.id, checkpoint.type)" />
+            <ActionButton v-if="checkpoint.can_restore" :icon="getAppIcon(restoringIds.has(checkpoint.id) ? 'loading' : 'undo')" :reverseLoading="restoringIds.has(checkpoint.id)" v-tooltip="$t('components.trashItem.restore')" :buttonFunction="() => restoreItem(checkpoint.id, checkpoint.type)" />
           </div>
         </template>
       </div>
