@@ -6572,6 +6572,8 @@ export const repository = $root.repository = (() => {
          * @property {boolean|null} [manage_integrations] Role manage_integrations
          * @property {boolean|null} [manage_project_settings] Role manage_project_settings
          * @property {boolean|null} [manage_roles] Role manage_roles
+         * @property {boolean|null} [project_wide_scope] Role project_wide_scope
+         * @property {boolean|null} [purge_trash] Role purge_trash
          */
 
         /**
@@ -6910,6 +6912,22 @@ export const repository = $root.repository = (() => {
         Role.prototype.manage_roles = false;
 
         /**
+         * Role project_wide_scope.
+         * @member {boolean} project_wide_scope
+         * @memberof repository.Role
+         * @instance
+         */
+        Role.prototype.project_wide_scope = false;
+
+        /**
+         * Role purge_trash.
+         * @member {boolean} purge_trash
+         * @memberof repository.Role
+         * @instance
+         */
+        Role.prototype.purge_trash = false;
+
+        /**
          * Creates a new Role instance using the specified properties.
          * @function create
          * @memberof repository.Role
@@ -7013,6 +7031,10 @@ export const repository = $root.repository = (() => {
                 writer.uint32(/* id 39, wireType 0 =*/312).bool(message.manage_project_settings);
             if (message.manage_roles != null && Object.hasOwnProperty.call(message, "manage_roles"))
                 writer.uint32(/* id 40, wireType 0 =*/320).bool(message.manage_roles);
+            if (message.project_wide_scope != null && Object.hasOwnProperty.call(message, "project_wide_scope"))
+                writer.uint32(/* id 41, wireType 0 =*/328).bool(message.project_wide_scope);
+            if (message.purge_trash != null && Object.hasOwnProperty.call(message, "purge_trash"))
+                writer.uint32(/* id 42, wireType 0 =*/336).bool(message.purge_trash);
             return writer;
         };
 
@@ -7209,6 +7231,14 @@ export const repository = $root.repository = (() => {
                         message.manage_roles = reader.bool();
                         break;
                     }
+                case 41: {
+                        message.project_wide_scope = reader.bool();
+                        break;
+                    }
+                case 42: {
+                        message.purge_trash = reader.bool();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7);
                     break;
@@ -7364,6 +7394,12 @@ export const repository = $root.repository = (() => {
             if (message.manage_roles != null && message.hasOwnProperty("manage_roles"))
                 if (typeof message.manage_roles !== "boolean")
                     return "manage_roles: boolean expected";
+            if (message.project_wide_scope != null && message.hasOwnProperty("project_wide_scope"))
+                if (typeof message.project_wide_scope !== "boolean")
+                    return "project_wide_scope: boolean expected";
+            if (message.purge_trash != null && message.hasOwnProperty("purge_trash"))
+                if (typeof message.purge_trash !== "boolean")
+                    return "purge_trash: boolean expected";
             return null;
         };
 
@@ -7466,6 +7502,10 @@ export const repository = $root.repository = (() => {
                 message.manage_project_settings = Boolean(object.manage_project_settings);
             if (object.manage_roles != null)
                 message.manage_roles = Boolean(object.manage_roles);
+            if (object.project_wide_scope != null)
+                message.project_wide_scope = Boolean(object.project_wide_scope);
+            if (object.purge_trash != null)
+                message.purge_trash = Boolean(object.purge_trash);
             return message;
         };
 
@@ -7527,6 +7567,8 @@ export const repository = $root.repository = (() => {
                 object.manage_integrations = false;
                 object.manage_project_settings = false;
                 object.manage_roles = false;
+                object.project_wide_scope = false;
+                object.purge_trash = false;
             }
             if (message.id != null && message.hasOwnProperty("id"))
                 object.id = message.id;
@@ -7611,6 +7653,10 @@ export const repository = $root.repository = (() => {
                 object.manage_project_settings = message.manage_project_settings;
             if (message.manage_roles != null && message.hasOwnProperty("manage_roles"))
                 object.manage_roles = message.manage_roles;
+            if (message.project_wide_scope != null && message.hasOwnProperty("project_wide_scope"))
+                object.project_wide_scope = message.project_wide_scope;
+            if (message.purge_trash != null && message.hasOwnProperty("purge_trash"))
+                object.purge_trash = message.purge_trash;
             return object;
         };
 

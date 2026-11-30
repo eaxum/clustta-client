@@ -180,8 +180,8 @@ func setupTrackAssetProject(t *testing.T) (string, string) {
 	if _, err = db.Exec(`
 		INSERT INTO role (
 			id, mtime, name, create_collection, create_asset,
-			create_checkpoint, assign_asset, synced
-		) VALUES ('admin-role', 1, 'admin', 1, 1, 1, 1, 1);
+			create_checkpoint, assign_asset, project_wide_scope, synced
+		) VALUES ('admin-role', 1, 'admin', 1, 1, 1, 1, 1, 1);
 		INSERT INTO user (
 			id, mtime, added_at, first_name, last_name, username,
 			email, role_id, synced

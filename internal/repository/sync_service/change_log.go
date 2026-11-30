@@ -756,7 +756,7 @@ func writeOtherServerData(tx *sqlx.Tx, data ProjectData) error {
 				manage_dependencies, manage_share_links, manage_collection_types,
 				manage_asset_types, manage_dependency_types, manage_statuses,
 				manage_tags, manage_workflows, manage_integrations,
-				manage_project_settings, manage_roles, synced
+				manage_project_settings, manage_roles, project_wide_scope, purge_trash, synced
 			) VALUES (
 				:id, :name, :mtime, :view_collection, :create_collection, :update_collection,
 				:delete_collection, :view_asset, :create_asset, :update_asset, :delete_asset,
@@ -767,7 +767,7 @@ func writeOtherServerData(tx *sqlx.Tx, data ProjectData) error {
 				:manage_dependencies, :manage_share_links, :manage_collection_types,
 				:manage_asset_types, :manage_dependency_types, :manage_statuses,
 				:manage_tags, :manage_workflows, :manage_integrations,
-				:manage_project_settings, :manage_roles, 1
+				:manage_project_settings, :manage_roles, :project_wide_scope, :purge_trash, 1
 			)`, role)
 		if err != nil {
 			return err

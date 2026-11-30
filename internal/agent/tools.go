@@ -1119,6 +1119,8 @@ func execGetMyPermissions(projectPath string) ToolResult {
 			"manage_integrations":     role.ManageIntegrations,
 			"manage_project_settings": role.ManageProjectSettings,
 			"manage_roles":            role.ManageRoles,
+			"project_wide_scope":      role.ProjectWideScope,
+			"purge_trash":             role.PurgeTrash,
 		},
 	}}
 }

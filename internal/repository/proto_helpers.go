@@ -351,6 +351,8 @@ func ToPbRoles(roles []models.Role) []*repositorypb.Role {
 			ManageIntegrations:    r.ManageIntegrations,
 			ManageProjectSettings: r.ManageProjectSettings,
 			ManageRoles:           r.ManageRoles,
+			ProjectWideScope:      r.ProjectWideScope,
+			PurgeTrash:            r.PurgeTrash,
 		}
 	}
 	return pb
@@ -897,6 +899,8 @@ func FromPbRole(pb *repositorypb.Role) models.Role {
 		ManageIntegrations:    pb.ManageIntegrations,
 		ManageProjectSettings: pb.ManageProjectSettings,
 		ManageRoles:           pb.ManageRoles,
+		ProjectWideScope:      pb.ProjectWideScope,
+		PurgeTrash:            pb.PurgeTrash,
 	}
 }
 

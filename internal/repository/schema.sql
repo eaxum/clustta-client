@@ -817,6 +817,8 @@ CREATE TABLE IF NOT EXISTS "role" (
     manage_integrations BOOLEAN DEFAULT FALSE NOT NULL,
     manage_project_settings BOOLEAN DEFAULT FALSE NOT NULL,
     manage_roles BOOLEAN DEFAULT FALSE NOT NULL,
+    project_wide_scope BOOLEAN DEFAULT FALSE NOT NULL,
+    purge_trash BOOLEAN DEFAULT FALSE NOT NULL,
     
     CHECK( typeof(name)='text' AND length(name)>=1)
 );

@@ -108,7 +108,7 @@ func authorizeAssetActionTx(tx *sqlx.Tx, action assetAction, assetIds []string) 
 	if action == assetActionRevertCheckpoint {
 		return authorizeCheckpointRestoreTx(tx, user, role, assetIds)
 	}
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		return nil
 	}
 	allowedCollectionIds, err := repository.GetUserCanModifyCollectionIds(tx, user.Id)
@@ -141,7 +141,7 @@ func authorizeAssetCollectionTx(tx *sqlx.Tx, action assetAction, collectionId st
 	if !roleAllowsAssetAction(role, action) {
 		return fmt.Errorf("user does not have %s permission", action)
 	}
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		return nil
 	}
 	if collectionId == "" {
@@ -1045,7 +1045,7 @@ func (t *AssetService) MoveAssetsToCollection(projectPath string, assetIds []str
 	if err != nil {
 		return err
 	}
-	if targetCollectionId == "" && role.Name != "admin" {
+	if targetCollectionId == "" && !role.ProjectWideScope {
 		return errors.New("assets can only be moved to an assigned collection")
 	}
 	if targetCollectionId != "" {

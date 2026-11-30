@@ -58,7 +58,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import emitter from '@/lib/mitt';
-import { isProjectAdmin } from '@/lib/permissions';
+import { hasProjectWideScope } from '@/lib/permissions';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -98,10 +98,10 @@ const canMoveHere = computed(() => {
   return !isAtRoot.value && currentParentId.value !== startingId;
 });
 
-// Only project administrators can move assets outside collection assignment scope.
+// Project-wide roles can move assets outside collection assignment scope.
 const canMoveToRoot = computed(() => {
   const startingId = menu.subMenuState.startingCollectionId || '';
-  return isProjectAdmin() && startingId !== '';
+  return hasProjectWideScope() && startingId !== '';
 });
 
 // Returns the current navigation item from the stack.

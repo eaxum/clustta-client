@@ -319,7 +319,7 @@ func authorizeTrackAssetCollectionScope(
 	role models.Role,
 	collectionID string,
 ) error {
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		return nil
 	}
 	if collectionID == "" {

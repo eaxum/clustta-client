@@ -86,7 +86,7 @@ func authorizeCreateCollectionTx(tx *sqlx.Tx, parentId string) error {
 	if !role.CreateCollection {
 		return errors.New("user does not have create_collection permission")
 	}
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		return nil
 	}
 	if parentId == "" {
@@ -114,7 +114,7 @@ func authorizeUpdateCollectionTx(tx *sqlx.Tx, collectionId string) error {
 	if !user.Role.UpdateCollection {
 		return errors.New("user does not have update_collection permission")
 	}
-	if user.Role.Name == "admin" {
+	if user.Role.ProjectWideScope {
 		return nil
 	}
 	canModifyIds, err := repository.GetUserCanModifyCollectionIds(tx, user.Id)
@@ -143,7 +143,7 @@ func authorizeCollectionPathUpdateTx(tx *sqlx.Tx, collectionId string) error {
 	if !role.PullChunk {
 		return errors.New("user does not have pull_chunk permission")
 	}
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		return nil
 	}
 	canModifyIds, err := repository.GetUserCanModifyCollectionIds(tx, user.Id)
@@ -162,8 +162,7 @@ type untrackedCanModifyContext struct {
 	collectionIdsByPath map[string]string
 }
 
-// stampCollectionsCanModify sets CanModify on each collection based on the
-// active user's admin role or collaborator scope.
+// stampCollectionsCanModify sets CanModify from project-wide or assigned scope.
 func (e *CollectionService) stampCollectionsCanModify(tx *sqlx.Tx, collections []models.Collection) error {
 	if len(collections) == 0 {
 		return nil
@@ -180,7 +179,7 @@ func (e *CollectionService) stampCollectionsCanModify(tx *sqlx.Tx, collections [
 	if err != nil {
 		return err
 	}
-	if role.Name == "admin" {
+	if role.ProjectWideScope {
 		for i := range collections {
 			collections[i].CanModify = true
 		}
@@ -225,7 +224,7 @@ func (e *CollectionService) buildUntrackedCanModifyContext(tx *sqlx.Tx, includeP
 	if err != nil {
 		return context, err
 	}
-	context.allowAll = role.Name == "admin"
+	context.allowAll = role.ProjectWideScope
 
 	if !context.allowAll {
 		context.canModifyIds, err = repository.GetUserCanModifyCollectionIds(tx, user.Id)

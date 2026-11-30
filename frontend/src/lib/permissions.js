@@ -25,10 +25,10 @@ export const findRenderedCollection = (collectionId) => {
   }) || null;
 };
 
-// Returns whether the current user is a project administrator.
-export const isProjectAdmin = () => {
+// Returns whether the current role applies across the project.
+export const hasProjectWideScope = () => {
   const userStore = useUserStore();
-  return userStore.user?.role?.name === 'admin';
+  return !!userStore.user?.role?.project_wide_scope;
 };
 
 // Returns whether checkpoint creation is blocked by another assignee.
@@ -60,7 +60,7 @@ export const canCreateCheckpointForItem = (item) => {
   if (!userStore.canDo('create_checkpoint')) return false;
   if (!item) return false;
   if (isCheckpointBlockedByAssignment(item)) return false;
-  if (isProjectAdmin()) return true;
+  if (hasProjectWideScope()) return true;
 
   if (item.type?.includes('untracked')) {
     return navigatedCollectionCanModify() || !!item.can_modify;
@@ -75,7 +75,7 @@ export const canCreateCheckpointInCollection = (collection) => {
   const userStore = useUserStore();
   const collectionStore = useCollectionStore();
   if (!userStore.canDo('create_checkpoint')) return false;
-  if (isProjectAdmin()) return true;
+  if (hasProjectWideScope()) return true;
   if (collection?.type?.includes('untracked')) {
     return !!collection.can_modify || !!collectionStore.navigatedCollection?.can_modify;
   }
@@ -83,14 +83,14 @@ export const canCreateCheckpointInCollection = (collection) => {
 };
 
 // Gate for actions on a tracked asset. The role permission is mandatory;
-// non-admin users additionally require direct assignment or parent collection scope.
+// Scoped users additionally require direct assignment or parent collection scope.
 export const canActOnAsset = (action, asset) => {
   const userStore = useUserStore();
   if (!userStore.canDo(action) || !asset) return false;
-  if (isProjectAdmin()) return true;
+  if (hasProjectWideScope()) return true;
   if (action !== 'create_asset' && asset.assignee_id === userStore.user?.id) return true;
   const collectionId = asset.collection_id || asset.parent_id;
-  if (!collectionId) return true;
+  if (!collectionId) return false;
   return itemParentCanModify(asset);
 };
 
@@ -102,12 +102,12 @@ export const canActOnAssets = (action, assets) => {
 };
 
 // Gate for bulk/contextual actions in the currently navigated collection.
-// Non-admin users require an actual collection with modify scope.
+// Scoped users require an actual collection with modify scope.
 export const canActInNavigatedCollection = (action) => {
   const collectionStore = useCollectionStore();
   const userStore = useUserStore();
   if (!userStore.canDo(action)) return false;
-  if (isProjectAdmin()) return true;
+  if (hasProjectWideScope()) return true;
   if (!collectionStore.navigatedCollection) return false;
   return !!collectionStore.navigatedCollection?.can_modify;
 };
@@ -117,7 +117,7 @@ export const canActInNavigatedCollection = (action) => {
 export const canActInCollection = (action, collection) => {
   const userStore = useUserStore();
   if (!userStore.canDo(action) || !collection) return false;
-  if (isProjectAdmin()) return true;
+  if (hasProjectWideScope()) return true;
   return !!collection?.can_modify;
 };
 
@@ -188,6 +188,7 @@ export const canAccessProjectSettingsTab = (tabId) => {
 };
 
 export const permissionGroups = {
+  scope: ['project_wide_scope', 'purge_trash'],
   assets: ['view_asset', 'create_asset', 'update_asset', 'delete_asset', 'manage_dependencies'],
   assignation: ['assign_asset', 'unassign_asset'],
   collections: ['view_collection', 'create_collection', 'update_collection', 'delete_collection'],

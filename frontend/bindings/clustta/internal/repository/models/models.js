@@ -1386,6 +1386,20 @@ export class Role {
              */
             this["manage_roles"] = false;
         }
+        if (!("project_wide_scope" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["project_wide_scope"] = false;
+        }
+        if (!("purge_trash" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["purge_trash"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1658,6 +1672,20 @@ export class RoleAttributes {
              * @type {boolean}
              */
             this["manage_roles"] = false;
+        }
+        if (!("project_wide_scope" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["project_wide_scope"] = false;
+        }
+        if (!("purge_trash" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["purge_trash"] = false;
         }
 
         Object.assign(this, $$source);

@@ -50,6 +50,7 @@
 // imports
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { DURABLE_TRASH, PROJECT_ROLE_SCOPE } from '@/lib/apiCapabilities';
 import { formatLabel, permissionGroups } from '@/lib/permissions';
 
 // components
@@ -119,6 +120,8 @@ const defaultRole = {
   "manage_integrations": false,
   "manage_project_settings": false,
   "manage_roles": false,
+  "project_wide_scope": false,
+  "purge_trash": false,
 };
 
 const initialSettings = ref({ ...defaultRole });
@@ -127,12 +130,22 @@ const roleParameters = ref({ ...defaultRole });
 const showSearch = false;
 const title = t('modals.addNewRole');
 
+const isSupportedPermission = (permission) => {
+  if (permission === 'project_wide_scope') {
+    return projectStore.supportsCapability(PROJECT_ROLE_SCOPE);
+  }
+  if (permission === 'purge_trash') {
+    return projectStore.supportsCapability(DURABLE_TRASH);
+  }
+  return true;
+};
+
 // computed
 // Computes active permissions count per group.
 const activePermissionsCount = computed(() => {
   const counts = {};
   Object.entries(permissionGroups).forEach(([groupName, permissions]) => {
-    counts[groupName] = permissions.reduce((count, permission) => {
+    counts[groupName] = permissions.filter(isSupportedPermission).reduce((count, permission) => {
       return roleParameters.value[permission] === true ? count + 1 : count;
     }, 0);
   });
@@ -143,9 +156,14 @@ const activePermissionsCount = computed(() => {
 const groupedPermissions = computed(() => {
   const groups = {};
   Object.entries(permissionGroups).forEach(([groupName, permissions]) => {
-    groups[groupName] = permissions.filter(permission =>
-      typeof roleParameters.value[permission] === 'boolean' && permission !== 'synced'
+    const supportedPermissions = permissions.filter(permission =>
+      typeof roleParameters.value[permission] === 'boolean'
+      && permission !== 'synced'
+      && isSupportedPermission(permission)
     );
+    if (supportedPermissions.length > 0) {
+      groups[groupName] = supportedPermissions;
+    }
   });
   return groups;
 });

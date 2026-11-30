@@ -102,6 +102,8 @@ func roleAttributesFromMap(m map[string]interface{}) models.RoleAttributes {
 		ManageIntegrations:    b("manage_integrations"),
 		ManageProjectSettings: b("manage_project_settings"),
 		ManageRoles:           b("manage_roles"),
+		ProjectWideScope:      b("project_wide_scope"),
+		PurgeTrash:            b("purge_trash"),
 	}
 }
 

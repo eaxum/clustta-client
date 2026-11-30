@@ -242,6 +242,8 @@ message Role {
   bool manage_integrations = 38;
   bool manage_project_settings = 39;
   bool manage_roles = 40;
+  bool project_wide_scope = 41;
+  bool purge_trash = 42;
 }
 
 message UserRole {

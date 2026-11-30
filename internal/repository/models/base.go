@@ -475,6 +475,8 @@ type Role struct {
 	ManageIntegrations    bool `db:"manage_integrations" json:"manage_integrations"`
 	ManageProjectSettings bool `db:"manage_project_settings" json:"manage_project_settings"`
 	ManageRoles           bool `db:"manage_roles" json:"manage_roles"`
+	ProjectWideScope      bool `db:"project_wide_scope" json:"project_wide_scope"`
+	PurgeTrash            bool `db:"purge_trash" json:"purge_trash"`
 }
 
 type RoleAttributes struct {
@@ -524,6 +526,8 @@ type RoleAttributes struct {
 	ManageIntegrations    bool `db:"manage_integrations" json:"manage_integrations"`
 	ManageProjectSettings bool `db:"manage_project_settings" json:"manage_project_settings"`
 	ManageRoles           bool `db:"manage_roles" json:"manage_roles"`
+	ProjectWideScope      bool `db:"project_wide_scope" json:"project_wide_scope"`
+	PurgeTrash            bool `db:"purge_trash" json:"purge_trash"`
 }
 type ServerRole struct {
 	Id    string `db:"id" json:"id"`
