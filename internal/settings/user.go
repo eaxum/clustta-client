@@ -1448,6 +1448,7 @@ func GetStudios() ([]Studio, error) {
 				AltUrl:      userStudio.AltURL,
 				Active:      flexBool(userStudio.Active),
 				HostingMode: userStudio.HostingMode,
+				API:         userStudio.API,
 				Users:       studioUsers,
 			}
 			settings.Studios = append(settings.Studios, studio)

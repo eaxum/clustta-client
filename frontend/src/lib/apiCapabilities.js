@@ -1,10 +1,13 @@
 export const VERSIONED_DEPENDENCIES = 'versioned_dependencies';
 export const PROJECT_PERMISSIONS = 'project_permissions';
-export const CURRENT_PROJECT_SCHEMA = '2.2';
+export const PROJECT_ROLE_SCOPE = 'project_role_scope';
+export const DURABLE_TRASH = 'durable_trash';
+export const CURRENT_PROJECT_SCHEMA = '2.3';
 
 const LEGACY_API_VERSION = '1';
-const CURRENT_API_VERSION = '2';
-const CLIENT_API_VERSIONS = [LEGACY_API_VERSION, CURRENT_API_VERSION];
+const PREVIOUS_API_VERSION = '2';
+const CURRENT_API_VERSION = '3';
+const CLIENT_API_VERSIONS = [LEGACY_API_VERSION, PREVIOUS_API_VERSION, CURRENT_API_VERSION];
 
 export function currentAPIInfo() {
   return {
@@ -12,7 +15,13 @@ export function currentAPIInfo() {
     supported_versions: [...CLIENT_API_VERSIONS],
     capabilities_by_version: {
       [LEGACY_API_VERSION]: [],
-      [CURRENT_API_VERSION]: [VERSIONED_DEPENDENCIES, PROJECT_PERMISSIONS],
+      [PREVIOUS_API_VERSION]: [VERSIONED_DEPENDENCIES, PROJECT_PERMISSIONS],
+      [CURRENT_API_VERSION]: [
+        VERSIONED_DEPENDENCIES,
+        PROJECT_PERMISSIONS,
+        PROJECT_ROLE_SCOPE,
+        DURABLE_TRASH,
+      ],
     },
   };
 }

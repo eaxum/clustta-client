@@ -1,6 +1,7 @@
 package models
 
 import (
+	"clustta/internal/compatibility"
 	"database/sql"
 	"time"
 )
@@ -38,12 +39,13 @@ type Studio struct {
 }
 
 type MinimalStudio struct {
-	Id          string `db:"id" json:"id"`
-	Name        string `db:"name" json:"name"`
-	URL         string `db:"url" json:"url"`
-	AltURL      string `db:"alt_url" json:"alt_url"`
-	Active      bool   `db:"active" json:"active"`
-	HostingMode string `db:"hosting_mode" json:"hosting_mode"`
+	Id          string                `db:"id" json:"id"`
+	Name        string                `db:"name" json:"name"`
+	URL         string                `db:"url" json:"url"`
+	AltURL      string                `db:"alt_url" json:"alt_url"`
+	Active      bool                  `db:"active" json:"active"`
+	HostingMode string                `db:"hosting_mode" json:"hosting_mode"`
+	API         compatibility.APIInfo `json:"api"`
 }
 type StudioUser struct {
 	Id       string `db:"id" json:"id"`

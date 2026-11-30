@@ -13,20 +13,29 @@ import (
 
 const (
 	LegacyAPIVersion     = "1"
-	CurrentAPIVersion    = "2"
-	CurrentProjectSchema = "2.2"
+	PreviousAPIVersion   = "2"
+	CurrentAPIVersion    = "3"
+	CurrentProjectSchema = "2.3"
 	APIVersionHeader     = "Clustta-API-Version"
 	UnsupportedCode      = "api_version_unsupported"
 
 	VersionedDependenciesCapability = "versioned_dependencies"
 	ProjectPermissionsCapability    = "project_permissions"
+	ProjectRoleScopeCapability      = "project_role_scope"
+	DurableTrashCapability          = "durable_trash"
 )
 
-var supportedAPIVersions = []string{LegacyAPIVersion, CurrentAPIVersion}
+var supportedAPIVersions = []string{LegacyAPIVersion, PreviousAPIVersion, CurrentAPIVersion}
 
 var capabilitiesByVersion = map[string][]string{
-	LegacyAPIVersion:  {},
-	CurrentAPIVersion: {VersionedDependenciesCapability, ProjectPermissionsCapability},
+	LegacyAPIVersion:   {},
+	PreviousAPIVersion: {VersionedDependenciesCapability, ProjectPermissionsCapability},
+	CurrentAPIVersion: {
+		VersionedDependenciesCapability,
+		ProjectPermissionsCapability,
+		ProjectRoleScopeCapability,
+		DurableTrashCapability,
+	},
 }
 
 type APIInfo struct {

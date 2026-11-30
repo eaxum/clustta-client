@@ -29,21 +29,21 @@ func TestNegotiateCurrentAPI(t *testing.T) {
 	if api.Version != CurrentAPIVersion {
 		t.Fatalf("expected API %s, got %s", CurrentAPIVersion, api.Version)
 	}
-	if len(api.Capabilities) != 2 {
+	if len(api.Capabilities) != 4 {
 		t.Fatalf("expected current capabilities, got %v", api.Capabilities)
 	}
 }
 
 func TestNegotiateRejectsUnsupportedAPI(t *testing.T) {
 	headers := http.Header{}
-	headers.Set(APIVersionHeader, "3")
+	headers.Set(APIVersionHeader, "4")
 
 	_, err := Negotiate(headers)
 	unsupported, ok := err.(*UnsupportedAPIError)
 	if !ok {
 		t.Fatalf("expected UnsupportedAPIError, got %T", err)
 	}
-	if len(unsupported.SupportedVersions) != 2 {
+	if len(unsupported.SupportedVersions) != 3 {
 		t.Fatalf("unexpected supported versions: %v", unsupported.SupportedVersions)
 	}
 }
@@ -53,7 +53,7 @@ func TestInfoAdvertisesLegacyDefault(t *testing.T) {
 	if info.DefaultVersion != LegacyAPIVersion {
 		t.Fatalf("expected legacy default, got %s", info.DefaultVersion)
 	}
-	if len(info.SupportedVersions) != 2 {
+	if len(info.SupportedVersions) != 3 {
 		t.Fatalf("unexpected supported versions: %v", info.SupportedVersions)
 	}
 }

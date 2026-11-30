@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DURABLE_TRASH,
   PROJECT_PERMISSIONS,
+  PROJECT_ROLE_SCOPE,
   VERSIONED_DEPENDENCIES,
   currentAPIInfo,
   negotiateStudioAPI,
@@ -15,10 +17,10 @@ test('missing discovery data falls back to API 1', () => {
 
 test('client selects the highest mutually supported API', () => {
   const negotiated = negotiateStudioAPI(currentAPIInfo());
-  assert.equal(negotiated.version, '2');
+  assert.equal(negotiated.version, '3');
   assert.deepEqual(
     negotiated.capabilities,
-    [VERSIONED_DEPENDENCIES, PROJECT_PERMISSIONS],
+    [VERSIONED_DEPENDENCIES, PROJECT_PERMISSIONS, PROJECT_ROLE_SCOPE, DURABLE_TRASH],
   );
 });
 

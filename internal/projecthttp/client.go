@@ -2,8 +2,11 @@
 package projecthttp
 
 import (
+	"bytes"
 	"clustta/internal/compatibility"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -29,10 +32,59 @@ func (c *Client) Do(request *http.Request) (*http.Response, error) {
 	if request == nil {
 		return nil, fmt.Errorf("request is required")
 	}
-	if request.Header.Get(compatibility.APIVersionHeader) == "" {
+	explicitVersion := request.Header.Get(compatibility.APIVersionHeader) != ""
+	if !explicitVersion {
 		request.Header.Set(compatibility.APIVersionHeader, apiVersionForURL(request.URL))
 	}
-	return c.client.Do(request)
+	response, err := c.client.Do(request)
+	if err != nil || explicitVersion || response.StatusCode != http.StatusUpgradeRequired {
+		return response, err
+	}
+	return c.retryWithSupportedAPI(request, response)
+}
+
+func (c *Client) retryWithSupportedAPI(request *http.Request, response *http.Response) (*http.Response, error) {
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		return response, nil
+	}
+	response.Body.Close()
+	response.Body = io.NopCloser(bytes.NewReader(body))
+
+	var unsupported compatibility.UnsupportedAPIError
+	if json.Unmarshal(body, &unsupported) != nil || len(unsupported.SupportedVersions) == 0 {
+		return response, nil
+	}
+	api := compatibility.SelectHighestMutual(compatibility.APIInfo{
+		SupportedVersions: unsupported.SupportedVersions,
+	})
+	if !containsVersion(unsupported.SupportedVersions, api.Version) ||
+		api.Version == request.Header.Get(compatibility.APIVersionHeader) {
+		return response, nil
+	}
+
+	retry := request.Clone(request.Context())
+	if request.Body != nil {
+		if request.GetBody == nil {
+			return response, nil
+		}
+		retry.Body, err = request.GetBody()
+		if err != nil {
+			return response, nil
+		}
+	}
+	retry.Header.Set(compatibility.APIVersionHeader, api.Version)
+	storeAPI(request.URL, api.Version)
+	return c.client.Do(retry)
+}
+
+func containsVersion(versions []string, expected string) bool {
+	for _, version := range versions {
+		if version == expected {
+			return true
+		}
+	}
+	return false
 }
 
 // RegisterAPI stores the negotiated API for a Studio origin.
@@ -42,7 +94,16 @@ func RegisterAPI(studioURL string, info compatibility.APIInfo) {
 		return
 	}
 	api := compatibility.SelectHighestMutual(info)
-	negotiatedAPIs.Store(parsed.Scheme+"://"+parsed.Host, api.Version)
+	storeAPI(parsed, api.Version)
+}
+
+// VersionForURL returns the negotiated API version for a Studio URL.
+func VersionForURL(studioURL string) string {
+	parsed, err := url.Parse(studioURL)
+	if err != nil {
+		return compatibility.CurrentAPIVersion
+	}
+	return apiVersionForURL(parsed)
 }
 
 func apiVersionForURL(requestURL *url.URL) string {
@@ -53,4 +114,11 @@ func apiVersionForURL(requestURL *url.URL) string {
 		}
 	}
 	return compatibility.CurrentAPIVersion
+}
+
+func storeAPI(requestURL *url.URL, version string) {
+	if requestURL == nil || requestURL.Scheme == "" || requestURL.Host == "" {
+		return
+	}
+	negotiatedAPIs.Store(requestURL.Scheme+"://"+requestURL.Host, version)
 }
