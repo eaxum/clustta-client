@@ -36,7 +36,6 @@ func PullData(ctx context.Context, projectPath, remoteUrl string, userId string,
 		return err
 	}
 	defer dbConn.Close()
-
 	tx, err := dbConn.Beginx()
 	if err != nil {
 		return err
@@ -177,15 +176,14 @@ func PullData(ctx context.Context, projectPath, remoteUrl string, userId string,
 }
 
 func PullLatestCheckpoints(ctx context.Context, projectPath, remoteUrl string, userId string, callback func(int, int, string, string)) error {
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-
 	dbConn, err := utils.OpenDb(projectPath)
 	if err != nil {
 		return err
 	}
 	defer dbConn.Close()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 
 	tx, err := dbConn.Beginx()
 	if err != nil {
