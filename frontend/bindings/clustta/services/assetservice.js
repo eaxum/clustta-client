@@ -542,6 +542,18 @@ export function ResolveDependencyBuildPlan(projectPath, assetId) {
 }
 
 /**
+ * ResolveDependencyBuildPlanWithActivity resolves a cancellable desktop plan.
+ * @param {string} projectPath
+ * @param {string} assetId
+ * @returns {$CancellablePromise<models$0.DependencyBuildPlan>}
+ */
+export function ResolveDependencyBuildPlanWithActivity(projectPath, assetId) {
+    return $Call.ByID(1701734018, projectPath, assetId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType12($result);
+    }));
+}
+
+/**
  * ResolveDependencyGraphPlan returns checkpoint metadata without build readiness checks.
  * @param {string} projectPath
  * @param {string} assetId

@@ -653,17 +653,10 @@ const cancelRename = () => {
 };
 
 // Builds the focused asset with all transitive dependencies.
-const buildWithDependencies = async () => {
+const buildWithDependencies = () => {
   if (!isAssetInFocus.value || !userStore.canDo('pull_chunk')) return;
-  try {
-    const plan = await AssetService.ResolveDependencyBuildPlan(
-      projectStore.activeProject.uri,
-      props.asset.id,
-    );
-    modals.openDependencyBuildPlan(props.asset.id, plan);
-  } catch (error) {
-    notificationStore.errorNotification(t('notifications.errorRevertingAssets'), error);
-  }
+  const rootAssetId = props.asset.id;
+  modals.openDependencyBuildPlan(rootAssetId);
 };
 
 // Shows a popup modal when user cannot modify the asset.

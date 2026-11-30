@@ -254,16 +254,21 @@ type DependencyGraphPlan struct {
 }
 
 type DependencyBuildPlanEntry struct {
-	AssetId            string   `json:"asset_id"`
-	CheckpointId       string   `json:"checkpoint_id"`
-	DependencyDepth    int      `json:"dependency_depth"`
-	ResolutionMode     string   `json:"resolution_mode"`
-	DependencyEdgeId   string   `json:"dependency_edge_id,omitempty"`
-	RequestedByAssetId string   `json:"requested_by_asset_id,omitempty"`
-	ResolutionPath     []string `json:"resolution_path"`
-	MissingChunks      bool     `json:"missing_chunks"`
-	FileStatus         string   `json:"file_status"`
-	RequiresOverwrite  bool     `json:"requires_overwrite"`
+	AssetId                  string   `json:"asset_id"`
+	AssetName                string   `json:"asset_name"`
+	AssetExtension           string   `json:"asset_extension"`
+	CheckpointId             string   `json:"checkpoint_id"`
+	DependencyDepth          int      `json:"dependency_depth"`
+	ResolutionMode           string   `json:"resolution_mode"`
+	ResolutionLabel          string   `json:"resolution_label,omitempty"`
+	DependencyEdgeId         string   `json:"dependency_edge_id,omitempty"`
+	DependencyCollectionId   string   `json:"dependency_collection_id,omitempty"`
+	DependencyCollectionName string   `json:"dependency_collection_name,omitempty"`
+	RequestedByAssetId       string   `json:"requested_by_asset_id,omitempty"`
+	ResolutionPath           []string `json:"resolution_path"`
+	MissingChunks            bool     `json:"missing_chunks"`
+	FileStatus               string   `json:"file_status"`
+	RequiresOverwrite        bool     `json:"requires_overwrite"`
 }
 
 type DependencyBuildConflict struct {

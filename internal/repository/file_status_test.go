@@ -87,6 +87,31 @@ func TestGetAssetFileStatusInvalidatesChangedCheckpoints(t *testing.T) {
 	}
 }
 
+func TestGetAssetFileStatusUsesMatchingCheckpointMetadata(t *testing.T) {
+	filePath := writeStatusTestFile(t, "asset.blend", "content")
+	fileInfo, err := os.Stat(filePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset := models.Asset{FilePath: filePath}
+	checkpoints := []models.Checkpoint{{
+		Id:           "checkpoint",
+		FileSize:     int(fileInfo.Size()),
+		TimeModified: int(fileInfo.ModTime().Unix()),
+	}}
+	hashCalls := 0
+	status, err := getAssetFileStatus(&asset, checkpoints, func(string) (string, error) {
+		hashCalls++
+		return "", nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status != "normal" || hashCalls != 0 {
+		t.Fatalf("expected metadata match without hashing, got status %q and %d hashes", status, hashCalls)
+	}
+}
+
 func writeStatusTestFile(t *testing.T, name string, content string) string {
 	t.Helper()
 	filePath := filepath.Join(t.TempDir(), name)

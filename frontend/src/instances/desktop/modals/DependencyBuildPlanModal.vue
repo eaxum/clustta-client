@@ -2,72 +2,84 @@
   <div class="modal-container dependency-build-modal" v-stop-propagation v-esc="closeModal">
     <HeaderArea title="Download" :icon="getAppIcon('download')" />
     <div class="general-container build-plan-container">
-      <div class="preview-header">
-        <div class="build-summary">
-          <span class="build-target" v-tooltip="rootAsset.name">{{ rootAsset.name || 'Download preview' }}</span>
-          <span>{{ selectedCount }} of {{ plan.entries.length }} selected</span>
-          <span v-if="selectedMissingChunkCount">{{ selectedMissingChunkCount }} downloads</span>
-          <span v-if="selectedModifiedEntries.length" class="build-warning">
-            {{ selectedModifiedEntries.length }} modified files
-          </span>
+      <div v-if="isPlanning" class="planning-state" role="status" aria-label="Planning dependency build">
+        <div class="planning-copy">
+          <strong>Planning dependency build</strong>
+          <span>Resolving checkpoints, downloads, and local file state...</span>
         </div>
-        <div class="preview-actions">
-          <button type="button" :disabled="isBuilding" @click="selectAll">Select all</button>
-          <button type="button" :disabled="isBuilding" @click="clearSelection">Clear</button>
+        <ListSkeleton :height="PLANNING_SKELETON_HEIGHT" :itemHeight="PLAN_ROW_HEIGHT" />
+        <div class="pop-up-actions">
+          <GeneralButton label="Cancel" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
         </div>
       </div>
 
-      <div class="build-controls">
-        <label class="direct-toggle">
-          <span>Only direct</span>
-          <ToggleSwitch :switchValueProp="onlyDirect" @click="toggleOnlyDirect" />
-        </label>
-        <label class="extension-filter">
-          <span>File type</span>
-          <DropDownBox class="extension-dropdown" :items="extensionOptions" :selectedItem="selectedExtension"
-            :onSelect="selectExtension" :disabled="isBuilding" :fullWidth="false" :fixedWidth="true"
-            :useFilter="false" />
-        </label>
+      <div v-else-if="planningError" class="planning-error" role="alert">
+        <strong>Could not prepare the dependency plan</strong>
+        <span>{{ planningError }}</span>
+        <GeneralButton label="Retry" :buttonFunction="loadPlan" />
       </div>
 
-      <div class="build-preview-scroll">
-        <div v-if="plan.conflicts.length" class="build-alert build-conflict" role="alert">
-          <strong>Dependency conflicts</strong>
-          <div v-for="conflict in plan.conflicts" :key="conflict.asset_id || conflict.message">
-            {{ conflict.message }}
+      <template v-else>
+        <div class="preview-header">
+          <div class="build-summary">
+            <span class="build-target" v-tooltip="rootAsset.name">{{ rootAsset.name || 'Download preview' }}</span>
+            <span>{{ selectedCount }} of {{ plan.entries.length }} selected</span>
+            <span v-if="selectedMissingChunkCount">{{ selectedMissingChunkCount }} downloads</span>
+            <span v-if="selectedModifiedEntries.length" class="build-warning">
+              {{ selectedModifiedEntries.length }} modified files
+            </span>
+          </div>
+          <div class="preview-actions">
+            <button type="button" :disabled="isBuilding" @click="selectAll">Select all</button>
+            <button type="button" :disabled="isBuilding" @click="clearSelection">Clear</button>
           </div>
         </div>
 
-        <div v-if="plan.warnings.length" class="build-alert">
-          <div v-for="warning in plan.warnings" :key="warning">{{ warning }}</div>
+        <div class="build-controls">
+          <label class="direct-toggle">
+            <span>Only direct</span>
+            <ToggleSwitch :switchValueProp="onlyDirect" @click="toggleOnlyDirect" />
+          </label>
+          <label class="extension-filter">
+            <span>File type</span>
+            <DropDownBox class="extension-dropdown" :items="extensionOptions" :selectedItem="selectedExtension"
+              :onSelect="selectExtension" :disabled="isBuilding" :fullWidth="false" :fixedWidth="true"
+              :useFilter="false" />
+          </label>
         </div>
 
-        <BuildPlanSection title="Selected asset" :entries="rootEntries" :expanded="expandedSections.root"
-          :assetsById="assetsById" :selectedAssetIds="selectedAssetIds" :isBuilding="isBuilding"
-          :entryRequirement="entryRequirement" @toggle="toggleSection('root')" @toggle-entry="toggleEntry" />
-        <BuildPlanSection title="Direct dependencies" :entries="directEntries" :expanded="expandedSections.direct"
-          :assetsById="assetsById" :selectedAssetIds="selectedAssetIds" :isBuilding="isBuilding"
-          :entryRequirement="entryRequirement" @toggle="toggleSection('direct')" @toggle-entry="toggleEntry" />
-        <BuildPlanSection title="Transitive dependencies" :entries="transitiveEntries"
-          :expanded="expandedSections.transitive" :assetsById="assetsById" :selectedAssetIds="selectedAssetIds"
-          :isBuilding="isBuilding" :entryRequirement="entryRequirement" @toggle="toggleSection('transitive')"
-          @toggle-entry="toggleEntry" />
-      </div>
+        <div class="build-preview-scroll">
+          <div v-if="plan.conflicts.length" class="build-alert build-conflict" role="alert">
+            <strong>Dependency conflicts</strong>
+            <div v-for="conflict in plan.conflicts" :key="conflict.asset_id || conflict.message">
+              {{ conflict.message }}
+            </div>
+          </div>
 
-      <div v-if="selectedModifiedEntries.length" class="overwrite-confirmation">
-        <CheckBox v-model="allowModified" :disabled="isBuilding" ariaLabel="Overwrite locally modified files" />
-        <span>
-          Overwrite {{ selectedModifiedEntries.length }} locally modified
-          {{ selectedModifiedEntries.length === 1 ? 'file' : 'files' }}
-        </span>
-      </div>
+          <div v-if="plan.warnings.length" class="build-alert">
+            <div v-for="warning in plan.warnings" :key="warning">{{ warning }}</div>
+          </div>
 
-      <div class="pop-up-actions">
-        <GeneralButton label="Cancel" :fullWidth="true" :buttonFunction="closeModal" :colored="false"
-          :isActive="!isBuilding" />
-        <GeneralButton :label="`Download selected (${selectedCount})`" :fullWidth="true" :isActive="canBuild"
-          :loading="isBuilding" @click="executeBuild" />
-      </div>
+          <BuildPlanVirtualList :entries="plan.entries" :expandedSections="expandedSections"
+            :selectedAssetIds="selectedAssetIds" :isBuilding="isBuilding" :entryRequirement="entryRequirement"
+            :extensionIcons="extensionIcons" @toggle-section="toggleSection" @toggle-entry="toggleEntry" />
+        </div>
+
+        <div v-if="selectedModifiedEntries.length" class="overwrite-confirmation">
+          <CheckBox v-model="allowModified" :disabled="isBuilding" ariaLabel="Overwrite locally modified files" />
+          <span>
+            Overwrite {{ selectedModifiedEntries.length }} locally modified
+            {{ selectedModifiedEntries.length === 1 ? 'file' : 'files' }}
+          </span>
+        </div>
+
+        <div class="pop-up-actions">
+          <GeneralButton label="Cancel" :fullWidth="true" :buttonFunction="closeModal" :colored="false"
+            :isActive="!isBuilding" />
+          <GeneralButton :label="`Download selected (${selectedCount})`" :fullWidth="true" :isActive="canBuild"
+            :loading="isBuilding" @click="executeBuild" />
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -81,43 +93,43 @@ import HeaderArea from '@/instances/common/components/HeaderArea.vue';
 import CheckBox from '@/instances/common/components/CheckBox.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
-import BuildPlanSection from '@/instances/desktop/components/BuildPlanSection.vue';
+import BuildPlanVirtualList from '@/instances/desktop/components/BuildPlanVirtualList.vue';
+import ListSkeleton from '@/instances/desktop/components/ListSkeleton.vue';
 import { useDesktopModalStore } from '@/stores/desktopModals';
+import { useActivityStore } from '@/stores/activity';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
 import { useProjectStore } from '@/stores/projects';
-import { isCancellationError } from '@/lib/errors';
+import { formatError, isCancellationError } from '@/lib/errors';
+
+const PLANNING_SKELETON_HEIGHT = 280;
+const PLAN_ROW_HEIGHT = 50;
 
 const { t } = useI18n();
 const modals = useDesktopModalStore();
+const activityStore = useActivityStore();
 const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
 const allowModified = ref(false);
-const assetsById = ref(new Map());
-const dependencyEdges = ref(new Map());
 const isBuilding = ref(false);
+const isPlanning = ref(!modals.dependencyBuildPlan.plan);
 const onlyDirect = ref(false);
+const planningError = ref('');
 const selectedAssetIds = ref(new Set());
 const extensionIcons = ref(new Map());
 const selectedExtension = ref('all');
 const expandedSections = reactive({ root: true, direct: true, transitive: true });
 const plan = computed(() => modals.dependencyBuildPlan.plan || { entries: [], warnings: [], conflicts: [] });
 
-const selectedFirst = entries => [...entries].sort((first, second) => {
-  return Number(selectedAssetIds.value.has(second.asset_id)) - Number(selectedAssetIds.value.has(first.asset_id));
-});
-const rootEntries = computed(() => selectedFirst(plan.value.entries.filter(entry => entry.dependency_depth === 0)));
-const directEntries = computed(() => selectedFirst(plan.value.entries.filter(entry => entry.dependency_depth === 1)));
-const transitiveEntries = computed(() => selectedFirst(plan.value.entries.filter(entry => entry.dependency_depth > 1)));
+const rootEntries = computed(() => plan.value.entries.filter(entry => entry.dependency_depth === 0));
+const directEntries = computed(() => plan.value.entries.filter(entry => entry.dependency_depth === 1));
 const selectedEntries = computed(() => plan.value.entries.filter(entry => selectedAssetIds.value.has(entry.asset_id)));
 const selectedCount = computed(() => selectedEntries.value.length);
 const selectedModifiedEntries = computed(() => selectedEntries.value.filter(entry => entry.requires_overwrite));
 const selectedMissingChunkCount = computed(() => selectedEntries.value.filter(entry => entry.missing_chunks).length);
 const availableExtensions = computed(() => {
-  const extensions = plan.value.entries
-    .map(entry => normalizeExtension(assetsById.value.get(entry.asset_id)?.extension))
-    .filter(Boolean);
+  const extensions = plan.value.entries.map(entry => normalizeExtension(entry.asset_extension)).filter(Boolean);
   return [...new Set(extensions)].sort();
 });
 const extensionOptions = computed(() => [
@@ -126,7 +138,7 @@ const extensionOptions = computed(() => [
     id: extension,
     name: extension,
     selectionValue: extension,
-    icon: extensionIcons.value.get(extension) || '/file-icons/default.svg',
+    icon: extensionIcons.value.get(extension.replace(/^\./, '')) || '/file-icons/default.svg',
   })),
 ]);
 const canBuild = computed(() => {
@@ -135,53 +147,55 @@ const canBuild = computed(() => {
     && plan.value.conflicts.length === 0
     && (selectedModifiedEntries.value.length === 0 || allowModified.value);
 });
+const rootAsset = computed(() => {
+  const entry = plan.value.entries.find(candidate => candidate.asset_id === modals.dependencyBuildPlan.rootAssetId);
+  return { name: entry?.asset_name || 'Download preview' };
+});
 
-const rootAsset = computed(() => assetItem(modals.dependencyBuildPlan.rootAssetId));
 const getAppIcon = iconName => iconStore.getAppIcon(iconName);
-const assetItem = assetId => assetsById.value.get(assetId) || { name: 'Loading asset...' };
 const normalizeExtension = extension => {
   if (!extension) return '';
   return extension.startsWith('.') ? extension.toLowerCase() : `.${extension.toLowerCase()}`;
 };
-const entryRequirement = (entry) => {
-  const edge = dependencyEdges.value.get(entry.dependency_edge_id);
-  if (entry.resolution_mode === 'tagged') return edge?.tag_name || 'Tagged';
+const entryRequirement = entry => {
+  if (entry.resolution_mode === 'tagged') return entry.resolution_label || 'Tagged';
   if (entry.resolution_mode === 'pinned') {
-    return edge?.resolved_checkpoint_id === entry.checkpoint_id && edge.resolved_checkpoint_label
-      ? `Pinned - ${edge.resolved_checkpoint_label}`
-      : 'Pinned';
+    return entry.resolution_label ? `Pinned - ${entry.resolution_label}` : 'Pinned';
   }
   return 'Latest';
 };
 const closeModal = () => {
   if (isBuilding.value) return;
+  if (isPlanning.value) {
+    const operation = activityStore.operations.find(item => {
+      const pending = item.status === 'running' || item.status === 'queued';
+      const includesRoot = item.assets?.some(asset => asset.id === modals.dependencyBuildPlan.rootAssetId);
+      return pending && item.kind === 'build-plan' && includesRoot;
+    });
+    if (operation) activityStore.cancel(operation.operation_id);
+  }
   modals.disableAllModals();
 };
-
 const replaceSelection = entries => {
   selectedAssetIds.value = new Set(entries.map(entry => entry.asset_id));
   allowModified.value = false;
 };
-
 const selectAll = () => {
   onlyDirect.value = false;
   selectedExtension.value = 'all';
   replaceSelection(plan.value.entries);
 };
-
 const clearSelection = () => {
   onlyDirect.value = false;
   selectedExtension.value = 'all';
   replaceSelection([]);
 };
-
 const toggleOnlyDirect = () => {
   if (isBuilding.value) return;
   onlyDirect.value = !onlyDirect.value;
   selectedExtension.value = 'all';
   replaceSelection(onlyDirect.value ? [...rootEntries.value, ...directEntries.value] : plan.value.entries);
 };
-
 const selectExtension = extension => {
   selectedExtension.value = extension;
   onlyDirect.value = false;
@@ -189,35 +203,48 @@ const selectExtension = extension => {
     replaceSelection(plan.value.entries);
     return;
   }
-  replaceSelection(plan.value.entries.filter(entry => {
-    const asset = assetsById.value.get(entry.asset_id);
-    return normalizeExtension(asset?.extension) === extension;
-  }));
+  replaceSelection(plan.value.entries.filter(entry => normalizeExtension(entry.asset_extension) === extension));
 };
-
 const loadExtensionIcons = async () => {
   const iconEntries = await Promise.all(availableExtensions.value.map(async extension => {
-    const icon = await iconStore.getIcon(extension.replace(/^\./, ''));
-    return [extension, icon || '/file-icons/default.svg'];
+    const normalized = extension.replace(/^\./, '');
+    const icon = await iconStore.getIcon(normalized);
+    return [normalized, icon || '/file-icons/default.svg'];
   }));
   extensionIcons.value = new Map(iconEntries);
 };
-
 const toggleEntry = assetId => {
   const nextSelection = new Set(selectedAssetIds.value);
-  if (nextSelection.has(assetId)) {
-    nextSelection.delete(assetId);
-  } else {
-    nextSelection.add(assetId);
-  }
+  if (nextSelection.has(assetId)) nextSelection.delete(assetId);
+  else nextSelection.add(assetId);
   selectedAssetIds.value = nextSelection;
   allowModified.value = false;
 };
-
 const toggleSection = section => {
   expandedSections[section] = !expandedSections[section];
 };
-
+const loadPlan = async () => {
+  const rootAssetId = modals.dependencyBuildPlan.rootAssetId;
+  const projectUri = projectStore.activeProject?.uri;
+  if (!rootAssetId || !projectUri) {
+    planningError.value = 'The project or root asset is no longer available.';
+    isPlanning.value = false;
+    return;
+  }
+  isPlanning.value = true;
+  planningError.value = '';
+  try {
+    const resolvedPlan = await AssetService.ResolveDependencyBuildPlanWithActivity(projectUri, rootAssetId);
+    if (modals.dependencyBuildPlan.rootAssetId !== rootAssetId || projectStore.activeProject?.uri !== projectUri) return;
+    modals.dependencyBuildPlan.plan = resolvedPlan;
+    replaceSelection(resolvedPlan.entries);
+    await loadExtensionIcons();
+  } catch (error) {
+    planningError.value = isCancellationError(error) ? 'Planning was cancelled.' : formatError(error);
+  } finally {
+    isPlanning.value = false;
+  }
+};
 const executeBuild = async () => {
   if (!canBuild.value) return;
   isBuilding.value = true;
@@ -244,19 +271,12 @@ const executeBuild = async () => {
 };
 
 onMounted(async () => {
-  replaceSelection(plan.value.entries);
-  try {
-    const assets = await AssetService.GetAssets(projectStore.activeProject.uri);
-    assetsById.value = new Map(assets.map(asset => [asset.id, asset]));
-    await loadExtensionIcons();
-    const ownerIds = [...new Set(plan.value.entries.map(entry => entry.requested_by_asset_id).filter(Boolean))];
-    const edgeGroups = await Promise.all(ownerIds.map(assetId => (
-      AssetService.GetAssetDependencyEdges(projectStore.activeProject.uri, assetId)
-    )));
-    dependencyEdges.value = new Map(edgeGroups.flat().map(edge => [edge.id, edge]));
-  } catch (error) {
-    notificationStore.errorNotification(t('notifications.errorLoadingProjectData'), error);
+  if (!modals.dependencyBuildPlan.plan) {
+    await loadPlan();
+    return;
   }
+  replaceSelection(plan.value.entries);
+  await loadExtensionIcons();
 });
 </script>
 
@@ -278,6 +298,30 @@ onMounted(async () => {
   align-items: stretch;
   gap: 1rem;
   overflow: hidden;
+  color: var(--text);
+}
+
+.planning-state,
+.planning-error {
+  display: flex;
+  flex-direction: column;
+  min-width: 50vw;
+  gap: 1rem;
+}
+
+.planning-copy,
+.planning-error {
+  color: var(--text-muted);
+}
+
+.planning-copy {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.planning-copy strong,
+.planning-error strong {
   color: var(--text);
 }
 
@@ -309,9 +353,16 @@ onMounted(async () => {
   color: var(--text);
 }
 
-.preview-actions {
+.preview-actions,
+.build-controls,
+.direct-toggle,
+.extension-filter,
+.overwrite-confirmation {
   display: flex;
   align-items: center;
+}
+
+.preview-actions {
   gap: 1rem;
 }
 
@@ -333,16 +384,12 @@ onMounted(async () => {
 }
 
 .build-controls {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
 .direct-toggle,
 .extension-filter {
-  display: flex;
-  align-items: center;
   gap: .75rem;
   color: var(--text-muted);
   font-size: .85rem;
@@ -355,21 +402,7 @@ onMounted(async () => {
 .build-preview-scroll {
   min-width: 50vw;
   min-height: 0;
-  max-height: min(420px, 50vh);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--surface-4) transparent;
-}
-
-.build-preview-scroll::-webkit-scrollbar {
-  width: 4px;
-}
-
-.build-preview-scroll::-webkit-scrollbar-thumb {
-  border-radius: var(--small-radius);
-  background-color: var(--surface-4);
+  overflow: hidden;
 }
 
 .build-alert {
@@ -394,8 +427,6 @@ onMounted(async () => {
 }
 
 .overwrite-confirmation {
-  display: flex;
-  align-items: center;
   gap: .5rem;
   font-size: .85rem;
   color: var(--warning);

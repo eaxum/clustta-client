@@ -216,6 +216,18 @@
         ]
       },
       {
+        "name": "ResolveEditorAction",
+        "params": [
+          "toolCallID:string",
+          "success:bool",
+          "errorMessage:string",
+          "data:map[string]interface{}"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
         "name": "RetryLastTurn",
         "params": [
           "projectPath:string"
@@ -870,6 +882,17 @@
         ]
       },
       {
+        "name": "ResolveDependencyBuildPlanWithActivity",
+        "params": [
+          "projectPath:string",
+          "assetId:string"
+        ],
+        "returns": [
+          "models.DependencyBuildPlan",
+          "error"
+        ]
+      },
+      {
         "name": "ResolveDependencyGraphPlan",
         "params": [
           "projectPath:string",
@@ -1300,6 +1323,26 @@
         ]
       },
       {
+        "name": "AddCodeCheckpoint",
+        "params": [
+          "projectPath:string",
+          "assetId:string",
+          "content:string",
+          "encoding:string",
+          "expectedWorkingIdentity:string",
+          "message:string",
+          "previewPath:string",
+          "groupId:string",
+          "useAsThumbnail:bool",
+          "sendToIntegration:bool",
+          "sourceCheckpointId:string"
+        ],
+        "returns": [
+          "[]models.Checkpoint",
+          "error"
+        ]
+      },
+      {
         "name": "AddMissingGroupIds",
         "params": [
           "projectPath:string"
@@ -1370,6 +1413,7 @@
           "remoteUrl:string",
           "rootAssetId:string",
           "expectedFingerprint:string",
+          "selectedAssetIds:[]string",
           "allowModified:bool"
         ],
         "returns": [
@@ -1439,6 +1483,18 @@
         ],
         "returns": [
           "[]repository.CompatTimeline",
+          "error"
+        ]
+      },
+      {
+        "name": "ReadCodeCheckpoint",
+        "params": [
+          "projectPath:string",
+          "assetId:string",
+          "checkpointId:string"
+        ],
+        "returns": [
+          "CodeCheckpointDocument",
           "error"
         ]
       },
@@ -2350,11 +2406,24 @@
       {
         "name": "ClassifyCodeFile",
         "params": [
-          "projectRoot:string",
+          "projectPath:string",
           "path:string"
         ],
         "returns": [
           "CodeFileClassification",
+          "error"
+        ]
+      },
+      {
+        "name": "CreateCodeFile",
+        "params": [
+          "projectPath:string",
+          "directory:string",
+          "name:string",
+          "content:string"
+        ],
+        "returns": [
+          "CodeFileDocument",
           "error"
         ]
       },
@@ -2660,7 +2729,7 @@
       {
         "name": "ReadCodeFile",
         "params": [
-          "projectRoot:string",
+          "projectPath:string",
           "path:string"
         ],
         "returns": [
@@ -2716,9 +2785,10 @@
       {
         "name": "SearchCodeFiles",
         "params": [
-          "root:string",
+          "projectPath:string",
           "query:string",
-          "maximumResults:int"
+          "maximumResults:int",
+          "ignoreLines:[]string"
         ],
         "returns": [
           "[]CodeFileSearchResult",
@@ -2764,7 +2834,7 @@
       {
         "name": "WriteCodeFile",
         "params": [
-          "projectRoot:string",
+          "projectPath:string",
           "path:string",
           "content:string",
           "expectedIdentity:string"
@@ -3840,6 +3910,14 @@
         ]
       },
       {
+        "name": "GetCodeEditorPreferences",
+        "params": null,
+        "returns": [
+          "settings.CodeEditorPreferences",
+          "error"
+        ]
+      },
+      {
         "name": "GetCodeEditorSession",
         "params": [
           "projectId:string"
@@ -4261,6 +4339,15 @@
         "name": "SetBridgeEnabled",
         "params": [
           "enabled:bool"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "SetCodeEditorPreferences",
+        "params": [
+          "preferences:settings.CodeEditorPreferences"
         ],
         "returns": [
           "error"

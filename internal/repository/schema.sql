@@ -572,6 +572,7 @@ CREATE TABLE IF NOT EXISTS asset_checkpoint (
 );
 
 CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_source ON asset_checkpoint(source_checkpoint_id);
+CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_latest ON asset_checkpoint(asset_id, trashed, created_at DESC);
 
 CREATE TRIGGER IF NOT EXISTS asset_checkpoint_source_insert BEFORE INSERT ON asset_checkpoint
 WHEN NEW.source_checkpoint_id IS NOT NULL

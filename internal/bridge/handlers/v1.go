@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
@@ -179,6 +180,7 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 			"assets.dependencies.import",
 			"assets.dependency_selectors",
 			"assets.build_plan",
+			"assets.build_plan_job",
 			"assets.build",
 			"assets.sync",
 			"assets.get_latest",
@@ -1412,6 +1414,20 @@ func V1DependencyBuildPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonResponse(w, http.StatusOK, plan)
+}
+
+func V1StartDependencyBuildPlan(w http.ResponseWriter, r *http.Request) {
+	project, asset, ok := requestAsset(w, r)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	idempotencyKey := operationKey(r, project.Id, asset.Id, "build-plan")
+	job := startJobWithCancel("build-plan", idempotencyKey, true, cancel, func(update func(string, int)) (any, error) {
+		update("Resolving dependency plan", 10)
+		return services.ResolveDependencyBuildPlanContext(ctx, project.Uri, asset.Id)
+	})
+	jsonResponse(w, http.StatusAccepted, job)
 }
 
 func V1RevertAsset(w http.ResponseWriter, r *http.Request) {

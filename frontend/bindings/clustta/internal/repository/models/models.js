@@ -688,6 +688,20 @@ export class DependencyBuildPlanEntry {
              */
             this["asset_id"] = "";
         }
+        if (!("asset_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["asset_name"] = "";
+        }
+        if (!("asset_extension" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["asset_extension"] = "";
+        }
         if (!("checkpoint_id" in $$source)) {
             /**
              * @member
@@ -714,7 +728,28 @@ export class DependencyBuildPlanEntry {
              * @member
              * @type {string | undefined}
              */
+            this["resolution_label"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
             this["dependency_edge_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["dependency_collection_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["dependency_collection_name"] = undefined;
         }
         if (/** @type {any} */(false)) {
             /**
@@ -761,10 +796,10 @@ export class DependencyBuildPlanEntry {
      * @returns {DependencyBuildPlanEntry}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType0;
+        const $$createField11_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("resolution_path" in $$parsedSource) {
-            $$parsedSource["resolution_path"] = $$createField6_0($$parsedSource["resolution_path"]);
+            $$parsedSource["resolution_path"] = $$createField11_0($$parsedSource["resolution_path"]);
         }
         return new DependencyBuildPlanEntry(/** @type {Partial<DependencyBuildPlanEntry>} */($$parsedSource));
     }

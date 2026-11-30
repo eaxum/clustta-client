@@ -2,6 +2,7 @@ package repository
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -210,6 +211,156 @@ func TestDependencyGraphPlanSkipsBuildReadiness(t *testing.T) {
 	for _, field := range []string{"missing_chunks", "file_status", "requires_overwrite"} {
 		if strings.Contains(string(payload), field) {
 			t.Fatalf("graph response exposes unchecked build field %s", field)
+		}
+	}
+}
+
+func TestDependencyBuildPlanGroupsCollectionAssets(t *testing.T) {
+	_, tx := openDependencyTestDB(t)
+	if _, err := tx.Exec(
+		"INSERT INTO config (name, value, mtime) VALUES ('working_dir', ?, 1)",
+		t.TempDir(),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO status (id, mtime, name, short_name) VALUES ('status', 1, 'Todo', 'todo');
+		INSERT INTO asset_type (id, mtime, name, icon) VALUES ('asset-type', 1, 'Asset', 'asset');
+		INSERT INTO collection_type (id, mtime, name, icon) VALUES ('collection-type', 1, 'Folder', 'folder');
+		INSERT INTO collection (id, created_at, mtime, name, collection_type_id, parent_id)
+		VALUES ('frames', 1, 1, 'Frames', 'collection-type', '');
+	`); err != nil {
+		t.Fatal(err)
+	}
+	insertDependencyType(t, tx)
+	insertDependencyAsset(t, tx, "root")
+	insertDependencyAsset(t, tx, "frame")
+	if _, err := tx.Exec("UPDATE asset SET collection_id = 'frames', extension = '.exr' WHERE id = 'frame'"); err != nil {
+		t.Fatal(err)
+	}
+	addBuildPlanCheckpoint(t, tx, "root", "root-cp", 1)
+	addBuildPlanCheckpoint(t, tx, "frame", "frame-cp", 2)
+	if _, err := tx.Exec(`
+		INSERT INTO collection_dependency (id, mtime, asset_id, dependency_id, dependency_type_id)
+		VALUES ('frames-edge', 1, 'root', 'frames', 'reference')
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	plan, err := ResolveDependencyBuildPlan(tx, "root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range plan.Entries {
+		if entry.AssetId != "frame" {
+			continue
+		}
+		if entry.AssetName != "frame" || entry.AssetExtension != ".exr" {
+			t.Fatalf("missing asset display metadata: %+v", entry)
+		}
+		if entry.DependencyCollectionId != "frames" || entry.DependencyCollectionName != "Frames" {
+			t.Fatalf("missing collection grouping metadata: %+v", entry)
+		}
+		return
+	}
+	t.Fatal("collection dependency entry was not resolved")
+}
+
+func TestAssetCheckpointLatestIndexMatchesPlannerLookup(t *testing.T) {
+	_, tx := openDependencyTestDB(t)
+	indexColumns := []struct {
+		Name string `db:"name"`
+	}{}
+	if err := tx.Select(&indexColumns, "SELECT name FROM pragma_index_info('idx_asset_checkpoint_latest') ORDER BY seqno"); err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, 0, len(indexColumns))
+	for _, column := range indexColumns {
+		names = append(names, column.Name)
+	}
+	if !reflect.DeepEqual(names, []string{"asset_id", "trashed", "created_at"}) {
+		t.Fatalf("unexpected latest-checkpoint index columns: %v", names)
+	}
+}
+
+func BenchmarkDependencyBuildPlanLargeCollection(b *testing.B) {
+	db, err := sqlx.Open("sqlite3", filepath.Join(b.TempDir(), "project.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(ProjectSchema); err != nil {
+		b.Fatal(err)
+	}
+	tx, err := db.Beginx()
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec(`
+		INSERT INTO config (name, value, mtime) VALUES ('working_dir', '/missing', 1);
+		INSERT INTO status (id, mtime, name, short_name) VALUES ('status', 1, 'Todo', 'todo');
+		INSERT INTO asset_type (id, mtime, name, icon) VALUES ('asset-type', 1, 'Asset', 'asset');
+		INSERT INTO collection_type (id, mtime, name, icon) VALUES ('collection-type', 1, 'Folder', 'folder');
+		INSERT INTO dependency_type (id, mtime, name) VALUES ('reference', 1, 'Reference');
+		INSERT INTO collection (id, created_at, mtime, name, collection_type_id, parent_id)
+		VALUES ('frames', 1, 1, 'Frames', 'collection-type', '');
+		INSERT INTO asset (id, created_at, mtime, name, extension, status_id, asset_type_id)
+		VALUES ('root', 1, 1, 'root', '.blend', 'status', 'asset-type');
+		INSERT INTO asset_checkpoint (
+			id, created_at, mtime, asset_id, xxhash_checksum, time_modified,
+			file_size, chunks, author_id, group_id
+		) VALUES ('root-cp', 1, 1, 'root', 'root', 1, 1, 'root-chunk', 'author', 'root-group');
+		INSERT INTO collection_dependency (id, mtime, asset_id, dependency_id, dependency_type_id)
+		VALUES ('frames-edge', 1, 'root', 'frames', 'reference');
+	`); err != nil {
+		b.Fatal(err)
+	}
+	assetStatement, err := tx.Prepare(`
+		INSERT INTO asset (
+			id, created_at, mtime, name, extension, status_id, asset_type_id, collection_id
+		) VALUES (?, 1, 1, ?, '.exr', 'status', 'asset-type', 'frames')
+	`)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer assetStatement.Close()
+	checkpointStatement, err := tx.Prepare(`
+		INSERT INTO asset_checkpoint (
+			id, created_at, mtime, asset_id, xxhash_checksum, time_modified,
+			file_size, chunks, author_id, group_id
+		) VALUES (?, ?, 1, ?, ?, 1, 1, ?, 'author', ?)
+	`)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer checkpointStatement.Close()
+	for index := range 4000 {
+		assetId := fmt.Sprintf("frame-%04d", index)
+		checkpointId := assetId + "-cp"
+		if _, err = assetStatement.Exec(assetId, assetId); err != nil {
+			b.Fatal(err)
+		}
+		if _, err = checkpointStatement.Exec(
+			checkpointId,
+			index+2,
+			assetId,
+			checkpointId,
+			checkpointId+"-chunk",
+			checkpointId+"-group",
+		); err != nil {
+			b.Fatal(err)
+		}
+	}
+
+	b.ResetTimer()
+	for range b.N {
+		plan, resolveErr := ResolveDependencyBuildPlan(tx, "root")
+		if resolveErr != nil {
+			b.Fatal(resolveErr)
+		}
+		if len(plan.Entries) != 4001 {
+			b.Fatalf("expected 4001 entries, got %d", len(plan.Entries))
 		}
 	}
 }

@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"clustta/internal/activity"
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
 	"clustta/internal/error_service"
@@ -13,6 +14,7 @@ import (
 	"clustta/internal/transfer"
 	"clustta/internal/utils"
 	"clustta/output"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -1857,6 +1859,85 @@ func (t *AssetService) ResolveDependencyGraphPlan(projectPath, assetId string) (
 
 // ResolveDependencyBuildPlan returns a frozen dependency-first checkpoint plan.
 func (t *AssetService) ResolveDependencyBuildPlan(projectPath, assetId string) (models.DependencyBuildPlan, error) {
+	return t.resolveDependencyBuildPlan(context.Background(), projectPath, assetId, "")
+}
+
+// ResolveDependencyBuildPlanWithActivity resolves a cancellable desktop plan.
+func (t *AssetService) ResolveDependencyBuildPlanWithActivity(projectPath, assetId string) (models.DependencyBuildPlan, error) {
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return models.DependencyBuildPlan{}, err
+	}
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		dbConn.Close()
+		return models.DependencyBuildPlan{}, err
+	}
+	projectId, err := utils.GetProjectId(tx)
+	if err != nil {
+		tx.Rollback()
+		dbConn.Close()
+		return models.DependencyBuildPlan{}, err
+	}
+	projectName, err := utils.GetProjectName(tx)
+	if err != nil {
+		tx.Rollback()
+		dbConn.Close()
+		return models.DependencyBuildPlan{}, err
+	}
+	asset, err := repository.GetAsset(tx, assetId)
+	if err != nil {
+		tx.Rollback()
+		dbConn.Close()
+		return models.DependencyBuildPlan{}, err
+	}
+	if err = tx.Rollback(); err != nil {
+		dbConn.Close()
+		return models.DependencyBuildPlan{}, err
+	}
+	if err = dbConn.Close(); err != nil {
+		return models.DependencyBuildPlan{}, err
+	}
+
+	operationId, ctx := activities.Start(context.Background(), activity.Operation{
+		ProjectID:   projectId,
+		ProjectURI:  projectPath,
+		ProjectName: projectName,
+		Kind:        "build-plan",
+		Title:       "Planning dependency build",
+		Assets: []activity.Asset{{
+			ID:             asset.Id,
+			Name:           asset.Name,
+			Extension:      asset.Extension,
+			CollectionID:   asset.CollectionId,
+			CollectionPath: asset.CollectionPath,
+		}},
+	})
+	if err = activities.Wait(ctx, operationId); err != nil {
+		activities.Finish(operationId, err)
+		return models.DependencyBuildPlan{}, err
+	}
+	activities.Update(operationId, func(operation *activity.Operation) {
+		operation.Message = "Resolving checkpoints and local file state"
+		operation.Percentage = 10
+	})
+	plan, err := t.resolveDependencyBuildPlan(ctx, projectPath, assetId, operationId)
+	activities.Finish(operationId, err)
+	return plan, err
+}
+
+// ResolveDependencyBuildPlanContext resolves a plan for cancellable bridge jobs.
+func ResolveDependencyBuildPlanContext(
+	ctx context.Context,
+	projectPath, assetId string,
+) (models.DependencyBuildPlan, error) {
+	return (&AssetService{}).resolveDependencyBuildPlan(ctx, projectPath, assetId, "")
+}
+
+func (t *AssetService) resolveDependencyBuildPlan(
+	ctx context.Context,
+	projectPath, assetId, operationId string,
+) (models.DependencyBuildPlan, error) {
 	plan := models.DependencyBuildPlan{}
 	dbConn, err := utils.OpenDb(projectPath)
 	if err != nil {
@@ -1869,7 +1950,16 @@ func (t *AssetService) ResolveDependencyBuildPlan(projectPath, assetId string) (
 	}
 	defer tx.Rollback()
 
-	plan, err = repository.ResolveDependencyBuildPlan(tx, assetId)
+	var reportProgress func(string, int, int)
+	if operationId != "" {
+		reportProgress = func(message string, current, total int) {
+			activities.Update(operationId, func(operation *activity.Operation) {
+				operation.Message = message
+				operation.Percentage = float64(current * 100 / total)
+			})
+		}
+	}
+	plan, err = repository.ResolveDependencyBuildPlanContext(ctx, tx, assetId, reportProgress)
 	if err != nil {
 		return plan, err
 	}

@@ -1,6 +1,9 @@
 package repository
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -66,6 +69,18 @@ func getAssetFileStatus(
 		checkpointSignature,
 	); found {
 		return status, nil
+	}
+	if len(checkpoints) > 0 &&
+		fileInfo.Size() == int64(checkpoints[0].FileSize) &&
+		fileInfo.ModTime().Unix() == int64(checkpoints[0].TimeModified) {
+		storeFileStatus(cacheKey, fileStatusCacheEntry{
+			fileInfo:            fileInfo,
+			fileSize:            fileInfo.Size(),
+			modifiedAt:          fileInfo.ModTime().UnixNano(),
+			checkpointSignature: checkpointSignature,
+			status:              "normal",
+		})
+		return "normal", nil
 	}
 
 	fileHash, err := generateChecksum(filePath)
@@ -183,51 +198,67 @@ func GetAssetState(tx *sqlx.Tx, assetId string) (string, error) {
 }
 
 func GetFilesStatus(tx *sqlx.Tx, assetIds []string) (map[string]string, error) {
-	assetFilesStatus := map[string]string{}
+	return GetFilesStatusContext(context.Background(), tx, assetIds)
+}
 
-	checkpointQuery := "SELECT * FROM asset_checkpoint WHERE trashed = 0 ORDER BY created_at DESC"
+// GetFilesStatusContext returns file states for a batch of assets.
+func GetFilesStatusContext(ctx context.Context, tx *sqlx.Tx, assetIds []string) (map[string]string, error) {
+	assetFilesStatus := map[string]string{}
+	if len(assetIds) == 0 {
+		return assetFilesStatus, nil
+	}
+
+	jsonAssetIds, err := json.Marshal(assetIds)
+	if err != nil {
+		return assetFilesStatus, err
+	}
+	checkpointQuery := `
+		SELECT * FROM asset_checkpoint
+		WHERE asset_id IN (SELECT value FROM json_each(?)) AND trashed = 0
+		ORDER BY asset_id, created_at DESC
+	`
 	assetsCheckpoints := []models.Checkpoint{}
-	tx.Select(&assetsCheckpoints, checkpointQuery)
+	if err = tx.SelectContext(ctx, &assetsCheckpoints, checkpointQuery, jsonAssetIds); err != nil {
+		return assetFilesStatus, err
+	}
 
 	assetCheckpoints := map[string][]models.Checkpoint{}
 	for _, assetCheckpoint := range assetsCheckpoints {
 		assetCheckpoints[assetCheckpoint.AssetId] = append(assetCheckpoints[assetCheckpoint.AssetId], assetCheckpoint)
 	}
 
+	assets := []models.Asset{}
+	assetQuery := `
+		SELECT * FROM full_asset
+		WHERE id IN (SELECT value FROM json_each(?)) AND trashed = 0
+	`
+	if err = tx.SelectContext(ctx, &assets, assetQuery, jsonAssetIds); err != nil {
+		return assetFilesStatus, err
+	}
+	rootFolder, err := utils.GetProjectWorkingDir(tx)
+	if err != nil {
+		return assetFilesStatus, err
+	}
+	for i := range assets {
+		if err = ctx.Err(); err != nil {
+			return assetFilesStatus, err
+		}
+		asset := &assets[i]
+		asset.FilePath, err = utils.BuildAssetPath(rootFolder, asset.CollectionPath, asset.Name, asset.Extension)
+		if err != nil {
+			return assetFilesStatus, err
+		}
+		status, statusErr := GetAssetFileStatus(asset, assetCheckpoints[asset.Id])
+		if statusErr != nil {
+			return assetFilesStatus, statusErr
+		}
+		assetFilesStatus[asset.Id] = status
+	}
 	for _, assetId := range assetIds {
-		query := `SELECT 
-			t.id,
-			t.name,
-			t.description,
-			t.created_at,
-			t.mtime,
-			t.extension,
-			t.is_link,
-			t.pointer,
-			t.status_id,
-			t.collection_path
-		FROM 
-			full_asset t
-		WHERE 
-			t.id = ?;`
-		// t.trashed = 0;`
-		asset := models.Asset{}
-		err := tx.Get(&asset, query, assetId)
-		if err != nil {
-			return assetFilesStatus, err
+		if _, found := assetFilesStatus[assetId]; found {
+			continue
 		}
-
-		// assetFilePath, err := utils.BuildAssetPath(tx, asset.CollectionPath, asset.Name, asset.Extension)
-		// if err != nil {
-		// 	return assetFilesStatus, err
-		// }
-		// asset.FilePath = assetFilePath
-
-		status, err := GetAssetFileStatus(&asset, assetCheckpoints[asset.Id])
-		if err != nil {
-			return assetFilesStatus, err
-		}
-		assetFilesStatus[assetId] = status
+		return assetFilesStatus, fmt.Errorf("asset %s not found", assetId)
 	}
 	return assetFilesStatus, nil
 }

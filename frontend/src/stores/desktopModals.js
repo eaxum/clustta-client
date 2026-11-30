@@ -166,7 +166,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       this.imageViewer = { src, title, filePath, extension };
       this.setModalVisibility("imageViewerModal", true);
     },
-    openDependencyBuildPlan(rootAssetId, plan) {
+    openDependencyBuildPlan(rootAssetId, plan = null) {
       this.dependencyBuildPlan = { rootAssetId, plan };
       this.setModalVisibility("dependencyBuildPlanModal", true);
     },

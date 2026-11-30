@@ -228,19 +228,12 @@ const emitAssetUpdates = (assetId, updates) => {
 
 // Builds the asset with all its transitive dependencies (assets and collections),
 // resolved on the backend so the full graph is expanded and de-duplicated.
-const buildWithDependencies = async () => {
+const buildWithDependencies = () => {
   if (!userStore.canDo('pull_chunk')) return;
+  const rootAssetId = asset.value?.id;
+  if (!rootAssetId) return;
   menu.hideContextMenu();
-  try {
-    const plan = await AssetService.ResolveDependencyBuildPlan(
-      projectStore.activeProject.uri,
-      asset.value.id,
-    );
-    modals.openDependencyBuildPlan(asset.value.id, plan);
-  } catch (error) {
-    notificationStore.errorNotification(t('notifications.errorRevertingAssets'), error);
-    console.error(error);
-  }
+  modals.openDependencyBuildPlan(rootAssetId);
 };
 
 // Copies the asset path to clipboard.

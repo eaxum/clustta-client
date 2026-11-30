@@ -115,6 +115,7 @@ func Start() {
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/open", handlers.V1OpenAsset)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/reveal", handlers.V1RevealAsset)
 	mux.HandleFunc("GET /v1/projects/{projectId}/assets/{assetId}/build-plan", handlers.V1DependencyBuildPlan)
+	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/build-plan", handlers.V1StartDependencyBuildPlan)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/build", handlers.V1BuildAsset)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/sync", handlers.V1SyncAsset)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/get-latest", handlers.V1GetLatestAsset)
