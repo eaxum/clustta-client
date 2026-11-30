@@ -98,7 +98,7 @@ func OLDLoadUserData(tx *sqlx.Tx, userId string) (ProjectData, error) {
 
 	quotedAssetIds = append(quotedAssetIds, quotedUniqueDependencyIds...)
 
-	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE trashed = 0 AND asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
+	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
 	assetsCheckpoints := []models.Checkpoint{}
 	err = tx.Select(&assetsCheckpoints, checkpointQuery)
 	if err != nil {
@@ -168,7 +168,7 @@ func OLDLoadUserData(tx *sqlx.Tx, userId string) (ProjectData, error) {
 
 	templates := []models.Template{}
 	if userRole.CreateAsset {
-		templates, err = repository.GetTemplates(tx, false)
+		templates, err = repository.GetTemplates(tx, true)
 		if err != nil {
 			return ProjectData{}, err
 		}
@@ -341,7 +341,7 @@ func LoadUserData(tx *sqlx.Tx, userId string) (ProjectData, error) {
 
 	quotedAssetIds = append(quotedAssetIds, quotedUniqueDependencyIds...)
 
-	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE trashed = 0 AND asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
+	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
 	assetsCheckpoints := []models.Checkpoint{}
 	err = tx.Select(&assetsCheckpoints, checkpointQuery)
 	if err != nil {
@@ -413,7 +413,7 @@ func LoadUserData(tx *sqlx.Tx, userId string) (ProjectData, error) {
 
 	templates := []models.Template{}
 	if userRole.CreateAsset {
-		templates, err = repository.GetTemplates(tx, false)
+		templates, err = repository.GetTemplates(tx, true)
 		if err != nil {
 			return ProjectData{}, err
 		}
@@ -584,7 +584,7 @@ func LoadUserDataPb(tx *sqlx.Tx, userId string) ([]byte, error) {
 
 	quotedAssetIds = append(quotedAssetIds, quotedUniqueDependencyIds...)
 
-	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE trashed = 0 AND asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
+	checkpointQuery := fmt.Sprintf("SELECT * FROM asset_checkpoint WHERE asset_id IN (%s)", strings.Join(quotedAssetIds, ","))
 	assetsCheckpoints := []models.Checkpoint{}
 	err = tx.Select(&assetsCheckpoints, checkpointQuery)
 	if err != nil {
@@ -656,7 +656,7 @@ func LoadUserDataPb(tx *sqlx.Tx, userId string) ([]byte, error) {
 
 	templates := []models.Template{}
 	if userRole.CreateAsset {
-		templates, err = repository.GetTemplates(tx, false)
+		templates, err = repository.GetTemplates(tx, true)
 		if err != nil {
 			return []byte{}, err
 		}

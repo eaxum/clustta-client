@@ -47,7 +47,7 @@
       :confirmInline="true" confirmationId="project-free-space" :buttonFunction="freeUpSpace" />
 
     <!-- Clear Trash -->
-    <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.emptyTrash')"
+    <ActionButton v-if="!platformStore.isWeb && canPurgeTrash" :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.emptyTrash')"
       :confirmInline="true" confirmationId="project-empty-trash" :buttonFunction="emptyTrash" />
 
 
@@ -60,6 +60,7 @@
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Clipboard } from '@wailsio/runtime';
+import { DURABLE_TRASH } from '@/lib/apiCapabilities';
 import emitter from '@/lib/mitt';
 
 // components
@@ -105,6 +106,11 @@ const trayStates = useTrayStates();
 const userStore = useUserStore();
 const workflowStore = useWorkflowStore();
 const codeEditor = useCodeEditorStore();
+const canPurgeTrash = computed(() => (
+  userStore.canDo('project_wide_scope')
+  && userStore.canDo('purge_trash')
+  && projectStore.supportsCapability(DURABLE_TRASH)
+));
 
 // refs
 const collectionMenu = ref(null);
@@ -162,6 +168,8 @@ const createAsset = () => {
 
 // Empties the project trash.
 const emptyTrash = async () => {
+  if (!canPurgeTrash.value) return;
+
   try {
     await ProjectService.Purge(projectStore.activeProject.uri);
     trayStates.trashables = [];

@@ -32,6 +32,8 @@ const (
 	permissionManageIntegrations    projectPermission = "manage_integrations"
 	permissionManageProjectSettings projectPermission = "manage_project_settings"
 	permissionManageRoles           projectPermission = "manage_roles"
+	permissionProjectWideScope      projectPermission = "project_wide_scope"
+	permissionPurgeTrash            projectPermission = "purge_trash"
 )
 
 func requireProjectPermission(tx *sqlx.Tx, permission projectPermission) error {
@@ -61,6 +63,10 @@ func hasProjectPermission(role models.Role, permission projectPermission) bool {
 		return role.ManageProjectSettings
 	case permissionManageRoles:
 		return role.ManageRoles
+	case permissionProjectWideScope:
+		return role.ProjectWideScope
+	case permissionPurgeTrash:
+		return role.PurgeTrash
 	default:
 		return false
 	}

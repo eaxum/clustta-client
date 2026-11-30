@@ -361,6 +361,13 @@ func (p *ProjectService) ProjectsInfo(projectPaths []string) ([]repository.Proje
 }
 
 func (p *ProjectService) Purge(projectPath string) error {
+	if err := requireProjectPermissionForPath(projectPath, permissionProjectWideScope); err != nil {
+		return err
+	}
+	if err := requireProjectPermissionForPath(projectPath, permissionPurgeTrash); err != nil {
+		return err
+	}
+
 	releaseTransfer, admissionErr := transfer.Exclusive(projectPath)
 	if admissionErr != nil {
 		return admissionErr

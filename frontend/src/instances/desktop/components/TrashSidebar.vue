@@ -2,7 +2,7 @@
 	<div class="trash-sidebar">
 		<SidebarHeader :title="$t('components.headerBar.trash')" :backFunction="goBack">
 			<ActionButton
-				v-if="trayStates.trashables.length"
+				v-if="trayStates.trashables.length && canPurgeTrash"
 				:icon="getAppIcon('trash')"
 				:buttonFunction="confirmEmptyTrash"
 				:useDanger="true"
@@ -22,6 +22,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { DURABLE_TRASH } from '@/lib/apiCapabilities';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import SidebarHeader from '@/instances/desktop/components/SidebarHeader.vue';
 import SidebarNavigationList from '@/instances/desktop/components/SidebarNavigationList.vue';
@@ -31,6 +32,7 @@ import { useNotificationStore } from '@/stores/notifications';
 import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
 import { useTrayStates } from '@/stores/TrayStates';
+import { useUserStore } from '@/stores/users';
 import { ProjectService } from '@/services';
 import utils from '@/services/utils';
 
@@ -40,7 +42,13 @@ const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
 const trayStates = useTrayStates();
+const userStore = useUserStore();
 const { t } = useI18n();
+const canPurgeTrash = computed(() => (
+	userStore.canDo('project_wide_scope')
+	&& userStore.canDo('purge_trash')
+	&& projectStore.supportsCapability(DURABLE_TRASH)
+));
 
 const navigationGroups = computed(() => [{
 	id: 'trash',
@@ -69,6 +77,8 @@ const selectFilter = (filterId) => {
 };
 
 const emptyTrash = async () => {
+	if (!canPurgeTrash.value) return;
+
 	try {
 		await ProjectService.Purge(projectStore.activeProject.uri);
 		trayStates.trashables = [];

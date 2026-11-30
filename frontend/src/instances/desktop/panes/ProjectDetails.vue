@@ -71,7 +71,7 @@
           :buttonFunction="prepTrimProjectPopUpModal" v-tooltip="$t('panes.trimProjectTooltip')" />
 
         <!-- Delete project -->
-        <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true"
+        <ActionButton v-if="!platformStore.isWeb && canPurgeTrash" :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true"
           :label="$t('panes.emptyTrash')" :buttonFunction="prepEmptyTrashPopUpModal" v-tooltip="$t('panes.emptyTrashTooltip')" />
 
       </div>
@@ -140,6 +140,7 @@ import { useI18n } from 'vue-i18n';
 import { SettingsService, ProjectService, SyncService, AssetService } from "@/services";
 import { FSService, DialogService } from '@/services';
 import { Clipboard } from '@wailsio/runtime';
+import { DURABLE_TRASH } from '@/lib/apiCapabilities';
 import emitter from '@/lib/mitt';
 
 // services
@@ -180,6 +181,11 @@ const commonStore = useCommonStore();
 const iconStore = useIconStore();
 const platformStore = usePlatformStore();
 const studioStore = useStudioStore();
+const canPurgeTrash = computed(() => (
+  userStore.canDo('project_wide_scope')
+  && userStore.canDo('purge_trash')
+  && projectStore.supportsCapability(DURABLE_TRASH)
+));
 
 // i18n
 const { t } = useI18n();
@@ -390,6 +396,8 @@ const prepEmptyTrashPopUpModal = () => {
 };
 
 const emptyTrash = async () => {
+	if (!canPurgeTrash.value) return;
+
 	await ProjectService.Purge(projectStore.activeProject.uri)
 		.then(() => {
 			trayStates.trashables = [];

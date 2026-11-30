@@ -51,11 +51,6 @@ func PushData(ctx context.Context, projectPath, remoteUrl string, userId string,
 	}
 	defer tx.Rollback()
 
-	err = repository.ClearTrash(tx)
-	if err != nil {
-		return err
-	}
-
 	data, err := LoadChangedData(tx)
 	if err != nil {
 		return err

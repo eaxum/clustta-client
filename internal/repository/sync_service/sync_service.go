@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"clustta/internal/auth_service"
 	"clustta/internal/chunk_service"
+	"clustta/internal/compatibility"
 	"clustta/internal/constants"
 	"clustta/internal/error_service"
 	"clustta/internal/projecthttp"
@@ -59,6 +60,25 @@ type ProjectData struct {
 	IntegrationCollectionMappings []models.IntegrationCollectionMapping `json:"integration_collection_mappings"`
 	IntegrationAssetMappings      []models.IntegrationAssetMapping      `json:"integration_asset_mappings"`
 }
+
+func setSyncTrashState(tx *sqlx.Tx, tableName, id string, trashed bool, mtime int) error {
+	queries := map[string]string{
+		"asset":      "UPDATE asset SET trashed = ?, mtime = ? WHERE id = ?",
+		"collection": "UPDATE collection SET trashed = ?, mtime = ? WHERE id = ?",
+		"template":   "UPDATE template SET trashed = ?, mtime = ? WHERE id = ?",
+	}
+	query, ok := queries[tableName]
+	if !ok {
+		return fmt.Errorf("unsupported trash table %q", tableName)
+	}
+	_, err := tx.Exec(query, trashed, mtime, id)
+	return err
+}
+
+const (
+	adminRoleName             = "admin"
+	productionManagerRoleName = "production manager"
+)
 
 func (d *ProjectData) IsEmpty() bool {
 	return len(d.Assets) == 0 &&
@@ -227,6 +247,8 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 			ManageIntegrations:    role.ManageIntegrations,
 			ManageProjectSettings: role.ManageProjectSettings,
 			ManageRoles:           role.ManageRoles,
+			ProjectWideScope:      role.ProjectWideScope,
+			PurgeTrash:            role.PurgeTrash,
 		}
 		localRole, err := repository.GetRole(tx, role.Id)
 		if err != nil {
@@ -407,12 +429,18 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 				}
 				return err
 			}
+			if err = setSyncTrashState(tx, "collection", collection.Id, collection.Trashed, collection.MTime); err != nil {
+				return err
+			}
 			continue
 		}
 
 		localCollection := localCollections[i]
 		if localCollection.MTime < collection.MTime {
 			if err = repository.UpdateSyncCollection(tx, collection); err != nil {
+				return err
+			}
+			if err = setSyncTrashState(tx, "collection", collection.Id, collection.Trashed, collection.MTime); err != nil {
 				return err
 			}
 		}
@@ -447,8 +475,8 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 
 	createAssetQuery := `
 		INSERT INTO asset 
-		(id, assignee_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id) 
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+		(id, assignee_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id, trashed)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
 	`
 	createAssetStmt, err := tx.Prepare(createAssetQuery)
 	if err != nil {
@@ -462,7 +490,7 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 
 		i, exists := localAssetsIndex[asset.Id]
 		if !exists {
-			_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId)
+			_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId, asset.Trashed)
 			if err != nil {
 				return err
 			}
@@ -473,6 +501,9 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 		if localAsset.MTime < asset.MTime {
 			err := repository.UpdateSyncAsset(tx, asset.Id, asset.Name, asset.Extension, asset.CollectionId, asset.AssetTypeId, asset.AssigneeId, asset.AssignerId, asset.StatusId, asset.PreviewId, asset.IsResource, asset.IsLink, asset.Pointer, []string{})
 			if err != nil {
+				return err
+			}
+			if err = setSyncTrashState(tx, "asset", asset.Id, asset.Trashed, asset.MTime); err != nil {
 				return err
 			}
 		}
@@ -547,7 +578,7 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 		if tombItems[template.Id] {
 			continue
 		}
-		_, err = repository.GetTemplate(tx, template.Id)
+		localTemplate, err := repository.GetTemplate(tx, template.Id)
 		if err != nil {
 			if errors.Is(err, error_service.ErrTemplateNotFound) {
 				_, err = repository.AddTemplate(
@@ -555,7 +586,14 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 				if err != nil {
 					return err
 				}
+				if err = setSyncTrashState(tx, "template", template.Id, template.Trashed, template.MTime); err != nil {
+					return err
+				}
 			} else {
+				return err
+			}
+		} else if localTemplate.MTime < template.MTime {
+			if err = setSyncTrashState(tx, "template", template.Id, template.Trashed, template.MTime); err != nil {
 				return err
 			}
 		}
@@ -865,6 +903,8 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 			ManageIntegrations:    role.ManageIntegrations,
 			ManageProjectSettings: role.ManageProjectSettings,
 			ManageRoles:           role.ManageRoles,
+			ProjectWideScope:      role.ProjectWideScope,
+			PurgeTrash:            role.PurgeTrash,
 		}
 		_, err := repository.CreateRole(tx, role.Id, role.Name, roleAttributes)
 		if err != nil {
@@ -929,6 +969,9 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 			}
 			return err
 		}
+		if err = setSyncTrashState(tx, "collection", collection.Id, collection.Trashed, collection.MTime); err != nil {
+			return err
+		}
 	}
 
 	for _, collectionAssignee := range data.CollectionAssignees {
@@ -950,8 +993,8 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 
 	createAssetQuery := `
 		INSERT INTO asset 
-		(id, assignee_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id) 
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+		(id, assignee_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id, trashed)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
 	`
 	createAssetStmt, err := tx.Prepare(createAssetQuery)
 	if err != nil {
@@ -959,7 +1002,7 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 	}
 
 	for _, asset := range data.Assets {
-		_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId)
+		_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId, asset.Trashed)
 		if err != nil {
 			return err
 		}
@@ -1002,6 +1045,9 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 		_, err = repository.AddTemplate(
 			tx, template.Id, template.Name, template.Extension, template.Chunks, template.XxhashChecksum, template.FileSize)
 		if err != nil {
+			return err
+		}
+		if err = setSyncTrashState(tx, "template", template.Id, template.Trashed, template.MTime); err != nil {
 			return err
 		}
 	}
@@ -1160,6 +1206,11 @@ func FetchData(remoteUrl string, userId string) (ProjectData, error) {
 				IntegrationCollectionMappings: repository.FromPbIntegrationCollectionMappings(userDataPb.IntegrationCollectionMappings),
 				IntegrationAssetMappings:      repository.FromPbIntegrationAssetMappings(userDataPb.IntegrationAssetMappings),
 			}
+			apiVersion := response.Header.Get(compatibility.APIVersionHeader)
+			if apiVersion == "" {
+				apiVersion = projecthttp.VersionForURL(remoteUrl)
+			}
+			applyRoleCompatibility(&userData, apiVersion)
 
 			return userData, nil
 		} else if responseCode == 400 {
@@ -1194,6 +1245,22 @@ func FetchData(remoteUrl string, userId string) (ProjectData, error) {
 	}
 	return userData, nil
 
+}
+
+func applyRoleCompatibility(data *ProjectData, apiVersion string) {
+	if apiVersion == compatibility.CurrentAPIVersion {
+		return
+	}
+	for index := range data.Roles {
+		role := &data.Roles[index]
+		switch strings.ToLower(strings.TrimSpace(role.Name)) {
+		case adminRoleName:
+			role.ProjectWideScope = true
+			role.PurgeTrash = true
+		case productionManagerRoleName:
+			role.ProjectWideScope = true
+		}
+	}
 }
 
 func CalculateMissingPreviews(tx *sqlx.Tx, data ProjectData) ([]string, error) {
