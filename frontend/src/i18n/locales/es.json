@@ -5,7 +5,7 @@
     "checkpointAll": "Checkpoint all",
     "checkpointSelectedChanges": "Checkpoint selected",
     "compareFailed": "Could not compare checkpoints",
-    "diff": "Diff",
+    "selectiveCheckpoint": "Punto de control selectivo",
     "diffAgainst": "Diff Against...",
     "currentFile": "Current file",
     "addToChat": "Añadir al chat",

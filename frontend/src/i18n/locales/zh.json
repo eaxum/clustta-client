@@ -5,7 +5,7 @@
     "checkpointAll": "Checkpoint all",
     "checkpointSelectedChanges": "Checkpoint selected",
     "compareFailed": "Could not compare checkpoints",
-    "diff": "Diff",
+    "selectiveCheckpoint": "选择性检查点",
     "diffAgainst": "Diff Against...",
     "currentFile": "Current file",
     "compare": "比较",

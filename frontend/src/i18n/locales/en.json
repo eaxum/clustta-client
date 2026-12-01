@@ -29,7 +29,7 @@
     "createHook": "Create Hook...",
     "createCheckpoint": "Create checkpoint",
     "details": "Details",
-    "diff": "Diff",
+    "selectiveCheckpoint": "Selective Checkpoint",
     "diffAgainst": "Diff Against...",
     "discardAndClose": "Discard and Close",
     "discardUnsavedChanges": "Discard unsaved editor changes?",

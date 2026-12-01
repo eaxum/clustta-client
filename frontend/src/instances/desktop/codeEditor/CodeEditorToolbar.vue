@@ -69,6 +69,7 @@ const editorController = useCodeEditorController();
 const { t } = useI18n();
 const documentState = computed(() => codeEditor.activeDocumentState);
 const canViewCheckpoints = computed(() => documentState.value.canViewAssetPanes);
+const SHOW_DIFF_AGAINST = false;
 
 const fileState = computed(() => {
   const states = {
@@ -107,19 +108,22 @@ const showFileMenu = (event) => menu.showCommandMenu(event, [
   { id: 'save', label: t('codeEditor.save'), icon: 'circle-check', shortcut: 'save', disabled: !codeEditor.activeDocument?.dirty, action: saveActive },
   { id: 'save-all', label: t('codeEditor.saveAll'), icon: 'circle-check', shortcut: 'saveAll', action: codeEditor.saveAll },
   ...(canViewCheckpoints.value ? [
+    { id: 'divider-save', divider: true },
     {
-      id: 'diff',
-      label: t('codeEditor.diff'),
-      icon: 'arrows-sort',
+      id: 'selective-checkpoint',
+      label: t('codeEditor.selectiveCheckpoint'),
+      icon: 'select-stone',
+      noFilter: true,
+      useAlert: true,
       disabled: !documentState.value.modified,
       action: compareLatestCheckpoint,
     },
-    {
+    ...(SHOW_DIFF_AGAINST ? [{
       id: 'diff-against',
       label: t('codeEditor.diffAgainst'),
       icon: 'checkpoint-stone',
       action: compareAgainstCheckpoint,
-    },
+    }] : []),
   ] : []),
   {
     id: 'revert',

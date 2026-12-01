@@ -6,9 +6,11 @@ const source = readFileSync(new URL('./CodeEditorToolbar.vue', import.meta.url),
 const fileMenu = source.slice(source.indexOf('const showFileMenu'), source.indexOf('const showEditMenu'));
 const viewMenu = source.slice(source.indexOf('const showViewMenu'), source.indexOf('</script>'));
 
-test('exposes the two comparison modes in the File menu', () => {
-  assert.match(fileMenu, /id: 'diff'.*disabled: !documentState\.value\.modified.*action: compareLatestCheckpoint/s);
-  assert.match(fileMenu, /id: 'diff-against'.*action: compareAgainstCheckpoint/s);
+test('exposes selective checkpoint in the File menu', () => {
+  assert.match(fileMenu, /id: 'divider-save'.*id: 'selective-checkpoint'.*codeEditor\.selectiveCheckpoint.*select-stone.*disabled: !documentState\.value\.modified.*action: compareLatestCheckpoint/s);
+  assert.match(source, /const SHOW_DIFF_AGAINST = false/);
+  assert.match(fileMenu, /SHOW_DIFF_AGAINST.*id: 'diff-against'.*action: compareAgainstCheckpoint/s);
+  assert.match(source, /const compareAgainstCheckpoint = \(\) => compareCheckpoint\(CODE_COMPARISON_AGAINST\)/);
   assert.doesNotMatch(viewMenu, /compareLatestCheckpoint|compareAgainstCheckpoint/);
   assert.match(viewMenu, /id: 'view-checkpoints'/);
 });
