@@ -59,7 +59,7 @@ const chevronIcon = computed(() => {
   return iconStore.getAppIcon('chevron-down');
 });
 
-// Returns true if this is a virtual folder (directory structure node, not a Kitsu collection).
+// Returns true if this is a local directory node rather than a provider collection.
 const isVirtual = computed(() => {
   return props.collection.action === 'virtual';
 });

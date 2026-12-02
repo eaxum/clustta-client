@@ -65,6 +65,7 @@ export const useSettingsStore = defineStore("settings", {
       projecttemplates: false,
       directories: false,
       userintegrations: false,
+      extensions: false,
       advanced: false,
       hooks: false,
 

@@ -654,6 +654,13 @@ export class SyncAsset {
              */
             this["external_assignees"] = [];
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: any } | undefined}
+             */
+            this["external_metadata"] = undefined;
+        }
         if (!("collection_path" in $$source)) {
             /**
              * Parent collection path
@@ -748,13 +755,17 @@ export class SyncAsset {
      */
     static createFrom($$source = {}) {
         const $$createField7_0 = $$createType1;
-        const $$createField11_0 = $$createType1;
+        const $$createField8_0 = $$createType0;
+        const $$createField12_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("external_assignees" in $$parsedSource) {
             $$parsedSource["external_assignees"] = $$createField7_0($$parsedSource["external_assignees"]);
         }
+        if ("external_metadata" in $$parsedSource) {
+            $$parsedSource["external_metadata"] = $$createField8_0($$parsedSource["external_metadata"]);
+        }
         if ("obsolete_mapping_ids" in $$parsedSource) {
-            $$parsedSource["obsolete_mapping_ids"] = $$createField11_0($$parsedSource["obsolete_mapping_ids"]);
+            $$parsedSource["obsolete_mapping_ids"] = $$createField12_0($$parsedSource["obsolete_mapping_ids"]);
         }
         return new SyncAsset(/** @type {Partial<SyncAsset>} */($$parsedSource));
     }

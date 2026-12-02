@@ -18,6 +18,7 @@ import * as DialogService from "./dialogservice.js";
 import * as DragOutService from "./dragoutservice.js";
 import * as EntitlementService from "./entitlementservice.js";
 import * as ExportService from "./exportservice.js";
+import * as ExtensionService from "./extensionservice.js";
 import * as FSService from "./fsservice.js";
 import * as ImportService from "./importservice.js";
 import * as IntegrationService from "./integrationservice.js";
@@ -53,6 +54,7 @@ export {
     DragOutService,
     EntitlementService,
     ExportService,
+    ExtensionService,
     FSService,
     ImportService,
     IntegrationService,

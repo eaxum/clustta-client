@@ -364,7 +364,8 @@ const loadSyncPreview = async () => {
 
 const resolveReadiness = () => {
   if (readinessState.value === 'credentialRequired') {
-    const integrationId = integrationStore.linkedIntegration?.integration_id || 'kitsu';
+    const integrationId = integrationStore.linkedIntegration?.integration_id;
+    if (!integrationId) return;
     integrationStore.requestAuthentication(integrationId, 'integrationSyncModal');
     modals.setModalVisibility('integrationAuthModal', true);
     return;

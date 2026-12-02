@@ -27,10 +27,10 @@ import (
 const (
 	editDirectoryPathID      = "edit"
 	editDirectoryPlaceholder = "<Edit>"
-	kitsuCategoryMetadataKey = "category"
+	categoryMetadataKey      = "category"
 )
 
-// IntegrationService handles external integration operations (Kitsu, etc.)
+// IntegrationService handles provider-neutral external integration operations.
 // Exposed to frontend via Wails bindings.
 type IntegrationService struct {
 }
@@ -554,6 +554,7 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 			ExternalTypeID:     asset.AssetTypeID,
 			ExternalStatus:     asset.Status,
 			ExternalAssignees:  asset.Assignees,
+			ExternalMetadata:   asset.Metadata,
 			CollectionPath:     parentPath,
 			Action:             action,
 			MappingID:          mappingID,
@@ -1085,7 +1086,7 @@ func resolveAssetTemplateVariablesWithoutOutput(template string, parentCollectio
 
 func replaceCategoryVariable(template string, collection integrations.ExternalCollection, style string) string {
 	for key, rawValue := range collection.Metadata {
-		if !strings.EqualFold(strings.TrimSpace(key), kitsuCategoryMetadataKey) {
+		if !strings.EqualFold(strings.TrimSpace(key), categoryMetadataKey) {
 			continue
 		}
 		category := metadataText(rawValue)
@@ -1580,6 +1581,10 @@ func (s *IntegrationService) ExecuteSync(projectPath string, collectionsJSON str
 		if marshalErr != nil {
 			return marshalErr
 		}
+		metadataJSON, marshalErr := json.Marshal(asset.ExternalMetadata)
+		if marshalErr != nil {
+			return marshalErr
+		}
 		if asset.Action == "update" || asset.Action == "relink" {
 			if asset.MappingID == "" {
 				return errors.New("mapping ID is required to update an asset mapping")
@@ -1607,6 +1612,7 @@ func (s *IntegrationService) ExecuteSync(projectPath string, collectionsJSON str
 				"external_type":      asset.ExternalType,
 				"external_status":    asset.ExternalStatus,
 				"external_assignees": string(assigneesJSON),
+				"external_metadata":  string(metadataJSON),
 				"synced_at":          syncedAt,
 			})
 			if err != nil {
@@ -1636,7 +1642,7 @@ func (s *IntegrationService) ExecuteSync(projectPath string, collectionsJSON str
 			asset.ExternalType,
 			asset.ExternalStatus,
 			string(assigneesJSON),
-			"{}",
+			string(metadataJSON),
 			assetID,
 			syncedAt,
 		)

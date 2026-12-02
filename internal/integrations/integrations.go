@@ -2,9 +2,7 @@ package integrations
 
 import (
 	"errors"
-	"io"
 	"sync"
-	"time"
 )
 
 // UploadProgressFunc is called during file uploads with bytes sent and total size.
@@ -14,8 +12,8 @@ type UploadProgressFunc func(bytesSent, totalBytes int64)
 // All operations are stateless - tokens are passed per call for flexibility.
 type Integration interface {
 	// Identity and metadata
-	ID() string               // "kitsu", "clickup"
-	Name() string             // "Kitsu", "ClickUp"
+	ID() string
+	Name() string
 	GetInfo() IntegrationInfo // Full metadata for UI
 
 	// Authentication (returns token to store locally)
@@ -82,16 +80,17 @@ type ExternalCollection struct {
 
 // ExternalAsset represents a asset/work item in the external system.
 type ExternalAsset struct {
-	ID          string   `json:"id"`
-	ParentID    string   `json:"parent_id"` // Parent collection ID
-	Name        string   `json:"name"`
-	Type        string   `json:"type"` // "asset", "subasset"
-	Status      string   `json:"status"`
-	Assignees   []string `json:"assignees,omitempty"`
-	DueDate     string   `json:"due_date,omitempty"`
-	AssetType   string   `json:"asset_type,omitempty"`    // e.g., "Animation", "Lighting"
-	AssetTypeID string   `json:"asset_type_id,omitempty"` // External asset type ID
-	Description string   `json:"description,omitempty"`
+	ID          string                 `json:"id"`
+	ParentID    string                 `json:"parent_id"` // Parent collection ID
+	Name        string                 `json:"name"`
+	Type        string                 `json:"type"` // "asset", "subasset"
+	Status      string                 `json:"status"`
+	Assignees   []string               `json:"assignees,omitempty"`
+	DueDate     string                 `json:"due_date,omitempty"`
+	AssetType   string                 `json:"asset_type,omitempty"`    // e.g., "Animation", "Lighting"
+	AssetTypeID string                 `json:"asset_type_id,omitempty"` // External asset type ID
+	Description string                 `json:"description,omitempty"`
+	Metadata    map[string]interface{} `json:"metadata,omitempty"`
 }
 
 // ProjectHierarchy contains the full hierarchy of a project.
@@ -154,25 +153,26 @@ type SyncCollection struct {
 
 // SyncAsset represents an asset to be created or linked.
 type SyncAsset struct {
-	TempID             string   `json:"temp_id"`
-	ExternalID         string   `json:"external_id"`
-	ExternalName       string   `json:"external_name"`
-	ExternalParentID   string   `json:"external_parent_id"`
-	ExternalType       string   `json:"external_type"`    // Asset type name (e.g., "Animation")
-	ExternalTypeID     string   `json:"external_type_id"` // External asset type ID
-	ExternalStatus     string   `json:"external_status"`
-	ExternalAssignees  []string `json:"external_assignees"`
-	CollectionPath     string   `json:"collection_path"` // Parent collection path
-	Action             string   `json:"action"`          // "create", "link", "update", "relink", "skip"
-	MappingID          string   `json:"mapping_id"`
-	ObsoleteMappingIDs []string `json:"obsolete_mapping_ids"`
-	MappingStatus      string   `json:"mapping_status"`
-	AssetID            string   `json:"asset_id"`        // Existing Clustta asset ID (if linking)
-	AssetTypeName      string   `json:"asset_type_name"` // Clustta asset type to use
-	AssetTypeIcon      string   `json:"asset_type_icon"`
-	Selected           bool     `json:"selected"`
-	TemplateID         string   `json:"template_id"`        // Clustta template ID for this asset type
-	TemplateExtension  string   `json:"template_extension"` // File extension from template (e.g., ".blend")
+	TempID             string                 `json:"temp_id"`
+	ExternalID         string                 `json:"external_id"`
+	ExternalName       string                 `json:"external_name"`
+	ExternalParentID   string                 `json:"external_parent_id"`
+	ExternalType       string                 `json:"external_type"`    // Asset type name (e.g., "Animation")
+	ExternalTypeID     string                 `json:"external_type_id"` // External asset type ID
+	ExternalStatus     string                 `json:"external_status"`
+	ExternalAssignees  []string               `json:"external_assignees"`
+	ExternalMetadata   map[string]interface{} `json:"external_metadata,omitempty"`
+	CollectionPath     string                 `json:"collection_path"` // Parent collection path
+	Action             string                 `json:"action"`          // "create", "link", "update", "relink", "skip"
+	MappingID          string                 `json:"mapping_id"`
+	ObsoleteMappingIDs []string               `json:"obsolete_mapping_ids"`
+	MappingStatus      string                 `json:"mapping_status"`
+	AssetID            string                 `json:"asset_id"`        // Existing Clustta asset ID (if linking)
+	AssetTypeName      string                 `json:"asset_type_name"` // Clustta asset type to use
+	AssetTypeIcon      string                 `json:"asset_type_icon"`
+	Selected           bool                   `json:"selected"`
+	TemplateID         string                 `json:"template_id"`        // Clustta template ID for this asset type
+	TemplateExtension  string                 `json:"template_extension"` // File extension from template (e.g., ".blend")
 }
 
 // SyncPreviewSummary contains counts for the sync preview.
@@ -255,34 +255,18 @@ var (
 	registryLock sync.RWMutex
 )
 
-// progressReader wraps an io.Reader and reports bytes read to a callback.
-// Throttles callbacks to at most once per 100ms to avoid flooding the event bridge.
-type progressReader struct {
-	reader     io.Reader
-	total      int64
-	read       int64
-	onProgress UploadProgressFunc
-	lastEmit   time.Time
-}
-
-func (pr *progressReader) Read(p []byte) (int, error) {
-	n, err := pr.reader.Read(p)
-	pr.read += int64(n)
-	if pr.onProgress != nil {
-		now := time.Now()
-		if now.Sub(pr.lastEmit) >= 100*time.Millisecond || pr.read >= pr.total {
-			pr.lastEmit = now
-			pr.onProgress(pr.read, pr.total)
-		}
-	}
-	return n, err
-}
-
 // Register adds an integration to the registry.
 func Register(integration Integration) {
 	registryLock.Lock()
 	defer registryLock.Unlock()
 	registry[integration.ID()] = integration
+}
+
+// Unregister removes an integration from the active registry.
+func Unregister(id string) {
+	registryLock.Lock()
+	defer registryLock.Unlock()
+	delete(registry, id)
 }
 
 // Get retrieves an integration by ID.

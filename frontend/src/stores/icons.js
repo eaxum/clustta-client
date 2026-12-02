@@ -95,6 +95,9 @@ export const useIconStore = defineStore("icons", {
       return iconPath;
     },
     getAppIcon(name) {
+      if (typeof name === 'string' && (name.startsWith('data:') || name.startsWith('/'))) {
+        return name;
+      }
       return `/icons/${this.selectedIconType}/${name}.svg`;
     },
 

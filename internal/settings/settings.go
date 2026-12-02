@@ -90,6 +90,19 @@ func GetSettingsPath() (string, error) {
 	settingsPath := filepath.Join(roamingPath, "Clustta", ".settings.json")
 	return settingsPath, nil
 }
+
+// GetExtensionsPath returns the user-scoped extension installation directory.
+func GetExtensionsPath() (string, error) {
+	roamingPath, err := GetRoamingPath()
+	if err != nil {
+		return "", err
+	}
+	extensionsPath := filepath.Join(roamingPath, "Clustta", "extensions")
+	if err := os.MkdirAll(extensionsPath, 0o700); err != nil {
+		return "", err
+	}
+	return extensionsPath, nil
+}
 func GetUserSettingsPath() (string, error) {
 	user, err := auth_service.GetActiveUser()
 	if err != nil {

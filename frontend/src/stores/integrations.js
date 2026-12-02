@@ -10,7 +10,7 @@ export const useIntegrationStore = defineStore('integrations', {
   state: () => ({
     availableIntegrations: [],    // All registered integrations
     linkedIntegration: null,      // Current project's linked integration
-    tokens: {},                   // Stored tokens per integration: { kitsu: { token, apiUrl, userId }, ... }
+    tokens: {},                   // Stored credentials keyed by integration ID.
     isInitialized: false,
     activeProjectUri: null,
     authenticationRequest: null,

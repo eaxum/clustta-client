@@ -24,10 +24,10 @@
           <FormInput v-if="selectedIntegration.auth_type === 'password'" v-model="email" placeholder="Email address" needsValidation :valid="isEmailValid"
             :showValidation="!!email" />
           <FormInput v-if="selectedIntegration.auth_type === 'password'" v-model="password" placeholder="Password" isSecret />
-          <FormInput v-else v-model="apiKey" placeholder="Service user API key" isSecret />
+          <FormInput v-else v-model="apiKey" placeholder="API key or access token" isSecret />
         </div>
 
-        <!-- OAuth Info (ClickUp) -->
+        <!-- OAuth Info -->
         <div v-else-if="selectedIntegration.auth_type === 'oauth'" class="oauth-info">
           <p>Click the button below to authorize with {{ selectedIntegration.name }}.</p>
           <p class="oauth-note">You'll be redirected to {{ selectedIntegration.name }} to grant access.</p>
@@ -220,7 +220,6 @@ const selectIntegration = (integration) => {
 
 // Starts OAuth flow.
 const startOAuth = () => {
-  // TODO: Implement OAuth redirect for ClickUp
   notificationStore.addNotification('OAuth integration coming soon','', 'warning');
 };
 

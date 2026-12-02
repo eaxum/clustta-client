@@ -5,6 +5,7 @@ import UserHelpAbout from '@/instances/desktop/settings/UserHelpAbout.vue';
 import Directories from '@/instances/desktop/settings/Directories.vue';
 import ProjectTemplates from '@/instances/desktop/settings/ProjectTemplates.vue';
 import UserIntegrations from '@/instances/desktop/settings/UserIntegrations.vue';
+import UserExtensions from '@/instances/desktop/settings/UserExtensions.vue';
 import Studio from '@/instances/desktop/settings/Studio.vue';
 import ProjectStorage from '@/instances/desktop/settings/ProjectStorage.vue';
 import StudioCollaborators from '@/instances/desktop/settings/StudioCollaborators.vue';
@@ -41,6 +42,7 @@ export const userSettingsPages = [
   { id: 'directories', nameKey: 'settings.directories', icon: 'explorer', group: 'files', component: Directories },
   { id: 'projecttemplates', nameKey: 'settings.projectTemplates', icon: 'briefcase', group: 'files', component: ProjectTemplates },
   { id: 'userintegrations', nameKey: 'settings.integrations', icon: 'jigsaw', group: 'connections', component: UserIntegrations },
+  { id: 'extensions', nameKey: 'settings.extensions', icon: 'brick', group: 'connections', component: UserExtensions },
   { id: 'experimental', nameKey: 'settings.experimentalFeatures', icon: 'skull', group: 'system', component: UserExperimental },
   { id: 'helpabout', nameKey: 'settings.resourcesSupport', icon: 'help', group: 'system', component: UserHelpAbout },
 ];

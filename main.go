@@ -2,6 +2,8 @@ package main
 
 import (
 	"clustta/internal/bridge"
+	"clustta/internal/extensions"
+	"clustta/internal/integrations"
 	"clustta/internal/repository"
 	"clustta/internal/settings"
 	"clustta/services"
@@ -82,8 +84,16 @@ func createFSService() *services.FSService {
 }
 
 func main() {
+	if extensions.IsHostProcess(os.Args[1:]) {
+		if err := extensions.RunHost(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	services.ConfigureBridgeLifecycle(bridge.Start, bridge.Stop)
+	registerInstalledExtensions()
 
 	logFile, err := settings.GetLogPath()
 	if err != nil {
@@ -182,6 +192,7 @@ func main() {
 			application.NewService(&services.DeploymentService{}),
 			application.NewService(&services.DialogService{}),
 			application.NewService(&services.EntitlementService{}),
+			application.NewService(&services.ExtensionService{}),
 			application.NewService(&services.ExportService{}),
 			application.NewService(&services.DragOutService{}),
 			application.NewService(createFSService()),
@@ -462,5 +473,34 @@ func main() {
 
 	if err != nil {
 		log.Fatal(err)
+	}
+}
+
+func registerInstalledExtensions() {
+	root, err := settings.GetExtensionsPath()
+	if err != nil {
+		log.Printf("Extension directory unavailable: %v", err)
+		return
+	}
+	manager, err := extensions.NewManager(root)
+	if err != nil {
+		log.Printf("Extension manager unavailable: %v", err)
+		return
+	}
+	installed, err := manager.List()
+	if err != nil {
+		log.Printf("Installed extensions unavailable: %v", err)
+		return
+	}
+	for _, extension := range installed {
+		if !extension.Enabled {
+			continue
+		}
+		client, err := integrations.NewExtensionClient(extension.Path)
+		if err != nil {
+			log.Printf("Extension %s failed registration: %v", extension.Manifest.ID, err)
+			continue
+		}
+		integrations.Register(client)
 	}
 }
