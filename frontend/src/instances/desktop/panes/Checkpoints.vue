@@ -66,7 +66,7 @@ const clearSearch = () => {
 };
 
 // Returns the illustration path for the empty state.
-const illustration = () => '/page-states/resources.png';
+const illustration = () => '/page-states/checkpoints.png';
 
 // Returns the message for the empty state.
 const message = () => t('panes.noCheckpointsMatchSearch');
