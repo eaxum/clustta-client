@@ -2220,6 +2220,44 @@ export class ExportRequest {
 }
 
 /**
+ * ExtensionHealth describes whether an installed extension is ready for use.
+ */
+export class ExtensionHealth {
+    /**
+     * Creates a new ExtensionHealth instance.
+     * @param {Partial<ExtensionHealth>} [$$source = {}] - The source object to create the ExtensionHealth.
+     */
+    constructor($$source = {}) {
+        if (!("extensionId" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["extensionId"] = "";
+        }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ExtensionHealth instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ExtensionHealth}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ExtensionHealth(/** @type {Partial<ExtensionHealth>} */($$parsedSource));
+    }
+}
+
+/**
  * FetchResult identifies the assets whose working files were successfully
  * restored by a fetch operation.
  */

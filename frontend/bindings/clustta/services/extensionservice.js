@@ -15,13 +15,28 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as extensions$0 from "../internal/extensions/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
+/**
+ * GetExtensionHealth validates an enabled extension and its stored credentials.
+ * @param {string} extensionID
+ * @returns {$CancellablePromise<$models.ExtensionHealth>}
+ */
+export function GetExtensionHealth(extensionID) {
+    return $Call.ByID(1850583597, extensionID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
 /**
  * GetExtensions lists installed extension versions selected by the local registry.
  * @returns {$CancellablePromise<extensions$0.InstalledExtension[]>}
  */
 export function GetExtensions() {
     return $Call.ByID(2761439240).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -32,7 +47,7 @@ export function GetExtensions() {
  */
 export function InstallExtension(packagePath) {
     return $Call.ByID(1775310090, packagePath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -73,10 +88,11 @@ export function UninstallExtension(extensionID) {
  */
 export function UpdateExtension(extensionID, packagePath) {
     return $Call.ByID(1542979968, extensionID, packagePath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
 // Private type creation functions
-const $$createType0 = extensions$0.InstalledExtension.createFrom;
-const $$createType1 = $Create.Array($$createType0);
+const $$createType0 = $models.ExtensionHealth.createFrom;
+const $$createType1 = extensions$0.InstalledExtension.createFrom;
+const $$createType2 = $Create.Array($$createType1);

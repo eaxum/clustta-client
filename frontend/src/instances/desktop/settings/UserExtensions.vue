@@ -9,8 +9,8 @@
         >
           <template #header-action>
             <ActionButton
-              :label="$t('settings.installExtension')"
-              :showIcon="false"
+              :icon="iconStore.getAppIcon('plus-circle')"
+              :label="$t('common.add')"
               :isLoading="installing"
               :isDisabled="installing"
               :buttonFunction="installExtension"
@@ -39,7 +39,17 @@
 
           <template #action="{ item }">
             <div class="extension-actions">
+              <span class="extension-health" :class="`extension-health-${item.health}`">
+                {{ item.healthLabel }}
+              </span>
               <div class="extension-hover-actions">
+                <ActionButton
+                  v-if="item.requiresAuthentication"
+                  :icon="iconStore.getAppIcon('login')"
+                  :label="item.authenticated ? $t('common.manage') : $t('common.signIn')"
+                  :isDisabled="busyExtensionId === item.id"
+                  :buttonFunction="() => openAuthentication(item)"
+                />
                 <ActionButton
                   :icon="iconStore.getAppIcon('refresh')"
                   :label="$t('settings.reinstallExtension')"
@@ -69,7 +79,7 @@
               :message="$t('settings.noExtensions')"
               illustration="/page-states/data.png"
               :secondaryIcon="iconStore.getAppIcon('plus-circle')"
-              :secondaryActionMessage="$t('settings.installExtension')"
+              :secondaryActionMessage="$t('common.add')"
               :secondaryActionFunction="installExtension"
             />
           </div>
@@ -80,12 +90,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 import { DialogService, ExtensionService } from '@/services';
+import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
 import { useIntegrationStore } from '@/stores/integrations';
 import { useNotificationStore } from '@/stores/notifications';
@@ -94,14 +105,29 @@ import { useI18n } from 'vue-i18n';
 const EXTENSION_DIALOG_FILTER = '*.clx';
 
 const { t } = useI18n();
+const desktopModals = useDesktopModalStore();
 const iconStore = useIconStore();
 const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
 const extensions = ref([]);
+const healthByExtensionId = ref({});
 const installing = ref(false);
 const busyExtensionId = ref('');
 
+const extensionHealthLabel = (health) => {
+  const labels = {
+    checking: t('settings.checkingExtensionHealth'),
+    disabled: t('settings.extensionDisabled'),
+    healthy: t('settings.extensionHealthy'),
+    needs_authentication: t('settings.needsAuthentication'),
+    unavailable: t('settings.extensionUnavailable'),
+  };
+  return labels[health] || labels.unavailable;
+};
+
 const extensionItems = computed(() => extensions.value.map((extension) => {
+  const health = healthByExtensionId.value[extension.manifest.id]
+    || (extension.enabled ? 'checking' : 'disabled');
   return {
     id: extension.manifest.id,
     icon: iconStore.getAppIcon(extension.icon || 'brick'),
@@ -113,11 +139,28 @@ const extensionItems = computed(() => extensions.value.map((extension) => {
       || t('settings.unknownMaintainer'),
     verified: extension.verified,
     enabled: extension.enabled,
+    authenticated: health === 'healthy',
+    requiresAuthentication: extension.manifest.authentication.type !== 'none',
+    health,
+    healthLabel: extensionHealthLabel(health),
   };
 }));
 
 const loadExtensions = async () => {
   extensions.value = await ExtensionService.GetExtensions();
+};
+
+const loadExtensionHealth = async () => {
+  const entries = await Promise.all(extensions.value.map(async (extension) => {
+    try {
+      const health = await ExtensionService.GetExtensionHealth(extension.manifest.id);
+      return [extension.manifest.id, health.status];
+    } catch (error) {
+      console.error(`Unable to check ${extension.manifest.id} health:`, error);
+      return [extension.manifest.id, 'unavailable'];
+    }
+  }));
+  healthByExtensionId.value = Object.fromEntries(entries);
 };
 
 const installExtension = async () => {
@@ -131,6 +174,7 @@ const installExtension = async () => {
   try {
     const extension = await ExtensionService.InstallExtension(packagePath);
     await loadExtensions();
+    await loadExtensionHealth();
     notificationStore.addNotification(
       t('settings.extensionInstalled'),
       t('settings.extensionInstalledDescription', { name: extension.manifest.name }),
@@ -155,6 +199,7 @@ const setExtensionEnabled = async (item) => {
     await ExtensionService.SetExtensionEnabled(item.id, !item.enabled);
     await loadExtensions();
     await integrationStore.loadAvailableIntegrations();
+    await loadExtensionHealth();
     notificationStore.addNotification(
       t('settings.extensionUpdated'),
       t('settings.extensionUpdatedDescription'),
@@ -186,6 +231,7 @@ const updateExtension = async (item) => {
       loadExtensions(),
       integrationStore.loadAvailableIntegrations(),
     ]);
+    await loadExtensionHealth();
     notificationStore.addNotification(
       t('settings.extensionUpdated'),
       t('settings.extensionReinstalledDescription', { name: extension.manifest.name }),
@@ -193,6 +239,32 @@ const updateExtension = async (item) => {
     );
   } catch (error) {
     console.error('Unable to update extension:', error);
+    notificationStore.addNotification(
+      t('settings.extensionUpdateFailed'),
+      error.message || String(error),
+      'error',
+    );
+  } finally {
+    busyExtensionId.value = '';
+  }
+};
+
+const openAuthentication = async (item) => {
+  if (busyExtensionId.value) return;
+  busyExtensionId.value = item.id;
+  try {
+    if (!item.enabled) {
+      await ExtensionService.SetExtensionEnabled(item.id, true);
+      await Promise.all([
+        loadExtensions(),
+        integrationStore.loadAvailableIntegrations(),
+      ]);
+      await loadExtensionHealth();
+    }
+    integrationStore.requestAuthentication(item.id);
+    desktopModals.setModalVisibility('integrationAuthModal', true);
+  } catch (error) {
+    console.error('Unable to open extension authentication:', error);
     notificationStore.addNotification(
       t('settings.extensionUpdateFailed'),
       error.message || String(error),
@@ -230,7 +302,9 @@ const deleteExtension = async (item) => {
 
 onMounted(async () => {
   try {
+    await integrationStore.initialize();
     await loadExtensions();
+    await loadExtensionHealth();
   } catch (error) {
     console.error('Unable to load extensions:', error);
     notificationStore.addNotification(
@@ -240,6 +314,15 @@ onMounted(async () => {
     );
   }
 });
+
+watch(
+  () => integrationStore.tokens,
+  async () => {
+    if (!extensions.value.length) return;
+    await loadExtensionHealth();
+  },
+  { deep: true },
+);
 </script>
 
 <style scoped>
@@ -278,6 +361,30 @@ onMounted(async () => {
 
 .extension-actions {
   gap: .75rem;
+}
+
+.extension-health {
+  padding: .2rem .55rem;
+  border-radius: var(--small-radius);
+  color: var(--text-muted);
+  background-color: color-mix(in srgb, var(--text-muted) 12%, transparent);
+  font-size: var(--font-size-tiny);
+  white-space: nowrap;
+}
+
+.extension-health-healthy {
+  color: var(--online);
+  background-color: color-mix(in srgb, var(--online) 14%, transparent);
+}
+
+.extension-health-needs_authentication {
+  color: var(--warning);
+  background-color: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
+.extension-health-unavailable {
+  color: var(--danger);
+  background-color: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 .extension-hover-actions {

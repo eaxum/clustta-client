@@ -1,14 +1,28 @@
 package services
 
 import (
+	"fmt"
+
 	"clustta/internal/extensions"
 	"clustta/internal/integrations"
 	"clustta/internal/settings"
-	"fmt"
 )
 
 // ExtensionService manages user-installed .clx packages.
 type ExtensionService struct{}
+
+const (
+	extensionHealthDisabled            = "disabled"
+	extensionHealthHealthy             = "healthy"
+	extensionHealthNeedsAuthentication = "needs_authentication"
+	extensionHealthUnavailable         = "unavailable"
+)
+
+// ExtensionHealth describes whether an installed extension is ready for use.
+type ExtensionHealth struct {
+	ExtensionID string `json:"extensionId"`
+	Status      string `json:"status"`
+}
 
 // GetExtensions lists installed extension versions selected by the local registry.
 func (s *ExtensionService) GetExtensions() ([]extensions.InstalledExtension, error) {
@@ -17,6 +31,48 @@ func (s *ExtensionService) GetExtensions() ([]extensions.InstalledExtension, err
 		return nil, err
 	}
 	return manager.List()
+}
+
+// GetExtensionHealth validates an enabled extension and its stored credentials.
+func (s *ExtensionService) GetExtensionHealth(extensionID string) (ExtensionHealth, error) {
+	manager, err := extensionManager()
+	if err != nil {
+		return ExtensionHealth{}, err
+	}
+	installed, err := findInstalledExtension(manager, extensionID)
+	if err != nil {
+		return ExtensionHealth{}, err
+	}
+	health := ExtensionHealth{ExtensionID: extensionID}
+	if !installed.Enabled {
+		health.Status = extensionHealthDisabled
+		return health, nil
+	}
+	if installed.Manifest.Authentication.Type == "none" {
+		health.Status = extensionHealthHealthy
+		return health, nil
+	}
+	integration, err := integrations.Get(extensionID)
+	if err != nil {
+		health.Status = extensionHealthUnavailable
+		return health, nil
+	}
+	credential, err := settings.GetIntegrationCredential(extensionID)
+	if err != nil || credential.AccessToken == "" {
+		health.Status = extensionHealthNeedsAuthentication
+		return health, nil
+	}
+	valid, err := integration.ValidateToken(credential.AccessToken, credential.ApiUrl)
+	if err != nil {
+		health.Status = extensionHealthUnavailable
+		return health, nil
+	}
+	if !valid {
+		health.Status = extensionHealthNeedsAuthentication
+		return health, nil
+	}
+	health.Status = extensionHealthHealthy
+	return health, nil
 }
 
 // InstallExtension validates and installs a local .clx package in a disabled state.

@@ -2,17 +2,6 @@
   <div class="settings-component-root">
     <div class="settings-component-scroll">
       <div class="settings-component-container">
-        <SettingsCard :title="$t('settings.integrations')" :items="integrationItems">
-          <template #action="{ item }">
-            <span v-if="item.connected" class="connected-badge">{{ $t('common.connected') }}</span>
-            <ActionButton
-              :label="item.connected ? $t('common.manage') : $t('common.connect')"
-              :showIcon="false"
-              :buttonFunction="openIntegrationAuth"
-            />
-          </template>
-        </SettingsCard>
-
         <SettingsCard :title="$t('settings.aiAgent')" :items="agentItems">
           <template #action>
             <ActionButton
@@ -53,42 +42,19 @@ import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.v
 import { AgentService } from '@/services';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
-import { useIntegrationStore } from '@/stores/integrations';
 import { useNotificationStore } from '@/stores/notifications';
 import { useSettingsStore } from '@/stores/settings';
 
 const desktopModals = useDesktopModalStore();
 const iconStore = useIconStore();
-const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
 const settingsStore = useSettingsStore();
 const agentKeyConfigured = ref(false);
 const { t } = useI18n();
 
-const connectedIntegrations = computed(() => {
-  return integrationStore.availableIntegrations.filter((integration) => {
-    return integrationStore.isAuthenticated(integration.id);
-  });
-});
 const bridgeEnabled = computed(() => settingsStore.bridgeEnabled);
 
 const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
-const integrationItems = computed(() => [
-  ...connectedIntegrations.value.map((integration) => ({
-    id: integration.id,
-    icon: getAppIcon(integration.icon),
-    label: integration.name,
-    description: t('settings.connected'),
-    connected: true,
-  })),
-  {
-    id: 'connect-integration',
-    icon: getAppIcon('jigsaw'),
-    label: t('settings.connectIntegration'),
-    description: t('settings.connectIntegrationDescription'),
-    connected: false,
-  },
-]);
 const agentItems = computed(() => [
   {
     id: 'llm-provider',
@@ -114,10 +80,6 @@ const pluginItems = computed(() => [
   },
 ]);
 
-const openIntegrationAuth = () => {
-  desktopModals.setModalVisibility('integrationAuthModal', true);
-};
-
 const openAgentConfig = () => desktopModals.setModalVisibility('configAgentModal', true);
 const openPluginsPage = () => Browser.OpenURL('https://www.clustta.com/plugins');
 
@@ -137,7 +99,6 @@ const toggleBridgeEnabled = async () => {
 
 onMounted(async () => {
   try {
-    await integrationStore.initialize();
     await settingsStore.initializeBridge();
     const status = await AgentService.GetAPIKeyStatus();
     agentKeyConfigured.value = status.configured;
@@ -173,12 +134,4 @@ onMounted(async () => {
   box-sizing: border-box;
 }
 
-.connected-badge {
-  padding: 4px 8px;
-  border-radius: var(--small-radius);
-  color: var(--accent-primary);
-  background-color: rgba(var(--accent-primary-rgb), .15);
-  font-size: 12px;
-  font-weight: 500;
-}
 </style>

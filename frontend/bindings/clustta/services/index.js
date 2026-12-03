@@ -110,6 +110,7 @@ export {
     ExportColumn,
     ExportPreview,
     ExportRequest,
+    ExtensionHealth,
     FetchResult,
     FileInfo,
     Gender,
