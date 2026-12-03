@@ -798,6 +798,7 @@
     "integrationExtensionMissing": "Расширение, используемое этим проектом, не установлено. Установите его, чтобы восстановить действия интеграции.",
     "linkedIntegrationUnavailable": "Проект связан с {integration}, но расширение недоступно",
     "installExtension": "Установить расширение",
+    "confirmExtensionInstall": "Установить {name}? Расширение останется отключённым, пока вы его не включите.",
     "reinstallExtension": "Обновить",
     "deleteExtension": "Удалить",
     "noExtensions": "Расширения не установлены.",

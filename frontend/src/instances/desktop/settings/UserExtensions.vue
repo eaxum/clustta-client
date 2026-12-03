@@ -100,6 +100,8 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
 import { useIntegrationStore } from '@/stores/integrations';
 import { useNotificationStore } from '@/stores/notifications';
+import { useSettingsStore } from '@/stores/settings';
+import { useTrayStates } from '@/stores/TrayStates';
 import { useI18n } from 'vue-i18n';
 
 const EXTENSION_DIALOG_FILTER = '*.clx';
@@ -109,6 +111,8 @@ const desktopModals = useDesktopModalStore();
 const iconStore = useIconStore();
 const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
+const settingsStore = useSettingsStore();
+const trayStates = useTrayStates();
 const extensions = ref([]);
 const healthByExtensionId = ref({});
 const installing = ref(false);
@@ -163,13 +167,7 @@ const loadExtensionHealth = async () => {
   healthByExtensionId.value = Object.fromEntries(entries);
 };
 
-const installExtension = async () => {
-  const packagePath = await DialogService.SelectFileDialog(
-    t('settings.installExtension'),
-    EXTENSION_DIALOG_FILTER,
-  );
-  if (!packagePath) return;
-
+const installExtensionPackage = async (packagePath) => {
   installing.value = true;
   try {
     const extension = await ExtensionService.InstallExtension(packagePath);
@@ -190,6 +188,35 @@ const installExtension = async () => {
   } finally {
     installing.value = false;
   }
+};
+
+const installExtension = async () => {
+  const packagePath = await DialogService.SelectFileDialog(
+    t('settings.installExtension'),
+    EXTENSION_DIALOG_FILTER,
+  );
+  if (!packagePath) return;
+  await installExtensionPackage(packagePath);
+};
+
+const confirmExtensionPackageInstall = (packagePath) => {
+  if (!packagePath) return;
+  settingsStore.pendingExtensionPackagePath = '';
+  const packageName = packagePath.split(/[\\/]/).pop() || packagePath;
+  trayStates.popUpModalTitle = t('settings.installExtension');
+  trayStates.popUpModalMessage = t('settings.confirmExtensionInstall', { name: packageName });
+  trayStates.popUpModalIcon = 'extension';
+  trayStates.popUpModalButtons = [t('common.cancel'), t('settings.installExtension')];
+  trayStates.popUpModalFunction = async () => {
+    trayStates.popUpModalLoading = true;
+    try {
+      await installExtensionPackage(packagePath);
+      desktopModals.disableAllModals();
+    } finally {
+      trayStates.popUpModalLoading = false;
+    }
+  };
+  desktopModals.setModalVisibility('popUpModal', true);
 };
 
 const setExtensionEnabled = async (item) => {
@@ -322,6 +349,12 @@ watch(
     await loadExtensionHealth();
   },
   { deep: true },
+);
+
+watch(
+  () => settingsStore.pendingExtensionPackagePath,
+  (packagePath) => confirmExtensionPackageInstall(packagePath),
+  { immediate: true },
 );
 </script>
 

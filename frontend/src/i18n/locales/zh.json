@@ -799,6 +799,7 @@
     "integrationExtensionMissing": "此项目使用的扩展尚未安装。请安装它以恢复集成操作。",
     "linkedIntegrationUnavailable": "已关联到 {integration}，但扩展不可用",
     "installExtension": "安装扩展",
+    "confirmExtensionInstall": "安装 {name}？在您启用之前，该扩展将保持禁用状态。",
     "reinstallExtension": "更新",
     "deleteExtension": "删除",
     "noExtensions": "尚未安装扩展。",

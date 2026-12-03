@@ -58,6 +58,7 @@
   <provides>
     <binary>clustta</binary>
     <mediatype>application/x-clustta-project</mediatype>
+    <mediatype>application/x-clustta-extension</mediatype>
   </provides>
 
   <branding>

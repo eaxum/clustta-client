@@ -854,6 +854,7 @@
     "integrationExtensionMissing": "The extension used by this project is not installed. Install it to restore integration actions.",
     "linkedIntegrationUnavailable": "Linked to {integration}, but its extension is unavailable",
     "installExtension": "Install extension",
+    "confirmExtensionInstall": "Install {name}? The extension will remain disabled until you enable it.",
     "reinstallExtension": "Update",
     "deleteExtension": "Delete",
     "noExtensions": "No extensions are installed.",

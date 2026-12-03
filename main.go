@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -31,6 +32,24 @@ var assets embed.FS
 var trayIcon []byte
 
 var app *application.App
+
+const (
+	projectFileExtension   = ".clst"
+	extensionFileExtension = ".clx"
+	openProjectFileEvent   = "open-project-file"
+	openExtensionFileEvent = "open-extension-file"
+)
+
+func associatedFileEvent(filePath string) string {
+	switch strings.ToLower(filepath.Ext(filePath)) {
+	case projectFileExtension:
+		return openProjectFileEvent
+	case extensionFileExtension:
+		return openExtensionFileEvent
+	default:
+		return ""
+	}
+}
 
 // handleDeepLink preserves existing deep-link call sites through one dispatcher.
 func handleDeepLink(rawURL string) {
@@ -151,11 +170,11 @@ func main() {
 					log.Printf("Additional data: %v\n", data.AdditionalData)
 				}
 
-				// Forward .clst file path from second instance to frontend
+				// Forward associated files from the second instance to the frontend.
 				for _, arg := range data.Args {
-					if strings.HasSuffix(strings.ToLower(arg), ".clst") {
-						log.Printf("Second instance opened with project file: %s", arg)
-						app.Event.Emit("open-project-file", arg)
+					if eventName := associatedFileEvent(arg); eventName != "" {
+						log.Printf("Second instance opened with associated file: %s", arg)
+						app.Event.Emit(eventName, arg)
 						break
 					}
 					if strings.HasPrefix(strings.ToLower(arg), "clustta://") {
@@ -176,7 +195,7 @@ func main() {
 		LogLevel:         slog.LevelError,
 		Logger:           logger,
 		SingleInstance:   singleInstanceOpt,
-		FileAssociations: []string{".clst"},
+		FileAssociations: []string{projectFileExtension, extensionFileExtension},
 		Services: []application.Service{
 			application.NewService(&services.AccountService{}),
 			application.NewService(&services.ActivityService{}),
@@ -222,13 +241,18 @@ func main() {
 		},
 	})
 
-	// Listen for file open events (when user double-clicks a .clst file)
+	// Listen for file open events from registered file associations.
 	// Buffer the path for the frontend to retrieve after initialization.
 	app.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(event *application.ApplicationEvent) {
 		filePath := event.Context().Filename()
 		log.Printf("Application opened with file: %s", filePath)
+		eventName := associatedFileEvent(filePath)
+		if eventName == "" {
+			log.Printf("Ignoring unsupported associated file: %s", filePath)
+			return
+		}
 		services.SetPendingOpenFile(filePath)
-		app.Event.Emit("open-project-file", filePath)
+		app.Event.Emit(eventName, filePath)
 	})
 
 	// Listen for URL open events (deep links like clustta://invite?studio=...)

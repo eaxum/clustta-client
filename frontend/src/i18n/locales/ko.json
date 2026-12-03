@@ -799,6 +799,7 @@
     "integrationExtensionMissing": "이 프로젝트에서 사용하는 확장 프로그램이 설치되어 있지 않습니다. 통합 작업을 복원하려면 설치하세요.",
     "linkedIntegrationUnavailable": "{integration}에 연결되었지만 확장 프로그램을 사용할 수 없습니다",
     "installExtension": "확장 프로그램 설치",
+    "confirmExtensionInstall": "{name}을(를) 설치하시겠습니까? 활성화할 때까지 확장 프로그램은 비활성 상태로 유지됩니다.",
     "reinstallExtension": "업데이트",
     "deleteExtension": "삭제",
     "noExtensions": "설치된 확장 프로그램이 없습니다.",

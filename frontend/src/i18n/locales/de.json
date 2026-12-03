@@ -790,6 +790,7 @@
     "integrationExtensionMissing": "Die von diesem Projekt verwendete Erweiterung ist nicht installiert. Installiere sie, um die Integrationsaktionen wiederherzustellen.",
     "linkedIntegrationUnavailable": "Mit {integration} verknüpft, aber die Erweiterung ist nicht verfügbar",
     "installExtension": "Erweiterung installieren",
+    "confirmExtensionInstall": "{name} installieren? Die Erweiterung bleibt deaktiviert, bis du sie aktivierst.",
     "reinstallExtension": "Aktualisieren",
     "deleteExtension": "Löschen",
     "noExtensions": "Keine Erweiterungen installiert.",

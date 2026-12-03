@@ -798,6 +798,7 @@
     "integrationExtensionMissing": "L'estensione usata da questo progetto non è installata. Installala per ripristinare le azioni di integrazione.",
     "linkedIntegrationUnavailable": "Collegato a {integration}, ma l'estensione non è disponibile",
     "installExtension": "Installa estensione",
+    "confirmExtensionInstall": "Installare {name}? L'estensione rimarrà disabilitata finché non la abiliti.",
     "reinstallExtension": "Aggiorna",
     "deleteExtension": "Elimina",
     "noExtensions": "Nessuna estensione installata.",

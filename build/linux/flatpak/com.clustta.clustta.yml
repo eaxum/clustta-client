@@ -38,7 +38,9 @@ modules:
       - install -Dm644 com.clustta.clustta.desktop -t /app/share/applications/
       - install -Dm644 com.clustta.clustta.metainfo.xml -t /app/share/metainfo/
       - install -Dm644 appicon-256.png /app/share/icons/hicolor/256x256/apps/com.clustta.clustta.png
+      - install -Dm644 extension-icon-256.png /app/share/icons/hicolor/256x256/mimetypes/application-x-clustta-extension.png
       - install -Dm644 clustta-clst.xml /app/share/mime/packages/com.clustta.clustta-clst.xml
+      - install -Dm644 clustta-clx.xml /app/share/mime/packages/com.clustta.clustta-clx.xml
     sources:
       - type: file
         url: https://github.com/eaxum/clustta-client/releases/download/v0.4.43/clustta-0.4.43-linux-amd64
@@ -51,4 +53,8 @@ modules:
       - type: file
         path: appicon-256.png
       - type: file
+        path: extension-icon-256.png
+      - type: file
         path: clustta-clst.xml
+      - type: file
+        path: clustta-clx.xml

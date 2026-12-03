@@ -231,6 +231,8 @@ RequestExecutionLevel "${REQUEST_EXECUTION_LEVEL}"
     
     !insertmacro APP_ASSOCIATE "clst" "Clustta" "Clustta Application File" "$INSTDIR\appicon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
     File "..\appicon.ico"
+    !insertmacro APP_ASSOCIATE "clx" "ClusttaExtension" "Clustta Extension Package" "$INSTDIR\extension-icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\extension-icon.ico"
     
 !macroend
 
@@ -239,6 +241,8 @@ RequestExecutionLevel "${REQUEST_EXECUTION_LEVEL}"
     
     !insertmacro APP_UNASSOCIATE "clst" "Clustta"
     Delete "$INSTDIR\appicon.ico"
+    !insertmacro APP_UNASSOCIATE "clx" "ClusttaExtension"
+    Delete "$INSTDIR\extension-icon.ico"
     
 !macroend
 

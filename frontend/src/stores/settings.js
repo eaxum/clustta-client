@@ -36,6 +36,7 @@ export const useSettingsStore = defineStore("settings", {
       fontSize: 14,
     },
     pendingTab: null,
+    pendingExtensionPackagePath: '',
     showTypeIcons: true,
     showFileTypeIcons: true,
     locationsStale: false,

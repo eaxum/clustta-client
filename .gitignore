@@ -19,6 +19,7 @@ build/linux/flatpak/build
 build/linux/flatpak/repo
 build/linux/flatpak/.flatpak-builder
 build/linux/flatpak/appicon-256.png
+build/linux/flatpak/extension-icon-256.png
 build/windows/TrustedSigning
 build/darwin/clustta.entitlements
 

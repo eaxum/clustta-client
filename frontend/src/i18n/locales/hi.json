@@ -799,6 +799,7 @@
     "integrationExtensionMissing": "इस प्रोजेक्ट द्वारा उपयोग किया गया एक्सटेंशन इंस्टॉल नहीं है। इंटीग्रेशन क्रियाएँ पुनर्स्थापित करने के लिए इसे इंस्टॉल करें।",
     "linkedIntegrationUnavailable": "{integration} से लिंक है, लेकिन एक्सटेंशन उपलब्ध नहीं है",
     "installExtension": "एक्सटेंशन इंस्टॉल करें",
+    "confirmExtensionInstall": "{name} इंस्टॉल करें? एक्सटेंशन तब तक अक्षम रहेगा जब तक आप इसे सक्षम नहीं करते।",
     "reinstallExtension": "अपडेट करें",
     "deleteExtension": "हटाएँ",
     "noExtensions": "कोई एक्सटेंशन इंस्टॉल नहीं है।",

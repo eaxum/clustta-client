@@ -51,6 +51,11 @@ fileAssociations:
     description: Clustta Application File
     iconName: appicon
     role: Editor
+  - ext: clx
+    name: ClusttaExtension
+    description: Clustta Extension Package
+    iconName: extension-icon
+    role: Viewer
 #  - ext: jpg
 #    name: JPEG
 #    description: Image File

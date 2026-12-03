@@ -46,6 +46,15 @@ const filterList = (pageId) => {
 	settings.setModalVisibility(pageId, true);
 };
 
+const openPendingPage = () => {
+	const pendingPageId = settings.pendingTab;
+	if (!pendingPageId) return false;
+	const requestedPageId = LEGACY_PAGE_ALIASES[pendingPageId] || pendingPageId;
+	settings.pendingTab = null;
+	filterList(isAvailablePage(requestedPageId) ? requestedPageId : DEFAULT_PAGE_ID);
+	return true;
+};
+
 watch(
 	() => settings.activeModal,
 	(pageId) => {
@@ -53,15 +62,17 @@ watch(
 	},
 );
 
+watch(
+	() => settings.pendingTab,
+	() => openPendingPage(),
+);
+
 watchEffect(() => {
 	if (pageListRoot.value) menu.clickOutsideMask = pageListRoot.value;
 });
 
 onMounted(() => {
-	const pendingPageId = settings.pendingTab;
-	const requestedPageId = LEGACY_PAGE_ALIASES[pendingPageId] || pendingPageId;
-	settings.pendingTab = null;
-	filterList(isAvailablePage(requestedPageId) ? requestedPageId : DEFAULT_PAGE_ID);
+	if (!openPendingPage()) filterList(DEFAULT_PAGE_ID);
 });
 
 onUnmounted(() => {

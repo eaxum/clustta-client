@@ -56,11 +56,15 @@ tasks:
     dir: build
     sources:
       - "appicon.png"
+      - "extension-icon.png"
     generates:
       - "icons.icns"
       - "icons.ico"
+      - "darwin/extension-icon.icns"
+      - "windows/extension-icon.ico"
     cmds:
       - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icons.ico
+      - wails3 generate icons -input extension-icon.png -macfilename darwin/extension-icon.icns -windowsfilename windows/extension-icon.ico
 
   dev:frontend:
     summary: Runs the frontend in development mode

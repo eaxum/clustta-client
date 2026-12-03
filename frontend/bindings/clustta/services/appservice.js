@@ -38,7 +38,7 @@ export function GetPendingDeepLink() {
 }
 
 /**
- * GetPendingOpenFile returns and clears any buffered .clst file path.
+ * GetPendingOpenFile returns and clears any buffered associated file path.
  * Called by the frontend after store initialization to handle cold-launch file opens.
  * @returns {$CancellablePromise<string>}
  */

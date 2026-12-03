@@ -30,8 +30,14 @@ tasks:
         vars:
           PRODUCTION: "true"
     cmds:
+      - task: generate:extension:icon
       - task: create:deb
       - task: create:rpm
+
+  generate:extension:icon:
+    summary: Generates the Linux extension package icon
+    cmds:
+      - ffmpeg -y -i ./build/extension-icon.png -vf scale=256:256 ./build/linux/extension-icon-256.png
 
   create:flatpak:
     summary: Creates a Flatpak bundle
@@ -41,6 +47,7 @@ tasks:
           PRODUCTION: "true"
     cmds:
       - ffmpeg -y -i ./build/appicon.png -vf scale=256:256 ./build/linux/flatpak/appicon-256.png
+      - ffmpeg -y -i ./build/extension-icon.png -vf scale=256:256 ./build/linux/flatpak/extension-icon-256.png
       - flatpak-builder --user --force-clean {{.BUILD_DIR}} {{.MANIFEST}} --repo={{.REPO_DIR}}
       - flatpak build-bundle {{.REPO_DIR}} {{.ROOT_DIR}}/bin/{{.APP_NAME}}-{{.APP_VERSION}}-linux-amd64.flatpak {{.FLATPAK_ID}}
     vars:
@@ -94,7 +101,7 @@ tasks:
       EXEC: '{{.APP_NAME}}'
       ICON: 'clustta'
       CATEGORIES: 'Development;'
-      MIMETYPE: 'application/x-clustta-project;x-scheme-handler/clustta;'
+      MIMETYPE: 'application/x-clustta-project;application/x-clustta-extension;x-scheme-handler/clustta;'
 
   run:
     cmds:

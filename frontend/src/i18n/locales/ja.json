@@ -799,6 +799,7 @@
     "integrationExtensionMissing": "このプロジェクトで使用する拡張機能がインストールされていません。連携操作を復元するにはインストールしてください。",
     "linkedIntegrationUnavailable": "{integration} にリンクされていますが、拡張機能を利用できません",
     "installExtension": "拡張機能をインストール",
+    "confirmExtensionInstall": "{name} をインストールしますか？有効にするまで拡張機能は無効のままです。",
     "reinstallExtension": "更新",
     "deleteExtension": "削除",
     "noExtensions": "拡張機能はインストールされていません。",

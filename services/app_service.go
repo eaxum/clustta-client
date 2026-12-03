@@ -15,7 +15,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// pendingOpenFile stores a .clst file path received before the frontend was ready.
+// pendingOpenFile stores an associated file path received before the frontend was ready.
 var (
 	pendingOpenFile   string
 	pendingOpenFileMu sync.Mutex
@@ -224,7 +224,7 @@ func (s *AppService) Minimize() {
 	}
 }
 
-// SetPendingOpenFile stores a .clst file path for the frontend to retrieve after initialization.
+// SetPendingOpenFile stores an associated file path for retrieval after initialization.
 // Used when the app is launched via file association before the frontend is ready.
 func SetPendingOpenFile(filePath string) {
 	pendingOpenFileMu.Lock()
@@ -232,7 +232,7 @@ func SetPendingOpenFile(filePath string) {
 	pendingOpenFile = filePath
 }
 
-// GetPendingOpenFile returns and clears any buffered .clst file path.
+// GetPendingOpenFile returns and clears any buffered associated file path.
 // Called by the frontend after store initialization to handle cold-launch file opens.
 func (s *AppService) GetPendingOpenFile() string {
 	pendingOpenFileMu.Lock()

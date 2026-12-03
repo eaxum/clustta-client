@@ -7,6 +7,8 @@ import { useThemeStore } from '@/stores/theme';
 import { useProjectStore } from '@/stores/projects';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useDesktopModalStore } from '@/stores/desktopModals';
+import { useSettingsStore } from '@/stores/settings';
+import { useStageStore } from '@/stores/stages';
 import emitter from '@/lib/mitt';
 
 const isWebMode = import.meta.env.VITE_PLATFORM === 'web';
@@ -278,18 +280,23 @@ router.beforeEach(async (to, from, next) => {
       
       storesInitialized = true;
 
-      // Check for a .clst file that was opened before the frontend was ready
+      // Check for an associated file that was opened before the frontend was ready.
       if (!isWebMode) {
         try {
           const pendingFile = await AppService.GetPendingOpenFile();
-          if (pendingFile) {
+          if (pendingFile && pendingFile.toLowerCase().endsWith('.clx')) {
+            const settingsStore = useSettingsStore();
+            settingsStore.pendingExtensionPackagePath = pendingFile;
+            settingsStore.pendingTab = 'extensions';
+            useStageStore().setStageVisibility('settings', true);
+          } else if (pendingFile) {
             const fileInfo = await ProjectService.InspectClusttaFile(pendingFile);
             if (fileInfo && fileInfo.valid) {
               await projectStore.openClusttaFile(fileInfo);
             }
           }
         } catch (error) {
-          console.error('Failed to open pending project file:', error);
+          console.error('Failed to open pending associated file:', error);
         }
 
         // Check for a deep link URL that was received before the frontend was ready

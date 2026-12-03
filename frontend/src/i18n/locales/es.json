@@ -790,6 +790,7 @@
     "integrationExtensionMissing": "La extensión utilizada por este proyecto no está instalada. Instálala para restaurar las acciones de integración.",
     "linkedIntegrationUnavailable": "Vinculado a {integration}, pero la extensión no está disponible",
     "installExtension": "Instalar extensión",
+    "confirmExtensionInstall": "¿Instalar {name}? La extensión permanecerá desactivada hasta que la habilites.",
     "reinstallExtension": "Actualizar",
     "deleteExtension": "Eliminar",
     "noExtensions": "No hay extensiones instaladas.",

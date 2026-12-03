@@ -156,6 +156,13 @@ const handleopenClusttaFile = async (filePath) => {
     }
 };
 
+const handleExtensionPackage = (filePath) => {
+    if (!filePath) return;
+    settingsStore.pendingExtensionPackagePath = filePath;
+    settingsStore.pendingTab = 'extensions';
+    stageStore.setStageVisibility('settings', true);
+};
+
 // Resolves a reactive predicate to truthy or rejects on timeout.
 const waitForReactive = (predicate, { timeout = 60000 } = {}) =>
     new Promise((resolve, reject) => {
@@ -366,6 +373,11 @@ if (platformStore.isWeb) {
         const filePath = message.data;
         console.log('Opening project file:', filePath);
         await handleopenClusttaFile(filePath);
+    });
+    Events.On('open-extension-file', (message) => {
+        const filePath = message.data;
+        console.log('Opening extension package:', filePath);
+        handleExtensionPackage(filePath);
     });
     Events.On('deep-link', async (message) => {
         const rawUrl = message.data;
