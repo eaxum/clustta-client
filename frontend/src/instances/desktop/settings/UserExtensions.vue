@@ -77,10 +77,7 @@
           <div v-if="!extensionItems.length" class="extension-empty-state">
             <PageState
               :message="$t('settings.noExtensions')"
-              illustration="/page-states/data.png"
-              :secondaryIcon="iconStore.getAppIcon('plus-circle')"
-              :secondaryActionMessage="$t('common.add')"
-              :secondaryActionFunction="installExtension"
+              illustration="/page-states/extensions.png"
             />
           </div>
         </SettingsCard>
