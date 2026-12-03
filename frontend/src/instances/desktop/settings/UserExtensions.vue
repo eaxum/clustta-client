@@ -64,8 +64,14 @@
             </div>
           </template>
 
-          <div v-if="!extensionItems.length" class="empty-state">
-            {{ $t('settings.noExtensions') }}
+          <div v-if="!extensionItems.length" class="extension-empty-state">
+            <PageState
+              :message="$t('settings.noExtensions')"
+              illustration="/page-states/data.png"
+              :secondaryIcon="iconStore.getAppIcon('plus-circle')"
+              :secondaryActionMessage="$t('settings.installExtension')"
+              :secondaryActionFunction="installExtension"
+            />
           </div>
         </SettingsCard>
       </div>
@@ -76,6 +82,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import PageState from '@/instances/common/components/PageState.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 import { DialogService, ExtensionService } from '@/services';
@@ -298,9 +305,16 @@ onMounted(async () => {
   font-size: var(--font-size-tiny);
 }
 
-.empty-state {
-  padding: 1rem;
-  color: var(--text-muted);
-  text-align: center;
+.extension-empty-state {
+  width: 100%;
+  min-height: 440px;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-height: 720px) {
+  .extension-empty-state {
+    min-height: 320px;
+  }
 }
 </style>

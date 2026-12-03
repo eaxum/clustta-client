@@ -129,6 +129,10 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 	if err != nil {
 		return InstalledExtension{}, err
 	}
+	verified, err := verifyInstalledPackage(tempRoot, manifest)
+	if err != nil {
+		return InstalledExtension{}, err
+	}
 	installedAt := time.Now().UTC().Format(time.RFC3339)
 	state, err := m.loadRegistry()
 	if err != nil {
@@ -157,7 +161,7 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 	state.Extensions[manifest.ID] = registryEntry{
 		Version:     manifest.Version,
 		Enabled:     previous.Enabled,
-		Verified:    false,
+		Verified:    verified,
 		Checksum:    checksum,
 		InstalledAt: installedAt,
 	}
@@ -173,7 +177,7 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 		Path:        target,
 		Icon:        ResolveIcon(target, manifest),
 		Enabled:     previous.Enabled,
-		Verified:    false,
+		Verified:    verified,
 		Checksum:    checksum,
 		InstalledAt: installedAt,
 	}, nil
@@ -276,12 +280,16 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 		if err != nil {
 			return nil, fmt.Errorf("validate installed extension %s: %w", id, err)
 		}
+		verified, err := verifyInstalledPackage(path, manifest)
+		if err != nil {
+			return nil, fmt.Errorf("verify installed extension %s: %w", id, err)
+		}
 		result = append(result, InstalledExtension{
 			Manifest:    manifest,
 			Path:        path,
 			Icon:        ResolveIcon(path, manifest),
 			Enabled:     entry.Enabled,
-			Verified:    entry.Verified,
+			Verified:    verified,
 			Checksum:    entry.Checksum,
 			InstalledAt: entry.InstalledAt,
 		})

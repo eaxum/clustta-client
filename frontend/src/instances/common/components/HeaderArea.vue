@@ -76,21 +76,11 @@ const displaySearchBar = ref(false);
 
 // methods
 const getAppIcon = (iconName) => {
-
   if (props.useIconBlob) {
-    return iconName
+    return iconName;
   }
 
-  const formattedIconName = getIconName(iconName)
-  const icon = iconStore.getAppIcon(formattedIconName);
-  return icon
-};
-
-const getIconName = (path) => {
-  if (!path.includes('/') && !path.includes('.svg')) {
-    return path;
-  }
-  return path.split('/').pop().replace('.svg', '');
+  return iconStore.getAppIcon(iconName);
 };
 
 watch(() => props.searchQuery, (value) => {
