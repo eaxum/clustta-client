@@ -20,11 +20,13 @@
       :label="$t('common.rename')" shortcut="rename" :buttonFunction="renameItem" />
 
     <!-- Ignore -->
-    <ActionButton :icon="getAppIcon('file-watch')" :showLabel="true" :fullWidth="true" :label="$t('menus.ignoreFileFolder')"
+    <ActionButton :icon="getAppIcon('file-watch')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true"
+      :label="$t('menus.ignoreFileFolder')" :confirmInline="true" confirmationId="untracked-ignore-item"
       :buttonFunction="ignoreItem" />
 
     <ActionButton v-if="isUntrackedAsset"
-      :icon="getAppIcon('file-watch')" :showLabel="true" :fullWidth="true" :label="$t('menus.ignoreExtensionType')"
+      :icon="getAppIcon('file-watch')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true"
+      :label="$t('menus.ignoreExtensionType')" :confirmInline="true" confirmationId="untracked-ignore-extension"
       :buttonFunction="ignoreExtensionType" />
 
     <!-- Reveal in Explorer -->
@@ -40,8 +42,9 @@
       :label="$t('common.extract')" :buttonFunction="extractArchive" />
 
     <!-- Delete -->
-    <ActionButton :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')"
-      :buttonFunction="prepDeleteItemPopUpModal" />
+    <ActionButton :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true"
+      :label="$t('common.delete')" :confirmInline="true" confirmationId="untracked-delete"
+      :buttonFunction="deleteItem" />
 
   </div>
 
@@ -68,14 +71,12 @@ import { FSService } from '@/services';
 // stores
 import { useAssetStore } from '@/stores/assets';
 import { useCollectionStore } from '@/stores/collections';
-import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { useNotificationStore } from '@/stores/notifications';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
-import { useTrayStates } from '@/stores/TrayStates';
 import { useUntrackedItemStore } from '@/stores/untracked';
 import { useUserStore } from '@/stores/users';
 import { useCodeEditorStore } from '@/stores/codeEditor';
@@ -85,12 +86,10 @@ const assetStore = useAssetStore();
 const collectionStore = useCollectionStore();
 const iconStore = useIconStore();
 const menu = useMenu();
-const modals = useDesktopModalStore();
 const notificationStore = useNotificationStore();
 const panes = usePaneStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
-const trayStates = useTrayStates();
 const untrackedItemStore = useUntrackedItemStore();
 const userStore = useUserStore();
 const codeEditor = useCodeEditorStore();
@@ -166,7 +165,6 @@ const deleteItem = async () => {
   stage.markedItems = [];
   emitter.emit('refresh-browser');
   menu.hideContextMenu();
-  modals.disableAllModals();
 };
 
 // Extracts the archive file.
@@ -244,16 +242,6 @@ const launchAssetWithCommand = async () => {
 const openInCodeEditor = async () => {
   const item = untrackedItemStore.selectedUntrackedItem;
   await codeEditor.openDocument(item.file_path, item, true);
-  menu.hideContextMenu();
-};
-
-// Prepares and shows the delete confirmation modal.
-const prepDeleteItemPopUpModal = () => {
-  trayStates.popUpModalTitle = t('common.delete');
-  trayStates.popUpModalMessage = t('confirmations.deleteItemPermanently');
-  trayStates.popUpModalIcon = 'trash';
-  trayStates.popUpModalFunction = deleteItem;
-  modals.setModalVisibility('popUpModal', true);
   menu.hideContextMenu();
 };
 

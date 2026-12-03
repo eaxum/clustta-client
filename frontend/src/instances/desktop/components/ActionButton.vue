@@ -1,5 +1,5 @@
 <template>
-  <span v-stop-propagation @click="handleClick" :style="{ backgroundColor: color }" :class="{
+  <span v-stop-propagation @click="handleClick" @mouseleave="handleMouseLeave" :style="{ backgroundColor: color }" :class="{
     'button-background': useBackground, 'alert-background': isAlert, 'full-width': fullWidth, 'outline': useOutline, 'icon-after': iconAfter, 'centered':
       centered, 'button-active': isActive, 'is-inactive': isInactive, 'is-disabled': isDead, 'plain-background' : plainBackground, 'use-alert': useAlert, 'use-danger': useDanger, 'use-go': useGo,
     'force-light': forceIconColor === 'light', 'force-dark': forceIconColor === 'dark', 'has-custom-icon': (emoji || customIconUrl) && iconAfter, 'has-shortcut': shortcut, 'is-mini': isMini,
@@ -110,6 +110,11 @@ const handleClick = async (event) => {
   } finally {
     menu.clearInlineConfirmation(confirmationId.value);
   }
+};
+
+const handleMouseLeave = () => {
+  if (!confirming.value) return;
+  menu.clearInlineConfirmation(confirmationId.value);
 };
 
 const buttonRef = ref(null);
