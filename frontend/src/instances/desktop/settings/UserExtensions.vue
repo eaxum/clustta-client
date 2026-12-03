@@ -27,6 +27,9 @@
                 :alt="$t('settings.verifiedExtension')"
                 v-tooltip="$t('settings.verifiedExtension')"
               >
+              <span class="extension-health" :class="`extension-health-${item.health}`">
+                {{ item.healthLabel }}
+              </span>
             </div>
           </template>
 
@@ -39,9 +42,6 @@
 
           <template #action="{ item }">
             <div class="extension-actions">
-              <span class="extension-health" :class="`extension-health-${item.health}`">
-                {{ item.healthLabel }}
-              </span>
               <div class="extension-hover-actions">
                 <ActionButton
                   v-if="item.requiresAuthentication"
