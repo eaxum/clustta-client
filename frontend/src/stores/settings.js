@@ -76,6 +76,7 @@ export const useSettingsStore = defineStore("settings", {
       studio: false,
       studioprojects: false,
       studiocollaborators: false,
+      authentication: false,
       studiointegrations: false,
       auditlogs: false,
     },
