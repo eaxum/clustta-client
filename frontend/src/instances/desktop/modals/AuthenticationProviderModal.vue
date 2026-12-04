@@ -1,0 +1,181 @@
+<template>
+  <div ref="modalContainer" class="modal-container" v-stop-propagation v-esc="closeModal" v-return="handleEnterKey">
+    <HeaderArea :title="title" :icon="getAppIcon('key')" :showSearch="false" />
+
+    <div class="general-container">
+      <div v-if="error" class="error-banner">{{ error }}</div>
+
+      <FormInput v-model="form.display_name" :label="$t('settings.providerName')" labelTop />
+      <FormInput v-model="form.slug" :label="$t('settings.providerSlug')" labelTop />
+      <FormInput v-model="form.issuer_url" :label="$t('settings.issuerUrl')" placeholder="https://id.example.com" labelTop />
+      <FormInput v-model="form.client_id" :label="$t('settings.clientId')" labelTop />
+      <FormInput v-model="form.client_secret" :label="$t('settings.clientSecret')" :placeholder="clientSecretPlaceholder" isSecret labelTop />
+      <FormInput v-model="form.scopes" :label="$t('settings.oidcScopes')" labelTop />
+
+      <div class="input-section">
+        <label class="input-label">{{ $t('settings.provisioningMode') }}</label>
+        <DropDownBox
+          :items="provisioningOptions"
+          :selectedItem="form.provisioning_mode"
+          :onSelect="setProvisioningMode"
+        />
+      </div>
+
+      <div class="pop-up-actions">
+        <GeneralButton :label="$t('common.close')" :fullWidth="true" :buttonFunction="closeModal" :isActive="!isBusy" :colored="false" />
+        <GeneralButton v-if="form.id" :label="$t('settings.testConnection')" :fullWidth="true" :buttonFunction="testProvider" :isActive="!isBusy" :colored="false" />
+        <GeneralButton :label="$t('common.save')" :fullWidth="true" :buttonFunction="saveProvider" :isActive="canSubmit" :loading="isSaving" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watchEffect } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+import DropDownBox from '@/instances/common/components/DropDownBox.vue';
+import GeneralButton from '@/instances/common/components/GeneralButton.vue';
+import HeaderArea from '@/instances/common/components/HeaderArea.vue';
+import FormInput from '@/instances/desktop/components/FormInput.vue';
+import { StudioService } from '@/services';
+import { useDesktopModalStore } from '@/stores/desktopModals';
+import { useIconStore } from '@/stores/icons';
+import { useMenu } from '@/stores/menu';
+import { useProjectStore } from '@/stores/projects';
+
+const iconStore = useIconStore();
+const menu = useMenu();
+const modals = useDesktopModalStore();
+const projectStore = useProjectStore();
+const { t } = useI18n();
+
+const form = reactive({
+  id: '',
+  slug: '',
+  display_name: '',
+  issuer_url: '',
+  client_id: '',
+  client_secret: '',
+  scopes: 'openid email profile',
+  enabled: false,
+  provisioning_mode: 'invitation_only',
+  has_client_secret: false,
+});
+const error = ref('');
+const isSaving = ref(false);
+const isTesting = ref(false);
+const modalContainer = ref(null);
+const studioURL = ref('');
+
+const provisioningOptions = [
+  { name: 'Invitation only', selectionValue: 'invitation_only' },
+  { name: 'Just in time', selectionValue: 'just_in_time' },
+];
+
+const title = computed(() => form.id ? t('settings.editProvider') : t('settings.addProvider'));
+const clientSecretPlaceholder = computed(() => form.has_client_secret ? t('settings.keepExistingSecret') : '');
+const isBusy = computed(() => isSaving.value || isTesting.value);
+const canSubmit = computed(() => {
+  return !isBusy.value
+    && !!studioURL.value
+    && !!form.display_name.trim()
+    && !!form.slug.trim()
+    && !!form.issuer_url.trim()
+    && !!form.client_id.trim()
+    && !!form.scopes.trim()
+    && (!!form.id || !!form.client_secret);
+});
+
+const getAppIcon = (name) => iconStore.getAppIcon(name);
+
+const closeModal = () => {
+  if (isBusy.value) return;
+  modals.closeAuthenticationProviderModal();
+};
+
+const setProvisioningMode = (mode) => {
+  form.provisioning_mode = mode;
+};
+
+const seedForm = () => {
+  const provider = modals.authenticationProvider;
+  if (!provider) return;
+  Object.assign(form, provider, { client_secret: '' });
+};
+
+const saveProvider = async () => {
+  if (!canSubmit.value) return;
+  isSaving.value = true;
+  error.value = '';
+  try {
+    await StudioService.SaveStudioAuthenticationProvider(studioURL.value, form);
+    modals.closeAuthenticationProviderModal(true);
+  } catch (saveError) {
+    error.value = saveError.message || String(saveError);
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+const testProvider = async () => {
+  if (!form.id || isBusy.value) return;
+  isTesting.value = true;
+  error.value = '';
+  try {
+    await StudioService.TestStudioAuthenticationProvider(studioURL.value, form.id);
+    error.value = t('settings.providerConnectionSuccessful');
+  } catch (testError) {
+    error.value = testError.message || String(testError);
+  } finally {
+    isTesting.value = false;
+  }
+};
+
+const handleEnterKey = () => {
+  if (canSubmit.value) saveProvider();
+};
+
+watchEffect(() => {
+  if (modalContainer.value) menu.clickOutsideMask = modalContainer.value;
+});
+
+onMounted(async () => {
+  seedForm();
+  try {
+    studioURL.value = await projectStore.resolveStudioUrl();
+  } catch (resolveError) {
+    error.value = resolveError.message || String(resolveError);
+  }
+});
+</script>
+
+<style scoped>
+@import "@/assets/desktop.css";
+@import "@/assets/modals.css";
+
+.general-container {
+  gap: 1rem;
+}
+
+.input-section {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.input-label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.error-banner {
+  padding: .5rem .75rem;
+  border-radius: var(--small-radius);
+  background-color: rgba(255, 80, 80, .12);
+  color: #ff6b6b;
+  font-size: .85rem;
+}
+</style>

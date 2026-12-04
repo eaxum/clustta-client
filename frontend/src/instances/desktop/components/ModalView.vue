@@ -78,6 +78,7 @@ import EditUserTemplateModal from '@/instances/desktop/settings/modals/EditUserT
 
 // components - studio
 import ConfigClusttaCloudStudioModal from '@/instances/desktop/modals/ConfigClusttaCloudStudioModal.vue';
+import AuthenticationProviderModal from '@/instances/desktop/modals/AuthenticationProviderModal.vue';
 import UpdateStudioModal from '@/instances/desktop/modals/UpdateStudioModal.vue';
 
 // components - sync
@@ -193,6 +194,7 @@ const modalComponents = {
 
   // studio
   configClusttaCloudStudioModal: ConfigClusttaCloudStudioModal,
+  authenticationProviderModal: AuthenticationProviderModal,
   updateStudioModal: UpdateStudioModal,
 
   // sync

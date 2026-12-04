@@ -87,6 +87,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       //studio
       configClusttaCloudStudioModal: false,
       updateStudioModal: false,
+      authenticationProviderModal: false,
 
       // sync
       syncConflictModal: false,
@@ -129,6 +130,8 @@ export const useDesktopModalStore = defineStore("desktopModals", {
     // Image viewer payload (thumbnail src + title + source file) for imageViewerModal.
     imageViewer: { src: "", title: "", filePath: "", extension: "" },
     dependencyBuildPlan: { rootAssetId: "", plan: null },
+    authenticationProvider: null,
+    authenticationRevision: 0,
   }),
   getters: {},
   actions: {
@@ -156,6 +159,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       this.activeModal = null;
       this.modalMaskVisible = false;
       this.createCollectionParentId = "";
+      this.authenticationProvider = null;
     },
     isAnyModalActive() {
       return Object.values(this.modalStates).some((isVisible) => isVisible);
@@ -173,6 +177,15 @@ export const useDesktopModalStore = defineStore("desktopModals", {
     openCreateCollectionModal(parentId = "") {
       this.createCollectionParentId = parentId || "";
       this.setModalVisibility("createCollectionModal", true);
+    },
+    openAuthenticationProviderModal(provider = null) {
+      this.authenticationProvider = provider ? { ...provider } : null;
+      this.setModalVisibility("authenticationProviderModal", true);
+    },
+    closeAuthenticationProviderModal(saved = false) {
+      this.setModalVisibility("authenticationProviderModal", false);
+      this.authenticationProvider = null;
+      if (saved) this.authenticationRevision += 1;
     },
     closeCreateCollectionModal() {
       this.setModalVisibility("createCollectionModal", false);

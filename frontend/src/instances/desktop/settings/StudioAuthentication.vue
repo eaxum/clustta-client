@@ -38,46 +38,18 @@
           </div>
         </SettingsCard>
 
-        <SettingsCard v-if="editingProvider" :title="providerFormTitle">
-          <div class="provider-form">
-            <FormInput v-model="editingProvider.display_name" :label="$t('settings.providerName')" labelTop />
-            <FormInput v-model="editingProvider.slug" :label="$t('settings.providerSlug')" labelTop />
-            <FormInput v-model="editingProvider.issuer_url" :label="$t('settings.issuerUrl')" labelTop />
-            <FormInput v-model="editingProvider.client_id" :label="$t('settings.clientId')" labelTop />
-            <FormInput v-model="editingProvider.client_secret" :label="$t('settings.clientSecret')" :placeholder="clientSecretPlaceholder" isSecret labelTop />
-            <FormInput v-model="editingProvider.scopes" :label="$t('settings.oidcScopes')" labelTop />
-
-            <div class="form-field">
-              <span>{{ $t('settings.provisioningMode') }}</span>
-              <DropDownBox
-                :items="provisioningOptions"
-                :selectedItem="editingProvider.provisioning_mode"
-                :onSelect="setProvisioningMode"
-              />
-            </div>
-
-            <div v-if="formError" class="error-message">{{ formError }}</div>
-
-            <div class="form-actions">
-              <GeneralButton :label="$t('common.cancel')" :buttonFunction="cancelEdit" :colored="false" />
-              <GeneralButton v-if="editingProvider.id" :label="$t('settings.testConnection')" :buttonFunction="testProvider" :colored="false" />
-              <GeneralButton :label="$t('common.save')" :buttonFunction="saveProvider" :loading="saving" />
-            </div>
-          </div>
-        </SettingsCard>
+        <div v-if="formError" class="error-message">{{ formError }}</div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
-import FormInput from '@/instances/desktop/components/FormInput.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
-import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 import { StudioService } from '@/services';
@@ -101,10 +73,8 @@ const authentication = ref({
   },
   multiple_providers_allowed: false,
 });
-const editingProvider = ref(null);
 const formError = ref('');
 const loading = ref(false);
-const saving = ref(false);
 const studioURL = ref('');
 
 const enabledProviders = computed(() => authentication.value.providers.filter((provider) => provider.enabled));
@@ -133,12 +103,6 @@ const providerOptions = computed(() => enabledProviders.value.map((provider) => 
   name: provider.display_name,
   selectionValue: provider.id,
 })));
-const provisioningOptions = [
-  { name: 'Invitation only', selectionValue: 'invitation_only' },
-  { name: 'Just in time', selectionValue: 'just_in_time' },
-];
-const providerFormTitle = computed(() => editingProvider.value?.id ? t('settings.editProvider') : t('settings.addProvider'));
-const clientSecretPlaceholder = computed(() => editingProvider.value?.has_client_secret ? t('settings.keepExistingSecret') : '');
 const providerLimitDescription = computed(() => authentication.value.multiple_providers_allowed
   ? t('settings.multipleProvidersAvailable')
   : t('settings.oneProviderLimit'));
@@ -186,47 +150,13 @@ const setDefaultProvider = async (providerID) => {
 };
 
 const newProvider = () => {
-  editingProvider.value = {
-    id: '',
-    slug: '',
-    display_name: '',
-    issuer_url: '',
-    client_id: '',
-    client_secret: '',
-    scopes: 'openid email profile',
-    enabled: false,
-    provisioning_mode: 'invitation_only',
-  };
   formError.value = '';
+  desktopModals.openAuthenticationProviderModal();
 };
 
 const editProvider = (provider) => {
-  editingProvider.value = { ...provider, client_secret: '' };
   formError.value = '';
-};
-
-const cancelEdit = () => {
-  editingProvider.value = null;
-  formError.value = '';
-};
-
-const setProvisioningMode = (mode) => {
-  editingProvider.value.provisioning_mode = mode;
-};
-
-const saveProvider = async () => {
-  if (saving.value) return;
-  saving.value = true;
-  formError.value = '';
-  try {
-    await StudioService.SaveStudioAuthenticationProvider(studioURL.value, editingProvider.value);
-    cancelEdit();
-    await loadAuthentication();
-  } catch (error) {
-    formError.value = error.message || String(error);
-  } finally {
-    saving.value = false;
-  }
+  desktopModals.openAuthenticationProviderModal(provider);
 };
 
 const toggleProvider = async (provider) => {
@@ -258,16 +188,12 @@ const deleteProvider = (provider) => {
   desktopModals.setModalVisibility('popUpModal', true);
 };
 
-const testProvider = async () => {
-  try {
-    await StudioService.TestStudioAuthenticationProvider(studioURL.value, editingProvider.value.id);
-    formError.value = t('settings.providerConnectionSuccessful');
-  } catch (error) {
-    formError.value = error.message || String(error);
-  }
-};
-
 onMounted(loadAuthentication);
+
+watch(
+  () => desktopModals.authenticationRevision,
+  loadAuthentication,
+);
 </script>
 
 <style scoped>
@@ -293,30 +219,15 @@ onMounted(loadAuthentication);
   box-sizing: border-box;
 }
 
-.default-provider,
-.form-field {
+.default-provider {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: .75rem 1rem;
 }
 
-.default-provider > span,
-.form-field > span {
+.default-provider > span {
   min-width: 150px;
-}
-
-.provider-form {
-  display: flex;
-  flex-direction: column;
-  gap: .75rem;
-  padding: 1rem;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: .5rem;
 }
 
 .empty-state,
