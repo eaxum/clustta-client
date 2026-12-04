@@ -18,9 +18,9 @@
 
       <!-- Authentication Form -->
       <div v-else class="auth-form">
-        <div v-if="selectedIntegration.auth_type === 'password' || selectedIntegration.auth_type === 'token'" class="form-fields">
-          <FormInput v-model="apiUrl" placeholder="Server URL" needsValidation
-            :valid="isApiUrlValid" :showValidation="!!apiUrl" :error="apiUrlError" />
+        <FormInput v-model="apiUrl" placeholder="Server URL" needsValidation
+          :valid="isApiUrlValid" :showValidation="!!apiUrl" :error="apiUrlError" />
+        <div v-if="usesCredentialAuthentication" class="form-fields">
           <FormInput v-if="selectedIntegration.auth_type === 'password'" v-model="email" placeholder="Email address" needsValidation :valid="isEmailValid"
             :showValidation="!!email" />
           <FormInput v-if="selectedIntegration.auth_type === 'password'" v-model="password" placeholder="Password" isSecret />
@@ -28,16 +28,17 @@
         </div>
 
         <!-- OAuth Info -->
-        <div v-else-if="selectedIntegration.auth_type === 'oauth'" class="oauth-info">
+        <div v-else-if="usesBrowserAuthentication" class="oauth-info">
           <p>Click the button below to authorize with {{ selectedIntegration.name }}.</p>
           <p class="oauth-note">You'll be redirected to {{ selectedIntegration.name }} to grant access.</p>
         </div>
 
         <div class="pop-up-actions">
           <GeneralButton :label="$t('common.back')" :fullWidth="true" :buttonFunction="clearSelection" :colored="false" />
-          <GeneralButton v-if="selectedIntegration.auth_type === 'password' || selectedIntegration.auth_type === 'token'" :label="isAuthenticated(selectedIntegration.id) ? 'Reconnect' : 'Connect'"
+          <GeneralButton v-if="usesCredentialAuthentication" :label="isAuthenticated(selectedIntegration.id) ? 'Reconnect' : 'Connect'"
             :fullWidth="true" @click="authenticate" :isActive="canAuthenticate" :loading="isAuthenticating" />
-          <GeneralButton v-else :label="'Authorize'" :fullWidth="true" @click="startOAuth" :isActive="true" />
+          <GeneralButton v-else :label="'Authorize'" :fullWidth="true" @click="startOAuth"
+            :isActive="canAuthenticate" :loading="isAuthenticating" />
         </div>
 
         <!-- Disconnect Option -->
@@ -98,6 +99,14 @@ const title = computed(() => {
 
 const availableIntegrations = computed(() => integrationStore.availableIntegrations);
 
+const usesBrowserAuthentication = computed(() => {
+  return ['oauth', 'oauth2', 'oidc'].includes(selectedIntegration.value?.auth_type);
+});
+
+const usesCredentialAuthentication = computed(() => {
+  return ['password', 'token'].includes(selectedIntegration.value?.auth_type);
+});
+
 const headerIcon = computed(() => {
   if (selectedIntegration.value) {
     return selectedIntegration.value.icon;
@@ -122,6 +131,7 @@ const isEmailValid = computed(() => {
 // Checks if form can be submitted.
 const canAuthenticate = computed(() => {
   if (!selectedIntegration.value || !isApiUrlValid.value) return false;
+  if (usesBrowserAuthentication.value) return true;
   if (selectedIntegration.value.auth_type === 'token') return apiKey.value.length > 0;
   return isEmailValid.value && password.value.length > 0;
 });
@@ -213,14 +223,12 @@ const selectIntegration = (integration) => {
   selectedIntegration.value = integration;
   // Pre-fill API URL if already authenticated
   const existingUrl = integrationStore.getApiUrl(integration.id);
-  if (existingUrl) {
-    apiUrl.value = existingUrl;
-  }
+  apiUrl.value = existingUrl || integration.api_url || '';
 };
 
 // Starts OAuth flow.
-const startOAuth = () => {
-  notificationStore.addNotification('OAuth integration coming soon','', 'warning');
+const startOAuth = async () => {
+  await authenticate();
 };
 
 // lifecycle

@@ -24,6 +24,50 @@ func TestManifestRejectsUnsafeEntrypoint(t *testing.T) {
 	}
 }
 
+func TestManifestAcceptsOIDCAuthentication(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Authentication = AuthenticationSpec{
+		Type:     "oidc",
+		APIURL:   "https://api.example.com",
+		Issuer:   "https://identity.example.com",
+		ClientID: "clustta-desktop",
+		Scopes:   []string{"openid", "profile"},
+	}
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err != nil {
+		t.Fatalf("expected valid OIDC manifest: %v", err)
+	}
+}
+
+func TestManifestRejectsOIDCWithoutOpenIDScope(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Authentication = AuthenticationSpec{
+		Type:     "oidc",
+		Issuer:   "https://identity.example.com",
+		ClientID: "clustta-desktop",
+		Scopes:   []string{"profile"},
+	}
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err == nil {
+		t.Fatal("expected OIDC manifest without openid scope to fail")
+	}
+}
+
+func TestValidateOIDCEndpointRejectsInsecureURL(t *testing.T) {
+	if err := validateOIDCEndpoint("http://identity.example.com/token"); err == nil {
+		t.Fatal("expected insecure OIDC endpoint to fail")
+	}
+	if err := validateOIDCEndpoint("https://identity.example.com/token"); err != nil {
+		t.Fatalf("expected HTTPS OIDC endpoint to pass: %v", err)
+	}
+}
+
 func TestManagerInstallsDisabledUnverifiedPackage(t *testing.T) {
 	packagePath := createTestPackage(t, map[string]string{
 		manifestFileName: marshalTestManifest(t, validTestManifest()),
@@ -374,6 +418,60 @@ func TestRuntimeUploadIncludesDeclaredMultipartFields(t *testing.T) {
 	fields := <-received
 	if fields["comment"] != "Ready" || fields["status"] != "review" {
 		t.Fatalf("unexpected multipart fields: %#v", fields)
+	}
+}
+
+func TestRuntimeUploadsToDelegatedURLWithoutAuthorization(t *testing.T) {
+	receivedAuthorization := make(chan string, 1)
+	storage := httptest.NewTLSServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		receivedAuthorization <- request.Header.Get("Authorization")
+		response.WriteHeader(http.StatusOK)
+	}))
+	defer storage.Close()
+
+	api := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		response.Header().Set("Content-Type", "application/json")
+		_, _ = response.Write([]byte(`{"data":{"url":"` + storage.URL + `"}}`))
+	}))
+	defer api.Close()
+
+	manifest := validTestManifest()
+	manifest.Capabilities = append(manifest.Capabilities, "preview.upload")
+	extensionPath := createTestExtension(t, manifest, `
+		clustta.register({
+			uploadPreview: function (input) {
+				var result = clustta.http({ method: "GET", path: "/presign" });
+				clustta.uploadRaw({
+					method: "PUT",
+					path: result.body.data.url,
+					filePath: input.filePath,
+					skipAuthentication: true
+				});
+			}
+		});
+	`)
+	filePath := filepath.Join(t.TempDir(), "preview.mp4")
+	if err := os.WriteFile(filePath, []byte("preview"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runtime, err := NewRuntime(extensionPath, BrokerConfig{
+		APIURL:       api.URL,
+		AccessToken:  "secret-token",
+		AllowedFiles: []string{filePath},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime.broker.client = storage.Client()
+	params, err := json.Marshal(map[string]string{"filePath": filePath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runtime.Invoke("uploadPreview", params); err != nil {
+		t.Fatal(err)
+	}
+	if authorization := <-receivedAuthorization; authorization != "" {
+		t.Fatalf("expected delegated upload without authorization, got %q", authorization)
 	}
 }
 

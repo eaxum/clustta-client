@@ -135,6 +135,41 @@ export class AuthenticationSpec {
              * @member
              * @type {string | undefined}
              */
+            this["apiUrl"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["issuer"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["clientId"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["scopes"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["resource"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
             this["header"] = undefined;
         }
         if (/** @type {any} */(false)) {
@@ -175,18 +210,22 @@ export class AuthenticationSpec {
      * @returns {AuthenticationSpec}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType2;
-        const $$createField4_0 = $$createType2;
-        const $$createField5_0 = $$createType4;
+        const $$createField4_0 = $$createType1;
+        const $$createField8_0 = $$createType3;
+        const $$createField9_0 = $$createType3;
+        const $$createField10_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("scopes" in $$parsedSource) {
+            $$parsedSource["scopes"] = $$createField4_0($$parsedSource["scopes"]);
+        }
         if ("login" in $$parsedSource) {
-            $$parsedSource["login"] = $$createField3_0($$parsedSource["login"]);
+            $$parsedSource["login"] = $$createField8_0($$parsedSource["login"]);
         }
         if ("validation" in $$parsedSource) {
-            $$parsedSource["validation"] = $$createField4_0($$parsedSource["validation"]);
+            $$parsedSource["validation"] = $$createField9_0($$parsedSource["validation"]);
         }
         if ("response" in $$parsedSource) {
-            $$parsedSource["response"] = $$createField5_0($$parsedSource["response"]);
+            $$parsedSource["response"] = $$createField10_0($$parsedSource["response"]);
         }
         return new AuthenticationSpec(/** @type {Partial<AuthenticationSpec>} */($$parsedSource));
     }
@@ -260,7 +299,7 @@ export class InstalledExtension {
      * @returns {InstalledExtension}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType5;
+        const $$createField0_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("manifest" in $$parsedSource) {
             $$parsedSource["manifest"] = $$createField0_0($$parsedSource["manifest"]);
@@ -386,8 +425,8 @@ export class Manifest {
      * @returns {Manifest}
      */
     static createFrom($$source = {}) {
-        const $$createField11_0 = $$createType6;
-        const $$createField12_0 = $$createType6;
+        const $$createField11_0 = $$createType1;
+        const $$createField12_0 = $$createType1;
         const $$createField13_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("capabilities" in $$parsedSource) {
@@ -405,10 +444,10 @@ export class Manifest {
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = AuthRequestSpec.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = AuthResponseSpec.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = Manifest.createFrom;
-const $$createType6 = $Create.Array($Create.Any);
+const $$createType1 = $Create.Array($Create.Any);
+const $$createType2 = AuthRequestSpec.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = AuthResponseSpec.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = Manifest.createFrom;
 const $$createType7 = AuthenticationSpec.createFrom;

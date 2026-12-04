@@ -34,7 +34,7 @@ type Integration interface {
 
 	// Push operations
 	UpdateAssetStatus(token, apiUrl, projectID, assetID, status string) error
-	UploadPreview(token, apiUrl, projectID, assetID, filePath, comment, taskStatusId string, onProgress UploadProgressFunc) error
+	UploadPreview(token, apiUrl, projectID, assetID, checkpointID, filePath, comment, taskStatusId string, onProgress UploadProgressFunc) error
 }
 
 // AuthResult contains the result of an authentication attempt.
@@ -196,7 +196,8 @@ type IntegrationInfo struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Icon        string `json:"icon"`
-	AuthType    string `json:"auth_type"`  // "password", "oauth", "token"
+	AuthType    string `json:"auth_type"` // "password", "oauth", "token"
+	APIURL      string `json:"api_url,omitempty"`
 	Configured  bool   `json:"configured"` // User has authenticated
 }
 

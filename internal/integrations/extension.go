@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"clustta/internal/extensions"
+	"clustta/internal/settings"
 )
 
 type extensionInvoker interface {
@@ -71,6 +73,7 @@ func (e *ExtensionClient) GetInfo() IntegrationInfo {
 		Description: manifest.Description,
 		Icon:        icon,
 		AuthType:    manifest.Authentication.Type,
+		APIURL:      manifest.Authentication.APIURL,
 	}
 }
 
@@ -89,7 +92,11 @@ func (e *ExtensionClient) Authenticate(credentials map[string]string) (AuthResul
 }
 
 func (e *ExtensionClient) ValidateToken(token, apiURL string) (bool, error) {
-	return extensions.ValidateToken(e.manifest.Extension, token, apiURL)
+	activeToken, err := e.activeToken(token)
+	if err != nil {
+		return false, err
+	}
+	return extensions.ValidateToken(e.manifest.Extension, activeToken, apiURL)
 }
 
 func (e *ExtensionClient) GetProjects(token, apiURL string) ([]ExternalProject, error) {
@@ -133,11 +140,17 @@ func (e *ExtensionClient) UpdateAssetStatus(token, apiURL, projectID, assetID, s
 	return e.invoke("updateAssetStatus", token, apiURL, params, nil, nil)
 }
 
-func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, filePath, comment, taskStatusID string, onProgress UploadProgressFunc) error {
-	params := map[string]string{
+func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, checkpointID, filePath, comment, taskStatusID string, onProgress UploadProgressFunc) error {
+	fileInfo, err := os.Stat(filePath)
+	if err != nil {
+		return err
+	}
+	params := map[string]any{
 		"projectId":    projectID,
 		"assetId":      assetID,
+		"checkpointId": checkpointID,
 		"filePath":     filePath,
+		"fileSize":     fileInfo.Size(),
 		"comment":      comment,
 		"taskStatusId": taskStatusID,
 	}
@@ -156,6 +169,10 @@ func (e *ExtensionClient) GetExternalEntityURL(token, apiURL, projectID, entityI
 }
 
 func (e *ExtensionClient) invoke(method, token, apiURL string, params any, allowedFiles []string, target any, progress ...extensions.ProgressFunc) error {
+	activeToken, err := e.activeToken(token)
+	if err != nil {
+		return err
+	}
 	encoded, err := json.Marshal(params)
 	if err != nil {
 		return err
@@ -167,7 +184,7 @@ func (e *ExtensionClient) invoke(method, token, apiURL string, params any, allow
 		Params:        encoded,
 		Broker: extensions.BrokerConfig{
 			APIURL:       strings.TrimRight(apiURL, "/"),
-			AccessToken:  token,
+			AccessToken:  activeToken,
 			Header:       auth.Header,
 			Scheme:       auth.Scheme,
 			AllowedFiles: allowedFiles,
@@ -188,4 +205,29 @@ func (e *ExtensionClient) invoke(method, token, apiURL string, params any, allow
 		return fmt.Errorf("decode %s extension result: %w", method, err)
 	}
 	return nil
+}
+
+func (e *ExtensionClient) activeToken(fallback string) (string, error) {
+	credential, err := settings.GetIntegrationCredential(e.ID())
+	if err != nil || credential.AccessToken == "" {
+		return fallback, nil
+	}
+	if e.manifest.Extension.Authentication.Type != "oidc" || credential.RefreshToken == "" {
+		return credential.AccessToken, nil
+	}
+	if credential.ExpiresAt == 0 || time.Now().Unix() < credential.ExpiresAt-60 {
+		return credential.AccessToken, nil
+	}
+	session, err := extensions.RefreshOIDC(e.manifest.Extension, credential.RefreshToken)
+	if err != nil {
+		return "", err
+	}
+	credential.AccessToken = session.AccessToken
+	credential.RefreshToken = session.RefreshToken
+	credential.ExpiresAt = session.ExpiresAt
+	credential.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	if err := settings.SaveIntegrationCredential(credential); err != nil {
+		return "", err
+	}
+	return credential.AccessToken, nil
 }

@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	defaultInvocationTimeout = 30 * time.Second
-	defaultHTTPTimeout       = 30 * time.Second
+	defaultInvocationTimeout = 10 * time.Minute
+	defaultHTTPTimeout       = 10 * time.Minute
 	maxHTTPResponseSize      = 16 << 20
+	maxExtensionSleep        = 2 * time.Second
 )
 
 var methodCapabilities = map[string]string{
@@ -195,6 +196,15 @@ func (r *Runtime) installSDK() error {
 	}); err != nil {
 		return err
 	}
+	if err := sdk.Set("sleep", func(milliseconds int64) {
+		duration := time.Duration(milliseconds) * time.Millisecond
+		if duration < 0 || duration > maxExtensionSleep {
+			panic(r.vm.NewTypeError("sleep duration must be between 0 and %d milliseconds", maxExtensionSleep.Milliseconds()))
+		}
+		time.Sleep(duration)
+	}); err != nil {
+		return err
+	}
 	if err := sdk.Set("hasCapability", func(capability string) bool {
 		return r.hasCapability(capability)
 	}); err != nil {
@@ -229,11 +239,12 @@ type extensionUploadRequest struct {
 }
 
 type extensionRawUploadRequest struct {
-	Method      string            `json:"method"`
-	Path        string            `json:"path"`
-	FilePath    string            `json:"filePath"`
-	ContentType string            `json:"contentType,omitempty"`
-	Headers     map[string]string `json:"headers,omitempty"`
+	Method             string            `json:"method"`
+	Path               string            `json:"path"`
+	FilePath           string            `json:"filePath"`
+	ContentType        string            `json:"contentType,omitempty"`
+	Headers            map[string]string `json:"headers,omitempty"`
+	SkipAuthentication bool              `json:"skipAuthentication,omitempty"`
 }
 
 type extensionHTTPResponse struct {
@@ -256,6 +267,7 @@ type httpBroker struct {
 	client     *http.Client
 	baseURL    *url.URL
 	allowed    map[string]struct{}
+	delegated  map[string]struct{}
 	files      map[string]struct{}
 	onProgress ProgressFunc
 }
@@ -288,6 +300,7 @@ func newHTTPBroker(manifest Manifest, config BrokerConfig, onProgress ProgressFu
 		config:     config,
 		baseURL:    baseURL,
 		allowed:    allowed,
+		delegated:  make(map[string]struct{}),
 		files:      files,
 		onProgress: onProgress,
 	}
@@ -327,7 +340,7 @@ func (b *httpBroker) request(input extensionHTTPRequest) (extensionHTTPResponse,
 	if input.Body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
-	b.applyHeaders(request, input.Headers)
+	b.applyHeaders(request, input.Headers, true)
 	return b.do(request)
 }
 
@@ -392,7 +405,7 @@ func (b *httpBroker) upload(input extensionUploadRequest) (extensionHTTPResponse
 	}
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	request.ContentLength = int64(len(prefixBytes)+len(suffixBytes)) + fileInfo.Size()
-	b.applyHeaders(request, input.Headers)
+	b.applyHeaders(request, input.Headers, true)
 	return b.do(request)
 }
 
@@ -422,8 +435,10 @@ func (b *httpBroker) uploadRaw(input extensionRawUploadRequest) (extensionHTTPRe
 	if input.ContentType != "" {
 		request.Header.Set("Content-Type", input.ContentType)
 	}
-	b.applyHeaders(request, input.Headers)
-	return b.do(request)
+	b.applyHeaders(request, input.Headers, !input.SkipAuthentication)
+	response, err := b.do(request)
+	delete(b.delegated, target)
+	return response, err
 }
 
 func (b *httpBroker) openApprovedFile(filePath string) (*os.File, os.FileInfo, error) {
@@ -474,12 +489,20 @@ func (b *httpBroker) resolveURL(path string) (string, error) {
 }
 
 func (b *httpBroker) isAllowedURL(target *url.URL) bool {
+	if b.isDeclaredURL(target) {
+		return true
+	}
+	_, delegated := b.delegated[target.String()]
+	return delegated
+}
+
+func (b *httpBroker) isDeclaredURL(target *url.URL) bool {
 	origin := strings.ToLower(target.Scheme + "://" + target.Host)
 	_, allowed := b.allowed[origin]
 	return allowed
 }
 
-func (b *httpBroker) applyHeaders(request *http.Request, extensionHeaders map[string]string) {
+func (b *httpBroker) applyHeaders(request *http.Request, extensionHeaders map[string]string, includeAuthentication bool) {
 	for key, value := range b.config.ExtraHeaders {
 		request.Header.Set(key, value)
 	}
@@ -490,7 +513,7 @@ func (b *httpBroker) applyHeaders(request *http.Request, extensionHeaders map[st
 		}
 		request.Header.Set(canonical, value)
 	}
-	if b.config.AccessToken == "" {
+	if !includeAuthentication || b.config.AccessToken == "" {
 		return
 	}
 	header := strings.TrimSpace(b.config.Header)
@@ -525,7 +548,28 @@ func (b *httpBroker) do(request *http.Request) (extensionHTTPResponse, error) {
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
 		return result, fmt.Errorf("extension HTTP request returned status %d", response.StatusCode)
 	}
+	if b.isDeclaredURL(request.URL) {
+		b.rememberDelegatedURLs(body)
+	}
 	return result, nil
+}
+
+func (b *httpBroker) rememberDelegatedURLs(value any) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for _, item := range typed {
+			b.rememberDelegatedURLs(item)
+		}
+	case []any:
+		for _, item := range typed {
+			b.rememberDelegatedURLs(item)
+		}
+	case string:
+		parsed, err := url.Parse(typed)
+		if err == nil && parsed.Scheme == "https" && parsed.Host != "" && parsed.User == nil {
+			b.delegated[parsed.String()] = struct{}{}
+		}
+	}
 }
 
 type uploadProgressReader struct {

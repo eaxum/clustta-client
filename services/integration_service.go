@@ -2805,6 +2805,7 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 				integrationProject.ApiUrl,
 				integrationProject.ExternalProjectId,
 				mapping.ExternalId,
+				checkpointId,
 				previewPath,
 				message,
 				externalStatusId,

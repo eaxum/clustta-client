@@ -42,6 +42,11 @@ type Manifest struct {
 // AuthenticationSpec declares the core-owned authentication exchange.
 type AuthenticationSpec struct {
 	Type       string            `json:"type"`
+	APIURL     string            `json:"apiUrl,omitempty"`
+	Issuer     string            `json:"issuer,omitempty"`
+	ClientID   string            `json:"clientId,omitempty"`
+	Scopes     []string          `json:"scopes,omitempty"`
+	Resource   string            `json:"resource,omitempty"`
 	Header     string            `json:"header,omitempty"`
 	Scheme     string            `json:"scheme,omitempty"`
 	Login      *AuthRequestSpec  `json:"login,omitempty"`
@@ -144,7 +149,19 @@ func (a AuthenticationSpec) validate() error {
 		if a.Login == nil || a.Response == nil {
 			return errors.New("password authentication requires login and response mappings")
 		}
-	case "token", "oidc", "oauth2":
+	case "token":
+	case "oidc":
+		if strings.TrimSpace(a.Issuer) == "" || strings.TrimSpace(a.ClientID) == "" {
+			return errors.New("OIDC authentication requires issuer and clientId")
+		}
+		issuer, err := url.Parse(a.Issuer)
+		if err != nil || issuer.Scheme != "https" || issuer.Host == "" {
+			return errors.New("OIDC issuer must be an HTTPS URL")
+		}
+		if !containsString(a.Scopes, "openid") {
+			return errors.New("OIDC scopes must include openid")
+		}
+	case "oauth2":
 	case "none":
 	default:
 		return fmt.Errorf("unsupported authentication type %q", a.Type)
@@ -156,6 +173,15 @@ func (a AuthenticationSpec) validate() error {
 		return errors.New("authentication validation path must be an absolute API path")
 	}
 	return nil
+}
+
+func containsString(values []string, target string) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+	return false
 }
 
 func isSafePackagePath(value string) bool {

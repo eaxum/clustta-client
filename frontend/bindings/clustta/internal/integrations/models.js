@@ -333,6 +333,13 @@ export class IntegrationInfo {
              */
             this["auth_type"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["api_url"] = undefined;
+        }
         if (!("configured" in $$source)) {
             /**
              * User has authenticated

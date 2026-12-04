@@ -15,6 +15,7 @@ var trustedPackageContentChecksums = map[string]string{
 	"ayon@1.0.0":     "717d7f1d8f0f92dd590a9f11c15c5b0c5fbbe8a28b4551a8dd1cfc9e5feff029",
 	"kitsu@1.0.0":    "ca56af64fd37934c7db529f59b3995acf4396e472c93da0e5b2bf17d0969127b",
 	"stairway@1.0.0": "6279a22a395407412775dedf2fa18393798d55923558a08b232b458fb452fa6d",
+	"stairway@1.1.0": "bcade654980c8e7788ffe5c777449a0c4cf9c0824aea16e4757a462c108ae7d0",
 }
 
 func verifyInstalledPackage(extensionPath string, manifest Manifest) (bool, error) {

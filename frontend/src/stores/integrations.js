@@ -241,6 +241,8 @@ export const useIntegrationStore = defineStore('integrations', {
           // Store token locally
           this.tokens[integrationId] = {
             token: result.access_token,
+            refreshToken: result.refresh_token,
+            expiresAt: result.expires_at,
             apiUrl: credentials.api_url || '',
             userId: result.user_id,
             userName: result.user_name,
