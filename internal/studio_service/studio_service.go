@@ -30,6 +30,45 @@ type StudioInfo struct {
 
 type StudioCapabilities struct {
 	ProjectStorage ProjectStorageCapabilities `json:"project_storage"`
+	Authentication AuthenticationCapabilities `json:"authentication"`
+}
+
+type AuthenticationCapabilities struct {
+	LocalLoginEnabled   bool                     `json:"local_login_enabled"`
+	RegistrationEnabled bool                     `json:"registration_enabled"`
+	DefaultProviderID   string                   `json:"default_provider_id"`
+	Providers           []AuthenticationProvider `json:"providers"`
+}
+
+type AuthenticationProvider struct {
+	ID          string `json:"id"`
+	Slug        string `json:"slug"`
+	DisplayName string `json:"display_name"`
+}
+
+type AuthenticationProviderConfig struct {
+	ID               string `json:"id"`
+	Slug             string `json:"slug"`
+	DisplayName      string `json:"display_name"`
+	IssuerURL        string `json:"issuer_url"`
+	ClientID         string `json:"client_id"`
+	ClientSecret     string `json:"client_secret,omitempty"`
+	Scopes           string `json:"scopes"`
+	Enabled          bool   `json:"enabled"`
+	ProvisioningMode string `json:"provisioning_mode"`
+	HasClientSecret  bool   `json:"has_client_secret"`
+}
+
+type AuthenticationPolicy struct {
+	LocalLoginEnabled   bool   `json:"local_login_enabled"`
+	RegistrationEnabled bool   `json:"registration_enabled"`
+	DefaultProviderID   string `json:"default_provider_id"`
+}
+
+type StudioAuthentication struct {
+	Providers                []AuthenticationProviderConfig `json:"providers"`
+	Policy                   AuthenticationPolicy           `json:"policy"`
+	MultipleProvidersAllowed bool                           `json:"multiple_providers_allowed"`
 }
 
 type ProjectStorageCapabilities struct {
@@ -170,6 +209,72 @@ func attachPrivateStudioAuth(req *http.Request) error {
 	auth_service.AttachBearerToken(req)
 	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
 	return nil
+}
+
+func GetStudioAuthentication(studioURL string) (StudioAuthentication, error) {
+	var authentication StudioAuthentication
+	err := doStudioJSON(http.MethodGet, studioURL+"/studio/auth", nil, &authentication)
+	return authentication, err
+}
+
+func SaveStudioAuthenticationPolicy(studioURL string, policy AuthenticationPolicy) (AuthenticationPolicy, error) {
+	var saved AuthenticationPolicy
+	err := doStudioJSON(http.MethodPut, studioURL+"/studio/auth/policy", policy, &saved)
+	return saved, err
+}
+
+func SaveStudioAuthenticationProvider(studioURL string, provider AuthenticationProviderConfig) (AuthenticationProviderConfig, error) {
+	method := http.MethodPost
+	endpoint := studioURL + "/studio/auth/providers"
+	if provider.ID != "" {
+		method = http.MethodPut
+		endpoint += "/" + url.PathEscape(provider.ID)
+	}
+	var saved AuthenticationProviderConfig
+	err := doStudioJSON(method, endpoint, provider, &saved)
+	return saved, err
+}
+
+func DeleteStudioAuthenticationProvider(studioURL, providerID string) error {
+	return doStudioJSON(http.MethodDelete, studioURL+"/studio/auth/providers/"+url.PathEscape(providerID), nil, nil)
+}
+
+func TestStudioAuthenticationProvider(studioURL, providerID string) error {
+	return doStudioJSON(http.MethodPost, studioURL+"/studio/auth/providers/"+url.PathEscape(providerID)+"/test", nil, nil)
+}
+
+func doStudioJSON(method, endpoint string, payload any, result any) error {
+	var body io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequest(method, endpoint, body)
+	if err != nil {
+		return err
+	}
+	if err := attachPrivateStudioAuth(req); err != nil {
+		return err
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	response, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	responseBody, _ := io.ReadAll(response.Body)
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("studio authentication request failed: code %d: %s", response.StatusCode, string(responseBody))
+	}
+	if result == nil || len(responseBody) == 0 {
+		return nil
+	}
+	return json.Unmarshal(responseBody, result)
 }
 
 func GetStorageConversions(studioURL string) ([]StorageConversionState, error) {

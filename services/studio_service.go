@@ -149,3 +149,23 @@ func (s *StudioService) GetStudioInfo(studioUrl string) (studio_service.StudioIn
 	}
 	return info, nil
 }
+
+func (s *StudioService) GetStudioAuthentication(studioURL string) (studio_service.StudioAuthentication, error) {
+	return studio_service.GetStudioAuthentication(studioURL)
+}
+
+func (s *StudioService) SaveStudioAuthenticationPolicy(studioURL string, policy studio_service.AuthenticationPolicy) (studio_service.AuthenticationPolicy, error) {
+	return studio_service.SaveStudioAuthenticationPolicy(studioURL, policy)
+}
+
+func (s *StudioService) SaveStudioAuthenticationProvider(studioURL string, provider studio_service.AuthenticationProviderConfig) (studio_service.AuthenticationProviderConfig, error) {
+	return studio_service.SaveStudioAuthenticationProvider(studioURL, provider)
+}
+
+func (s *StudioService) DeleteStudioAuthenticationProvider(studioURL, providerID string) error {
+	return studio_service.DeleteStudioAuthenticationProvider(studioURL, providerID)
+}
+
+func (s *StudioService) TestStudioAuthenticationProvider(studioURL, providerID string) error {
+	return studio_service.TestStudioAuthenticationProvider(studioURL, providerID)
+}

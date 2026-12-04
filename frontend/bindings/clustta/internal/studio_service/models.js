@@ -10,6 +10,234 @@ import { Create as $Create } from "@wailsio/runtime";
 // @ts-ignore: Unused imports
 import * as compatibility$0 from "../compatibility/models.js";
 
+export class AuthenticationCapabilities {
+    /**
+     * Creates a new AuthenticationCapabilities instance.
+     * @param {Partial<AuthenticationCapabilities>} [$$source = {}] - The source object to create the AuthenticationCapabilities.
+     */
+    constructor($$source = {}) {
+        if (!("local_login_enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["local_login_enabled"] = false;
+        }
+        if (!("registration_enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["registration_enabled"] = false;
+        }
+        if (!("default_provider_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["default_provider_id"] = "";
+        }
+        if (!("providers" in $$source)) {
+            /**
+             * @member
+             * @type {AuthenticationProvider[]}
+             */
+            this["providers"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthenticationCapabilities instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AuthenticationCapabilities}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("providers" in $$parsedSource) {
+            $$parsedSource["providers"] = $$createField3_0($$parsedSource["providers"]);
+        }
+        return new AuthenticationCapabilities(/** @type {Partial<AuthenticationCapabilities>} */($$parsedSource));
+    }
+}
+
+export class AuthenticationPolicy {
+    /**
+     * Creates a new AuthenticationPolicy instance.
+     * @param {Partial<AuthenticationPolicy>} [$$source = {}] - The source object to create the AuthenticationPolicy.
+     */
+    constructor($$source = {}) {
+        if (!("local_login_enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["local_login_enabled"] = false;
+        }
+        if (!("registration_enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["registration_enabled"] = false;
+        }
+        if (!("default_provider_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["default_provider_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthenticationPolicy instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AuthenticationPolicy}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AuthenticationPolicy(/** @type {Partial<AuthenticationPolicy>} */($$parsedSource));
+    }
+}
+
+export class AuthenticationProvider {
+    /**
+     * Creates a new AuthenticationProvider instance.
+     * @param {Partial<AuthenticationProvider>} [$$source = {}] - The source object to create the AuthenticationProvider.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("slug" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["slug"] = "";
+        }
+        if (!("display_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["display_name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthenticationProvider instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AuthenticationProvider}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AuthenticationProvider(/** @type {Partial<AuthenticationProvider>} */($$parsedSource));
+    }
+}
+
+export class AuthenticationProviderConfig {
+    /**
+     * Creates a new AuthenticationProviderConfig instance.
+     * @param {Partial<AuthenticationProviderConfig>} [$$source = {}] - The source object to create the AuthenticationProviderConfig.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("slug" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["slug"] = "";
+        }
+        if (!("display_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["display_name"] = "";
+        }
+        if (!("issuer_url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["issuer_url"] = "";
+        }
+        if (!("client_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["client_id"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["client_secret"] = undefined;
+        }
+        if (!("scopes" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["scopes"] = "";
+        }
+        if (!("enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["enabled"] = false;
+        }
+        if (!("provisioning_mode" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["provisioning_mode"] = "";
+        }
+        if (!("has_client_secret" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_client_secret"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthenticationProviderConfig instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AuthenticationProviderConfig}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AuthenticationProviderConfig(/** @type {Partial<AuthenticationProviderConfig>} */($$parsedSource));
+    }
+}
+
 export class ProjectStorageCapabilities {
     /**
      * Creates a new ProjectStorageCapabilities instance.
@@ -47,8 +275,8 @@ export class ProjectStorageCapabilities {
      * @returns {ProjectStorageCapabilities}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType0;
-        const $$createField1_0 = $$createType0;
+        const $$createField0_0 = $$createType2;
+        const $$createField1_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("supported_modes" in $$parsedSource) {
             $$parsedSource["supported_modes"] = $$createField0_0($$parsedSource["supported_modes"]);
@@ -165,6 +393,56 @@ export class StorageConversionState {
     }
 }
 
+export class StudioAuthentication {
+    /**
+     * Creates a new StudioAuthentication instance.
+     * @param {Partial<StudioAuthentication>} [$$source = {}] - The source object to create the StudioAuthentication.
+     */
+    constructor($$source = {}) {
+        if (!("providers" in $$source)) {
+            /**
+             * @member
+             * @type {AuthenticationProviderConfig[]}
+             */
+            this["providers"] = [];
+        }
+        if (!("policy" in $$source)) {
+            /**
+             * @member
+             * @type {AuthenticationPolicy}
+             */
+            this["policy"] = (new AuthenticationPolicy());
+        }
+        if (!("multiple_providers_allowed" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["multiple_providers_allowed"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioAuthentication instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioAuthentication}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType4;
+        const $$createField1_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("providers" in $$parsedSource) {
+            $$parsedSource["providers"] = $$createField0_0($$parsedSource["providers"]);
+        }
+        if ("policy" in $$parsedSource) {
+            $$parsedSource["policy"] = $$createField1_0($$parsedSource["policy"]);
+        }
+        return new StudioAuthentication(/** @type {Partial<StudioAuthentication>} */($$parsedSource));
+    }
+}
+
 export class StudioCapabilities {
     /**
      * Creates a new StudioCapabilities instance.
@@ -178,6 +456,13 @@ export class StudioCapabilities {
              */
             this["project_storage"] = (new ProjectStorageCapabilities());
         }
+        if (!("authentication" in $$source)) {
+            /**
+             * @member
+             * @type {AuthenticationCapabilities}
+             */
+            this["authentication"] = (new AuthenticationCapabilities());
+        }
 
         Object.assign(this, $$source);
     }
@@ -188,10 +473,14 @@ export class StudioCapabilities {
      * @returns {StudioCapabilities}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType1;
+        const $$createField0_0 = $$createType6;
+        const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("project_storage" in $$parsedSource) {
             $$parsedSource["project_storage"] = $$createField0_0($$parsedSource["project_storage"]);
+        }
+        if ("authentication" in $$parsedSource) {
+            $$parsedSource["authentication"] = $$createField1_0($$parsedSource["authentication"]);
         }
         return new StudioCapabilities(/** @type {Partial<StudioCapabilities>} */($$parsedSource));
     }
@@ -272,8 +561,8 @@ export class StudioInfo {
      * @returns {StudioInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType2;
-        const $$createField7_0 = $$createType3;
+        const $$createField6_0 = $$createType8;
+        const $$createField7_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
             $$parsedSource["api"] = $$createField6_0($$parsedSource["api"]);
@@ -338,7 +627,13 @@ export class StudioUsage {
 }
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = ProjectStorageCapabilities.createFrom;
-const $$createType2 = compatibility$0.APIInfo.createFrom;
-const $$createType3 = StudioCapabilities.createFrom;
+const $$createType0 = AuthenticationProvider.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = AuthenticationProviderConfig.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = AuthenticationPolicy.createFrom;
+const $$createType6 = ProjectStorageCapabilities.createFrom;
+const $$createType7 = AuthenticationCapabilities.createFrom;
+const $$createType8 = compatibility$0.APIInfo.createFrom;
+const $$createType9 = StudioCapabilities.createFrom;

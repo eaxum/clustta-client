@@ -1,5 +1,5 @@
 <template>
-  <div class="sso-section">
+  <div v-if="resolvedProviders.length" class="sso-section">
     <div class="sso-divider">
       <span class="sso-divider-line"></span>
       <span class="sso-divider-text">or</span>
@@ -7,22 +7,11 @@
     </div>
 
     <div class="sso-buttons">
-      <button class="sso-button" @click="handleSSO('google')" :disabled="isLoading">
-        <img v-if="!isLoading || activeProvider !== 'google'" class="sso-icon" src="/brand-logos/google.svg" alt="Google" />
-        <ActionButton v-else :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" :noFilter="true" />
-        <span>Google</span>
-      </button>
-
-      <button class="sso-button" @click="handleSSO('microsoft')" :disabled="isLoading">
-        <img v-if="!isLoading || activeProvider !== 'microsoft'" class="sso-icon" src="/brand-logos/microsoft.svg" alt="Microsoft" />
-        <ActionButton v-else :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" :noFilter="true" />
-        <span>Microsoft</span>
-      </button>
-
-      <button class="sso-button" @click="handleSSO('apple')" :disabled="isLoading">
-        <img v-if="!isLoading || activeProvider !== 'apple'" class="sso-icon apple-icon" src="/brand-logos/apple.svg" alt="Apple" />
-        <ActionButton v-else :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" :noFilter="true" />
-        <span>Apple</span>
+      <button v-for="provider in resolvedProviders" :key="provider.slug" class="sso-button" @click="handleSSO(provider.slug)" :disabled="isLoading">
+        <img v-if="activeProvider !== provider.slug && providerLogo(provider.slug)" class="sso-icon" :class="{ 'apple-icon': provider.slug === 'apple' }" :src="providerLogo(provider.slug)" :alt="provider.display_name" />
+        <ActionButton v-else-if="activeProvider === provider.slug" :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" :noFilter="true" />
+        <ActionButton v-else :icon="getAppIcon('key')" :showLabel="false" :noFilter="true" />
+        <span>{{ provider.display_name }}</span>
       </button>
     </div>
   </div>
@@ -31,7 +20,7 @@
 <script setup>
 
 // imports
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -48,6 +37,11 @@ import { useIconStore } from '@/stores/icons';
 // props
 const props = defineProps({
   mode: { type: String, default: 'login' },
+  providers: { type: Array, default: null },
+  authHost: { type: String, default: '' },
+  authMode: { type: String, default: 'global' },
+  studioId: { type: String, default: '' },
+  defaultProviderId: { type: String, default: '' },
 });
 
 // emits
@@ -57,13 +51,33 @@ const emit = defineEmits(['success', 'error']);
 const activeProvider = ref('');
 const isLoading = ref(false);
 
+const cloudProviders = [
+  { slug: 'google', display_name: 'Google' },
+  { slug: 'microsoft', display_name: 'Microsoft' },
+  { slug: 'apple', display_name: 'Apple' },
+];
+
 // computed properties
+const resolvedProviders = computed(() => {
+  const providers = props.providers ?? cloudProviders;
+  if (!props.defaultProviderId) return providers;
+  return [...providers].sort((left, right) => {
+    if (left.id === props.defaultProviderId) return -1;
+    if (right.id === props.defaultProviderId) return 1;
+    return 0;
+  });
+});
 
 // methods
 
 // Returns the app icon for the given icon name.
 const getAppIcon = (iconName) => {
   return iconStore.getAppIcon(iconName);
+};
+
+const providerLogo = (slug) => {
+  if (!cloudProviders.some((provider) => provider.slug === slug)) return '';
+  return `/brand-logos/${slug}.svg`;
 };
 
 // Initiates SSO by opening the system browser for the specified provider.
@@ -73,7 +87,7 @@ const handleSSO = async (provider) => {
   activeProvider.value = provider;
 
   try {
-    const data = await AuthService.LoginWithSSO('', provider);
+    const data = await AuthService.LoginWithSSO(props.authHost, provider, props.authMode, props.studioId);
     emit('success', data);
   } catch (err) {
     console.log(err);

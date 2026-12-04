@@ -160,10 +160,12 @@ export function LoginWithHost(username, password, authHost, authMode, studioId) 
  * Returns the authentication token after the user completes the SSO flow.
  * @param {string} authHost
  * @param {string} provider
+ * @param {string} authMode
+ * @param {string} studioId
  * @returns {$CancellablePromise<auth_service$0.Token>}
  */
-export function LoginWithSSO(authHost, provider) {
-    return $Call.ByID(3336914293, authHost, provider).then(/** @type {($result: any) => any} */(($result) => {
+export function LoginWithSSO(authHost, provider, authMode, studioId) {
+    return $Call.ByID(3336914293, authHost, provider, authMode, studioId).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType1($result);
     }));
 }

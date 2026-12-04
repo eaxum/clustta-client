@@ -53,8 +53,12 @@ func (a *AuthService) EnableOfflineMode() error {
 
 // LoginWithSSO initiates SSO login by opening the system browser.
 // Returns the authentication token after the user completes the SSO flow.
-func (a *AuthService) LoginWithSSO(authHost string, provider string) (auth_service.Token, error) {
-	token, err := auth_service.LoginWithSSO(authHost, provider)
+func (a *AuthService) LoginWithSSO(authHost string, provider string, authMode string, studioId string) (auth_service.Token, error) {
+	mode := auth_service.AuthMode(authMode)
+	if !auth_service.IsValidAuthMode(mode) {
+		mode = auth_service.AuthModeGlobal
+	}
+	token, err := auth_service.LoginWithSSO(authHost, provider, mode, studioId)
 	if err != nil {
 		return token, err
 	}

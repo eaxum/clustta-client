@@ -45,6 +45,15 @@ export function CheckStudioNameExists(studioName) {
 }
 
 /**
+ * @param {string} studioURL
+ * @param {string} providerID
+ * @returns {$CancellablePromise<void>}
+ */
+export function DeleteStudioAuthenticationProvider(studioURL, providerID) {
+    return $Call.ByID(2546835829, studioURL, providerID);
+}
+
+/**
  * Gets the version of a studio server
  * @param {string} studioUrl
  * @returns {$CancellablePromise<string>}
@@ -64,6 +73,16 @@ export function GetStorageConversions(studioUrl) {
 }
 
 /**
+ * @param {string} studioURL
+ * @returns {$CancellablePromise<studio_service$0.StudioAuthentication>}
+ */
+export function GetStudioAuthentication(studioURL) {
+    return $Call.ByID(3577847509, studioURL).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * GetStudioInfo fetches studio metadata from a private studio server.
  * Used when authenticated against a private server to discover its details.
  * @param {string} studioUrl
@@ -71,7 +90,7 @@ export function GetStorageConversions(studioUrl) {
  */
 export function GetStudioInfo(studioUrl) {
     return $Call.ByID(1544643585, studioUrl).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -91,7 +110,7 @@ export function GetStudioStatus(studioUrl) {
  */
 export function GetStudioUsage(studioUrl) {
     return $Call.ByID(2079244172, studioUrl).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -102,7 +121,7 @@ export function GetStudioUsage(studioUrl) {
  */
 export function GetStudioUsers(studioId) {
     return $Call.ByID(3707174447, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -139,6 +158,28 @@ export function ResolveStudioUrl(url, altUrl) {
 }
 
 /**
+ * @param {string} studioURL
+ * @param {studio_service$0.AuthenticationPolicy} policy
+ * @returns {$CancellablePromise<studio_service$0.AuthenticationPolicy>}
+ */
+export function SaveStudioAuthenticationPolicy(studioURL, policy) {
+    return $Call.ByID(1442398384, studioURL, policy).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType7($result);
+    }));
+}
+
+/**
+ * @param {string} studioURL
+ * @param {studio_service$0.AuthenticationProviderConfig} provider
+ * @returns {$CancellablePromise<studio_service$0.AuthenticationProviderConfig>}
+ */
+export function SaveStudioAuthenticationProvider(studioURL, provider) {
+    return $Call.ByID(4056203467, studioURL, provider).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType8($result);
+    }));
+}
+
+/**
  * @param {string} studioUrl
  * @param {string} projectName
  * @param {string} targetMode
@@ -149,6 +190,15 @@ export function StartStorageConversion(studioUrl, projectName, targetMode, $3) {
     return $Call.ByID(182693000, studioUrl, projectName, targetMode, $3).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
+}
+
+/**
+ * @param {string} studioURL
+ * @param {string} providerID
+ * @returns {$CancellablePromise<void>}
+ */
+export function TestStudioAuthenticationProvider(studioURL, providerID) {
+    return $Call.ByID(4260379562, studioURL, providerID);
 }
 
 /**
@@ -176,7 +226,7 @@ export function UpdateStudio(studioName, url, altUrl, port, key) {
  */
 export function UpdateStudioInfo(studioUrl, name, url, altUrl, port) {
     return $Call.ByID(879178662, studioUrl, name, url, altUrl, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -192,7 +242,10 @@ export function VerifyDeploymentCode(code) {
 // Private type creation functions
 const $$createType0 = studio_service$0.StorageConversionState.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = studio_service$0.StudioInfo.createFrom;
-const $$createType3 = studio_service$0.StudioUsage.createFrom;
-const $$createType4 = models$0.StudioUserInfo.createFrom;
-const $$createType5 = $Create.Array($$createType4);
+const $$createType2 = studio_service$0.StudioAuthentication.createFrom;
+const $$createType3 = studio_service$0.StudioInfo.createFrom;
+const $$createType4 = studio_service$0.StudioUsage.createFrom;
+const $$createType5 = models$0.StudioUserInfo.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = studio_service$0.AuthenticationPolicy.createFrom;
+const $$createType8 = studio_service$0.AuthenticationProviderConfig.createFrom;

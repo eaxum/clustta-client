@@ -57,15 +57,28 @@
             <div @click="disconnectServer" class="server-change-link">{{ $t('auth.login.changeServer') }}</div>
           </div>
 
-          <FormInput v-model="username" :placeholder="$t('placeholders.emailAddress')" needsValidation :error="emailError" :valid="isEmailValid" :showValidation="!!username" @input="validateEmail" />
+          <template v-if="studioAuthentication.local_login_enabled">
+            <FormInput v-model="username" :placeholder="$t('placeholders.emailAddress')" needsValidation :error="emailError" :valid="isEmailValid" :showValidation="!!username" @input="validateEmail" />
 
-          <FormInput v-model="password" :placeholder="$t('placeholders.password')" isSecret />
+            <FormInput v-model="password" :placeholder="$t('placeholders.password')" isSecret />
+          </template>
         </div>
 
-        <div class="pop-up-actions">
+        <div v-if="studioAuthentication.local_login_enabled" class="pop-up-actions">
           <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
           <GeneralButton :label="$t('common.logIn')" :fullWidth="true" @click="logUserIn(username, password)" :isActive="isLoginFormValid" :loading="isAwaitingResponse" />
         </div>
+
+        <SSOLogin
+          v-if="!isAwaitingResponse"
+          :providers="studioAuthentication.providers"
+          :authHost="studioUrl"
+          authMode="studio"
+          :studioId="connectedStudioId"
+          :defaultProviderId="studioAuthentication.default_provider_id"
+          @success="handleSSOSuccess"
+          @error="handleSSOError"
+        />
 
         <div v-if="error" class="error-message">{{ error }}</div>
 
@@ -116,6 +129,7 @@ const userStore = useUserStore();
 
 // refs
 const connectedServerName = ref('');
+const connectedStudioId = ref('');
 const connectionError = ref('');
 const emailError = ref('');
 const error = ref('');
@@ -126,6 +140,11 @@ const password = ref('');
 const projectDirectoryExists = ref(false);
 const studioUrl = ref('');
 const studioUrlError = ref('');
+const studioAuthentication = ref({
+  local_login_enabled: true,
+  registration_enabled: true,
+  providers: [],
+});
 const username = ref('');
 
 // constants
@@ -159,6 +178,8 @@ const backToCloudLogin = () => {
   studioUrl.value = '';
   studioUrlError.value = '';
   connectedServerName.value = '';
+  connectedStudioId.value = '';
+  studioAuthentication.value = { local_login_enabled: true, registration_enabled: true, providers: [] };
   connectionError.value = '';
   error.value = '';
 };
@@ -180,6 +201,12 @@ const connectToServer = async () => {
   try {
     const info = await StudioService.GetStudioInfo(normalizedUrl);
     connectedServerName.value = info.name || normalizedUrl;
+    connectedStudioId.value = info.id || '';
+    studioAuthentication.value = info.capabilities?.authentication || {
+      local_login_enabled: true,
+      registration_enabled: true,
+      providers: [],
+    };
     studioUrl.value = normalizedUrl;
     loginMode.value = 'studio-login';
   } catch (err) {
@@ -194,6 +221,8 @@ const connectToServer = async () => {
 const disconnectServer = () => {
   loginMode.value = 'studio-connect';
   connectedServerName.value = '';
+  connectedStudioId.value = '';
+  studioAuthentication.value = { local_login_enabled: true, registration_enabled: true, providers: [] };
   connectionError.value = '';
   error.value = '';
 };

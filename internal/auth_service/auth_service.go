@@ -385,7 +385,7 @@ func LoginWithHost(username string, password string, authHost string, authMode A
 }
 
 // LoginWithSSO initiates SSO login by opening the system browser and waiting for the callback.
-func LoginWithSSO(authHost string, provider string) (Token, error) {
+func LoginWithSSO(authHost string, provider string, authMode AuthMode, studioId string) (Token, error) {
 	if authHost == "" {
 		authHost = DefaultAuthHost
 	}
@@ -462,7 +462,7 @@ func LoginWithSSO(authHost string, provider string) (Token, error) {
 			return Token{}, result.err
 		}
 		// Store the token
-		accountToken := FromToken(result.token, AuthModeGlobal, authHost, "")
+		accountToken := FromToken(result.token, authMode, authHost, studioId)
 		err = AddAccountToken(accountToken)
 		if err != nil {
 			return Token{}, err

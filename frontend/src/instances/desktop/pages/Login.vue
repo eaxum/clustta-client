@@ -85,7 +85,7 @@
               <div @click="disconnectServer" class="server-change-link">{{ $t('auth.login.changeServer') }}</div>
             </div>
 
-            <form @submit.prevent="handleLogin" class="auth-form">
+            <form v-if="studioAuthentication.local_login_enabled" @submit.prevent="handleLogin" class="auth-form">
               <FormInput v-model="loginForm.email" :placeholder="$t('auth.login.usernamePlaceholder')" />
 
               <FormInput v-model="loginForm.password" :placeholder="$t('auth.login.passwordPlaceholder')" isSecret @keydown.enter="handleEnterKey" />
@@ -98,11 +98,22 @@
               <div v-if="loadingStatus" class="loading-status">{{ loadingStatus }}</div>
             </form>
 
+            <SSOLogin
+              v-if="!isAwaitingResponse"
+              :providers="studioAuthentication.providers"
+              :authHost="studioUrl"
+              authMode="studio"
+              :studioId="connectedStudioId"
+              :defaultProviderId="studioAuthentication.default_provider_id"
+              @success="handleSSOSuccess"
+              @error="handleSSOError"
+            />
+
             <div v-if="error" class="error-message">{{ error }}</div>
           </div>
 
           <div v-if="!isAwaitingResponse" class="additional-actions">
-            <div @click="goToStudioSignUp" class="back-link">
+            <div v-if="studioAuthentication.registration_enabled" @click="goToStudioSignUp" class="back-link">
               {{ $t('auth.login.signUpToStudio') }}
             </div>
 
@@ -165,6 +176,7 @@ const { t } = useI18n();
 
 // refs
 const connectedServerName = ref('');
+const connectedStudioId = ref('');
 const connectionError = ref('');
 const error = ref('');
 const isAwaitingResponse = ref(false);
@@ -174,6 +186,19 @@ const loadingStatus = ref('');
 const loginMode = ref('cloud');
 const studioUrl = ref('');
 const studioUrlError = ref('');
+const studioAuthentication = ref({
+  local_login_enabled: true,
+  registration_enabled: true,
+  providers: [],
+});
+
+const resetStudioAuthentication = () => {
+  studioAuthentication.value = {
+    local_login_enabled: true,
+    registration_enabled: true,
+    providers: [],
+  };
+};
 
 // vars
 const loginForm = reactive({
@@ -203,6 +228,8 @@ const backToCloudLogin = () => {
   studioUrl.value = '';
   studioUrlError.value = '';
   connectedServerName.value = '';
+  connectedStudioId.value = '';
+  resetStudioAuthentication();
   connectionError.value = '';
   error.value = '';
 };
@@ -219,6 +246,12 @@ const connectToServer = async () => {
   try {
     const info = await StudioService.GetStudioInfo(normalizedUrl);
     connectedServerName.value = info.name || normalizedUrl;
+    connectedStudioId.value = info.id || '';
+    studioAuthentication.value = info.capabilities?.authentication || {
+      local_login_enabled: true,
+      registration_enabled: true,
+      providers: [],
+    };
     studioUrl.value = normalizedUrl;
     loginMode.value = 'studio-login';
   } catch (err) {
@@ -233,6 +266,8 @@ const connectToServer = async () => {
 const disconnectServer = () => {
   loginMode.value = 'studio-connect';
   connectedServerName.value = '';
+  connectedStudioId.value = '';
+  resetStudioAuthentication();
   connectionError.value = '';
   error.value = '';
 };
