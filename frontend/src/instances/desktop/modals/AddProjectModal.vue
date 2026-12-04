@@ -1,5 +1,5 @@
 <template>
-  <div ref="modalContainer" class="modal-container" v-stop-propagation>
+  <div ref="modalContainer" class="modal-container" role="dialog" :aria-label="title" aria-modal="true" v-stop-propagation>
 
     <HeaderArea :title="title" :icon="getAppIcon('briefcase-plus')" :showSearch="false" />
 
@@ -13,7 +13,7 @@
       <template v-else>
       <div class="input-section">
         <div class="horizontal-flex">
-          <input v-model="projectName" class="input-short" type="text" :placeholder="$t('placeholders.projectName')" ref="projectNameInput"
+          <input v-model="projectName" class="input-short" type="text" :placeholder="$t('placeholders.projectName')" :aria-label="$t('placeholders.projectName')" ref="projectNameInput"
             @keydown.enter="handleEnterKey" v-focus />
           <span @click="addExistingFolder" class="single-action-button" v-tooltip="$t('modals.addExistingFolder')">
             <img class="small-icons" :src="getAppIcon('folder-arrow-in')">
@@ -49,7 +49,7 @@
       </div>
 
       <div v-if="projectTemplateStore.projectTemplates.length" class="input-section drop-down-box-section">
-        <DropDownBox :items="projectTemplateNames" :selectedItem="selectedProjectTemplate"
+        <DropDownBox :items="projectTemplateNames" :selectedItem="selectedProjectTemplate" :ariaLabel="$t('settings.projectTemplates')"
           :onSelect="selectProjectTemplate" />
       </div>
 

@@ -3,7 +3,8 @@
     'list-box-container-full' : fullWidth,
     'list-box-container-fixed' : fixedWidth
     }" >
-    <div class="list-box-parent" :style="{ minHeight: `${minHeight}px`}"  :class="{ 'is-disabled': stage.operationActive || disabled, 'is-expanded': isExpanded}" ref="listBoxParent" @click="toggleList()">
+    <div class="list-box-parent" :style="{ minHeight: `${minHeight}px`}"  :class="{ 'is-disabled': stage.operationActive || disabled, 'is-expanded': isExpanded}" ref="listBoxParent" @click="toggleList()" @keydown.enter.prevent="toggleList()" @keydown.space.prevent="toggleList()"
+      role="combobox" :aria-label="ariaLabel" :aria-expanded="isExpanded" :aria-disabled="stage.operationActive || disabled" tabindex="0">
       <div class="list-box-parent-content" @mouseenter="utils.handleHover($event)"
         @mouseleave="utils.resetScroll($event)">
         <div class="list-box-parent-text" :class="{ 'placeholder-text': isPlaceholder }" style="overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 0.5rem;">
@@ -23,7 +24,8 @@
         </div>
         <div class="listbox-list-items" :class="{ 'listbox-searchable-items': isSearchable }">
           <div v-for="(item, index) in filteredItems" :key="getItemKey(item, index)" :value="getItemSelectionValue(item)" @click="selectItem(item)"
-            class="listbox-item" :aria-disabled="isItemDisabled(item)" :class="{ 'listbox-item-closed': isUnique(getItemSelectionValue(item)) === true, 'listbox-item-selected': getItemSelectionValue(item) === props.selectedItem, 'listbox-item-disabled': isItemDisabled(item) }">
+            class="listbox-item" role="option" :aria-label="getItemValue(item)" :aria-disabled="isItemDisabled(item)"
+            :aria-selected="getItemSelectionValue(item) === props.selectedItem" :class="{ 'listbox-item-closed': isUnique(getItemSelectionValue(item)) === true, 'listbox-item-selected': getItemSelectionValue(item) === props.selectedItem, 'listbox-item-disabled': isItemDisabled(item) }">
             <slot name="item" :item="item" :close="closeList">
             <div class="listbox-item-text-mask" @mouseenter="startScrollText($event, index)"
               @mouseleave="stopScrollText($event)">
@@ -194,6 +196,7 @@ const selectedItemIconClass = computed(() => {
 
 // props
 const props = defineProps({
+  ariaLabel: { type: String, default: '' },
   isUnique: {
     type: Function,
     default: () => {

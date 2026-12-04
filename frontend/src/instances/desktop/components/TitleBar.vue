@@ -16,6 +16,7 @@
             :items="studioOptions"
             :selectedItem="projectStore.getSelectedStudioName"
             :onSelect="selectStudioByName"
+            :ariaLabel="$t('settings.studio')"
             :disabled="accountStore.isStudioAuth"
             :fullWidth="false"
             :useFilter="false"

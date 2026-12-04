@@ -1,9 +1,11 @@
 <template>
 	<div class="create-menu">
 		<ActionButton :icon="getAppIcon('file-plus')" :isDisabled="props.disabled || kanbanView || !canCreateAsset"
-			@click="createAsset" v-tooltip="{ text: $t('components.createMenu.addAsset'), shortcut: 'newAsset' }" />
+			:ariaLabel="$t('components.createMenu.addAsset')" @click="createAsset"
+			v-tooltip="{ text: $t('components.createMenu.addAsset'), shortcut: 'newAsset' }" />
 		<ActionButton :icon="getAppIcon('folder-plus')" :isDisabled="props.disabled || kanbanView || !canCreateCollection"
-			@click="createCollection" v-tooltip="{ text: $t('components.createMenu.addCollection'), shortcut: 'newCollection' }" />
+			:ariaLabel="$t('components.createMenu.addCollection')" @click="createCollection"
+			v-tooltip="{ text: $t('components.createMenu.addCollection'), shortcut: 'newCollection' }" />
 		<ActionButton :icon="getAppIcon('data-download')" v-if="!(platformStore.isWeb || kanbanView)"  :isDisabled="props.disabled || !canCreateAsset"
 			@click="importItemsWithPermission" v-tooltip="$t('components.createMenu.importItems')" />
 		<ActionButton :icon="getAppIcon('data-upload')" v-if="!(platformStore.isWeb || kanbanView)"

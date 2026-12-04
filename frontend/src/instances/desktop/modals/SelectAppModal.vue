@@ -1,5 +1,5 @@
 <template>
-  <div ref="modalContainer" class="modal-container" v-stop-propagation>
+  <div ref="modalContainer" class="modal-container" role="dialog" :aria-label="title" v-stop-propagation>
     <HeaderArea :title="title" :icon="'file-plus'" :showSearch="showSearch" />
     <div class="general-container">
       <AppsGrid />

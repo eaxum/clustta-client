@@ -3,6 +3,7 @@
 		:class="['desktop-root', { 'no-radius': isMaximized }]">
 		<TitleBar v-if="titleBarVisible" />
 		<FlashMessage :isDesktop="true" />
+		<DevelopmentRunnerHost v-if="isDevelopment" />
 		<ModalView v-if="modals.activeModal" />
 		<div class="desktop-container">
 			<div ref="desktopBody" id="desktop-body" class="desktop-body tray-root">
@@ -29,7 +30,7 @@
 </template>
 
 <script setup>
-import { computed, watch, watchEffect, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, defineAsyncComponent, watch, watchEffect, ref, onMounted, onBeforeUnmount } from 'vue';
 
 
 // components
@@ -43,6 +44,10 @@ import TrashSidebar from '@/instances/desktop/components/TrashSidebar.vue';
 import HeaderBar from "@/instances/desktop/components/HeaderBar.vue";
 import CenterStage from "@/instances/desktop/components/CenterStage.vue";
 import FlashMessage from '@/instances/common/components/FlashMessage.vue';
+
+const DevelopmentRunnerHost = import.meta.env.DEV
+	? defineAsyncComponent(() => import('@clustta/runners/DevelopmentRunnerHost.vue'))
+	: null;
 
 // state imports
 import { useMenu } from '@/stores/menu';
@@ -71,6 +76,7 @@ const dndStore = useDndStore();
 const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const codeEditor = useCodeEditorStore();
+const isDevelopment = import.meta.env.DEV;
 
 // computed properties
 const isUserActivated = computed(() => userStore.user !== null);

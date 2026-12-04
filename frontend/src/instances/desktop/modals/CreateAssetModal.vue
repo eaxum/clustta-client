@@ -1,5 +1,5 @@
 <template>
-  <div ref="modalContainer" class="modal-container" v-stop-propagation>
+  <div ref="modalContainer" class="modal-container" role="dialog" :aria-label="title" v-stop-propagation>
     <HeaderArea :title="title" :icon="icon" :customIcon="customIcon" :showSearch="showSearch" :showPin="true" />
     <div class="general-container">
 
@@ -7,7 +7,8 @@
       <template v-if="!displayTypeCreator">
         <div class="input-section">
           <div class="compound-input-section">
-            <input v-model="assetName" class="input-short" type="text" :placeholder="$t('placeholders.assetName')" v-focus @keydown.enter="handleEnterKey" />
+            <input v-model="assetName" class="input-short" type="text" :aria-label="$t('placeholders.assetName')"
+              :placeholder="$t('placeholders.assetName')" v-focus @keydown.enter="handleEnterKey" />
             <ActionButton :icon="getAppIcon('switches')" :buttonFunction="toggleOptions" :isActive="exposeParams" v-tooltip="'Show Options'" />
           </div>
         </div>
@@ -15,7 +16,8 @@
         <div class="input-section drop-down-box-section">
           <div class="horizontal-flex">
             <div class="dropdown-wrapper">
-              <DropDownBox :items="assetTypeOptions" :selectedItem="assetType" :onSelect="selectAssetType" :useFilter="false" :placeHolder="$t('placeholders.assetType')" />
+              <DropDownBox :items="assetTypeOptions" :selectedItem="assetType" :onSelect="selectAssetType"
+                :useFilter="false" :ariaLabel="$t('placeholders.assetType')" :placeHolder="$t('placeholders.assetType')" />
             </div>
             <span @click="toggleTypeCreator" class="single-action-button" v-tooltip="$t('modals.addNewAssetType')">
               <img class="small-icons" :src="getAppIcon('plus-circle')">

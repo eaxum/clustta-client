@@ -99,6 +99,7 @@
                 :name="userFullName" :userPhoto="assignedUser.photo" :avatarColor="assignedUserAvatarColor"
                 :isLoading="isUnassigning" @click="showAllAssets" v-tooltip="$t('panes.seeAllAssets')" />
               <ActionButton v-if="canUnassignAsset" :icon="getAppIcon('person-minus')"
+                :ariaLabel="`${$t('common.unassign')}: ${contextAsset.name}`"
                 :buttonFunction="unassignAsset" v-tooltip="$t('common.unassign')" />
             </div>
             <div v-else class="simple-text-value">

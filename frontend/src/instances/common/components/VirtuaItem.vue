@@ -3,12 +3,12 @@
     <div class="virtua-item-header drop-zone" :data-id="child.id" :data-other="JSON.stringify(child)" :id="child.id"
       :style="{ height: `${itemHeight}px` }" :class="{ 'drop-zone-hovered': isHovered }">
       <Collection ref="collectionItemRef" v-if="child.type == 'collection'" @toggleEditMode="toggleEditMode"
-        v-right-click="openCollectionMenu" :hasChildren="hasChildren" :loadingChildren="loadingChildren" :isGhost="isGhost" @toggle="handleToggle"
+        @openContextMenu="openCollectionMenu" :hasChildren="hasChildren" :loadingChildren="loadingChildren" :isGhost="isGhost" @toggle="handleToggle"
         :collection="child" :index="index" :collectionChildren="collectionChildren" :loadingCollectionState="loadingCollectionState && child.type === 'collection'" />
       <Asset v-if="child.type == 'asset'" @refreshData="emit('refreshData')" @toggleEditMode="toggleEditMode"
         v-right-click="openAssetMenu" :asset="child" :index="index" :loadingAssetState="loadingAssetState && child.type === 'asset'" />
       <Collection ref="collectionItemRef" v-if="child.type == 'untracked_collection'" @toggleEditMode="toggleEditMode"
-        v-right-click="openUntrackedItemMenu" :hasChildren="hasChildren" :loadingChildren="loadingChildren" :isUntracked="true" :collection="child"
+        @openContextMenu="openUntrackedItemMenu" :hasChildren="hasChildren" :loadingChildren="loadingChildren" :isUntracked="true" :collection="child"
         @toggle="handleToggle" :index="index" :collectionChildren="collectionChildren" :loadingCollectionState="loadingCollectionState && child.type === 'collection'"/>
       <Asset v-if="child.type == 'untracked_asset'" @toggleEditMode="toggleEditMode"
         v-right-click="openUntrackedItemMenu" :isUntracked="true" :asset="child" :index="index" />

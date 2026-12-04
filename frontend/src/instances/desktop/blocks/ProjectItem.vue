@@ -1,7 +1,8 @@
 <template>
-  <div class="project-item-root" v-right-click="openMenu" v-stop-propagation
+  <div class="project-item-root" v-right-click="openMenu" v-stop-propagation role="button" tabindex="0"
+    :aria-label="`${$t('common.open')} ${$t('common.project')}: ${project.name}`"
     :class="{ 'project-item-container-selected': projectStore.activeProject?.id === project.id, 'project-item-root-cards': cardView, 'project-item-marked': isMarked }"
-    @click="selectProject(project, $event)" @dblclick="launchProject(project)">
+    @click="selectProject(project, $event)" @dblclick="launchProject(project)" @keydown.enter.prevent="launchProject(project)">
 
     <TabbedFolder v-if="cardView && !project.is_tracked">
       <div class="project-item-container-footer" :class="{ 'project-item-container-footer-cards': cardView }">

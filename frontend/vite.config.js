@@ -1,6 +1,7 @@
 import { createLogger, defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { join } from "path";
+import { existsSync } from "fs";
 import http from "http";
 import https from "https";
 
@@ -29,6 +30,10 @@ const WEB_ADAPTERS_ROOT = join(
   PACKAGE_ROOT,
   "../../clustta-app/packages/web-adapters/src",
 ).replace(/\\/g, "/");
+const RUNNERS_ROOT = join(PACKAGE_ROOT, "../../clustta-runners/src").replace(/\\/g, "/");
+const RUNNER_HOST_PATH = existsSync(join(RUNNERS_ROOT, "DevelopmentRunnerHost.vue"))
+  ? `${RUNNERS_ROOT}/DevelopmentRunnerHost.vue`
+  : `${PACKAGE_ROOT}/src/instances/desktop/components/DevelopmentRunnerHostStub.vue`;
 
 // Check if we're building for web mode
 const isWebMode = process.env.VITE_PLATFORM === 'web';
@@ -57,6 +62,9 @@ export default defineConfig(async () => {
   // Build aliases based on platform
   // Using array format to guarantee order - more specific aliases must come first
   const aliases = [];
+
+  aliases.push({ find: '@clustta/runners/DevelopmentRunnerHost.vue', replacement: RUNNER_HOST_PATH });
+  aliases.push({ find: '@clustta/runners', replacement: RUNNERS_ROOT });
 
   // Resolve `@/services/adapters/*` to @clustta/web-adapters in both modes.
   // In web mode the real package is used; in desktop mode the stub plugin above
@@ -94,7 +102,7 @@ export default defineConfig(async () => {
       strictPort: true,
       host: host || false,
       fs: {
-        allow: [PACKAGE_ROOT, WEB_ADAPTERS_ROOT],
+        allow: [PACKAGE_ROOT, WEB_ADAPTERS_ROOT, RUNNERS_ROOT],
       },
       hmr: host
         ? {

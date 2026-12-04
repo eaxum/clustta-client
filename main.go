@@ -196,7 +196,7 @@ func main() {
 		Logger:           logger,
 		SingleInstance:   singleInstanceOpt,
 		FileAssociations: []string{projectFileExtension, extensionFileExtension},
-		Services: []application.Service{
+		Services: append([]application.Service{
 			application.NewService(&services.AccountService{}),
 			application.NewService(&services.ActivityService{}),
 			application.NewService(&services.AgentService{}),
@@ -232,7 +232,7 @@ func main() {
 			application.NewService(&services.UpdateService{}),
 			application.NewService(&services.UserService{}),
 			application.NewService(&services.WorkflowService{}),
-		},
+		}, runnerServices()...),
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -375,6 +375,7 @@ func main() {
 	keyBindings[modifier+"+i"] = func(window application.Window) {
 		app.Event.Emit("toggle-agent-console")
 	}
+	registerRunnerKeyBinding(keyBindings, modifier)
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",

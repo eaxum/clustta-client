@@ -11,7 +11,9 @@
     <div v-else class="apps-container">
       <div  ref="scrollableElement" class="apps-grid">
         <div v-for="(template) in appsWithIcons" :key="template.id" class="apps-grid-item-container"
-          @click="selectApp(template.name, template.icon)">
+          role="button" tabindex="0" :aria-label="utils.capitalizeStr(template.name)"
+          @click="selectApp(template.name, template.icon)" @keydown.enter.prevent="selectApp(template.name, template.icon)"
+          @keydown.space.prevent="selectApp(template.name, template.icon)">
           <div class="apps-grid-item">
             <img v-if="template.icon" class="app-icons" :src="template.icon">
             <p class="app-ext-text">{{ utils.capitalizeStr(template.name) }}</p>

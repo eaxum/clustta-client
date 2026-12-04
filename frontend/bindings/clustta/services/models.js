@@ -3108,6 +3108,48 @@ export class RecycleItem {
     }
 }
 
+export class RunnerSummary {
+    /**
+     * Creates a new RunnerSummary instance.
+     * @param {Partial<RunnerSummary>} [$$source = {}] - The source object to create the RunnerSummary.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["description"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RunnerSummary instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RunnerSummary}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RunnerSummary(/** @type {Partial<RunnerSummary>} */($$parsedSource));
+    }
+}
+
 /**
  * ShareLinkResponse represents the response from creating a share link.
  */

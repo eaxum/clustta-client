@@ -7,17 +7,20 @@
       @keydown.esc="handleEscKey"
       class="input-short"
       type="text"
+      :aria-label="placeholder"
       :placeholder="placeholder"
       v-focus
     />
     <ActionButton 
       :isDisabled="!isNameChanged" 
       :icon="getAppIcon('check')" 
+      :ariaLabel="$t('components.renameInput.confirm')"
       v-tooltip="{ text: $t('components.renameInput.confirm'), shortcut: 'confirm' }"
       @click="handleConfirm" 
     />
     <ActionButton 
       :icon="getAppIcon('close')" 
+      :ariaLabel="$t('components.renameInput.cancel')"
       v-tooltip="{ text: $t('components.renameInput.cancel'), shortcut: 'cancel' }"
       @click="handleCancel" 
     />

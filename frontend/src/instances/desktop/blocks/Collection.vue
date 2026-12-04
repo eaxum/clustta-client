@@ -4,10 +4,13 @@
     data-file-drop-target
     :id="'drop-' + collection.id"
     class="collection-item-main collection-item-grid" 
+    role="listitem"
+    tabindex="0"
+    :aria-label="collectionName"
     v-return="revealSelectedCollection" 
     v-esc="cancelRename" 
     v-stop-propagation
-    v-right-click="cacheCollectionDataIds" 
+    v-right-click="openContextMenu"
     @dblclick="exploreCollection(collection)"
     :style="gridStyles"
     :class="{
@@ -85,10 +88,13 @@
     data-file-drop-target
     :id="'drop-' + collection.id"
     class="collection-item-main" 
+    role="listitem"
+    tabindex="0"
+    :aria-label="collectionName"
     v-return="revealSelectedCollection" 
     v-esc="cancelRename" 
     v-stop-propagation
-    v-right-click="cacheCollectionDataIds" 
+    v-right-click="openContextMenu"
     @dblclick="exploreCollection(collection)"
     :style="itemHeightStyles"
     :class="{
@@ -291,7 +297,7 @@ const props = defineProps({
 });
 
 // emits
-const emit = defineEmits(['toggle', 'toggle-edit-mode']);
+const emit = defineEmits(['open-context-menu', 'toggle', 'toggle-edit-mode']);
 
 // refs
 const isAwaitingResponse = ref(false);
@@ -492,9 +498,9 @@ const operationsActive = computed(() => {
 });
 
 // methods
-// Caches collection data IDs (currently placeholder).
-const cacheCollectionDataIds = () => {
-  // stage.collectionDataIds = collectionDataIds.value;
+// Delegates context-menu selection to the browser item that owns this collection.
+const openContextMenu = (event) => {
+  emit('open-context-menu', event);
 };
 
 // Cancels the current rename operation.

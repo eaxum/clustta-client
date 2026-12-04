@@ -1,10 +1,12 @@
 <template>
-  <span v-stop-propagation @click="handleClick" @mouseleave="handleMouseLeave" :style="{ backgroundColor: color }" :class="{
+  <span v-stop-propagation @click="handleClick" @keydown.enter.prevent="handleClick" @keydown.space.prevent="handleClick"
+    @mouseleave="handleMouseLeave" :style="{ backgroundColor: color }" :class="{
     'button-background': useBackground, 'alert-background': isAlert, 'full-width': fullWidth, 'outline': useOutline, 'icon-after': iconAfter, 'centered':
       centered, 'button-active': isActive, 'is-inactive': isInactive, 'is-disabled': isDead, 'plain-background' : plainBackground, 'use-alert': useAlert, 'use-danger': useDanger, 'use-go': useGo,
     'force-light': forceIconColor === 'light', 'force-dark': forceIconColor === 'dark', 'has-custom-icon': (emoji || customIconUrl) && iconAfter, 'has-shortcut': shortcut, 'is-mini': isMini,
     'inline-confirm': confirming,
-  }" class="action-button" ref="buttonRef">
+  }" class="action-button" ref="buttonRef" role="button" :tabindex="isDead ? -1 : 0"
+    :aria-label="ariaLabel || label" :aria-disabled="isDead || isInactive">
     <Teleport to="#app">
       <div v-if="showIndicator && buttonPosition" class="filter-button-indicator" :style="indicatorStyle"></div>
     </Teleport>
@@ -69,6 +71,7 @@ const props = defineProps({
   showIndicator: { type: Boolean, default: false },
   shortcut: { type: [String, Array], default: '' },
   forceIconColor: { type: String, default: '', validator: (value) => ['', 'light', 'dark'].includes(value) },
+  ariaLabel: { type: String, default: '' },
 
 });
 

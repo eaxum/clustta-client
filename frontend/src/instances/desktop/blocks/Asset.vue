@@ -5,6 +5,9 @@
     :data-file-drop-target="!isUntracked ? '' : null"
     :id="!isUntracked ? 'drop-asset-' + asset.id : undefined"
     class="asset-item-main asset-item-grid" 
+    role="listitem"
+    tabindex="0"
+    :aria-label="assetName"
     v-return="launchSelectedAsset" 
     v-esc="handleEscKey" 
     v-stop-propagation
@@ -53,7 +56,11 @@
         <!-- Asset assignee overlay in top right corner -->
         <div v-if="!isUntracked && (!asset.is_resource || isCurrentUser) && !isEditing" class="asset-item-grid-assignee-overlay-top-right">
           <!-- Show assignee profile picture if assigned -->
-          <div v-if="asset.assignee_id" @click="canManageAssetAssignment && prepAssignAsset(index, asset, $event)" v-stop-propagation class="asset-item-assignee">
+          <div v-if="asset.assignee_id" role="button" tabindex="0" :aria-label="`${$t('common.assign')}: ${assetName}`"
+            @click="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+            @keydown.enter.prevent="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+            @keydown.space.prevent="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+            v-stop-propagation class="asset-item-assignee">
             <span v-tooltip="userFullName" class="single-action-button">
               <div class="profile-picture-grid" :style="{ backgroundColor: profileColor(asset.assignee_id) }">
                 <img v-if="userPhoto" class="profile-img-grid" :src="userPhoto">
@@ -99,7 +106,10 @@
               </div>
               
               <!-- Asset Status -->
-              <div v-if="!isUntracked && asset.status" @click="openGridStatusMenu" class="asset-item-grid-status-display">
+              <div v-if="!isUntracked && asset.status" role="button" tabindex="0"
+                :aria-label="`${$t('modals.actions.changeStatus')}: ${assetName}`" @click="openGridStatusMenu"
+                @keydown.enter.prevent="openGridStatusMenu" @keydown.space.prevent="openGridStatusMenu"
+                class="asset-item-grid-status-display">
                 <div class="asset-item-status-grid" :style="{ backgroundColor: asset.status.color }">
                   {{ asset.status.short_name }}
                 </div>
@@ -194,6 +204,9 @@
     :data-file-drop-target="!isUntracked ? '' : null"
     :id="!isUntracked ? 'drop-asset-' + asset.id : undefined"
     class="asset-item-main" 
+    role="listitem"
+    tabindex="0"
+    :aria-label="assetName"
     v-return="launchSelectedAsset" 
     v-esc="handleEscKey" 
     v-stop-propagation
@@ -267,8 +280,12 @@
             <ActionButton class="asset-item-assignee-button" v-if="canAssignAsset && !statusMenuDisplayed && !asset.assignee_id"
               :icon="getAppIcon('person-plus')" v-tooltip="$t('blocks.assignAsset')" @click="prepAssignAsset(index, asset, $event)" />
 
-            <div v-else-if="asset.assignee_id" @click="canManageAssetAssignment && prepAssignAsset(index, asset, $event)" v-stop-propagation
-              class="asset-item-assignee">
+            <div v-else-if="asset.assignee_id" role="button" tabindex="0"
+              :aria-label="`${$t('common.assign')}: ${assetName}`"
+              @click="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+              @keydown.enter.prevent="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+              @keydown.space.prevent="canManageAssetAssignment && prepAssignAsset(index, asset, $event)"
+              v-stop-propagation class="asset-item-assignee">
               <span v-tooltip="userFullName" class="single-action-button">
                 <div class="profile-picture" :style="{ backgroundColor: profileColor(asset.assignee_id) }">
                   <img v-if="userPhoto" class="profile-img" :src="userPhoto">
@@ -296,7 +313,10 @@
             <StatusMenu @statusSelected="closeStatusMenu" v-if="statusMenuDisplayed" />
 
             <div :class="{ 'is-disabled': stage.operationActive }" v-else class="asset-item-status-container"
-              v-stop-propagation @click="toggleDisplayStatusMenu(index, asset, $event)">
+              role="button" tabindex="0" :aria-label="`${$t('modals.actions.changeStatus')}: ${assetName}`"
+              v-stop-propagation @click="toggleDisplayStatusMenu(index, asset, $event)"
+              @keydown.enter.prevent="toggleDisplayStatusMenu(index, asset, $event)"
+              @keydown.space.prevent="toggleDisplayStatusMenu(index, asset, $event)">
               <div class="asset-item-status" :style="{ backgroundColor: asset.status.color }">
                 {{ asset.status.short_name }}
               </div>
@@ -907,7 +927,12 @@ const prepAssignAsset = (index, asset, event) => {
 
   const id = asset.id;
   assetStore.selectAsset(asset);
+  stage.markedItems = [id];
   stage.markedAssets = [id];
+  stage.markedCollections = [];
+  stage.selectedItems = [asset];
+  stage.firstSelectedItemId = id;
+  stage.lastSelectedItemId = '';
   menu.showContextMenu(event, 'assignMenu', true);
 };
 

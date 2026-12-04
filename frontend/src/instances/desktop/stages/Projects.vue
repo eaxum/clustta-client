@@ -12,7 +12,7 @@
 			</div>
 			<div v-else class="create-menu" >
 				<ActionButton :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive" :icon="getAppIcon('briefcase-plus')" 
-					@click="createProject" v-tooltip="{ text: studioInactive ? $t('notifications.studioInactive') : $t('stages.newProject'), shortcut: 'newProject' }" :buttonFunction="doNothing" />
+					:ariaLabel="$t('stages.newProject')" @click="createProject" v-tooltip="{ text: studioInactive ? $t('notifications.studioInactive') : $t('stages.newProject'), shortcut: 'newProject' }" :buttonFunction="doNothing" />
 				<ActionButton v-if="projectStore.selectedStudio?.name === 'Personal'" :isDisabled="operationsActive" :icon="getAppIcon('data-download')" 
 					v-tooltip="$t('stages.importProject')" :buttonFunction="importProject" />
 				<ActionButton v-else :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"  :icon="getAppIcon('data-download')" 

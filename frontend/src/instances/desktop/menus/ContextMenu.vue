@@ -7,7 +7,7 @@
       @before-leave="startLeaveAnimation"
       @after-leave="endAnimation"
     >
-      <div v-if="menu.contextMenuVisible" ref="menuEl" :style="menuStyle" class="context-menu-container">
+      <div v-if="menu.contextMenuVisible" ref="menuEl" :style="menuStyle" class="context-menu-container" role="menu">
         <component v-for="menu in visibleMenus" :key="menu.name" :is="menu.component" />
       </div>
 

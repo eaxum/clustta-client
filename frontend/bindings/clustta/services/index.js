@@ -25,6 +25,7 @@ import * as IntegrationService from "./integrationservice.js";
 import * as LogService from "./logservice.js";
 import * as ProfileService from "./profileservice.js";
 import * as ProjectService from "./projectservice.js";
+import * as RunnerService from "./runnerservice.js";
 import * as SettingsService from "./settingsservice.js";
 import * as ShareService from "./shareservice.js";
 import * as StatusService from "./statusservice.js";
@@ -61,6 +62,7 @@ export {
     LogService,
     ProfileService,
     ProjectService,
+    RunnerService,
     SettingsService,
     ShareService,
     StatusService,
@@ -125,6 +127,7 @@ export {
     ProfileUpdateData,
     PurgeRecursiveUntrackedItemsResult,
     RecycleItem,
+    RunnerSummary,
     ShareLinkResponse,
     Skill,
     SkillData,

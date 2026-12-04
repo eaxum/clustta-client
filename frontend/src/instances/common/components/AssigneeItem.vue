@@ -1,5 +1,7 @@
 <template>
-  <div class="assignee-list-item" :class="{ 'is-loading': isLoading }" @click="triggerAction">
+  <div class="assignee-list-item" :class="{ 'is-loading': isLoading, 'actions-visible': actionsVisible }" role="group"
+    tabindex="0" :aria-label="ariaLabel || name" @click="triggerAction" @mouseenter="showActions"
+    @mouseleave="hideActions" @focusin="showActions" @focusout="hideActions">
     <ProfilePhoto :assigneeId="assigneeId" :userPhoto="userPhoto" :avatarColor="avatarColor" />
     <div class="assignee-list-item-name">{{ name }}</div>
     <div class="assignee-list-item-actions">
@@ -38,12 +40,25 @@ const props = defineProps({
   isLoading: {
     type: Boolean,
     default: false
+  },
+  ariaLabel: {
+    type: String,
+    default: ''
   }
 });
 
 const emit = defineEmits(['click']);
 
 const loadingIcon = computed(() => iconStore.getAppIcon('loading'));
+const actionsVisible = ref(false);
+
+const showActions = () => {
+  actionsVisible.value = true;
+};
+
+const hideActions = () => {
+  actionsVisible.value = false;
+};
 
 const triggerAction = () => {
   if (props.isLoading) return;
@@ -100,11 +115,13 @@ const triggerAction = () => {
   border-bottom: 0px;
 }
 
-.assignee-list-item:hover>*:last-child {
+.assignee-list-item:hover > .assignee-list-item-actions,
+.assignee-list-item:focus-within > .assignee-list-item-actions,
+.assignee-list-item.actions-visible > .assignee-list-item-actions {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.2s ease-in-out;
-  display: flex; 
+  display: flex;
 }
 
 .assignee-list-item-actions {

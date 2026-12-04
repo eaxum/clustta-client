@@ -1,5 +1,5 @@
 <template>
-  <div ref="modalContainer" class="modal-container" v-stop-propagation>
+  <div ref="modalContainer" class="modal-container" role="dialog" :aria-label="title" v-stop-propagation>
 
     <HeaderArea :title="title" :icon="headerIcon"/>
 
@@ -9,7 +9,8 @@
       <template v-if="!displayTypeCreator">
         <div v-if="!isMultiple" class="input-section">
           <div class="compound-input-section">
-            <input v-model="collectionName" class="input-short" type="text" :placeholder="$t('placeholders.collectionName')" v-focus v-return="handleEnterKey" />
+            <input v-model="collectionName" class="input-short" type="text" :aria-label="$t('placeholders.collectionName')"
+              :placeholder="$t('placeholders.collectionName')" v-focus v-return="handleEnterKey" />
           </div>
         </div>
 
@@ -18,7 +19,8 @@
         <div class="input-section">
           <div class="horizontal-flex">
             <div class="dropdown-wrapper">
-              <DropDownBox :items="collectionTypeOptions" :selectedItem="collectionType" :onSelect="selectCollectionType" :useFilter="false" :placeHolder="$t('placeholders.collectionType')" />
+              <DropDownBox :items="collectionTypeOptions" :selectedItem="collectionType" :onSelect="selectCollectionType"
+                :useFilter="false" :ariaLabel="$t('placeholders.collectionType')" :placeHolder="$t('placeholders.collectionType')" />
             </div>
             <span @click="toggleTypeCreator" class="single-action-button" v-tooltip="$t('modals.addCollectionTypeTitle')">
               <img class="small-icons" :src="getAppIcon('plus-circle')">

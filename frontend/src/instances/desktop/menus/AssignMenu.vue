@@ -15,11 +15,14 @@
           <AssigneeItem 
             :name="assignee.name" 
             :assigneeId="assignee.id"
+            :ariaLabel="$t('menus.assigned')"
             :photo="assignee.photo" 
             :avatarColor="assignee.avatarColor"
           >
             <template #actions>
-              <span v-if="canUnassignAssets" v-stop-propagation class="single-action-button" @click="unassignAsset()" v-tooltip="$t('common.unassign')">
+              <span v-if="canUnassignAssets" v-stop-propagation class="single-action-button" role="button" tabindex="0"
+                :aria-label="$t('common.unassign')" @click="unassignAsset()" @keydown.enter.prevent="unassignAsset()"
+                @keydown.space.prevent="unassignAsset()" v-tooltip="$t('common.unassign')">
                 <img class="small-icons" :src="getAppIcon('person-minus')">
               </span>
             </template>
