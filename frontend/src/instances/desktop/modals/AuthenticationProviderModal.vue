@@ -169,8 +169,10 @@ onMounted(async () => {
 
 .provider-modal {
   justify-content: flex-start;
-  width: min(450px, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: 500px;
+  min-width: min(500px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: 80vh;
 }
 
 .provider-modal :deep(.page-header-area-container) {
