@@ -1,27 +1,29 @@
 <template>
-  <div ref="modalContainer" class="modal-container" v-stop-propagation v-esc="closeModal" v-return="handleEnterKey">
+  <div ref="modalContainer" class="modal-container provider-modal" v-stop-propagation v-esc="closeModal" v-return="handleEnterKey">
     <HeaderArea :title="title" :icon="getAppIcon('key')" :showSearch="false" />
 
     <div class="general-container">
-      <div v-if="error" class="error-banner">{{ error }}</div>
+      <div class="provider-modal-body">
+        <div v-if="error" class="error-banner">{{ error }}</div>
 
-      <FormInput v-model="form.display_name" :label="$t('settings.providerName')" labelTop />
-      <FormInput v-model="form.slug" :label="$t('settings.providerSlug')" labelTop />
-      <FormInput v-model="form.issuer_url" :label="$t('settings.issuerUrl')" placeholder="https://id.example.com" labelTop />
-      <FormInput v-model="form.client_id" :label="$t('settings.clientId')" labelTop />
-      <FormInput v-model="form.client_secret" :label="$t('settings.clientSecret')" :placeholder="clientSecretPlaceholder" isSecret labelTop />
-      <FormInput v-model="form.scopes" :label="$t('settings.oidcScopes')" labelTop />
+        <FormInput v-model="form.display_name" :label="$t('settings.providerName')" labelTop />
+        <FormInput v-model="form.slug" :label="$t('settings.providerSlug')" labelTop />
+        <FormInput v-model="form.issuer_url" :label="$t('settings.issuerUrl')" placeholder="https://id.example.com" labelTop />
+        <FormInput v-model="form.client_id" :label="$t('settings.clientId')" labelTop />
+        <FormInput v-model="form.client_secret" :label="$t('settings.clientSecret')" :placeholder="clientSecretPlaceholder" isSecret labelTop />
+        <FormInput v-model="form.scopes" :label="$t('settings.oidcScopes')" labelTop />
 
-      <div class="input-section">
-        <label class="input-label">{{ $t('settings.provisioningMode') }}</label>
-        <DropDownBox
-          :items="provisioningOptions"
-          :selectedItem="form.provisioning_mode"
-          :onSelect="setProvisioningMode"
-        />
+        <div class="input-section">
+          <label class="input-label">{{ $t('settings.provisioningMode') }}</label>
+          <DropDownBox
+            :items="provisioningOptions"
+            :selectedItem="form.provisioning_mode"
+            :onSelect="setProvisioningMode"
+          />
+        </div>
       </div>
 
-      <div class="pop-up-actions">
+      <div class="pop-up-actions provider-modal-footer">
         <GeneralButton :label="$t('common.close')" :fullWidth="true" :buttonFunction="closeModal" :isActive="!isBusy" :colored="false" />
         <GeneralButton v-if="form.id" :label="$t('settings.testConnection')" :fullWidth="true" :buttonFunction="testProvider" :isActive="!isBusy" :colored="false" />
         <GeneralButton :label="$t('common.save')" :fullWidth="true" :buttonFunction="saveProvider" :isActive="canSubmit" :loading="isSaving" />
@@ -155,7 +157,55 @@ onMounted(async () => {
 @import "@/assets/modals.css";
 
 .general-container {
-  gap: 1rem;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.provider-modal {
+  justify-content: flex-start;
+  width: min(450px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+}
+
+.provider-modal :deep(.page-header-area-container) {
+  flex: 0 0 60px;
+}
+
+.provider-modal-body {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  scrollbar-gutter: stable;
+}
+
+.provider-modal-body :deep(.form-group) {
+  margin-bottom: 0;
+}
+
+.provider-modal-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.provider-modal-body::-webkit-scrollbar-thumb {
+  border-radius: var(--small-radius);
+  background-color: var(--surface-4);
+}
+
+.provider-modal-body::-webkit-scrollbar-track {
+  border-radius: var(--small-radius);
 }
 
 .input-section {
@@ -177,5 +227,14 @@ onMounted(async () => {
   background-color: rgba(255, 80, 80, .12);
   color: #ff6b6b;
   font-size: .85rem;
+}
+
+.provider-modal-footer {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: .75rem 1rem 1rem;
+  background-color: var(--surface-1);
+  box-sizing: border-box;
+  box-shadow: 0 -1px 0 var(--border-strong);
 }
 </style>
