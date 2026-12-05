@@ -20,3 +20,10 @@ test('places explorer on the left and file state before the collapse action', ()
   assert.match(template, /getAppIcon\('folder'\).*codeEditor\.toggleExplorer/s);
   assert.match(template, /codeEditor\.viewCheckpoints.*codeEditor\.viewChat.*fileState\.icon.*toggleDetailsPane/s);
 });
+
+test('exposes collapse all in the View menu', () => {
+  assert.match(
+    viewMenu,
+    /id: 'collapse-all'.*menus\.collapseAll.*collapse-up.*shortcut: 'collapseAll'.*runCommand\('collapseAll'\)/s,
+  );
+});

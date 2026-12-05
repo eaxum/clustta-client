@@ -141,6 +141,7 @@ const syncDocumentContent = () => {
 
 const runCommand = (requestedCommand) => {
   const commands = {
+    collapseAll: 'editor.foldAll',
     undo: 'undo',
     redo: 'redo',
   };
@@ -359,6 +360,12 @@ onMounted(async () => {
     label: t('codeEditor.nextMatch'),
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyD],
     run: selectNextInstance,
+  });
+  editor.addAction({
+    id: 'clustta-collapse-all',
+    label: t('menus.collapseAll'),
+    keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyH],
+    run: () => runCommand('collapseAll'),
   });
   editor.addAction({
     id: 'clustta-save-all',

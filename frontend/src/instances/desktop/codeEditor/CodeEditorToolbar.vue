@@ -173,6 +173,14 @@ const showScriptMenu = (event) => menu.showCommandMenu(event, [
 ], { anchor: true, position: 'bottom' });
 
 const showViewMenu = (event) => menu.showCommandMenu(event, [
+  {
+    id: 'collapse-all',
+    label: t('menus.collapseAll'),
+    icon: 'collapse-up',
+    shortcut: 'collapseAll',
+    action: () => editorController.runCommand('collapseAll'),
+  },
+  { id: 'divider-collapse', divider: true },
   ...(canViewCheckpoints.value ? [
     { id: 'view-checkpoints', label: t('codeEditor.checkpoints'), icon: 'checkpoint-stone', action: codeEditor.viewCheckpoints },
   ] : []),
