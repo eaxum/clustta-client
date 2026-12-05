@@ -275,13 +275,6 @@ export class InstalledExtension {
              */
             this["verified"] = false;
         }
-        if (!("checksum" in $$source)) {
-            /**
-             * @member
-             * @type {string}
-             */
-            this["checksum"] = "";
-        }
         if (!("installedAt" in $$source)) {
             /**
              * @member

@@ -2,8 +2,6 @@ package extensions
 
 import (
 	"archive/zip"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,7 +29,6 @@ type InstalledExtension struct {
 	Icon        string   `json:"icon,omitempty"`
 	Enabled     bool     `json:"enabled"`
 	Verified    bool     `json:"verified"`
-	Checksum    string   `json:"checksum"`
 	InstalledAt string   `json:"installedAt"`
 }
 
@@ -42,8 +39,6 @@ type registry struct {
 type registryEntry struct {
 	Version     string `json:"version"`
 	Enabled     bool   `json:"enabled"`
-	Verified    bool   `json:"verified"`
-	Checksum    string `json:"checksum"`
 	InstalledAt string `json:"installedAt"`
 }
 
@@ -125,14 +120,6 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 		return InstalledExtension{}, err
 	}
-	checksum, err := fileChecksum(packagePath)
-	if err != nil {
-		return InstalledExtension{}, err
-	}
-	verified, err := verifyInstalledPackage(tempRoot, manifest)
-	if err != nil {
-		return InstalledExtension{}, err
-	}
 	installedAt := time.Now().UTC().Format(time.RFC3339)
 	state, err := m.loadRegistry()
 	if err != nil {
@@ -161,8 +148,6 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 	state.Extensions[manifest.ID] = registryEntry{
 		Version:     manifest.Version,
 		Enabled:     previous.Enabled,
-		Verified:    verified,
-		Checksum:    checksum,
 		InstalledAt: installedAt,
 	}
 	if err := m.saveRegistry(state); err != nil {
@@ -177,8 +162,6 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 		Path:        target,
 		Icon:        ResolveIcon(target, manifest),
 		Enabled:     previous.Enabled,
-		Verified:    verified,
-		Checksum:    checksum,
 		InstalledAt: installedAt,
 	}, nil
 }
@@ -280,17 +263,11 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 		if err != nil {
 			return nil, fmt.Errorf("validate installed extension %s: %w", id, err)
 		}
-		verified, err := verifyInstalledPackage(path, manifest)
-		if err != nil {
-			return nil, fmt.Errorf("verify installed extension %s: %w", id, err)
-		}
 		result = append(result, InstalledExtension{
 			Manifest:    manifest,
 			Path:        path,
 			Icon:        ResolveIcon(path, manifest),
 			Enabled:     entry.Enabled,
-			Verified:    verified,
-			Checksum:    entry.Checksum,
 			InstalledAt: entry.InstalledAt,
 		})
 	}
@@ -388,19 +365,6 @@ func extractFile(file *zip.File, target string) error {
 		return copyErr
 	}
 	return closeErr
-}
-
-func fileChecksum(path string) (string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer file.Close()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 func (m *Manager) loadRegistry() (registry, error) {

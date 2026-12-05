@@ -68,7 +68,7 @@ func TestValidateOIDCEndpointRejectsInsecureURL(t *testing.T) {
 	}
 }
 
-func TestManagerInstallsDisabledUnverifiedPackage(t *testing.T) {
+func TestManagerInstallsDisabledPackage(t *testing.T) {
 	packagePath := createTestPackage(t, map[string]string{
 		manifestFileName: marshalTestManifest(t, validTestManifest()),
 		"main.js":        `clustta.register({ ping: function () { return "pong"; } });`,
@@ -81,8 +81,8 @@ func TestManagerInstallsDisabledUnverifiedPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if installed.Enabled || installed.Verified {
-		t.Fatalf("new development extension must be disabled and unverified: %+v", installed)
+	if installed.Enabled {
+		t.Fatalf("new development extension must be disabled: %+v", installed)
 	}
 	if installed.Manifest.ID != "test.extension" {
 		t.Fatalf("unexpected extension: %+v", installed.Manifest)
@@ -133,54 +133,6 @@ func TestManagerRejectsMissingPackagedIcon(t *testing.T) {
 	}
 	if _, err := manager.Install(packagePath); err == nil {
 		t.Fatal("expected package without its declared icon to fail")
-	}
-}
-
-func TestManagerRechecksTrustedPackageContents(t *testing.T) {
-	manifest := validTestManifest()
-	packagePath := createTestPackage(t, map[string]string{
-		manifestFileName: marshalTestManifest(t, manifest),
-		"main.js":        `clustta.register({});`,
-	})
-	manager, err := NewManager(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	installed, err := manager.Install(packagePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checksum, err := extensionContentChecksum(installed.Path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key := manifest.ID + "@" + manifest.Version
-	previous, existed := trustedPackageContentChecksums[key]
-	trustedPackageContentChecksums[key] = checksum
-	t.Cleanup(func() {
-		if existed {
-			trustedPackageContentChecksums[key] = previous
-			return
-		}
-		delete(trustedPackageContentChecksums, key)
-	})
-
-	items, err := manager.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(items) != 1 || !items[0].Verified {
-		t.Fatalf("expected trusted package to be verified: %+v", items)
-	}
-	if err := os.WriteFile(filepath.Join(installed.Path, "main.js"), []byte("modified"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	items, err = manager.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(items) != 1 || items[0].Verified {
-		t.Fatalf("expected modified package to be unverified: %+v", items)
 	}
 }
 
