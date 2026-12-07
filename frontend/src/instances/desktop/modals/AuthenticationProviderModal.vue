@@ -169,8 +169,8 @@ onMounted(async () => {
 
 .provider-modal {
   justify-content: flex-start;
-  width: 500px;
-  min-width: min(500px, calc(100vw - 2rem));
+  width: 800px;
+  min-width: 500px;
   max-width: calc(100vw - 2rem);
   max-height: 80vh;
 }

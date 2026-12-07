@@ -36,6 +36,17 @@
           <div v-for="template in customTemplates" :key="template.id" class="template-item">
             <div class="template-header">
               <input type="text" class="template-name-input" v-model="template.name" placeholder="Template name" />
+              <div class="template-entity-select">
+                <DropDownBox
+                  :items="entityTypeOptions"
+                  :selectedItem="template.entity_type || 'all'"
+                  :onSelect="(val) => { template.entity_type = val; }"
+                  :useFilter="false"
+                  :fullWidth="true"
+                  :minHeight="28"
+                  :ariaLabel="'Entity type'"
+                />
+              </div>
               <ActionButton :icon="getAppIcon('minus-circle')" v-tooltip="'Remove template'" :buttonFunction="() => removeTemplate(template.id)" />
             </div>
             <input :ref="(el) => setTemplateInputRef(template.id, el)" type="text" class="template-input"
@@ -111,10 +122,12 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
+  buildEntityTypeOptions,
   filterTaskTypesForTemplate,
   fillDefaultTaskOutputs,
   getDefaultTaskOutput,
   getDirectoryTemplatePreviewValues,
+  inferDirectoryTemplateEntity,
 } from '@/lib/directoryMapping';
 
 // components
@@ -141,14 +154,15 @@ const createEditTemplate = () => ({
   id: 'edit',
   name: 'Edits',
   icon: 'film-strip',
+  entity_type: 'edit',
   template: 'Edits/<Edit>/<OutputName><TemplateExtension>',
   task_outputs: {},
   task_output_enabled: {},
 });
 
 const createDefaultTemplates = () => [
-  { id: 'asset', name: 'Assets', icon: 'package', template: 'Assets/<CollectionType>/<Category>/<Asset>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
-  { id: 'shot', name: 'Shots', icon: 'clapperboard', template: 'Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
+  { id: 'asset', name: 'Assets', icon: 'package', entity_type: 'asset', template: 'Assets/<CollectionType>/<Category>/<Asset>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
+  { id: 'shot', name: 'Shots', icon: 'clapperboard', entity_type: 'shot', template: 'Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
   createEditTemplate(),
 ];
 
@@ -179,6 +193,7 @@ const serializeState = () => {
     style: namingStyle.value,
     templates: customTemplates.value.map(t => ({
       id: t.id,
+      entity_type: t.entity_type || '',
       name: t.name,
       icon: t.icon,
       template: t.template,
@@ -210,6 +225,13 @@ const presetOptions = computed(() => ['3d-animation', 'custom']);
 
 const styleOptions = computed(() => ['lowercase', 'uppercase', 'capitalize', 'kebab-case']);
 
+const entityTypeOptions = computed(() => {
+  return buildEntityTypeOptions(
+    integrationStore.externalCollectionTypes || [],
+    customTemplates.value.map(template => template.entity_type)
+  );
+});
+
 const externalTaskTypes = computed(() => {
   return (integrationStore.externalAssetTypes || [])
     .map(type => ({
@@ -228,6 +250,7 @@ const addTemplate = () => {
     id,
     name: 'New Template',
     icon: 'folder',
+    entity_type: 'all',
     template: '<CollectionType>/<Asset>/<OutputName><TemplateExtension>',
     task_outputs: {},
     task_output_enabled: {},
@@ -365,6 +388,7 @@ const saveMapping = async () => {
     const paths = {};
     customTemplates.value.forEach(t => {
       paths[t.id] = {
+        entity_type: t.entity_type || '',
         name: t.name,
         icon: t.icon,
         template: t.template,
@@ -409,6 +433,7 @@ onMounted(async () => {
           id,
           name: data.name || id,
           icon: data.icon || 'folder',
+          entity_type: data.entity_type || inferDirectoryTemplateEntity(id, data.template || '') || 'all',
           template: data.template || '',
           task_outputs: data.task_outputs || {},
           task_output_enabled: data.task_output_enabled || {},
@@ -526,6 +551,11 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.template-entity-select {
+  width: 150px;
+  flex-shrink: 0;
 }
 
 .template-icon {

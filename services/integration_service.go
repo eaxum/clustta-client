@@ -25,9 +25,12 @@ import (
 )
 
 const (
-	editDirectoryPathID      = "edit"
-	editDirectoryPlaceholder = "<Edit>"
-	categoryMetadataKey      = "category"
+	editDirectoryPathID       = "edit"
+	editDirectoryPlaceholder  = "<Edit>"
+	assetDirectoryPlaceholder = "<Asset>"
+	allEntityType             = "all"
+	assetEntityType           = "asset"
+	categoryMetadataKey       = "category"
 )
 
 // IntegrationService handles provider-neutral external integration operations.
@@ -637,14 +640,16 @@ func defaultDirectoryStructure() integrations.DirectoryStructure {
 		Style:  "lowercase",
 		Paths: map[string]interface{}{
 			"asset": map[string]interface{}{
-				"name":     "Assets",
-				"icon":     "package",
-				"template": "Assets/<CollectionType>/<Category>/<Asset>/<AssetType><TemplateExtension>",
+				"name":        "Assets",
+				"icon":        "package",
+				"entity_type": assetEntityType,
+				"template":    "Assets/<CollectionType>/<Category>/<Asset>/<AssetType><TemplateExtension>",
 			},
 			"shot": map[string]interface{}{
-				"name":     "Shots",
-				"icon":     "clapperboard",
-				"template": "Episodes/<Episode>/<Sequence>/<Shot>/<AssetType><TemplateExtension>",
+				"name":        "Shots",
+				"icon":        "clapperboard",
+				"entity_type": "shot",
+				"template":    "Episodes/<Episode>/<Sequence>/<Shot>/<AssetType><TemplateExtension>",
 			},
 			editDirectoryPathID: defaultEditDirectoryPath(),
 		},
@@ -653,9 +658,10 @@ func defaultDirectoryStructure() integrations.DirectoryStructure {
 
 func defaultEditDirectoryPath() map[string]interface{} {
 	return map[string]interface{}{
-		"name":     "Edits",
-		"icon":     "film-strip",
-		"template": "Edits/<Edit>/<OutputName><TemplateExtension>",
+		"name":        "Edits",
+		"icon":        "film-strip",
+		"entity_type": editDirectoryPathID,
+		"template":    "Edits/<Edit>/<OutputName><TemplateExtension>",
 	}
 }
 
@@ -788,20 +794,46 @@ func findMatchingTemplate(collectionType string, dirStructure integrations.Direc
 	return ""
 }
 
+func sortedPathKeys(paths map[string]interface{}) []string {
+	keys := make([]string, 0, len(paths))
+	for key := range paths {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func pathConfigEntityType(data map[string]interface{}) string {
+	entityType, ok := data["entity_type"].(string)
+	if !ok {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(entityType))
+}
+
+func countTrailingHierarchyPlaceholders(tmpl, matchedVar string, placeholders []string) int {
+	idx := strings.Index(tmpl, matchedVar)
+	if idx == -1 {
+		return 0
+	}
+	rest := tmpl[idx+len(matchedVar):]
+	score := 0
+	for _, placeholder := range placeholders {
+		if placeholder != matchedVar && strings.Contains(rest, placeholder) {
+			score++
+		}
+	}
+	return score
+}
+
 // findMatchingPathConfig finds the configured path entry that applies to the collection type.
 func findMatchingPathConfig(collectionType string, dirStructure integrations.DirectoryStructure) map[string]interface{} {
-	if dirStructure.Paths == nil {
+	if len(dirStructure.Paths) == 0 {
 		return nil
 	}
 
-	collectionTypeLower := strings.ToLower(collectionType)
-	if collectionTypeLower == editDirectoryPathID {
-		if pathData, exists := dirStructure.Paths[editDirectoryPathID]; exists {
-			if data, ok := pathData.(map[string]interface{}); ok {
-				return data
-			}
-		}
-	}
+	collectionTypeLower := strings.ToLower(strings.TrimSpace(collectionType))
+	keys := sortedPathKeys(dirStructure.Paths)
 
 	// Standard collection types and their variable names (matching frontend format)
 	standardTypes := map[string]string{
@@ -811,33 +843,70 @@ func findMatchingPathConfig(collectionType string, dirStructure integrations.Dir
 		"edit":     editDirectoryPlaceholder,
 	}
 
-	// Check if this is a standard type
-	if varName, ok := standardTypes[collectionTypeLower]; ok {
-		// Find template containing this variable
-		for _, pathData := range dirStructure.Paths {
-			if data, ok := pathData.(map[string]interface{}); ok {
-				if tmpl, ok := data["template"].(string); ok {
-					if strings.Contains(tmpl, varName) {
-						return data
-					}
+	// Step A: explicit entity_type match or direct key lookup (deterministic order).
+	if collectionTypeLower != "" && collectionTypeLower != allEntityType {
+		for _, key := range keys {
+			if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
+				if pathConfigEntityType(data) == collectionTypeLower {
+					return data
 				}
 			}
 		}
-		return nil
-	}
 
-	// For assets (non-standard types like "Character", "Prop"), find template with <Asset>
-	for _, pathData := range dirStructure.Paths {
-		if data, ok := pathData.(map[string]interface{}); ok {
-			if tmpl, ok := data["template"].(string); ok {
-				if strings.Contains(tmpl, "<Asset>") {
+		if pathData, exists := dirStructure.Paths[collectionTypeLower]; exists {
+			if data, ok := pathData.(map[string]interface{}); ok {
+				entityType := pathConfigEntityType(data)
+				if entityType == "" || entityType == allEntityType || entityType == collectionTypeLower {
 					return data
 				}
 			}
 		}
 	}
 
-	return nil
+	_, isStandard := standardTypes[collectionTypeLower]
+	if !isStandard {
+		for _, key := range keys {
+			if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
+				if pathConfigEntityType(data) == assetEntityType {
+					return data
+				}
+			}
+		}
+	}
+
+	// Step B: specificity fallback for legacy/untyped configs and missing hierarchy levels.
+	varName := assetDirectoryPlaceholder
+	if v, ok := standardTypes[collectionTypeLower]; ok {
+		varName = v
+	}
+
+	hierarchyPlaceholders := []string{
+		"<Episode>",
+		"<Sequence>",
+		"<Shot>",
+		editDirectoryPlaceholder,
+		assetDirectoryPlaceholder,
+	}
+
+	var bestData map[string]interface{}
+	bestScore := 0
+	for _, key := range keys {
+		data, ok := dirStructure.Paths[key].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		tmpl, ok := data["template"].(string)
+		if !ok || !strings.Contains(tmpl, varName) {
+			continue
+		}
+		score := countTrailingHierarchyPlaceholders(tmpl, varName, hierarchyPlaceholders)
+		if bestData == nil || score < bestScore {
+			bestData = data
+			bestScore = score
+		}
+	}
+
+	return bestData
 }
 
 // resolveTemplateVariables resolves variables in a template path.

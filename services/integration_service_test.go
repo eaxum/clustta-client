@@ -461,3 +461,142 @@ func TestBuildPreviewItemsSortsAlphabetically(t *testing.T) {
 		t.Fatalf("unexpected preview order: got %#v want %#v", names, want)
 	}
 }
+
+func TestFindMatchingPathConfigDeterministicCustomEpisodeTemplate(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Style: "lowercase",
+		Paths: map[string]interface{}{
+			"shot": map[string]interface{}{
+				"entity_type": "shot",
+				"template":    "Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>",
+			},
+			"template_123": map[string]interface{}{
+				"template": "Episodes/<Episode>/<OutputName><TemplateExtension>",
+				"task_outputs": map[string]interface{}{
+					"Storyboard": "<Episode>-sb",
+				},
+				"task_output_enabled": map[string]interface{}{
+					"Layout": false,
+				},
+			},
+		},
+	}
+
+	episode := integrations.ExternalCollection{
+		ID:   "ep-1",
+		Name: "EP01",
+		Type: "episode",
+	}
+	collections := map[string]integrations.ExternalCollection{
+		episode.ID: episode,
+	}
+	storyboardAsset := integrations.ExternalAsset{
+		Name:      "Storyboard",
+		AssetType: "Storyboard",
+	}
+	layoutAsset := integrations.ExternalAsset{
+		Name:      "Layout",
+		AssetType: "Layout",
+	}
+
+	for i := 0; i < 50; i++ {
+		if got := resolveCollectionPath(episode, collections, directoryStructure); got != "/Episodes/ep01/" {
+			t.Fatalf("iteration %d: unexpected episode collection path %q", i, got)
+		}
+		if got := resolveAssetParentPathFromTemplate("/fallback/", episode, storyboardAsset, collections, directoryStructure, ".blend"); got != "/Episodes/ep01/" {
+			t.Fatalf("iteration %d: unexpected episode asset parent path %q", i, got)
+		}
+		if got := resolveTaskOutputName(episode, storyboardAsset, collections, directoryStructure, ".blend"); got != "ep01-sb" {
+			t.Fatalf("iteration %d: unexpected episode task output name %q", i, got)
+		}
+		if got := resolveAssetNameFromTemplate("Storyboard", episode, storyboardAsset, collections, directoryStructure, ".blend"); got != "ep01-sb" {
+			t.Fatalf("iteration %d: unexpected episode asset name %q", i, got)
+		}
+		if isTaskOutputEnabled(episode, layoutAsset, directoryStructure) {
+			t.Fatalf("iteration %d: expected disabled layout task output for episode", i)
+		}
+	}
+}
+
+func TestFindMatchingPathConfigExplicitEntityTypeOverridesPlaceholders(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Style: "lowercase",
+		Paths: map[string]interface{}{
+			"asset": map[string]interface{}{
+				"entity_type": "asset",
+				"template":    "Assets/<Asset>/<OutputName><TemplateExtension>",
+			},
+			"shot": map[string]interface{}{
+				"entity_type": "shot",
+				"template":    "Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>",
+			},
+			"template_ep": map[string]interface{}{
+				"entity_type": "episode",
+				"template":    "Episodes/<Episode>/<Sequence>/<OutputName><TemplateExtension>",
+			},
+			"template_scene": map[string]interface{}{
+				"entity_type": "scene",
+				"template":    "Scenes/<Asset>/<OutputName><TemplateExtension>",
+			},
+		},
+	}
+
+	epConfig := findMatchingPathConfig("episode", directoryStructure)
+	if epConfig == nil || epConfig["entity_type"] != "episode" {
+		t.Fatalf("expected explicit episode template, got %#v", epConfig)
+	}
+
+	sceneConfig := findMatchingPathConfig("scene", directoryStructure)
+	if sceneConfig == nil || sceneConfig["entity_type"] != "scene" {
+		t.Fatalf("expected explicit scene template, got %#v", sceneConfig)
+	}
+
+	charConfig := findMatchingPathConfig("Character", directoryStructure)
+	if charConfig == nil || charConfig["entity_type"] != "asset" {
+		t.Fatalf("expected asset fallback template for Character, got %#v", charConfig)
+	}
+}
+
+func TestResolveCollectionPathTrimsHierarchyNamesWithTypedShotTemplate(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Style: "lowercase",
+		Paths: map[string]interface{}{
+			"shot": map[string]interface{}{
+				"entity_type": "shot",
+				"template":    "Episodes/<Episode>/<Sequence>/<Shot>/<AssetType><TemplateExtension>",
+			},
+		},
+	}
+	episode := integrations.ExternalCollection{
+		ID:   "episode",
+		Name: "070-the chase ",
+		Type: "episode",
+	}
+	sequence := integrations.ExternalCollection{
+		ID:       "sequence",
+		ParentID: "episode",
+		Name:     "0010 ",
+		Type:     "sequence",
+	}
+	shot := integrations.ExternalCollection{
+		ID:       "shot",
+		ParentID: "sequence",
+		Name:     " 0020 ",
+		Type:     "shot",
+	}
+	collections := map[string]integrations.ExternalCollection{
+		episode.ID:  episode,
+		sequence.ID: sequence,
+		shot.ID:     shot,
+	}
+
+	if got := resolveCollectionPath(episode, collections, directoryStructure); got != "/Episodes/070-the chase/" {
+		t.Fatalf("unexpected episode path %q", got)
+	}
+	if got := resolveCollectionPath(sequence, collections, directoryStructure); got != "/Episodes/070-the chase/0010/" {
+		t.Fatalf("unexpected sequence path %q", got)
+	}
+	if got := resolveCollectionPath(shot, collections, directoryStructure); got != "/Episodes/070-the chase/0010/0020/" {
+		t.Fatalf("unexpected shot path %q", got)
+	}
+}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  buildEntityTypeOptions,
   filterTaskTypesForTemplate,
   fillDefaultTaskOutputs,
   getDefaultTaskOutput,
@@ -106,4 +107,108 @@ test('auto task outputs preserve custom values and skip disabled fields', () => 
     Animation: 'custom-animation',
     Compositing: '<Shot>-compositing',
   });
+});
+
+test('directory mapping infers episode and sequence while keeping shot priority', () => {
+  assert.equal(
+    inferDirectoryTemplateEntity('template_123', 'Episodes/<Episode>/<OutputName><TemplateExtension>'),
+    'episode'
+  );
+  assert.equal(
+    inferDirectoryTemplateEntity('template_456', 'Episodes/<Episode>/<Sequence>/<OutputName><TemplateExtension>'),
+    'sequence'
+  );
+  assert.equal(
+    inferDirectoryTemplateEntity('shot', 'Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>'),
+    'shot'
+  );
+});
+
+test('explicit entity_type filters task types including episode, scene, and all', () => {
+  const assetTask = { name: 'Modeling', for_entity: 'asset' };
+  const episodeTask = { name: 'Storyboard', for_entity: 'episode' };
+  const sceneTask = { name: 'Scene Layout', for_entity: 'scene' };
+  const genericTask = { name: 'Review', for_entity: 'task' };
+  const taskTypes = [assetTask, episodeTask, sceneTask, genericTask];
+
+  const episodeTemplate = {
+    id: 'template_123',
+    entity_type: 'episode',
+    template: 'Episodes/<Episode>/<OutputName><TemplateExtension>',
+  };
+  const sceneTemplate = {
+    id: 'template_456',
+    entity_type: 'scene',
+    template: 'Scenes/<Scene>/<OutputName><TemplateExtension>',
+  };
+  const allTemplate = {
+    id: 'template_789',
+    entity_type: 'all',
+    template: '<CollectionType>/<OutputName>',
+  };
+
+  assert.deepEqual(filterTaskTypesForTemplate(episodeTemplate, taskTypes), [episodeTask, genericTask]);
+  assert.deepEqual(filterTaskTypesForTemplate(sceneTemplate, taskTypes), [sceneTask, genericTask]);
+  assert.deepEqual(filterTaskTypesForTemplate(allTemplate, taskTypes), taskTypes);
+});
+
+test('task output defaults and previews support episode, sequence, and custom scene entities', () => {
+  const episodeTemplate = {
+    id: 'template_1',
+    entity_type: 'episode',
+    template: 'Episodes/<Episode>/<OutputName><TemplateExtension>',
+  };
+  const sequenceTemplate = {
+    id: 'template_2',
+    entity_type: 'sequence',
+    template: 'Episodes/<Episode>/<Sequence>/<OutputName><TemplateExtension>',
+  };
+  const sceneTemplate = {
+    id: 'template_3',
+    entity_type: 'scene',
+    template: 'Scenes/<Scene>/<OutputName><TemplateExtension>',
+  };
+
+  assert.equal(getDefaultTaskOutput(episodeTemplate, 'Storyboard'), '<Episode>-storyboard');
+  assert.equal(getDefaultTaskOutput(sequenceTemplate, 'Layout'), '<Sequence>-layout');
+  assert.equal(getDefaultTaskOutput(sceneTemplate, 'Compositing'), '<Scene>-compositing');
+
+  assert.equal(getDirectoryTemplatePreviewValues(episodeTemplate).OutputName, 'ep01-storyboard');
+  assert.equal(getDirectoryTemplatePreviewValues(sequenceTemplate).OutputName, 'seq001-layout');
+
+  const scenePreview = getDirectoryTemplatePreviewValues(sceneTemplate);
+  assert.equal(scenePreview.Scene, 'scene01');
+  assert.equal(scenePreview.OutputName, 'scene01-modeling');
+});
+
+test('buildEntityTypeOptions normalizes provider types, falls back when empty, and deduplicates', () => {
+  const kitsuOptions = buildEntityTypeOptions([
+    { id: 'episode', name: 'Episode' },
+    { id: 'sequence', name: 'Sequence' },
+    { id: 'shot', name: 'Shot' },
+    { id: 'edit', name: 'Edit' },
+    { id: 'uuid-char', name: 'Character' },
+    { id: 'uuid-dup', name: 'character' },
+  ]);
+
+  assert.deepEqual(
+    kitsuOptions.map(o => o.selectionValue),
+    ['all', 'asset', 'episode', 'sequence', 'shot', 'edit', 'character']
+  );
+
+  const stairwayOptions = buildEntityTypeOptions([{ id: 'scene', name: 'Scene' }]);
+  assert.deepEqual(
+    stairwayOptions.map(o => ({ name: o.name, selectionValue: o.selectionValue })),
+    [
+      { name: 'All', selectionValue: 'all' },
+      { name: 'Asset', selectionValue: 'asset' },
+      { name: 'Scene', selectionValue: 'scene' },
+    ]
+  );
+
+  const offlineOptions = buildEntityTypeOptions([], ['scene']);
+  assert.deepEqual(
+    offlineOptions.map(o => o.selectionValue),
+    ['all', 'asset', 'episode', 'sequence', 'shot', 'edit', 'scene']
+  );
 });
