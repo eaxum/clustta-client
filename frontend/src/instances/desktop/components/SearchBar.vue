@@ -1,7 +1,7 @@
 <template>
   <div class="searchbar-container" :class="{ 'searchbar-large': size === 'large', disabled: isDisabled }" v-esc="handleClear">
     <input ref="inputRef" v-model="model" class="searchbar-input" type="text" :placeholder="placeholder"
-      :disabled="isDisabled" @input="$emit('input', $event)" spellcheck="false" />
+      :aria-label="placeholder" :disabled="isDisabled" @input="$emit('input', $event)" spellcheck="false" />
     <ActionButton v-if="model.length" :isLoading="isLoading" :icon="getAppIcon( isLoading? 'loading' : 'close')" :allowDeactivate="true"
       v-tooltip="isLoading ? $t('components.searchBar.loading') : $t('components.searchBar.clearSearch')" :buttonFunction="handleClear" />
   </div>

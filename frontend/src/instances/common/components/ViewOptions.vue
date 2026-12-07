@@ -1,9 +1,9 @@
 <template>
   <div class="view-options-root">
-    <ActionButton :icon="getAppIcon('list')" :isActive="isListActive" v-tooltip="$t('menus.listView')" :buttonFunction="setListView" />
-    <ActionButton :icon="getAppIcon('four-squares')" :isActive="isGridActive" v-tooltip="$t('menus.gridView')" :buttonFunction="setGridView" />
-    <ActionButton :icon="getAppIcon('columns')" :isActive="isColumnsActive" v-tooltip="$t('menus.columnsView')" :buttonFunction="setColumnsView" />
-    <ActionButton :icon="getAppIcon('kanban')" :isActive="isKanbanActive" v-tooltip="$t('menus.kanbanView')" :buttonFunction="setKanbanView" />
+    <ActionButton :icon="getAppIcon('list')" :isActive="isListActive" :ariaLabel="$t('menus.listView')" v-tooltip="$t('menus.listView')" :buttonFunction="setListView" />
+    <ActionButton :icon="getAppIcon('four-squares')" :isActive="isGridActive" :ariaLabel="$t('menus.gridView')" v-tooltip="$t('menus.gridView')" :buttonFunction="setGridView" />
+    <ActionButton :icon="getAppIcon('columns')" :isActive="isColumnsActive" :ariaLabel="$t('menus.columnsView')" v-tooltip="$t('menus.columnsView')" :buttonFunction="setColumnsView" />
+    <ActionButton :icon="getAppIcon('kanban')" :isActive="isKanbanActive" :ariaLabel="$t('menus.kanbanView')" v-tooltip="$t('menus.kanbanView')" :buttonFunction="setKanbanView" />
   </div>
 </template>
 

@@ -3142,6 +3142,13 @@ export class RunnerSummary {
              */
             this["description"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["mode"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }

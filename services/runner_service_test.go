@@ -38,3 +38,17 @@ func TestRunnerServiceRejectsInvalidID(t *testing.T) {
 	_, err := service.LoadRunner("../outside")
 	require.EqualError(t, err, "invalid runner ID")
 }
+
+func TestRunnerServiceCaptureScreenshotValidatesNameAndResolvesDir(t *testing.T) {
+	service := &RunnerService{}
+	_, err := service.CaptureScreenshot("../escape")
+	require.EqualError(t, err, "invalid screenshot name")
+
+	customDir := filepath.Join(t.TempDir(), "docs-media")
+	t.Setenv(runnerScreenshotsDirectoryEnvironment, customDir)
+	resolved, err := resolveScreenshotsDirectory()
+	require.NoError(t, err)
+	expected, err := filepath.Abs(customDir)
+	require.NoError(t, err)
+	require.Equal(t, expected, resolved)
+}

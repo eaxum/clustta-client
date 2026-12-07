@@ -1,5 +1,5 @@
 <template>
-	<span v-stop-propagation @click="buttonFunction" class="filter-button"
+	<span v-stop-propagation @click="buttonFunction" class="filter-button" role="button" :aria-label="label"
 		:class="{ 'button-background': alert, 'full-width': fullWidth, 'icon-after': iconAfter, 'centered': centered }">
 		<img class="small-icons no-cursor" :class="{ 'inverted-icon': alert }" :src="icon">
 		<div v-if="showLabel && label" class="label-text no-cursor" :class="{ 'label-text-inverted': alert }">{{ label }}</div>

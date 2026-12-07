@@ -12,9 +12,13 @@ import (
 )
 
 const (
-	runnersDirectoryEnvironment = "CLUSTTA_RUNNERS_DIR"
-	runnersRepositoryName       = "clustta-runners"
-	runnersSubdirectory         = "runners"
+	runnersDirectoryEnvironment          = "CLUSTTA_RUNNERS_DIR"
+	runnerScreenshotsDirectoryEnvironment = "CLUSTTA_RUNNER_SCREENSHOTS_DIR"
+	runnersRepositoryName                = "clustta-runners"
+	docsRepositoryName                   = "clustta-docs"
+	runnersSubdirectory                  = "runners"
+	screenshotDirectoryPermission        = 0o755
+	screenshotFilePermission             = 0o644
 )
 
 var runnerIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
@@ -25,6 +29,7 @@ type RunnerSummary struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	Mode        string `json:"mode,omitempty"`
 }
 
 func (s *RunnerService) ListRunners() ([]RunnerSummary, error) {
@@ -80,6 +85,44 @@ func (s *RunnerService) LoadRunner(id string) (string, error) {
 		return "", fmt.Errorf("read runner %q: %w", id, err)
 	}
 	return string(contents), nil
+}
+
+// CaptureScreenshot saves a PNG of the main Clustta window under the docs screenshots directory.
+func (s *RunnerService) CaptureScreenshot(name string) (string, error) {
+	if !runnerIDPattern.MatchString(name) {
+		return "", errors.New("invalid screenshot name")
+	}
+
+	directory, err := resolveScreenshotsDirectory()
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(directory, screenshotDirectoryPermission); err != nil {
+		return "", fmt.Errorf("create screenshot directory: %w", err)
+	}
+
+	encoded, err := captureMainWindowPNG()
+	if err != nil {
+		return "", err
+	}
+
+	outputPath := filepath.Join(directory, name+".png")
+	if err := os.WriteFile(outputPath, encoded, screenshotFilePermission); err != nil {
+		return "", fmt.Errorf("write screenshot %q: %w", name, err)
+	}
+	return outputPath, nil
+}
+
+func resolveScreenshotsDirectory() (string, error) {
+	if configured := strings.TrimSpace(os.Getenv(runnerScreenshotsDirectoryEnvironment)); configured != "" {
+		return filepath.Abs(configured)
+	}
+
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("get working directory: %w", err)
+	}
+	return filepath.Abs(filepath.Join(workingDirectory, "..", docsRepositoryName, "docs", "public", "images", "docs"))
 }
 
 func resolveRunnersDirectory() (string, error) {

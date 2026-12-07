@@ -5,7 +5,7 @@
         <img class="dependency-graph-modal-icon small-icons" :class="{ 'no-filter': hasResolvedAssetIcon }" :src="assetIcon">
         <span>{{ selectedAsset?.name || t('menus.dependencyGraph') }}</span>
       </div>
-      <ActionButton :icon="getAppIcon('close')" :showLabel="false" v-tooltip="$t('common.close')" :buttonFunction="closeModal" />
+      <ActionButton :icon="getAppIcon('close')" :showLabel="false" :ariaLabel="$t('common.close')" v-tooltip="$t('common.close')" :buttonFunction="closeModal" />
     </div>
 
     <div class="dependency-graph-modal-body">

@@ -56,7 +56,7 @@
       
       <div class="bottom-bar">
         <ActionButton :icon="getAppIcon('floppy-disk')" v-tooltip="$t('panes.saveAsPreset')" :buttonFunction="openSavePresetModal" />
-        <ActionButton :icon="getAppIcon('square-arrow-right-up')"  v-tooltip="$t('panes.viewInGraph')" :buttonFunction="goToDependencyGraph" />
+        <ActionButton :icon="getAppIcon('square-arrow-right-up')" :ariaLabel="$t('panes.viewInGraph')" v-tooltip="$t('panes.viewInGraph')" :buttonFunction="goToDependencyGraph" />
       </div>
     </div>
 

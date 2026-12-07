@@ -2,7 +2,7 @@
 	<div ref="browserRoot" v-esc="cancelOps" v-right-click="openMenu" class="dash-board-root absolute-pane">
 		<div ref="browserFilters" class="dash-board-filter">
 			<Breadcrumbs :filteredResultCounts="breadcrumbResultCounts" :resultModeActive="stateBarInactive" />
-			<ActionButton v-if="!kanbanView" :icon="getAppIcon('filter')" :buttonFunction="toggleShowFilters" :isActive="showFilters" :showIndicator="filtersActive" v-tooltip="$t('stages.filters')" />
+			<ActionButton v-if="!kanbanView" :icon="getAppIcon('filter')" :buttonFunction="toggleShowFilters" :isActive="showFilters" :showIndicator="filtersActive" :ariaLabel="$t('stages.filters')" v-tooltip="$t('stages.filters')" />
 			<SearchBar ref="searchBar" v-model="commonStore.viewSearchQuery" :placeholder="$t('common.search') + ' [F3]'" :isLoading="!assetStore.assetsLoaded"
 				@input="debouncedUpdateSearch" @clear="clearSearch" />
 		</div>
@@ -14,9 +14,10 @@
 			<div class="view-options">
 				<ViewOptions />
 				<div v-if="!kanbanView" class="view-options-divider"></div>
-				<ActionButton v-if="!kanbanView" :icon="getAppIcon('arrows-sort')" v-tooltip="$t('stages.sort')" :buttonFunction="openSortMenu" />
-				<ActionButton v-if="!kanbanView" :icon="getAppIcon('eye-cog')" v-tooltip="$t('stages.viewOptions')" :buttonFunction="openViewMenu" />
+				<ActionButton v-if="!kanbanView" :icon="getAppIcon('arrows-sort')" :ariaLabel="$t('stages.sort')" v-tooltip="$t('stages.sort')" :buttonFunction="openSortMenu" />
+				<ActionButton v-if="!kanbanView" :icon="getAppIcon('eye-cog')" :ariaLabel="$t('stages.viewOptions')" v-tooltip="$t('stages.viewOptions')" :buttonFunction="openViewMenu" />
 				<ActionButton v-if="!kanbanView && isWideScreen" :icon="panes.showDetailsPane ? getAppIcon('collapse-right') : getAppIcon('collapse-left')"
+					:ariaLabel="panes.showDetailsPane ? $t('stages.closePane') : $t('stages.openPane')"
 					v-tooltip="panes.showDetailsPane ? $t('stages.closePane') : $t('stages.openPane')" :buttonFunction="toggleDetailsPane" />
 			</div>
 		</div>

@@ -7,6 +7,8 @@
 
     <div v-for="(dataType, index) in dataTypes" ref="tabElements" :key="dataType.id || dataType.name"
       :data-tab-key="dataType.id || dataType.name"
+      role="button"
+      :aria-label="dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)"
       v-tooltip="((filterIndex !== index || iconsOnly)) ? (dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)) : ''"
       @click="filterList(index, dataType.id || dataType.name)" class="tab-button"
       :class="{

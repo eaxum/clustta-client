@@ -12,7 +12,7 @@
 			<div class="pane-options" :class="{ 'pane-options-minimized': !sidePaneActive }">
 				<div class="menu-divider"></div>
 
-				<div v-stop-propagation @click="showUserAccountMenu" class="user-avatar">
+				<div v-stop-propagation @click="showUserAccountMenu" class="user-avatar" role="button" :aria-label="$t('settings.navigation.account')">
 					<span v-tooltip="userFullName" class="single-action-button">
 						<div class="profile-picture" :style="{ backgroundColor: profileColor(user?.id) }">
 							<img v-if="userStore.user?.photo" class="profile-img" :src="userStore.user.photo">

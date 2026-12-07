@@ -9,7 +9,7 @@
           <div class="compound-input-section">
             <input v-model="assetName" class="input-short" type="text" :aria-label="$t('placeholders.assetName')"
               :placeholder="$t('placeholders.assetName')" v-focus @keydown.enter="handleEnterKey" />
-            <ActionButton :icon="getAppIcon('switches')" :buttonFunction="toggleOptions" :isActive="exposeParams" v-tooltip="'Show Options'" />
+            <ActionButton :icon="getAppIcon('switches')" :buttonFunction="toggleOptions" :isActive="exposeParams" :ariaLabel="'Show Options'" v-tooltip="'Show Options'" />
           </div>
         </div>
 

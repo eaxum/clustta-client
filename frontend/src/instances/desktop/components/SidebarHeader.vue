@@ -2,6 +2,7 @@
 	<header class="sidebar-header">
 		<ActionButton
 			:icon="getAppIcon('chevron-left')"
+			:ariaLabel="$t('components.headerBar.back')"
 			:buttonFunction="backFunction"
 			v-tooltip="$t('components.headerBar.back')"
 		/>

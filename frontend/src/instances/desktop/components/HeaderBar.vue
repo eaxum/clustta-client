@@ -8,7 +8,7 @@
 			</div>
 
 			<div v-if="activeHeaderConfig" class="header-bar-dependencies">
-				<ActionButton :icon="getAppIcon(activeHeaderConfig.icon)" :isInactive="activeHeaderConfig.isInactive" @click="activeHeaderConfig.action?.()" v-tooltip="activeHeaderConfig.tooltip" />
+				<ActionButton :icon="getAppIcon(activeHeaderConfig.icon)" :isInactive="activeHeaderConfig.isInactive" :ariaLabel="activeHeaderConfig.tooltip" @click="activeHeaderConfig.action?.()" v-tooltip="activeHeaderConfig.tooltip" />
 				<div class="header-area-container" @click="activeHeaderConfig.containerClick?.()">
 					<HeaderArea :notModal="true" :title="activeHeaderConfig.title" :miniDisplay="true" :customIcon="activeHeaderConfig.customIcon" />
 				</div>
@@ -19,10 +19,10 @@
 		<div class="header-bar-actions">
 
 			<div class="local-project-actions" v-if="['browser', 'codeEditor'].includes(stage.activeStage)">
-				<ActionButton v-if="userStore.canDo('delete_asset')" :icon="getAppIcon('trash')" @click="goToTrash()"
+				<ActionButton v-if="userStore.canDo('delete_asset')" :icon="getAppIcon('trash')" :ariaLabel="$t('components.headerBar.trash')" @click="goToTrash()"
 					v-tooltip="$t('components.headerBar.trash')" />
 				<ActionButton v-if="canOpenProjectSettings" :icon="getAppIcon('briefcase-cog')"
-					@click="goToSettings()" v-tooltip="$t('components.headerBar.projectSettings')" />
+					:ariaLabel="$t('components.headerBar.projectSettings')" @click="goToSettings()" v-tooltip="$t('components.headerBar.projectSettings')" />
 
 			</div>
 

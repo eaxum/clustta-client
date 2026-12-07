@@ -9,7 +9,7 @@
 		<ActionButton :icon="getAppIcon('data-download')" v-if="!(platformStore.isWeb || kanbanView)"  :isDisabled="props.disabled || !canCreateAsset"
 			@click="importItemsWithPermission" v-tooltip="$t('components.createMenu.importItems')" />
 		<ActionButton :icon="getAppIcon('data-upload')" v-if="!(platformStore.isWeb || kanbanView)"
-			@click="openExport" v-tooltip="$t('components.createMenu.exportItems')" />
+			:ariaLabel="$t('components.createMenu.exportItems')" @click="openExport" v-tooltip="$t('components.createMenu.exportItems')" />
 		<ActionButton :icon="getAppIcon('workflow-plus')" :isDisabled="props.disabled || kanbanView || !canCreateWorkflow"
 			@click="createWorkflow" v-tooltip="$t('components.createMenu.addWorkflow')" />
 		<ActionButton :icon="getAppIcon('web-plus')" :isDisabled="props.disabled || kanbanView || !canCreateAsset"

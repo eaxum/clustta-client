@@ -11,6 +11,15 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
+ * CaptureScreenshot saves a PNG of the main Clustta window under the docs screenshots directory.
+ * @param {string} name
+ * @returns {$CancellablePromise<string>}
+ */
+export function CaptureScreenshot(name) {
+    return $Call.ByID(1970545797, name);
+}
+
+/**
  * @returns {$CancellablePromise<$models.RunnerSummary[]>}
  */
 export function ListRunners() {
