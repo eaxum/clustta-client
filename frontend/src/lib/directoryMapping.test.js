@@ -3,10 +3,14 @@ import test from 'node:test';
 
 import {
   buildEntityTypeOptions,
+  createTemplatesFromPreset,
   filterTaskTypesForTemplate,
   fillDefaultTaskOutputs,
   getDefaultTaskOutput,
   getDirectoryTemplatePreviewValues,
+  getMappingCapabilities,
+  getMappingPlaceholders,
+  getMappingPresetOptions,
   inferDirectoryTemplateEntity,
 } from './directoryMapping.js';
 
@@ -210,5 +214,68 @@ test('buildEntityTypeOptions normalizes provider types, falls back when empty, a
   assert.deepEqual(
     offlineOptions.map(o => o.selectionValue),
     ['all', 'asset', 'episode', 'sequence', 'shot', 'edit', 'scene']
+  );
+});
+
+test('manifest helpers derive capabilities, presets, placeholders, and previews from extension manifest', () => {
+  const stairwayMapping = {
+    defaultPreset: 'scenes',
+    defaultStyle: 'lowercase',
+    presets: [
+      {
+        id: 'scenes',
+        name: 'Scenes',
+        templates: [
+          {
+            id: 'scene',
+            name: 'Scenes',
+            icon: 'clapperboard',
+            entityType: 'scene',
+            template: 'Scenes/<Scene>/<OutputName><TemplateExtension>',
+          },
+        ],
+      },
+    ],
+    placeholders: [
+      { key: '<Scene>', label: 'Scene', icon: 'clapperboard', entityType: 'scene', sample: 'scene01' },
+      { key: '<AssetType>', label: 'AssetType', icon: 'file', sample: 'animation' },
+      { key: '<OutputName>', label: 'OutputName', icon: 'file-name', sample: 'scene01-animation' },
+      { key: '<TemplateExtension>', label: 'TemplateExtension', icon: 'extension', sample: '.ext' },
+    ],
+    capabilities: {
+      directoryMapping: true,
+      taskOutputs: true,
+      statusMapping: false,
+      assetTemplates: true,
+    },
+  };
+
+  assert.deepEqual(getMappingCapabilities(stairwayMapping), {
+    directoryMapping: true,
+    taskOutputs: true,
+    statusMapping: false,
+    assetTemplates: true,
+  });
+  assert.deepEqual(
+    getMappingPresetOptions(stairwayMapping).map(o => o.selectionValue),
+    ['scenes', 'custom']
+  );
+
+  const templates = createTemplatesFromPreset(stairwayMapping, 'scenes');
+  assert.equal(templates.length, 1);
+  assert.equal(templates[0].entity_type, 'scene');
+  assert.equal(templates[0].template, 'Scenes/<Scene>/<OutputName><TemplateExtension>');
+
+  const placeholders = getMappingPlaceholders(stairwayMapping);
+  assert.equal(placeholders[0].key, '<Scene>');
+
+  const preview = getDirectoryTemplatePreviewValues(templates[0], stairwayMapping);
+  assert.equal(preview.Scene, 'scene01');
+  assert.equal(preview.OutputName, 'scene01-animation');
+
+  assert.equal(getDefaultTaskOutput(templates[0], 'Rigging', stairwayMapping), '<Scene>-rigging');
+  assert.deepEqual(
+    buildEntityTypeOptions([], [], stairwayMapping).map(o => o.selectionValue),
+    ['all', 'asset', 'scene']
   );
 });

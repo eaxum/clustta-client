@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 
 	"clustta/internal/extensions"
@@ -14,6 +15,7 @@ type ExtensionService struct{}
 const (
 	extensionHealthDisabled            = "disabled"
 	extensionHealthHealthy             = "healthy"
+	extensionHealthInvalid             = "invalid"
 	extensionHealthNeedsAuthentication = "needs_authentication"
 	extensionHealthUnavailable         = "unavailable"
 )
@@ -44,6 +46,10 @@ func (s *ExtensionService) GetExtensionHealth(extensionID string) (ExtensionHeal
 		return ExtensionHealth{}, err
 	}
 	health := ExtensionHealth{ExtensionID: extensionID}
+	if installed.ValidationError != "" {
+		health.Status = extensionHealthInvalid
+		return health, nil
+	}
 	if !installed.Enabled {
 		health.Status = extensionHealthDisabled
 		return health, nil
@@ -123,6 +129,9 @@ func (s *ExtensionService) SetExtensionEnabled(extensionID string, enabled bool)
 	extension, err := findInstalledExtension(manager, extensionID)
 	if err != nil {
 		return err
+	}
+	if extension.ValidationError != "" {
+		return errors.New(extension.ValidationError)
 	}
 	client, err := integrations.NewExtensionClient(extension.Path)
 	if err != nil {

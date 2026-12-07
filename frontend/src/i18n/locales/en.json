@@ -108,7 +108,7 @@
     "dismiss": "Dismiss",
     "details": "Requested asset details",
     "requestedAssets": "Requested assets [{count}]"
-},
+  },
   "progress": {
     "projectDownload": {
       "preparing": "Preparing project",
@@ -995,7 +995,8 @@
     "codeEditorWordWrap": "Word wrap",
     "codeEditorWordWrapDescription": "Wrap long lines within the editor viewport.",
     "codeEditorFontSize": "Font size",
-    "codeEditorFontSizeDescription": "Set the source editor font size."
+    "codeEditorFontSizeDescription": "Set the source editor font size.",
+    "extensionInvalid": "Invalid"
   },
   "modals": {
     "advanced": "Advanced",
@@ -2516,10 +2517,7 @@
       "resendFailedMessage": "Failed to resend verification code. Please try again."
     }
   },
-  "kitsu": {
-    "importTitle": "Kitsu Import",
-    "loadingImport": "Loading Kitsu import...",
-    "fetchingData": "Fetching Kitsu data...",
+  "integrations": {
     "newCount": "{count} new",
     "linkCount": "{count} to link",
     "noActionCount": "{count} no action",
@@ -2532,21 +2530,15 @@
     "selectAll": "Select all",
     "clearSelection": "Clear",
     "refresh": "Refresh",
-    "emptyImport": "No Kitsu items to process",
     "retry": "Retry",
     "importSelected": "Import selected ({count})",
-    "connectToPreview": "Connect your Kitsu account to load this project's import preview.",
-    "linkToPreview": "Link this Clustta project to a Kitsu project before importing.",
-    "openProjectToImport": "Open a project before importing from Kitsu.",
-    "connectKitsu": "Connect Kitsu",
+    "connectToPreview": "Connect your {name} account to load this project's import preview.",
+    "linkToPreview": "Link this Clustta project to an external project before importing.",
+    "openProjectToImport": "Open a project before importing from an integration.",
     "manageIntegration": "Manage integration",
-    "previewFailed": "Failed to load the Kitsu import preview",
-    "importFailed": "Kitsu import failed. Try again.",
+    "importFailed": "{name} import failed. Try again.",
     "permissionBlocked": "{count} item(s) cannot be imported with your current project permissions.",
-    "importFromKitsu": "Import from Kitsu",
     "unlinkTooltip": "Unlink project",
-    "unlinkTitle": "Unlink project from Kitsu?",
-    "unlinkMessage": "This removes the Kitsu link and mappings for this project only. Your Kitsu account stays connected.",
     "unlinkProject": "Unlink project",
     "disconnectTitle": "Disconnect {name} account?",
     "disconnectMessage": "This removes your saved {name} credentials. Project links remain in place, but imports and publishing will stop until you reconnect.",
@@ -2579,7 +2571,10 @@
     "clearSelectedAssetsTitle": "Clear integrations from {count} assets?",
     "clearSelectedAssetsMessage": "This removes every integration mapping from the selected assets. The assets and remote entities will not be deleted.",
     "selectedAssetsCleared": "Integration mappings cleared from {count} assets.",
-    "selectedAssetsClearFailed": "Failed to clear integration mappings."
+    "selectedAssetsClearFailed": "Failed to clear integration mappings.",
+    "entityType": "Entity type",
+    "noExternalStatusesTitle": "No External Statuses Available",
+    "noExternalStatusesDescription": "No external statuses are available for {name}."
   },
   "errors": {
     "badRequest": "Bad request",

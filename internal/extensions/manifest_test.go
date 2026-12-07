@@ -24,6 +24,42 @@ func TestManifestRejectsUnsafeEntrypoint(t *testing.T) {
 	}
 }
 
+func TestManifestRejectsMissingMapping(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Mapping = nil
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err == nil {
+		t.Fatal("expected missing mapping to fail")
+	}
+}
+
+func TestManifestRejectsUnknownDefaultPreset(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Mapping.DefaultPreset = "missing-preset"
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err == nil {
+		t.Fatal("expected unknown defaultPreset to fail")
+	}
+}
+
+func TestManifestRejectsInvalidPlaceholderKey(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Mapping.Placeholders[0].Key = "Asset"
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err == nil {
+		t.Fatal("expected invalid placeholder key to fail")
+	}
+}
+
 func TestManifestAcceptsOIDCAuthentication(t *testing.T) {
 	manifest := validTestManifest()
 	manifest.Authentication = AuthenticationSpec{
@@ -290,6 +326,45 @@ func TestManagerReinstallsSameVersionAndPreservesEnabledState(t *testing.T) {
 	}
 }
 
+func TestManagerListIncludesInvalidExtensionWithValidationError(t *testing.T) {
+	manager, err := NewManager(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := validTestManifest()
+	pkg := createTestPackage(t, map[string]string{
+		manifestFileName: marshalTestManifest(t, manifest),
+		"main.js":        `clustta.register({});`,
+	})
+	installed, err := manager.Install(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Corrupt installed manifest.json by removing the mandatory mapping block.
+	brokenManifest := `{"schemaVersion":1,"id":"test.extension","name":"Test Extension","version":"1.0.0","minimumClusttaVersion":"0.5.0","entrypoint":"main.js","integrationApiVersion":1,"capabilities":["projects.read"],"networkHosts":["$apiUrl"],"authentication":{"type":"none"}}`
+	if err := os.WriteFile(filepath.Join(installed.Path, manifestFileName), []byte(brokenManifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	items, err := manager.List()
+	if err != nil {
+		t.Fatalf("expected List() to include invalid extensions without failing: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("expected 1 extension, got %d", len(items))
+	}
+	if items[0].Manifest.ID != manifest.ID || items[0].Manifest.Name != manifest.Name {
+		t.Fatalf("expected preserved extension identity, got %+v", items[0].Manifest)
+	}
+	if items[0].Enabled {
+		t.Fatal("expected invalid extension to be disabled")
+	}
+	if !strings.Contains(items[0].ValidationError, "mapping") {
+		t.Fatalf("expected validation error mentioning mapping, got %q", items[0].ValidationError)
+	}
+}
+
 func TestRuntimeInvokesRegisteredHandler(t *testing.T) {
 	extensionPath := t.TempDir()
 	manifest := validTestManifest()
@@ -513,6 +588,36 @@ func validTestManifest() Manifest {
 		NetworkHosts:          []string{"$apiUrl"},
 		Authentication: AuthenticationSpec{
 			Type: "none",
+		},
+		Mapping: &MappingSpec{
+			DefaultPreset: "default",
+			DefaultStyle:  "lowercase",
+			Presets: []MappingPresetSpec{
+				{
+					ID:   "default",
+					Name: "Default",
+					Templates: []MappingTemplateSpec{
+						{
+							ID:         "asset",
+							Name:       "Assets",
+							Icon:       "package",
+							EntityType: "asset",
+							Template:   "Assets/<Asset>/<OutputName><TemplateExtension>",
+						},
+					},
+				},
+			},
+			Placeholders: []MappingPlaceholderSpec{
+				{Key: "<Asset>", Label: "Asset", Icon: "cube", EntityType: "asset", Sample: "hero"},
+				{Key: "<OutputName>", Label: "OutputName", Icon: "file-name", Sample: "hero-modeling"},
+				{Key: "<TemplateExtension>", Label: "TemplateExtension", Icon: "extension", Sample: ".ext"},
+			},
+			Capabilities: MappingCapabilitiesSpec{
+				DirectoryMapping: true,
+				TaskOutputs:      true,
+				StatusMapping:    true,
+				AssetTemplates:   true,
+			},
 		},
 	}
 }

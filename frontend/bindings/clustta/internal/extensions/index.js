@@ -7,5 +7,10 @@ export {
     AuthResponseSpec,
     AuthenticationSpec,
     InstalledExtension,
-    Manifest
+    Manifest,
+    MappingCapabilitiesSpec,
+    MappingPlaceholderSpec,
+    MappingPresetSpec,
+    MappingSpec,
+    MappingTemplateSpec
 } from "./models.js";

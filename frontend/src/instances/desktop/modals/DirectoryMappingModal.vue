@@ -28,7 +28,7 @@
         <div class="templates-section">
           <div class="templates-header">
             <h3 class="section-title">Path Templates</h3>
-            <ActionButton :icon="getAppIcon('sparkles')" :label="'Auto'" :buttonFunction="autoAssignTaskOutputs"
+            <ActionButton v-if="mappingCapabilities.taskOutputs" :icon="getAppIcon('sparkles')" :label="'Auto'" :buttonFunction="autoAssignTaskOutputs"
               :showLabel="true" :useBackground="true" :isDisabled="externalTaskTypes.length === 0" />
           </div>
 
@@ -44,7 +44,7 @@
                   :useFilter="false"
                   :fullWidth="true"
                   :minHeight="28"
-                  :ariaLabel="'Entity type'"
+                  :ariaLabel="$t('integrations.entityType')"
                 />
               </div>
               <ActionButton :icon="getAppIcon('minus-circle')" v-tooltip="'Remove template'" :buttonFunction="() => removeTemplate(template.id)" />
@@ -57,7 +57,7 @@
               <span class="preview-path">{{ getTemplatePreview(template) }}</span>
             </div>
 
-            <div class="task-output-section">
+            <div v-if="mappingCapabilities.taskOutputs" class="task-output-section">
               <button type="button" class="task-output-toggle" @click="toggleTaskOutputs(template.id)">
                 <img :src="getAppIcon(isTaskOutputExpanded(template.id) ? 'collapse-up' : 'collapse-down')" alt="" />
                 <span>Task outputs</span>
@@ -83,7 +83,7 @@
                     type="text"
                     class="task-output-input"
                     v-model="template.task_outputs[taskType.name]"
-                    :placeholder="getDefaultTaskOutput(template, taskType.name)"
+                    :placeholder="getDefaultTaskOutput(template, taskType.name, mappingConfig)"
                     :disabled="!isTaskOutputEnabled(template, taskType.name)"
                   />
                 </div>
@@ -123,10 +123,14 @@ import { useI18n } from 'vue-i18n';
 
 import {
   buildEntityTypeOptions,
+  createTemplatesFromPreset,
   filterTaskTypesForTemplate,
   fillDefaultTaskOutputs,
   getDefaultTaskOutput,
   getDirectoryTemplatePreviewValues,
+  getMappingCapabilities,
+  getMappingPlaceholders,
+  getMappingPresetOptions,
   inferDirectoryTemplateEntity,
 } from '@/lib/directoryMapping';
 
@@ -150,38 +154,15 @@ const iconStore = useIconStore();
 const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
 
-const createEditTemplate = () => ({
-  id: 'edit',
-  name: 'Edits',
-  icon: 'film-strip',
-  entity_type: 'edit',
-  template: 'Edits/<Edit>/<OutputName><TemplateExtension>',
-  task_outputs: {},
-  task_output_enabled: {},
-});
-
-const createDefaultTemplates = () => [
-  { id: 'asset', name: 'Assets', icon: 'package', entity_type: 'asset', template: 'Assets/<CollectionType>/<Category>/<Asset>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
-  { id: 'shot', name: 'Shots', icon: 'clapperboard', entity_type: 'shot', template: 'Episodes/<Episode>/<Sequence>/<Shot>/<OutputName><TemplateExtension>', task_outputs: {}, task_output_enabled: {} },
-  createEditTemplate(),
-];
-
-const withEditTemplate = (templates) => {
-  const hasEditTemplate = templates.some(template => {
-    return template.id === 'edit' || template.template.includes('<Edit>');
-  });
-  return hasEditTemplate ? templates : [...templates, createEditTemplate()];
-};
-
 // refs
 const activeTemplateId = ref(null);
-const customTemplates = ref(createDefaultTemplates());
+const customTemplates = ref([]);
 const expandedTaskOutputs = ref({});
 const isLoading = ref(false);
 const isSaving = ref(false);
 const namingStyle = ref('lowercase');
 const originalSnapshot = ref('');
-const selectedPreset = ref('3d-animation');
+const selectedPreset = ref('');
 const templateInputRefs = ref({});
 
 // computed
@@ -208,27 +189,25 @@ const isDirty = computed(() => {
   return serializeState() !== originalSnapshot.value;
 });
 
-const placeholders = computed(() => [
-  { key: '<Episode>', label: 'Episode', icon: 'film-reel' },
-  { key: '<Sequence>', label: 'Sequence', icon: 'film-strip' },
-  { key: '<Shot>', label: 'Shot', icon: 'clapboard' },
-  { key: '<Edit>', label: 'Edit', icon: 'film-strip' },
-  { key: '<Asset>', label: 'Asset', icon: 'cube' },
-  { key: '<CollectionType>', label: 'CollectionType', icon: 'folder' },
-  { key: '<Category>', label: 'Category', icon: 'folder' },
-  { key: '<AssetType>', label: 'AssetType', icon: 'file' },
-  { key: '<OutputName>', label: 'OutputName', icon: 'file-name' },
-  { key: '<TemplateExtension>', label: 'TemplateExtension', icon: 'extension' },
-]);
-
-const presetOptions = computed(() => ['3d-animation', 'custom']);
-
 const styleOptions = computed(() => ['lowercase', 'uppercase', 'capitalize', 'kebab-case']);
+
+const mappingConfig = computed(() => {
+  return integrationStore.getIntegration(integrationStore.linkedIntegrationId)?.mapping || null;
+});
+
+const mappingCapabilities = computed(() => {
+  return getMappingCapabilities(mappingConfig.value);
+});
+
+const placeholders = computed(() => getMappingPlaceholders(mappingConfig.value));
+
+const presetOptions = computed(() => getMappingPresetOptions(mappingConfig.value));
 
 const entityTypeOptions = computed(() => {
   return buildEntityTypeOptions(
     integrationStore.externalCollectionTypes || [],
-    customTemplates.value.map(template => template.entity_type)
+    customTemplates.value.map(template => template.entity_type),
+    mappingConfig.value
   );
 });
 
@@ -251,7 +230,7 @@ const addTemplate = () => {
     name: 'New Template',
     icon: 'folder',
     entity_type: 'all',
-    template: '<CollectionType>/<Asset>/<OutputName><TemplateExtension>',
+    template: mappingConfig.value?.presets?.[0]?.templates?.[0]?.template || '<OutputName><TemplateExtension>',
     task_outputs: {},
     task_output_enabled: {},
   });
@@ -260,8 +239,8 @@ const addTemplate = () => {
 // Applies a preset template configuration.
 const applyPreset = (preset) => {
   selectedPreset.value = preset;
-  if (preset === '3d-animation') {
-    customTemplates.value = createDefaultTemplates();
+  if (preset !== 'custom') {
+    customTemplates.value = createTemplatesFromPreset(mappingConfig.value, preset);
   }
 };
 
@@ -277,7 +256,7 @@ const getAppIcon = (iconName) => {
 
 // Returns preview for a template.
 const getTemplatePreview = (template) => {
-  return resolvePath(template.template, getDirectoryTemplatePreviewValues(template));
+  return resolvePath(template.template, getDirectoryTemplatePreviewValues(template, mappingConfig.value));
 };
 
 const configuredTaskOutputCount = (template) => {
@@ -289,7 +268,7 @@ const configuredTaskOutputCount = (template) => {
 const autoAssignTaskOutputs = () => {
   for (const template of customTemplates.value) {
     const taskTypes = getTemplateTaskTypes(template);
-    template.task_outputs = fillDefaultTaskOutputs(template, taskTypes);
+    template.task_outputs = fillDefaultTaskOutputs(template, taskTypes, mappingConfig.value);
   }
 };
 
@@ -416,31 +395,34 @@ const saveMapping = async () => {
 onMounted(async () => {
   isLoading.value = true;
   try {
-    await integrationStore.loadTypeMappings();
+    await Promise.all([
+      integrationStore.loadTypeMappings(),
+      integrationStore.availableIntegrations.length
+        ? Promise.resolve()
+        : integrationStore.loadAvailableIntegrations(),
+    ]);
     try {
       await integrationStore.getExternalTypes();
     } catch (error) {
       console.warn('Failed to load external task types:', error);
     }
     const structure = integrationStore.typeMappings?.directory_structure;
-    if (structure) {
-      selectedPreset.value = structure.preset || '3d-animation';
-      namingStyle.value = structure.style || 'lowercase';
-      
-      // Load custom templates from paths
-      if (structure.paths && Object.keys(structure.paths).length > 0) {
-        customTemplates.value = Object.entries(structure.paths).map(([id, data]) => ({
-          id,
-          name: data.name || id,
-          icon: data.icon || 'folder',
-          entity_type: data.entity_type || inferDirectoryTemplateEntity(id, data.template || '') || 'all',
-          template: data.template || '',
-          task_outputs: data.task_outputs || {},
-          task_output_enabled: data.task_output_enabled || {},
-        }));
-      }
+    selectedPreset.value = structure?.preset || mappingConfig.value?.defaultPreset || 'custom';
+    namingStyle.value = structure?.style || mappingConfig.value?.defaultStyle || 'lowercase';
+
+    if (structure?.paths && Object.keys(structure.paths).length > 0) {
+      customTemplates.value = Object.entries(structure.paths).map(([id, data]) => ({
+        id,
+        name: data.name || id,
+        icon: data.icon || 'folder',
+        entity_type: data.entity_type || inferDirectoryTemplateEntity(id, data.template || '') || 'all',
+        template: data.template || '',
+        task_outputs: data.task_outputs || {},
+        task_output_enabled: data.task_output_enabled || {},
+      }));
+    } else {
+      customTemplates.value = createTemplatesFromPreset(mappingConfig.value, selectedPreset.value);
     }
-    customTemplates.value = withEditTemplate(customTemplates.value);
     originalSnapshot.value = serializeState();
   } catch (error) {
     console.error('Failed to load directory structure:', error);

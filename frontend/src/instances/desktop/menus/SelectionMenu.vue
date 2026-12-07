@@ -50,7 +50,7 @@
         :label="$t('components.detailsPane.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="prepFreeUpSpacePopUpModal" />
 
       <ActionButton v-if="selectedAssetsCanClearIntegration" :icon="getAppIcon('plug-cancel')" :showLabel="true"
-        :fullWidth="true" :label="$t('kitsu.clearSelectedAssets')" :buttonFunction="confirmClearAssetIntegrations" />
+        :fullWidth="true" :label="$t('integrations.clearSelectedAssets')" :buttonFunction="confirmClearAssetIntegrations" />
 
       <span v-if="selectedAssetsCanDelete" class="menu-divider"></span>
 

@@ -75,15 +75,15 @@ const attentionAction = computed(() => {
 
 const actionLabel = computed(() => {
   const labels = {
-    create: t('kitsu.actionNew'),
-    link: t('kitsu.actionLink'),
-    update: t('kitsu.actionUpdate'),
-    relink: t('kitsu.actionRelink'),
-    missing: t('kitsu.actionMissing'),
-    ambiguous: t('kitsu.actionAmbiguous'),
-    skip: t('kitsu.actionNone'),
+    create: t('integrations.actionNew'),
+    link: t('integrations.actionLink'),
+    update: t('integrations.actionUpdate'),
+    relink: t('integrations.actionRelink'),
+    missing: t('integrations.actionMissing'),
+    ambiguous: t('integrations.actionAmbiguous'),
+    skip: t('integrations.actionNone'),
   };
-  return labels[attentionAction.value] || t('kitsu.actionNone');
+  return labels[attentionAction.value] || t('integrations.actionNone');
 });
 
 // methods

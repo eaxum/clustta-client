@@ -64,11 +64,11 @@
               {{ assetIntegrationDetails.integration_name }}
             </div>
             <div v-if="!assetIntegrationDetails.mapped" class="simple-text-value">
-              {{ $t('kitsu.notLinked') }}
+              {{ $t('integrations.notLinked') }}
             </div>
             <div v-else class="pane-parameter-actions">
               <ActionButton v-if="assetIntegrationDetails.external_url" :icon="showInIntegrationIcon" :label="showInIntegrationLabel" :showLabel="true" v-tooltip="showInIntegrationLabel" :buttonFunction="openIntegrationLink" />
-              <ActionButton v-if="userStore.canDo('manage_integrations')" :icon="getAppIcon('plug-cancel')" v-tooltip="$t('kitsu.unlinkAssetTooltip', { integration: assetIntegrationDetails.integration_name })" :buttonFunction="confirmUnlinkIntegration" />
+              <ActionButton v-if="userStore.canDo('manage_integrations')" :icon="getAppIcon('plug-cancel')" v-tooltip="$t('integrations.unlinkAssetTooltip', { integration: assetIntegrationDetails.integration_name })" :buttonFunction="confirmUnlinkIntegration" />
             </div>
           </div>
 
@@ -328,12 +328,7 @@ const showInIntegrationLabel = computed(() => {
 });
 
 const showInIntegrationIcon = computed(() => {
-  const integrationID = assetIntegrationDetails.value?.integration_id;
-  const providerIcons = {
-    ayon: 'ayon',
-    kitsu: 'kitsu',
-  };
-  return getAppIcon(providerIcons[integrationID] || 'website');
+  return getAppIcon(assetIntegrationDetails.value?.integration_icon || 'website');
 });
 
 const singleAsset = computed(() => {
@@ -508,23 +503,23 @@ const confirmUnlinkIntegration = () => {
   if (!details?.mapped || !asset?.id || !projectPath) return;
 
   const integrationName = details.integration_name;
-  trayStates.popUpModalTitle = t('kitsu.unlinkAssetTitle', { integration: integrationName });
-  trayStates.popUpModalMessage = t('kitsu.unlinkAssetMessage', { integration: integrationName });
+  trayStates.popUpModalTitle = t('integrations.unlinkAssetTitle', { integration: integrationName });
+  trayStates.popUpModalMessage = t('integrations.unlinkAssetMessage', { integration: integrationName });
   trayStates.popUpModalIcon = 'plug-cancel';
-  trayStates.popUpModalButtons = ['Cancel', t('kitsu.unlinkAsset')];
+  trayStates.popUpModalButtons = ['Cancel', t('integrations.unlinkAsset')];
   trayStates.popUpModalFunction = async () => {
     try {
       await IntegrationService.UnlinkAsset(projectPath, asset.id);
       modals.disableAllModals();
       await loadAssetIntegrationDetails();
       notificationStore.addNotification(
-        t('kitsu.assetUnlinked', { integration: integrationName }),
+        t('integrations.assetUnlinked', { integration: integrationName }),
         '',
         'success',
       );
     } catch (error) {
       notificationStore.errorNotification(
-        t('kitsu.assetUnlinkFailed', { integration: integrationName }),
+        t('integrations.assetUnlinkFailed', { integration: integrationName }),
         error,
       );
     }

@@ -303,6 +303,13 @@ export class InstalledExtension {
              */
             this["installedAt"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["validationError"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -429,6 +436,13 @@ export class Manifest {
              */
             this["authentication"] = (new AuthenticationSpec());
         }
+        if (!("mapping" in $$source)) {
+            /**
+             * @member
+             * @type {MappingSpec | null}
+             */
+            this["mapping"] = null;
+        }
 
         Object.assign(this, $$source);
     }
@@ -442,6 +456,7 @@ export class Manifest {
         const $$createField11_0 = $$createType1;
         const $$createField12_0 = $$createType1;
         const $$createField13_0 = $$createType7;
+        const $$createField14_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("capabilities" in $$parsedSource) {
             $$parsedSource["capabilities"] = $$createField11_0($$parsedSource["capabilities"]);
@@ -452,7 +467,300 @@ export class Manifest {
         if ("authentication" in $$parsedSource) {
             $$parsedSource["authentication"] = $$createField13_0($$parsedSource["authentication"]);
         }
+        if ("mapping" in $$parsedSource) {
+            $$parsedSource["mapping"] = $$createField14_0($$parsedSource["mapping"]);
+        }
         return new Manifest(/** @type {Partial<Manifest>} */($$parsedSource));
+    }
+}
+
+/**
+ * MappingCapabilitiesSpec declares which mapping modals and sections are supported.
+ */
+export class MappingCapabilitiesSpec {
+    /**
+     * Creates a new MappingCapabilitiesSpec instance.
+     * @param {Partial<MappingCapabilitiesSpec>} [$$source = {}] - The source object to create the MappingCapabilitiesSpec.
+     */
+    constructor($$source = {}) {
+        if (!("directoryMapping" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["directoryMapping"] = false;
+        }
+        if (!("taskOutputs" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["taskOutputs"] = false;
+        }
+        if (!("statusMapping" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["statusMapping"] = false;
+        }
+        if (!("assetTemplates" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["assetTemplates"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MappingCapabilitiesSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MappingCapabilitiesSpec}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MappingCapabilitiesSpec(/** @type {Partial<MappingCapabilitiesSpec>} */($$parsedSource));
+    }
+}
+
+/**
+ * MappingPlaceholderSpec declares a supported template placeholder and sample preview value.
+ */
+export class MappingPlaceholderSpec {
+    /**
+     * Creates a new MappingPlaceholderSpec instance.
+     * @param {Partial<MappingPlaceholderSpec>} [$$source = {}] - The source object to create the MappingPlaceholderSpec.
+     */
+    constructor($$source = {}) {
+        if (!("key" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["key"] = "";
+        }
+        if (!("label" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["label"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["icon"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["entityType"] = undefined;
+        }
+        if (!("sample" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["sample"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MappingPlaceholderSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MappingPlaceholderSpec}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MappingPlaceholderSpec(/** @type {Partial<MappingPlaceholderSpec>} */($$parsedSource));
+    }
+}
+
+/**
+ * MappingPresetSpec declares a named preset of default directory templates.
+ */
+export class MappingPresetSpec {
+    /**
+     * Creates a new MappingPresetSpec instance.
+     * @param {Partial<MappingPresetSpec>} [$$source = {}] - The source object to create the MappingPresetSpec.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("templates" in $$source)) {
+            /**
+             * @member
+             * @type {MappingTemplateSpec[]}
+             */
+            this["templates"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MappingPresetSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MappingPresetSpec}
+     */
+    static createFrom($$source = {}) {
+        const $$createField2_0 = $$createType11;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("templates" in $$parsedSource) {
+            $$parsedSource["templates"] = $$createField2_0($$parsedSource["templates"]);
+        }
+        return new MappingPresetSpec(/** @type {Partial<MappingPresetSpec>} */($$parsedSource));
+    }
+}
+
+/**
+ * MappingSpec declares provider-owned directory presets, placeholders, and mapping UI flags.
+ */
+export class MappingSpec {
+    /**
+     * Creates a new MappingSpec instance.
+     * @param {Partial<MappingSpec>} [$$source = {}] - The source object to create the MappingSpec.
+     */
+    constructor($$source = {}) {
+        if (!("defaultPreset" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["defaultPreset"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["defaultStyle"] = undefined;
+        }
+        if (!("presets" in $$source)) {
+            /**
+             * @member
+             * @type {MappingPresetSpec[]}
+             */
+            this["presets"] = [];
+        }
+        if (!("placeholders" in $$source)) {
+            /**
+             * @member
+             * @type {MappingPlaceholderSpec[]}
+             */
+            this["placeholders"] = [];
+        }
+        if (!("capabilities" in $$source)) {
+            /**
+             * @member
+             * @type {MappingCapabilitiesSpec}
+             */
+            this["capabilities"] = (new MappingCapabilitiesSpec());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MappingSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MappingSpec}
+     */
+    static createFrom($$source = {}) {
+        const $$createField2_0 = $$createType13;
+        const $$createField3_0 = $$createType15;
+        const $$createField4_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("presets" in $$parsedSource) {
+            $$parsedSource["presets"] = $$createField2_0($$parsedSource["presets"]);
+        }
+        if ("placeholders" in $$parsedSource) {
+            $$parsedSource["placeholders"] = $$createField3_0($$parsedSource["placeholders"]);
+        }
+        if ("capabilities" in $$parsedSource) {
+            $$parsedSource["capabilities"] = $$createField4_0($$parsedSource["capabilities"]);
+        }
+        return new MappingSpec(/** @type {Partial<MappingSpec>} */($$parsedSource));
+    }
+}
+
+/**
+ * MappingTemplateSpec declares a single default directory template inside a preset.
+ */
+export class MappingTemplateSpec {
+    /**
+     * Creates a new MappingTemplateSpec instance.
+     * @param {Partial<MappingTemplateSpec>} [$$source = {}] - The source object to create the MappingTemplateSpec.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["icon"] = undefined;
+        }
+        if (!("entityType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["entityType"] = "";
+        }
+        if (!("template" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["template"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MappingTemplateSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MappingTemplateSpec}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MappingTemplateSpec(/** @type {Partial<MappingTemplateSpec>} */($$parsedSource));
     }
 }
 
@@ -465,3 +773,12 @@ const $$createType4 = AuthResponseSpec.createFrom;
 const $$createType5 = $Create.Nullable($$createType4);
 const $$createType6 = Manifest.createFrom;
 const $$createType7 = AuthenticationSpec.createFrom;
+const $$createType8 = MappingSpec.createFrom;
+const $$createType9 = $Create.Nullable($$createType8);
+const $$createType10 = MappingTemplateSpec.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = MappingPresetSpec.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = MappingPlaceholderSpec.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = MappingCapabilitiesSpec.createFrom;

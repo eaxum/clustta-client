@@ -475,6 +475,13 @@ export class AssetIntegrationDetails {
              */
             this["integration_name"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["integration_icon"] = undefined;
+        }
         if (!("external_url" in $$source)) {
             /**
              * @member

@@ -17,21 +17,21 @@ export function useClearAssetIntegrations() {
     const projectURI = projectStore.activeProject?.uri;
     if (!assetIDs.length || !projectURI) return;
 
-    trayStates.popUpModalTitle = t('kitsu.clearSelectedAssetsTitle', { count: assetIDs.length });
-    trayStates.popUpModalMessage = t('kitsu.clearSelectedAssetsMessage', { count: assetIDs.length });
+    trayStates.popUpModalTitle = t('integrations.clearSelectedAssetsTitle', { count: assetIDs.length });
+    trayStates.popUpModalMessage = t('integrations.clearSelectedAssetsMessage', { count: assetIDs.length });
     trayStates.popUpModalIcon = 'plug-cancel';
-    trayStates.popUpModalButtons = [t('common.cancel'), t('kitsu.clearSelectedAssets')];
+    trayStates.popUpModalButtons = [t('common.cancel'), t('integrations.clearSelectedAssets')];
     trayStates.popUpModalFunction = async () => {
       try {
         await IntegrationService.UnlinkAssets(projectURI, assetIDs);
         modals.disableAllModals();
         notificationStore.addNotification(
-          t('kitsu.selectedAssetsCleared', { count: assetIDs.length }),
+          t('integrations.selectedAssetsCleared', { count: assetIDs.length }),
           '',
           'success',
         );
       } catch (error) {
-        notificationStore.errorNotification(t('kitsu.selectedAssetsClearFailed'), error);
+        notificationStore.errorNotification(t('integrations.selectedAssetsClearFailed'), error);
       }
     };
     modals.setModalVisibility('popUpModal', true);

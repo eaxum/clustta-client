@@ -8,13 +8,22 @@
           :items="extensionItems"
         >
           <template #header-action>
-            <ActionButton
-              :icon="iconStore.getAppIcon('plus-circle')"
-              :label="$t('common.add')"
-              :isLoading="installing"
-              :isDisabled="installing"
-              :buttonFunction="installExtension"
-            />
+            <div class="extension-header-actions">
+              <ActionButton
+                :icon="iconStore.getAppIcon('refresh')"
+                :label="$t('integrations.refresh')"
+                :isLoading="refreshing"
+                :isDisabled="refreshing || installing"
+                :buttonFunction="refreshExtensions"
+              />
+              <ActionButton
+                :icon="iconStore.getAppIcon('plus-circle')"
+                :label="$t('common.add')"
+                :isLoading="installing"
+                :isDisabled="installing || refreshing"
+                :buttonFunction="installExtension"
+              />
+            </div>
           </template>
 
           <template #label="{ item }">
@@ -27,7 +36,10 @@
                 :alt="$t('settings.verifiedExtension')"
                 v-tooltip="$t('settings.verifiedExtension')"
               >
-              <span class="extension-health" :class="`extension-health-${item.health}`">
+              <span
+                class="extension-health"
+                :class="`extension-health-${item.health}`"
+              >
                 {{ item.healthLabel }}
               </span>
             </div>
@@ -42,9 +54,9 @@
 
           <template #action="{ item }">
             <div class="extension-actions">
-              <div class="extension-hover-actions">
+              <div class="extension-hover-actions" :class="{ 'always-visible': item.isInvalid }">
                 <ActionButton
-                  v-if="item.requiresAuthentication"
+                  v-if="!item.isInvalid && item.requiresAuthentication"
                   :icon="iconStore.getAppIcon('login')"
                   :label="item.authenticated ? $t('common.manage') : $t('common.signIn')"
                   :isDisabled="busyExtensionId === item.id"
@@ -68,9 +80,17 @@
                 />
               </div>
               <ToggleSwitch
+                v-if="!item.isInvalid"
                 :switchValueProp="item.enabled"
                 @click="setExtensionEnabled(item)"
               />
+            </div>
+          </template>
+
+          <template #item-footer="{ item }">
+            <div v-if="item.isInvalid" class="extension-validation-error">
+              <img class="tiny-icons extension-error-icon" :src="iconStore.getAppIcon('info')" alt="">
+              <span>{{ item.validationError }}</span>
             </div>
           </template>
 
@@ -113,13 +133,22 @@ const trayStates = useTrayStates();
 const extensions = ref([]);
 const healthByExtensionId = ref({});
 const installing = ref(false);
+const refreshing = ref(false);
 const busyExtensionId = ref('');
+
+const formatValidationError = (message) => {
+  const trimmed = String(message || '').trim();
+  if (!trimmed) return '';
+  const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+};
 
 const extensionHealthLabel = (health) => {
   const labels = {
     checking: t('settings.checkingExtensionHealth'),
     disabled: t('settings.extensionDisabled'),
     healthy: t('settings.extensionHealthy'),
+    invalid: t('settings.extensionInvalid'),
     needs_authentication: t('settings.needsAuthentication'),
     unavailable: t('settings.extensionUnavailable'),
   };
@@ -127,8 +156,10 @@ const extensionHealthLabel = (health) => {
 };
 
 const extensionItems = computed(() => extensions.value.map((extension) => {
-  const health = healthByExtensionId.value[extension.manifest.id]
-    || (extension.enabled ? 'checking' : 'disabled');
+  const isInvalid = Boolean(extension.validationError);
+  const health = isInvalid
+    ? 'invalid'
+    : (healthByExtensionId.value[extension.manifest.id] || (extension.enabled ? 'checking' : 'disabled'));
   return {
     id: extension.manifest.id,
     icon: iconStore.getAppIcon(extension.icon || 'brick'),
@@ -140,8 +171,10 @@ const extensionItems = computed(() => extensions.value.map((extension) => {
       || t('settings.unknownMaintainer'),
     verified: extension.verified,
     enabled: extension.enabled,
+    isInvalid,
+    validationError: formatValidationError(extension.validationError),
     authenticated: health === 'healthy',
-    requiresAuthentication: extension.manifest.authentication.type !== 'none',
+    requiresAuthentication: !isInvalid && extension.manifest.authentication?.type !== 'none',
     health,
     healthLabel: extensionHealthLabel(health),
   };
@@ -151,8 +184,32 @@ const loadExtensions = async () => {
   extensions.value = await ExtensionService.GetExtensions();
 };
 
+const refreshExtensions = async () => {
+  if (refreshing.value || installing.value) return;
+  refreshing.value = true;
+  try {
+    await Promise.all([
+      loadExtensions(),
+      integrationStore.loadAvailableIntegrations(),
+    ]);
+    await loadExtensionHealth();
+  } catch (error) {
+    console.error('Unable to refresh extensions:', error);
+    notificationStore.addNotification(
+      t('settings.extensionLoadFailed'),
+      error.message || String(error),
+      'error',
+    );
+  } finally {
+    refreshing.value = false;
+  }
+};
+
 const loadExtensionHealth = async () => {
   const entries = await Promise.all(extensions.value.map(async (extension) => {
+    if (extension.validationError) {
+      return [extension.manifest.id, 'invalid'];
+    }
     try {
       const health = await ExtensionService.GetExtensionHealth(extension.manifest.id);
       return [extension.manifest.id, health.status];
@@ -393,6 +450,12 @@ watch(
   gap: .75rem;
 }
 
+.extension-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+
 .extension-health {
   padding: .2rem .55rem;
   border-radius: var(--small-radius);
@@ -400,6 +463,13 @@ watch(
   background-color: color-mix(in srgb, var(--text-muted) 12%, transparent);
   font-size: var(--font-size-tiny);
   white-space: nowrap;
+}
+
+.extension-error-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  flex-shrink: 0;
 }
 
 .extension-health-healthy {
@@ -412,9 +482,26 @@ watch(
   background-color: color-mix(in srgb, var(--warning) 14%, transparent);
 }
 
+.extension-health-invalid,
 .extension-health-unavailable {
   color: var(--danger);
   background-color: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.extension-validation-error {
+  display: flex;
+  align-items: flex-start;
+  gap: .45rem;
+  width: calc(100% - 2rem);
+  margin: 0 1rem .65rem 1rem;
+  padding: .5rem .75rem;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+  border-radius: var(--normal-radius);
+  background-color: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  font-size: var(--font-size-tiny);
+  line-height: 1.4;
 }
 
 .extension-hover-actions {
@@ -424,6 +511,7 @@ watch(
   transition: opacity var(--motion-duration-fast) ease-in-out;
 }
 
+.extension-hover-actions.always-visible,
 :deep(.settings-card-item:hover) .extension-hover-actions,
 .extension-hover-actions:focus-within {
   opacity: 1;

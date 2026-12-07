@@ -42,6 +42,10 @@
           </div>
         </div>
 
+        <div v-if="$slots['item-footer']" class="settings-card-item-footer">
+          <slot name="item-footer" :item="item"></slot>
+        </div>
+
         <div v-if="index < items.length - 1" class="menu-divider"></div>
       </template>
 
@@ -139,6 +143,11 @@ defineProps({
   align-items: center;
   justify-content: flex-end;
   min-width: 150px;
+}
+
+.settings-card-item-footer {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .settings-card .menu-divider {

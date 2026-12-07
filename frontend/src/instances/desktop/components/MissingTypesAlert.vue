@@ -5,7 +5,7 @@
     </div>
 
     <div class="alert-content">
-      <div class="alert-title">{{ $t('kitsu.missingTypesTitle') }}</div>
+      <div class="alert-title">{{ $t('integrations.missingTypesTitle') }}</div>
       <div class="alert-description">
         {{ missingTypesDescription }}
       </div>
@@ -13,7 +13,7 @@
 
     <div class="alert-actions">
       <button v-if="showDetails" class="toggle-details" @click="emit('toggle')">
-        {{ expanded ? $t('kitsu.hideDetails') : $t('kitsu.showDetails') }}
+        {{ expanded ? $t('integrations.hideDetails') : $t('integrations.showDetails') }}
       </button>
     </div>
   </div>
@@ -24,7 +24,7 @@
         @error="useFallbackTypeIcon($event, typeItem.type_category)" />
       <div class="type-info">
         <span class="type-name">{{ typeItem.external_name }}</span>
-        <span class="type-category">{{ typeItem.type_category === 'collection' ? $t('kitsu.collectionType') : $t('kitsu.assetType') }}</span>
+        <span class="type-category">{{ typeItem.type_category === 'collection' ? $t('integrations.collectionType') : $t('integrations.assetType') }}</span>
       </div>
       <span class="type-badge">{{ typeItem.suggested_name }}</span>
     </div>
@@ -71,12 +71,12 @@ const assetCount = computed(() => {
 
 const missingTypesDescription = computed(() => {
   if (!collectionCount.value) {
-    return t('kitsu.missingAssetTypes', { count: assetCount.value, name: props.integrationName });
+    return t('integrations.missingAssetTypes', { count: assetCount.value, name: props.integrationName });
   }
   if (!assetCount.value) {
-    return t('kitsu.missingCollectionTypes', { count: collectionCount.value, name: props.integrationName });
+    return t('integrations.missingCollectionTypes', { count: collectionCount.value, name: props.integrationName });
   }
-  return t('kitsu.missingBothTypes', {
+  return t('integrations.missingBothTypes', {
     collections: collectionCount.value,
     assets: assetCount.value,
     name: props.integrationName,

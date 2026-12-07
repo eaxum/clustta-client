@@ -1,7 +1,7 @@
 <template>
   <span class="chip" :class="{ 'readonly': readonly || isStatic }" :style="chipStyle">
     <div v-if="useImage && !isStatic" class="chip-icon-container">
-      <img class="chip-logo no-filter" :src="icon">
+      <img class="chip-logo no-filter" :src="icon" @error="handleIconError">
     </div>
     <ActionButton
       v-else-if="!isStatic"
@@ -61,6 +61,14 @@ const props = defineProps({
 
 const chipStyle = computed(() => props.color ? { 'background-color': props.color } : {});
 const closeIcon = computed(() => iconStore.getAppIcon('close'));
+
+const handleIconError = (event) => {
+  const target = event?.target;
+  if (!target) return;
+  const fallbackSrc = iconStore.getAppIcon('tag');
+  if (target.getAttribute('src') === fallbackSrc) return;
+  target.src = fallbackSrc;
+};
 </script>
 
 <style scoped>

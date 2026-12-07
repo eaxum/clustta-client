@@ -6,56 +6,40 @@ import (
 	"clustta/internal/repository/models"
 )
 
-func TestBuildExternalEntityURL(t *testing.T) {
-	project := models.IntegrationProject{
-		IntegrationId:     "kitsu",
-		ExternalProjectId: "project-id",
-		ApiUrl:            "https://kitsu.example.com/studio/?source=clustta#fragment",
-	}
-	mapping := models.IntegrationAssetMapping{
-		ExternalId:       "task-id",
-		ExternalParentId: "entity-id",
-	}
-
+func TestSanitizeExternalURL(t *testing.T) {
 	tests := []struct {
-		name       string
-		parentType string
-		expected   string
+		name     string
+		rawURL   string
+		expected string
 	}{
 		{
-			name:       "shot entity",
-			parentType: "Shot",
-			expected:   "https://kitsu.example.com/studio/productions/project-id/shots/entity-id",
+			name:     "valid https url",
+			rawURL:   " https://kitsu.example.com/productions/p1/shots/s1 ",
+			expected: "https://kitsu.example.com/productions/p1/shots/s1",
 		},
 		{
-			name:       "asset entity",
-			parentType: "Character",
-			expected:   "https://kitsu.example.com/studio/productions/project-id/assets/entity-id",
+			name:     "valid http url",
+			rawURL:   "http://localhost:8080/tasks/1",
+			expected: "http://localhost:8080/tasks/1",
+		},
+		{
+			name:     "rejects file scheme",
+			rawURL:   "file:///tmp/kitsu",
+			expected: "",
+		},
+		{
+			name:     "rejects malformed url",
+			rawURL:   "not-a-url",
+			expected: "",
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			actual := buildExternalEntityURL(project, mapping, test.parentType)
-			if actual != test.expected {
+			if actual := sanitizeExternalURL(test.rawURL); actual != test.expected {
 				t.Fatalf("expected %q, got %q", test.expected, actual)
 			}
 		})
-	}
-}
-
-func TestBuildExternalEntityURLRejectsUnsupportedURLs(t *testing.T) {
-	mapping := models.IntegrationAssetMapping{ExternalId: "task-id", ExternalParentId: "entity-id"}
-	tests := []models.IntegrationProject{
-		{IntegrationId: "clickup", ExternalProjectId: "project-id", ApiUrl: "https://example.com"},
-		{IntegrationId: "kitsu", ExternalProjectId: "project-id", ApiUrl: "file:///tmp/kitsu"},
-		{IntegrationId: "kitsu", ExternalProjectId: "project-id", ApiUrl: "not-a-url"},
-	}
-
-	for _, project := range tests {
-		if actual := buildExternalEntityURL(project, mapping, "shot"); actual != "" {
-			t.Fatalf("expected an empty URL, got %q", actual)
-		}
 	}
 }
 

@@ -37,6 +37,49 @@ type Manifest struct {
 	Capabilities          []string           `json:"capabilities"`
 	NetworkHosts          []string           `json:"networkHosts"`
 	Authentication        AuthenticationSpec `json:"authentication"`
+	Mapping               *MappingSpec       `json:"mapping"`
+}
+
+// MappingSpec declares provider-owned directory presets, placeholders, and mapping UI flags.
+type MappingSpec struct {
+	DefaultPreset string                   `json:"defaultPreset"`
+	DefaultStyle  string                   `json:"defaultStyle,omitempty"`
+	Presets       []MappingPresetSpec      `json:"presets"`
+	Placeholders  []MappingPlaceholderSpec `json:"placeholders"`
+	Capabilities  MappingCapabilitiesSpec  `json:"capabilities"`
+}
+
+// MappingPresetSpec declares a named preset of default directory templates.
+type MappingPresetSpec struct {
+	ID        string                `json:"id"`
+	Name      string                `json:"name"`
+	Templates []MappingTemplateSpec `json:"templates"`
+}
+
+// MappingTemplateSpec declares a single default directory template inside a preset.
+type MappingTemplateSpec struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Icon       string `json:"icon,omitempty"`
+	EntityType string `json:"entityType"`
+	Template   string `json:"template"`
+}
+
+// MappingPlaceholderSpec declares a supported template placeholder and sample preview value.
+type MappingPlaceholderSpec struct {
+	Key        string `json:"key"`
+	Label      string `json:"label"`
+	Icon       string `json:"icon,omitempty"`
+	EntityType string `json:"entityType,omitempty"`
+	Sample     string `json:"sample"`
+}
+
+// MappingCapabilitiesSpec declares which mapping modals and sections are supported.
+type MappingCapabilitiesSpec struct {
+	DirectoryMapping bool `json:"directoryMapping"`
+	TaskOutputs      bool `json:"taskOutputs"`
+	StatusMapping    bool `json:"statusMapping"`
+	AssetTemplates   bool `json:"assetTemplates"`
 }
 
 // AuthenticationSpec declares the core-owned authentication exchange.
@@ -138,7 +181,97 @@ func (m Manifest) Validate() error {
 			return fmt.Errorf("invalid extension network host %q", host)
 		}
 	}
-	return m.Authentication.validate()
+	if err := m.Authentication.validate(); err != nil {
+		return err
+	}
+	if m.Mapping == nil {
+		return errors.New("extension mapping configuration is required")
+	}
+	return m.Mapping.validate()
+}
+
+func (m MappingSpec) validate() error {
+	if strings.TrimSpace(m.DefaultPreset) == "" {
+		return errors.New("mapping defaultPreset is required")
+	}
+	if m.DefaultStyle != "" && !isValidMappingStyle(m.DefaultStyle) {
+		return fmt.Errorf("unsupported mapping defaultStyle %q", m.DefaultStyle)
+	}
+	if len(m.Presets) == 0 {
+		return errors.New("mapping must declare at least one preset")
+	}
+	seenPresets := make(map[string]struct{}, len(m.Presets))
+	for _, preset := range m.Presets {
+		if err := preset.validate(); err != nil {
+			return err
+		}
+		if _, exists := seenPresets[preset.ID]; exists {
+			return fmt.Errorf("duplicate mapping preset %q", preset.ID)
+		}
+		seenPresets[preset.ID] = struct{}{}
+	}
+	if _, exists := seenPresets[m.DefaultPreset]; !exists {
+		return fmt.Errorf("mapping defaultPreset %q does not match any declared preset", m.DefaultPreset)
+	}
+	if len(m.Placeholders) == 0 {
+		return errors.New("mapping must declare at least one placeholder")
+	}
+	seenPlaceholders := make(map[string]struct{}, len(m.Placeholders))
+	for _, placeholder := range m.Placeholders {
+		if err := placeholder.validate(); err != nil {
+			return err
+		}
+		if _, exists := seenPlaceholders[placeholder.Key]; exists {
+			return fmt.Errorf("duplicate mapping placeholder %q", placeholder.Key)
+		}
+		seenPlaceholders[placeholder.Key] = struct{}{}
+	}
+	return nil
+}
+
+func (p MappingPresetSpec) validate() error {
+	if strings.TrimSpace(p.ID) == "" {
+		return errors.New("mapping preset id is required")
+	}
+	if strings.TrimSpace(p.Name) == "" {
+		return fmt.Errorf("mapping preset %q name is required", p.ID)
+	}
+	if len(p.Templates) == 0 {
+		return fmt.Errorf("mapping preset %q must declare at least one template", p.ID)
+	}
+	seenTemplates := make(map[string]struct{}, len(p.Templates))
+	for _, tmpl := range p.Templates {
+		if strings.TrimSpace(tmpl.ID) == "" {
+			return fmt.Errorf("mapping preset %q template id is required", p.ID)
+		}
+		if _, exists := seenTemplates[tmpl.ID]; exists {
+			return fmt.Errorf("duplicate template id %q in mapping preset %q", tmpl.ID, p.ID)
+		}
+		seenTemplates[tmpl.ID] = struct{}{}
+		if strings.TrimSpace(tmpl.Name) == "" || strings.TrimSpace(tmpl.EntityType) == "" || strings.TrimSpace(tmpl.Template) == "" {
+			return fmt.Errorf("mapping template %q in preset %q requires name, entityType, and template", tmpl.ID, p.ID)
+		}
+	}
+	return nil
+}
+
+func (p MappingPlaceholderSpec) validate() error {
+	if len(p.Key) <= 2 || !strings.HasPrefix(p.Key, "<") || !strings.HasSuffix(p.Key, ">") {
+		return fmt.Errorf("invalid mapping placeholder key %q", p.Key)
+	}
+	if strings.TrimSpace(p.Label) == "" || strings.TrimSpace(p.Sample) == "" {
+		return fmt.Errorf("mapping placeholder %q requires label and sample", p.Key)
+	}
+	return nil
+}
+
+func isValidMappingStyle(style string) bool {
+	switch style {
+	case "lowercase", "uppercase", "capitalize", "kebab-case":
+		return true
+	default:
+		return false
+	}
 }
 
 func isPackageIcon(value string) bool {

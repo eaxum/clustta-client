@@ -15,6 +15,13 @@
         <span class="empty-description">Create statuses in your project before mapping them to the external integration.</span>
       </div>
 
+      <!-- No External Statuses Warning -->
+      <div v-else-if="externalStatusOptions.length === 0" class="empty-state">
+        <img :src="getAppIcon('warning')" alt="" class="empty-icon" />
+        <span class="empty-title">{{ $t('integrations.noExternalStatusesTitle') }}</span>
+        <span class="empty-description">{{ $t('integrations.noExternalStatusesDescription', { name: integrationName }) }}</span>
+      </div>
+
       <div v-else class="mapping-content">
         <div class="section-header">
           <p class="section-description">

@@ -3,6 +3,8 @@ package integrations
 import (
 	"errors"
 	"sync"
+
+	"clustta/internal/extensions"
 )
 
 // UploadProgressFunc is called during file uploads with bytes sent and total size.
@@ -198,8 +200,9 @@ type IntegrationInfo struct {
 	Icon              string `json:"icon"`
 	AuthType          string `json:"auth_type"` // "password", "oauth", "token"
 	APIURL            string `json:"api_url,omitempty"`
-	DevelopmentAPIURL string `json:"development_api_url,omitempty"`
-	Configured        bool   `json:"configured"` // User has authenticated
+	DevelopmentAPIURL string                 `json:"development_api_url,omitempty"`
+	Configured        bool                   `json:"configured"` // User has authenticated
+	Mapping           *extensions.MappingSpec `json:"mapping,omitempty"`
 }
 
 // TypeMapping maps an external type name to a Clustta type.

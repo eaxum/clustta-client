@@ -43,6 +43,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { getMappingCapabilities } from '@/lib/directoryMapping';
 import { useI18n } from 'vue-i18n';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
@@ -145,7 +146,8 @@ const headerAction = computed(() => {
 const integrationItems = computed(() => {
   if (!linkedIntegration.value) return [];
   const configurationDisabled = availability.value !== 'active';
-  return [
+  const capabilities = getMappingCapabilities(linkedProvider.value?.mapping);
+  const items = [
     {
       id: 'linked-project',
       icon: getAppIcon(linkedProvider.value?.icon || 'plug'),
@@ -157,7 +159,10 @@ const integrationItems = computed(() => {
       disabled: false,
       open: openIntegrationLink,
     },
-    {
+  ];
+
+  if (capabilities.directoryMapping) {
+    items.push({
       id: 'directory-mapping',
       icon: getAppIcon('file-path'),
       label: 'Directory Mapping',
@@ -165,8 +170,11 @@ const integrationItems = computed(() => {
       actionLabel: t('common.configure'),
       disabled: configurationDisabled,
       open: openDirectoryMapping,
-    },
-    {
+    });
+  }
+
+  if (capabilities.assetTemplates) {
+    items.push({
       id: 'asset-type-mapping',
       icon: getAppIcon('extension'),
       label: 'Asset Type Mapping',
@@ -174,8 +182,11 @@ const integrationItems = computed(() => {
       actionLabel: t('common.configure'),
       disabled: configurationDisabled,
       open: openAssetTypeMapping,
-    },
-    {
+    });
+  }
+
+  if (capabilities.statusMapping) {
+    items.push({
       id: 'status-mapping',
       icon: getAppIcon('clock'),
       label: 'Status Mapping',
@@ -183,8 +194,10 @@ const integrationItems = computed(() => {
       actionLabel: t('common.configure'),
       disabled: configurationDisabled,
       open: openStatusMapping,
-    },
-  ];
+    });
+  }
+
+  return items;
 });
 
 onMounted(async () => {

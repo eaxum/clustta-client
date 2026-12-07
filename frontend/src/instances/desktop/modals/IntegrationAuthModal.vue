@@ -202,10 +202,10 @@ const closeModal = () => {
 // Confirms account-level credential removal.
 const disconnect = () => {
   const integration = selectedIntegration.value;
-  trayStates.popUpModalTitle = t('kitsu.disconnectTitle', { name: integration.name });
-  trayStates.popUpModalMessage = t('kitsu.disconnectMessage', { name: integration.name });
+  trayStates.popUpModalTitle = t('integrations.disconnectTitle', { name: integration.name });
+  trayStates.popUpModalMessage = t('integrations.disconnectMessage', { name: integration.name });
   trayStates.popUpModalIcon = 'plug-cancel';
-  trayStates.popUpModalButtons = ['Cancel', t('kitsu.disconnectAccount')];
+  trayStates.popUpModalButtons = ['Cancel', t('integrations.disconnectAccount')];
   trayStates.popUpModalFunction = async () => {
     try {
       await integrationStore.disconnect(integration.id);

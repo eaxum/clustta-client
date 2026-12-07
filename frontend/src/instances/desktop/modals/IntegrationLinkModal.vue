@@ -14,7 +14,7 @@
             </div>
           </div>
           <div class="linked-actions">
-            <ActionButton :icon="getAppIcon('plug')" v-tooltip="$t('kitsu.unlinkTooltip')" :buttonFunction="confirmUnlinkProject" />
+            <ActionButton :icon="getAppIcon('plug')" v-tooltip="$t('integrations.unlinkTooltip')" :buttonFunction="confirmUnlinkProject" />
           </div>
         </div>
       </div>

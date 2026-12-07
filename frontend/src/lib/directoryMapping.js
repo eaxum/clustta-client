@@ -1,5 +1,6 @@
 const ALL_ENTITY = 'all';
 const ASSET_ENTITY = 'asset';
+const CUSTOM_PRESET = 'custom';
 const EDIT_ENTITY = 'edit';
 const EPISODE_ENTITY = 'episode';
 const SEQUENCE_ENTITY = 'sequence';
@@ -11,6 +12,13 @@ const EDIT_PLACEHOLDER = '<Edit>';
 const EPISODE_PLACEHOLDER = '<Episode>';
 const SEQUENCE_PLACEHOLDER = '<Sequence>';
 const SHOT_PLACEHOLDER = '<Shot>';
+
+const DEFAULT_MAPPING_CAPABILITIES = {
+  directoryMapping: true,
+  taskOutputs: true,
+  statusMapping: true,
+  assetTemplates: true,
+};
 
 const FALLBACK_ENTITY_TYPES = [EPISODE_ENTITY, SEQUENCE_ENTITY, SHOT_ENTITY, EDIT_ENTITY];
 const STANDARD_ENTITIES = new Set([
@@ -26,6 +34,58 @@ const STANDARD_ENTITIES = new Set([
 const capitalizeLabel = (value) => {
   const text = String(value || '').trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+};
+
+export const getMappingCapabilities = (mappingConfig) => ({
+  ...DEFAULT_MAPPING_CAPABILITIES,
+  ...(mappingConfig?.capabilities || {}),
+});
+
+export const getMappingPresetOptions = (mappingConfig) => {
+  const presets = Array.isArray(mappingConfig?.presets) ? mappingConfig.presets : [];
+  const options = presets
+    .filter(preset => preset?.id)
+    .map(preset => ({
+      id: preset.id,
+      name: preset.name || preset.id,
+      selectionValue: preset.id,
+    }));
+  if (!options.some(option => option.selectionValue === CUSTOM_PRESET)) {
+    options.push({ id: CUSTOM_PRESET, name: 'Custom', selectionValue: CUSTOM_PRESET });
+  }
+  return options;
+};
+
+export const createTemplatesFromPreset = (mappingConfig, presetId = '') => {
+  const presets = Array.isArray(mappingConfig?.presets) ? mappingConfig.presets : [];
+  if (presets.length === 0) return [];
+  const targetId = presetId || mappingConfig?.defaultPreset;
+  const preset = presets.find(item => item.id === targetId)
+    || presets.find(item => item.id === mappingConfig?.defaultPreset)
+    || presets[0];
+
+  return (preset?.templates || []).map(tmpl => ({
+    id: tmpl.id,
+    name: tmpl.name || tmpl.id,
+    icon: tmpl.icon || 'folder',
+    entity_type: tmpl.entityType || ALL_ENTITY,
+    template: tmpl.template || '',
+    task_outputs: {},
+    task_output_enabled: {},
+  }));
+};
+
+export const getMappingPlaceholders = (mappingConfig) => {
+  const placeholders = Array.isArray(mappingConfig?.placeholders) ? mappingConfig.placeholders : [];
+  return placeholders
+    .filter(item => item?.key)
+    .map(item => ({
+      key: item.key,
+      label: item.label || item.key.slice(1, -1),
+      icon: item.icon || 'tag',
+      entityType: item.entityType || '',
+      sample: item.sample || '',
+    }));
 };
 
 export const inferDirectoryTemplateEntity = (id, template = '') => {
@@ -60,8 +120,11 @@ export const filterTaskTypesForTemplate = (template, taskTypes) => {
   });
 };
 
-export const getDefaultTaskOutput = (template, taskType) => {
+export const getDefaultTaskOutput = (template, taskType, mappingConfig = null) => {
   const entity = resolveTemplateEntity(template);
+  const manifestMatch = getMappingPlaceholders(mappingConfig).find(
+    placeholder => String(placeholder.entityType || '').trim().toLowerCase() === entity
+  );
   const subjectPlaceholders = {
     [ASSET_ENTITY]: ASSET_PLACEHOLDER,
     [EDIT_ENTITY]: EDIT_PLACEHOLDER,
@@ -69,7 +132,7 @@ export const getDefaultTaskOutput = (template, taskType) => {
     [SEQUENCE_ENTITY]: SEQUENCE_PLACEHOLDER,
     [SHOT_ENTITY]: SHOT_PLACEHOLDER,
   };
-  let subjectPlaceholder = subjectPlaceholders[entity];
+  let subjectPlaceholder = manifestMatch?.key || subjectPlaceholders[entity];
   if (!subjectPlaceholder) {
     subjectPlaceholder = entity && entity !== ALL_ENTITY
       ? `<${capitalizeLabel(entity)}>`
@@ -78,7 +141,7 @@ export const getDefaultTaskOutput = (template, taskType) => {
   return `${subjectPlaceholder}-${String(taskType || '').toLowerCase()}`;
 };
 
-export const fillDefaultTaskOutputs = (template, taskTypes) => {
+export const fillDefaultTaskOutputs = (template, taskTypes, mappingConfig = null) => {
   const taskOutputs = { ...(template.task_outputs || {}) };
 
   for (const taskType of taskTypes) {
@@ -87,14 +150,34 @@ export const fillDefaultTaskOutputs = (template, taskTypes) => {
     const hasOutput = String(taskOutputs[taskTypeName] || '').trim() !== '';
     if (!taskTypeName || !isEnabled || hasOutput) continue;
 
-    taskOutputs[taskTypeName] = getDefaultTaskOutput(template, taskTypeName);
+    taskOutputs[taskTypeName] = getDefaultTaskOutput(template, taskTypeName, mappingConfig);
   }
 
   return taskOutputs;
 };
 
-export const getDirectoryTemplatePreviewValues = (template) => {
+export const getDirectoryTemplatePreviewValues = (template, mappingConfig = null) => {
   const entity = resolveTemplateEntity(template);
+  const manifestPlaceholders = getMappingPlaceholders(mappingConfig);
+
+  if (manifestPlaceholders.length > 0) {
+    const values = { TemplateExtension: '.ext' };
+    for (const placeholder of manifestPlaceholders) {
+      if (placeholder.key.startsWith('<') && placeholder.key.endsWith('>')) {
+        values[placeholder.key.slice(1, -1)] = placeholder.sample;
+      }
+    }
+    const entityPlaceholder = manifestPlaceholders.find(
+      item => String(item.entityType || '').trim().toLowerCase() === entity
+    ) || manifestPlaceholders.find(
+      item => String(item.entityType || '').trim().toLowerCase() === ASSET_ENTITY
+    );
+    const subject = entityPlaceholder?.sample || values.Asset || 'item';
+    const taskType = values.AssetType || 'task';
+    values.OutputName = `${subject}-${taskType}`;
+    return values;
+  }
+
   const taskType = {
     [EDIT_ENTITY]: 'edit',
     [EPISODE_ENTITY]: 'storyboard',
@@ -128,7 +211,7 @@ export const getDirectoryTemplatePreviewValues = (template) => {
   return values;
 };
 
-export const buildEntityTypeOptions = (collectionTypes = [], existingEntityTypes = []) => {
+export const buildEntityTypeOptions = (collectionTypes = [], existingEntityTypes = [], mappingConfig = null) => {
   const options = [
     { id: ALL_ENTITY, name: 'All', selectionValue: ALL_ENTITY },
     { id: ASSET_ENTITY, name: 'Asset', selectionValue: ASSET_ENTITY },
@@ -159,8 +242,20 @@ export const buildEntityTypeOptions = (collectionTypes = [], existingEntityTypes
   }
 
   if (normalizedCollectionTypes.length === 0) {
-    for (const fallbackType of FALLBACK_ENTITY_TYPES) {
-      addOption(fallbackType, fallbackType);
+    if (mappingConfig) {
+      const placeholderEntities = (mappingConfig.placeholders || []).map(item => item.entityType);
+      const presetEntities = (mappingConfig.presets || []).flatMap(
+        preset => (preset.templates || []).map(tmpl => tmpl.entityType)
+      );
+      for (const entityType of [...placeholderEntities, ...presetEntities]) {
+        if (String(entityType || '').trim().toLowerCase() !== ALL_ENTITY) {
+          addOption(entityType, entityType);
+        }
+      }
+    } else {
+      for (const fallbackType of FALLBACK_ENTITY_TYPES) {
+        addOption(fallbackType, fallbackType);
+      }
     }
   }
 

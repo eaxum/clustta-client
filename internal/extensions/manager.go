@@ -24,12 +24,13 @@ const (
 
 // InstalledExtension describes a package known to the local extension manager.
 type InstalledExtension struct {
-	Manifest    Manifest `json:"manifest"`
-	Path        string   `json:"path"`
-	Icon        string   `json:"icon,omitempty"`
-	Enabled     bool     `json:"enabled"`
-	Verified    bool     `json:"verified"`
-	InstalledAt string   `json:"installedAt"`
+	Manifest        Manifest `json:"manifest"`
+	Path            string   `json:"path"`
+	Icon            string   `json:"icon,omitempty"`
+	Enabled         bool     `json:"enabled"`
+	Verified        bool     `json:"verified"`
+	InstalledAt     string   `json:"installedAt"`
+	ValidationError string   `json:"validationError,omitempty"`
 }
 
 type registry struct {
@@ -255,13 +256,15 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 	result := make([]InstalledExtension, 0, len(state.Extensions))
 	for id, entry := range state.Extensions {
 		path := filepath.Join(m.root, id, entry.Version)
-		manifestData, err := os.ReadFile(filepath.Join(path, manifestFileName))
-		if err != nil {
-			return nil, fmt.Errorf("read installed extension %s: %w", id, err)
+		manifestData, readErr := os.ReadFile(filepath.Join(path, manifestFileName))
+		if readErr != nil {
+			result = append(result, invalidInstalledExtension(id, path, entry, nil, fmt.Errorf("read installed extension %s: %w", id, readErr)))
+			continue
 		}
-		manifest, err := ParseManifest(manifestData)
-		if err != nil {
-			return nil, fmt.Errorf("validate installed extension %s: %w", id, err)
+		manifest, parseErr := ParseManifest(manifestData)
+		if parseErr != nil {
+			result = append(result, invalidInstalledExtension(id, path, entry, manifestData, parseErr))
+			continue
 		}
 		result = append(result, InstalledExtension{
 			Manifest:    manifest,
@@ -272,9 +275,36 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 		})
 	}
 	sort.Slice(result, func(left, right int) bool {
-		return result[left].Manifest.Name < result[right].Manifest.Name
+		leftName := strings.ToLower(result[left].Manifest.Name)
+		rightName := strings.ToLower(result[right].Manifest.Name)
+		if leftName != rightName {
+			return leftName < rightName
+		}
+		return result[left].Manifest.ID < result[right].Manifest.ID
 	})
 	return result, nil
+}
+
+func invalidInstalledExtension(id, path string, entry registryEntry, manifestData []byte, validationErr error) InstalledExtension {
+	partial := Manifest{}
+	if len(manifestData) > 0 {
+		_ = json.Unmarshal(manifestData, &partial)
+	}
+	partial.ID = id
+	if strings.TrimSpace(partial.Name) == "" {
+		partial.Name = id
+	}
+	if strings.TrimSpace(partial.Version) == "" {
+		partial.Version = entry.Version
+	}
+	return InstalledExtension{
+		Manifest:        partial,
+		Path:            path,
+		Icon:            ResolveIcon(path, partial),
+		Enabled:         false,
+		InstalledAt:     entry.InstalledAt,
+		ValidationError: validationErr.Error(),
+	}
 }
 
 func readArchiveManifest(files []*zip.File) (Manifest, error) {

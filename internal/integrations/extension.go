@@ -75,6 +75,7 @@ func (e *ExtensionClient) GetInfo() IntegrationInfo {
 		AuthType:          manifest.Authentication.Type,
 		APIURL:            manifest.Authentication.APIURL,
 		DevelopmentAPIURL: manifest.Authentication.DevelopmentAPIURL,
+		Mapping:           manifest.Mapping,
 	}
 }
 
@@ -162,9 +163,15 @@ func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, check
 	return e.invoke("uploadPreview", token, apiURL, params, []string{filePath}, nil, progress)
 }
 
-func (e *ExtensionClient) GetExternalEntityURL(token, apiURL, projectID, entityID string) (string, error) {
+func (e *ExtensionClient) GetExternalEntityURL(token, apiURL, projectID, entityID, parentID, parentType string) (string, error) {
 	result := ""
-	params := map[string]string{"apiUrl": apiURL, "projectId": projectID, "entityId": entityID}
+	params := map[string]string{
+		"apiUrl":     apiURL,
+		"projectId":  projectID,
+		"entityId":   entityID,
+		"parentId":   parentID,
+		"parentType": parentType,
+	}
 	err := e.invoke("getExternalEntityURL", token, apiURL, params, nil, &result)
 	return result, err
 }

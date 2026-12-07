@@ -21,27 +21,27 @@
       <div v-else-if="!error" class="step-content">
         <div class="preview-header">
           <div class="preview-summary">
-            <span>{{ $t('kitsu.newCount', { count: selectedCreateCount }) }}</span>
-            <span>{{ $t('kitsu.linkCount', { count: selectedLinkCount }) }}</span>
-            <span>{{ $t('kitsu.repairCount', { count: selectedRepairCount }) }}</span>
-            <span>{{ $t('kitsu.linkedCount', { count: mappingSummary.linked_mappings || 0 }) }}</span>
+            <span>{{ $t('integrations.newCount', { count: selectedCreateCount }) }}</span>
+            <span>{{ $t('integrations.linkCount', { count: selectedLinkCount }) }}</span>
+            <span>{{ $t('integrations.repairCount', { count: selectedRepairCount }) }}</span>
+            <span>{{ $t('integrations.linkedCount', { count: mappingSummary.linked_mappings || 0 }) }}</span>
           </div>
           <div class="preview-actions">
-            <button type="button" @click="selectAll">{{ $t('kitsu.selectAll') }}</button>
-            <button type="button" @click="unselectAll">{{ $t('kitsu.clearSelection') }}</button>
+            <button type="button" @click="selectAll">{{ $t('integrations.selectAll') }}</button>
+            <button type="button" @click="unselectAll">{{ $t('integrations.clearSelection') }}</button>
           </div>
           <ActionButton :icon="getAppIcon('collapse-up')" v-tooltip="$t('menus.collapseAll')"
             :buttonFunction="collapseAll" :isDisabled="!hasExpandedItems" />
-          <ActionButton :icon="getAppIcon('refresh')" v-tooltip="$t('kitsu.refresh')" :buttonFunction="loadSyncPreview" />
+          <ActionButton :icon="getAppIcon('refresh')" v-tooltip="$t('integrations.refresh')" :buttonFunction="loadSyncPreview" />
         </div>
 
         <div class="preview-divider"></div>
 
         <div v-if="hasMappingNotices" class="mapping-summary">
-          <span v-if="mappingSummary.changed_mappings">{{ $t('kitsu.changedCount', { count: mappingSummary.changed_mappings }) }}</span>
-          <span v-if="mappingSummary.repairable_mappings">{{ $t('kitsu.repairableCount', { count: mappingSummary.repairable_mappings }) }}</span>
-          <span v-if="mappingSummary.missing_mappings" class="mapping-warning">{{ $t('kitsu.missingCount', { count: mappingSummary.missing_mappings }) }}</span>
-          <span v-if="mappingSummary.ambiguous_mappings" class="mapping-warning">{{ $t('kitsu.ambiguousCount', { count: mappingSummary.ambiguous_mappings }) }}</span>
+          <span v-if="mappingSummary.changed_mappings">{{ $t('integrations.changedCount', { count: mappingSummary.changed_mappings }) }}</span>
+          <span v-if="mappingSummary.repairable_mappings">{{ $t('integrations.repairableCount', { count: mappingSummary.repairable_mappings }) }}</span>
+          <span v-if="mappingSummary.missing_mappings" class="mapping-warning">{{ $t('integrations.missingCount', { count: mappingSummary.missing_mappings }) }}</span>
+          <span v-if="mappingSummary.ambiguous_mappings" class="mapping-warning">{{ $t('integrations.ambiguousCount', { count: mappingSummary.ambiguous_mappings }) }}</span>
         </div>
 
         <!-- Tree View -->
@@ -67,13 +67,13 @@
       <!-- Error State -->
       <div v-else-if="error" class="error-state">
         <p>{{ error }}</p>
-        <GeneralButton :label="$t('kitsu.retry')" :buttonFunction="loadSyncPreview" />
+        <GeneralButton :label="$t('integrations.retry')" :buttonFunction="loadSyncPreview" />
       </div>
 
       <!-- Actions -->
       <div class="pop-up-actions">
         <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" :isActive="!isSyncing" />
-        <GeneralButton :label="$t('kitsu.importSelected', { count: selectedCount })" :fullWidth="true" :buttonFunction="executeSync" :isActive="hasSelectedItems && !isLoading && !isSyncing" :loading="isSyncing" />
+        <GeneralButton :label="$t('integrations.importSelected', { count: selectedCount })" :fullWidth="true" :buttonFunction="executeSync" :isActive="hasSelectedItems && !isLoading && !isSyncing" :loading="isSyncing" />
       </div>
     </div>
   </div>
@@ -177,16 +177,16 @@ const blockedItemCount = computed(() => allTreeItems.value.filter(item => isActi
 
 const permissionMessage = computed(() => {
   if (!blockedItemCount.value) return '';
-  return t('kitsu.permissionBlocked', { count: blockedItemCount.value });
+  return t('integrations.permissionBlocked', { count: blockedItemCount.value });
 });
 
 const readinessMessage = computed(() => {
-  if (readinessState.value === 'credentialRequired') return t('kitsu.connectToPreview');
-  if (readinessState.value === 'unlinked') return t('kitsu.linkToPreview');
-  return t('kitsu.openProjectToImport');
+  if (readinessState.value === 'credentialRequired') return t('integrations.connectToPreview', { name: integrationName.value });
+  if (readinessState.value === 'unlinked') return t('integrations.linkToPreview');
+  return t('integrations.openProjectToImport');
 });
 
-const readinessActionLabel = computed(() => readinessState.value === 'credentialRequired' ? `Connect ${integrationName.value}` : t('kitsu.manageIntegration'));
+const readinessActionLabel = computed(() => readinessState.value === 'credentialRequired' ? `Connect ${integrationName.value}` : t('integrations.manageIntegration'));
 
 // methods
 // Closes the modal.
@@ -207,7 +207,7 @@ const executeSync = async () => {
     emitter.emit('refresh-browser');
     modals.disableAllModals();
   } catch (err) {
-    executionError.value = err.message || t('kitsu.importFailed');
+    executionError.value = err.message || t('integrations.importFailed', { name: integrationName.value });
   } finally {
     stageStore.operationActive = false;
     isSyncing.value = false;

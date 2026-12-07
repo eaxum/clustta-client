@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"clustta/internal/extensions"
 	"clustta/internal/integrations"
 )
 
@@ -212,8 +213,37 @@ func TestResolveEditTaskOutput(t *testing.T) {
 	}
 }
 
-func TestWithDefaultDirectoryPathsAddsEditWithoutReplacingCustomPaths(t *testing.T) {
-	directoryStructure := integrations.DirectoryStructure{
+func TestWithDefaultDirectoryPathsUsesManifestDefaultPresetAndPreservesCustomPaths(t *testing.T) {
+	mapping := &extensions.MappingSpec{
+		DefaultPreset: "scenes",
+		DefaultStyle:  "kebab-case",
+		Presets: []extensions.MappingPresetSpec{
+			{
+				ID:   "scenes",
+				Name: "Scenes",
+				Templates: []extensions.MappingTemplateSpec{
+					{
+						ID:         "scene",
+						Name:       "Scenes",
+						Icon:       "clapperboard",
+						EntityType: "scene",
+						Template:   "Scenes/<Scene>/<OutputName><TemplateExtension>",
+					},
+				},
+			},
+		},
+	}
+
+	hydrated := withDefaultDirectoryPaths(integrations.DirectoryStructure{}, mapping)
+	if hydrated.Preset != "scenes" || hydrated.Style != "kebab-case" {
+		t.Fatalf("expected manifest preset and style, got %#v", hydrated)
+	}
+	sceneCfg, ok := hydrated.Paths["scene"].(map[string]interface{})
+	if !ok || sceneCfg["entity_type"] != "scene" || sceneCfg["template"] != "Scenes/<Scene>/<OutputName><TemplateExtension>" {
+		t.Fatalf("unexpected hydrated scene path: %#v", hydrated.Paths["scene"])
+	}
+
+	custom := integrations.DirectoryStructure{
 		Preset: "custom",
 		Style:  "uppercase",
 		Paths: map[string]interface{}{
@@ -222,17 +252,73 @@ func TestWithDefaultDirectoryPathsAddsEditWithoutReplacingCustomPaths(t *testing
 			},
 		},
 	}
-
-	result := withDefaultDirectoryPaths(directoryStructure)
-
-	if result.Preset != "custom" || result.Style != "uppercase" {
-		t.Fatalf("custom directory settings changed: %#v", result)
+	preserved := withDefaultDirectoryPaths(custom, mapping)
+	if preserved.Preset != "custom" || preserved.Style != "uppercase" || len(preserved.Paths) != 1 {
+		t.Fatalf("expected custom directory structure to remain unchanged: %#v", preserved)
 	}
-	if !reflect.DeepEqual(result.Paths["asset"], directoryStructure.Paths["asset"]) {
+	if !reflect.DeepEqual(preserved.Paths["asset"], custom.Paths["asset"]) {
 		t.Fatal("custom asset path was replaced")
 	}
-	if _, exists := result.Paths[editDirectoryPathID]; !exists {
-		t.Fatal("expected default edit path")
+}
+
+func TestResolveStairwayScenePathsWithoutKitsuHardcoding(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Style: "kebab-case",
+		Paths: map[string]interface{}{
+			"scene": map[string]interface{}{
+				"entity_type": "scene",
+				"template":    "Scenes/<Scene>/<OutputName><TemplateExtension>",
+				"task_outputs": map[string]interface{}{
+					"Animation": "<Scene>-anim",
+				},
+			},
+		},
+	}
+	scene := integrations.ExternalCollection{
+		ID:   "scene-1",
+		Name: "Opening Gate",
+		Type: "scene",
+	}
+	collections := map[string]integrations.ExternalCollection{
+		scene.ID: scene,
+	}
+	asset := integrations.ExternalAsset{
+		Name:      "Animate",
+		AssetType: "Animation",
+	}
+
+	if got := resolveCollectionPath(scene, collections, directoryStructure); got != "/Scenes/opening-gate/" {
+		t.Fatalf("unexpected scene collection path %q", got)
+	}
+	if got := resolveAssetParentPathFromTemplate("/fallback/", scene, asset, collections, directoryStructure, ".blend"); got != "/Scenes/opening-gate/" {
+		t.Fatalf("unexpected scene parent path %q", got)
+	}
+	if got := resolveAssetNameFromTemplate("Animate", scene, asset, collections, directoryStructure, ".blend"); got != "opening-gate-anim" {
+		t.Fatalf("unexpected scene task output name %q", got)
+	}
+}
+
+func TestSupportsStatusMapping(t *testing.T) {
+	if !supportsStatusMapping(integrations.IntegrationInfo{}) {
+		t.Fatal("expected nil mapping metadata to default statusMapping to true")
+	}
+
+	disabledInfo := integrations.IntegrationInfo{
+		Mapping: &extensions.MappingSpec{
+			Capabilities: extensions.MappingCapabilitiesSpec{StatusMapping: false},
+		},
+	}
+	if supportsStatusMapping(disabledInfo) {
+		t.Fatal("expected statusMapping: false to disable status push")
+	}
+
+	enabledInfo := integrations.IntegrationInfo{
+		Mapping: &extensions.MappingSpec{
+			Capabilities: extensions.MappingCapabilitiesSpec{StatusMapping: true},
+		},
+	}
+	if !supportsStatusMapping(enabledInfo) {
+		t.Fatal("expected statusMapping: true to allow status push")
 	}
 }
 

@@ -518,7 +518,7 @@ func registerInstalledExtensions() {
 		return
 	}
 	for _, extension := range installed {
-		if !extension.Enabled {
+		if !extension.Enabled || extension.ValidationError != "" {
 			continue
 		}
 		client, err := integrations.NewExtensionClient(extension.Path)

@@ -6,6 +6,10 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as extensions$0 from "../extensions/models.js";
+
 /**
  * AuthResult contains the result of an authentication attempt.
  */
@@ -355,6 +359,13 @@ export class IntegrationInfo {
              */
             this["configured"] = false;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {extensions$0.MappingSpec | null | undefined}
+             */
+            this["mapping"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -365,7 +376,11 @@ export class IntegrationInfo {
      * @returns {IntegrationInfo}
      */
     static createFrom($$source = {}) {
+        const $$createField8_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("mapping" in $$parsedSource) {
+            $$parsedSource["mapping"] = $$createField8_0($$parsedSource["mapping"]);
+        }
         return new IntegrationInfo(/** @type {Partial<IntegrationInfo>} */($$parsedSource));
     }
 }
@@ -768,9 +783,9 @@ export class SyncAsset {
      * @returns {SyncAsset}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType1;
+        const $$createField7_0 = $$createType3;
         const $$createField8_0 = $$createType0;
-        const $$createField12_0 = $$createType1;
+        const $$createField12_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("external_assignees" in $$parsedSource) {
             $$parsedSource["external_assignees"] = $$createField7_0($$parsedSource["external_assignees"]);
@@ -921,7 +936,7 @@ export class SyncCollection {
      * @returns {SyncCollection}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType1;
+        const $$createField9_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("obsolete_mapping_ids" in $$parsedSource) {
             $$parsedSource["obsolete_mapping_ids"] = $$createField9_0($$parsedSource["obsolete_mapping_ids"]);
@@ -996,11 +1011,11 @@ export class SyncOptions {
      * @returns {SyncOptions}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType3;
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType4;
-        const $$createField3_0 = $$createType4;
-        const $$createField4_0 = $$createType5;
+        const $$createField0_0 = $$createType5;
+        const $$createField1_0 = $$createType5;
+        const $$createField2_0 = $$createType6;
+        const $$createField3_0 = $$createType6;
+        const $$createField4_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collection_type_mappings" in $$parsedSource) {
             $$parsedSource["collection_type_mappings"] = $$createField0_0($$parsedSource["collection_type_mappings"]);
@@ -1085,11 +1100,11 @@ export class SyncPreview {
      * @returns {SyncPreview}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType7;
-        const $$createField2_0 = $$createType9;
-        const $$createField3_0 = $$createType11;
-        const $$createField4_0 = $$createType13;
-        const $$createField5_0 = $$createType14;
+        const $$createField1_0 = $$createType9;
+        const $$createField2_0 = $$createType11;
+        const $$createField3_0 = $$createType13;
+        const $$createField4_0 = $$createType15;
+        const $$createField5_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("preview_items" in $$parsedSource) {
             $$parsedSource["preview_items"] = $$createField1_0($$parsedSource["preview_items"]);
@@ -1277,17 +1292,19 @@ export class TypeMapping {
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = TypeMapping.createFrom;
-const $$createType3 = $Create.Map($Create.Any, $$createType2);
-const $$createType4 = $Create.Map($Create.Any, $Create.Any);
-const $$createType5 = DirectoryStructure.createFrom;
-const $$createType6 = PreviewItem.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = SyncCollection.createFrom;
+const $$createType1 = extensions$0.MappingSpec.createFrom;
+const $$createType2 = $Create.Nullable($$createType1);
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = TypeMapping.createFrom;
+const $$createType5 = $Create.Map($Create.Any, $$createType4);
+const $$createType6 = $Create.Map($Create.Any, $Create.Any);
+const $$createType7 = DirectoryStructure.createFrom;
+const $$createType8 = PreviewItem.createFrom;
 const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = SyncAsset.createFrom;
+const $$createType10 = SyncCollection.createFrom;
 const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = MissingType.createFrom;
+const $$createType12 = SyncAsset.createFrom;
 const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = SyncPreviewSummary.createFrom;
+const $$createType14 = MissingType.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = SyncPreviewSummary.createFrom;

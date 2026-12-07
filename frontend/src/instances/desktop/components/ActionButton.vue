@@ -11,13 +11,13 @@
       <div v-if="showIndicator && buttonPosition" class="filter-button-indicator" :style="indicatorStyle"></div>
     </Teleport>
     <span v-if="emoji" class="button-emoji no-cursor no-filter">{{ decodeEmoji(emoji) }}</span>
-    <img v-else-if="customIconUrl" class="small-icons no-cursor"  :class="{ 'no-filter' : noFilter}" :src="customIconUrl">
-    <img v-else-if="showIcon && !iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter, 'loading-icon' : isLoading, 'loading-icon-reverse' : reverseLoading }" :src="displayedIcon">
+    <img v-else-if="customIconUrl" class="small-icons no-cursor"  :class="{ 'no-filter' : noFilter}" :src="customIconUrl" @error="handleIconError">
+    <img v-else-if="showIcon && !iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter, 'loading-icon' : isLoading, 'loading-icon-reverse' : reverseLoading }" :src="displayedIcon" @error="handleIconError">
     <div v-if="showLabel || label" class="small-icons button-label no-cursor" :class="{ 'label-force-light': forceIconColor === 'light', 'label-force-dark': forceIconColor === 'dark' }">{{ displayedLabel }}</div>
     <slot name="trailing">
       <ShortcutBadge v-if="shortcut && (showLabel || label)" :shortcut="shortcut" />
     </slot>
-    <img v-if="showIcon && iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter }" :src="displayedIcon">
+    <img v-if="showIcon && iconAfter" class="small-icons no-cursor" :class="{ 'no-filter' : noFilter }" :src="displayedIcon" @error="handleIconError">
   </span>
 </template>
 
@@ -29,11 +29,21 @@ import { useStageStore } from '@/stores/stages';
 import { useNotificationStore } from '@/stores/notifications';
 import { useMenu } from '@/stores/menu';
 import ShortcutBadge from '@/instances/desktop/components/ShortcutBadge.vue';
+import { useIconStore } from '@/stores/icons';
 
 const stage = useStageStore();
 const notificationStore = useNotificationStore();
 const menu = useMenu();
 const { t } = useI18n();
+const iconStore = useIconStore();
+
+const handleIconError = (event) => {
+  const target = event?.target;
+  if (!target) return;
+  const fallbackSrc = iconStore.getAppIcon('tag');
+  if (target.getAttribute('src') === fallbackSrc) return;
+  target.src = fallbackSrc;
+};
 
 
 const props = defineProps({

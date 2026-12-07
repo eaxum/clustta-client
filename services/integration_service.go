@@ -4,6 +4,7 @@ import (
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
 	error_service "clustta/internal/error_service"
+	"clustta/internal/extensions"
 	"clustta/internal/integrations"
 	"clustta/internal/repository"
 	"clustta/internal/repository/models"
@@ -25,13 +26,20 @@ import (
 )
 
 const (
-	editDirectoryPathID       = "edit"
-	editDirectoryPlaceholder  = "<Edit>"
 	assetDirectoryPlaceholder = "<Asset>"
 	allEntityType             = "all"
 	assetEntityType           = "asset"
+	defaultMappingStyle       = "lowercase"
 	categoryMetadataKey       = "category"
 )
+
+var nonHierarchyPlaceholders = map[string]struct{}{
+	"<OutputName>":        {},
+	"<AssetType>":         {},
+	"<TemplateExtension>": {},
+	"<CollectionType>":    {},
+	"<Category>":          {},
+}
 
 // IntegrationService handles provider-neutral external integration operations.
 // Exposed to frontend via Wails bindings.
@@ -39,7 +47,7 @@ type IntegrationService struct {
 }
 
 type externalEntityURLResolver interface {
-	GetExternalEntityURL(token, apiURL, projectID, entityID string) (string, error)
+	GetExternalEntityURL(token, apiURL, projectID, entityID, parentID, parentType string) (string, error)
 }
 
 // AssetIntegrationDetails describes the integration link for an asset's current type.
@@ -48,6 +56,7 @@ type AssetIntegrationDetails struct {
 	Mapped          bool   `json:"mapped"`
 	IntegrationID   string `json:"integration_id"`
 	IntegrationName string `json:"integration_name"`
+	IntegrationIcon string `json:"integration_icon,omitempty"`
 	ExternalURL     string `json:"external_url"`
 }
 
@@ -108,9 +117,11 @@ func (s *IntegrationService) GetAssetIntegrationDetails(projectPath, assetID str
 		return details, err
 	}
 
+	info := integration.GetInfo()
 	details.Enabled = integrationProject.Enabled
 	details.IntegrationID = integrationProject.IntegrationId
 	details.IntegrationName = integration.Name()
+	details.IntegrationIcon = info.Icon
 
 	mapping, err := s.selectAssetMappingForCurrentType(tx, assetID)
 	if err != nil {
@@ -128,29 +139,25 @@ func (s *IntegrationService) GetAssetIntegrationDetails(projectPath, assetID str
 	}
 
 	details.Mapped = true
-	details.ExternalURL = buildExternalEntityURL(
-		integrationProject,
-		mapping,
-		parentType,
-	)
-	if details.ExternalURL == "" {
-		resolver, supported := integration.(externalEntityURLResolver)
-		if supported {
-			credential, credentialErr := settings.GetIntegrationCredential(integrationProject.IntegrationId)
-			if credentialErr != nil {
-				log.Printf("integration details: credentials unavailable for %s: %v", integrationProject.IntegrationId, credentialErr)
-			} else {
-				details.ExternalURL, err = resolver.GetExternalEntityURL(
-					credential.AccessToken,
-					integrationProject.ApiUrl,
-					integrationProject.ExternalProjectId,
-					mapping.ExternalId,
-				)
-				if err != nil {
-					log.Printf("integration details: external URL unavailable for %s: %v", integrationProject.IntegrationId, err)
-					details.ExternalURL = ""
-				}
-			}
+	if resolver, supported := integration.(externalEntityURLResolver); supported {
+		token := ""
+		if credential, credentialErr := settings.GetIntegrationCredential(integrationProject.IntegrationId); credentialErr != nil {
+			log.Printf("integration details: credentials unavailable for %s: %v", integrationProject.IntegrationId, credentialErr)
+		} else {
+			token = credential.AccessToken
+		}
+		rawURL, urlErr := resolver.GetExternalEntityURL(
+			token,
+			integrationProject.ApiUrl,
+			integrationProject.ExternalProjectId,
+			mapping.ExternalId,
+			mapping.ExternalParentId,
+			parentType,
+		)
+		if urlErr != nil {
+			log.Printf("integration details: external URL unavailable for %s: %v", integrationProject.IntegrationId, urlErr)
+		} else {
+			details.ExternalURL = sanitizeExternalURL(rawURL)
 		}
 	}
 	return details, nil
@@ -193,28 +200,16 @@ func (s *IntegrationService) UnlinkAssets(projectPath string, assetIDs []string)
 	return tx.Commit()
 }
 
-func buildExternalEntityURL(project models.IntegrationProject, mapping models.IntegrationAssetMapping, parentType string) string {
-	if project.IntegrationId != "kitsu" {
+func sanitizeExternalURL(rawURL string) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return ""
 	}
-	baseURL, err := url.Parse(strings.TrimSpace(project.ApiUrl))
-	if err != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Host == "" {
-		return ""
-	}
-	baseURL.RawQuery = ""
-	baseURL.Fragment = ""
+	return parsed.String()
+}
 
-	entitySection := "assets"
-	if strings.EqualFold(strings.TrimSpace(parentType), "shot") {
-		entitySection = "shots"
-	}
-	baseURL.Path = strings.TrimSuffix(baseURL.Path, "/") + fmt.Sprintf(
-		"/productions/%s/%s/%s",
-		url.PathEscape(project.ExternalProjectId),
-		entitySection,
-		url.PathEscape(mapping.ExternalParentId),
-	)
-	return baseURL.String()
+func supportsStatusMapping(info integrations.IntegrationInfo) bool {
+	return info.Mapping == nil || info.Mapping.Capabilities.StatusMapping
 }
 
 // GetExternalProjects fetches available projects from an external integration.
@@ -335,7 +330,7 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 		syncOptions.AssetTypeMappings = make(map[string]integrations.TypeMapping)
 	}
 
-	syncOptions.DirectoryStructure = withDefaultDirectoryPaths(syncOptions.DirectoryStructure)
+	syncOptions.DirectoryStructure = withDefaultDirectoryPaths(syncOptions.DirectoryStructure, integration.GetInfo().Mapping)
 
 	// Fetch external hierarchy
 	externalCollections, err := integration.GetProjectCollections(token, integrationProject.ApiUrl, integrationProject.ExternalProjectId)
@@ -622,64 +617,43 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 	return preview, nil
 }
 
-func withDefaultDirectoryPaths(directoryStructure integrations.DirectoryStructure) integrations.DirectoryStructure {
-	if len(directoryStructure.Paths) == 0 {
-		return defaultDirectoryStructure()
-	}
-	if hasEditDirectoryPath(directoryStructure.Paths) {
+func withDefaultDirectoryPaths(directoryStructure integrations.DirectoryStructure, mapping *extensions.MappingSpec) integrations.DirectoryStructure {
+	if len(directoryStructure.Paths) > 0 || mapping == nil || len(mapping.Presets) == 0 {
 		return directoryStructure
 	}
 
-	directoryStructure.Paths[editDirectoryPathID] = defaultEditDirectoryPath()
-	return directoryStructure
-}
+	preset := mapping.Presets[0]
+	for _, candidate := range mapping.Presets {
+		if candidate.ID == mapping.DefaultPreset {
+			preset = candidate
+			break
+		}
+	}
 
-func defaultDirectoryStructure() integrations.DirectoryStructure {
+	style := mapping.DefaultStyle
+	if style == "" {
+		style = defaultMappingStyle
+	}
+
+	paths := make(map[string]interface{}, len(preset.Templates))
+	for _, tmpl := range preset.Templates {
+		icon := tmpl.Icon
+		if icon == "" {
+			icon = "folder"
+		}
+		paths[tmpl.ID] = map[string]interface{}{
+			"name":        tmpl.Name,
+			"icon":        icon,
+			"entity_type": tmpl.EntityType,
+			"template":    tmpl.Template,
+		}
+	}
+
 	return integrations.DirectoryStructure{
-		Preset: "3d-animation",
-		Style:  "lowercase",
-		Paths: map[string]interface{}{
-			"asset": map[string]interface{}{
-				"name":        "Assets",
-				"icon":        "package",
-				"entity_type": assetEntityType,
-				"template":    "Assets/<CollectionType>/<Category>/<Asset>/<AssetType><TemplateExtension>",
-			},
-			"shot": map[string]interface{}{
-				"name":        "Shots",
-				"icon":        "clapperboard",
-				"entity_type": "shot",
-				"template":    "Episodes/<Episode>/<Sequence>/<Shot>/<AssetType><TemplateExtension>",
-			},
-			editDirectoryPathID: defaultEditDirectoryPath(),
-		},
+		Preset: preset.ID,
+		Style:  style,
+		Paths:  paths,
 	}
-}
-
-func defaultEditDirectoryPath() map[string]interface{} {
-	return map[string]interface{}{
-		"name":        "Edits",
-		"icon":        "film-strip",
-		"entity_type": editDirectoryPathID,
-		"template":    "Edits/<Edit>/<OutputName><TemplateExtension>",
-	}
-}
-
-func hasEditDirectoryPath(paths map[string]interface{}) bool {
-	if _, exists := paths[editDirectoryPathID]; exists {
-		return true
-	}
-	for _, pathData := range paths {
-		data, ok := pathData.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		template, ok := data["template"].(string)
-		if ok && strings.Contains(template, editDirectoryPlaceholder) {
-			return true
-		}
-	}
-	return false
 }
 
 // resolveCollectionPath resolves the path for an collection using DirectoryStructure templates.
@@ -811,19 +785,65 @@ func pathConfigEntityType(data map[string]interface{}) string {
 	return strings.ToLower(strings.TrimSpace(entityType))
 }
 
-func countTrailingHierarchyPlaceholders(tmpl, matchedVar string, placeholders []string) int {
+func placeholderForEntityType(entityType string) string {
+	trimmed := strings.TrimSpace(entityType)
+	if trimmed == "" {
+		return ""
+	}
+	return "<" + strings.ToUpper(trimmed[:1]) + strings.ToLower(trimmed[1:]) + ">"
+}
+
+func countTrailingHierarchyPlaceholders(tmpl, matchedVar string) int {
 	idx := strings.Index(tmpl, matchedVar)
 	if idx == -1 {
 		return 0
 	}
 	rest := tmpl[idx+len(matchedVar):]
-	score := 0
-	for _, placeholder := range placeholders {
-		if placeholder != matchedVar && strings.Contains(rest, placeholder) {
-			score++
+	seen := make(map[string]struct{})
+	for i := 0; i < len(rest); {
+		start := strings.IndexByte(rest[i:], '<')
+		if start == -1 {
+			break
+		}
+		end := strings.IndexByte(rest[i+start:], '>')
+		if end == -1 {
+			break
+		}
+		token := rest[i+start : i+start+end+1]
+		i += start + end + 1
+		if token == matchedVar {
+			continue
+		}
+		if _, nonHierarchy := nonHierarchyPlaceholders[token]; nonHierarchy {
+			continue
+		}
+		seen[token] = struct{}{}
+	}
+	return len(seen)
+}
+
+func findBestTemplateByPlaceholder(keys []string, paths map[string]interface{}, varName string) map[string]interface{} {
+	if varName == "" {
+		return nil
+	}
+	var bestData map[string]interface{}
+	bestScore := 0
+	for _, key := range keys {
+		data, ok := paths[key].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		tmpl, ok := data["template"].(string)
+		if !ok || !strings.Contains(tmpl, varName) {
+			continue
+		}
+		score := countTrailingHierarchyPlaceholders(tmpl, varName)
+		if bestData == nil || score < bestScore {
+			bestData = data
+			bestScore = score
 		}
 	}
-	return score
+	return bestData
 }
 
 // findMatchingPathConfig finds the configured path entry that applies to the collection type.
@@ -834,14 +854,6 @@ func findMatchingPathConfig(collectionType string, dirStructure integrations.Dir
 
 	collectionTypeLower := strings.ToLower(strings.TrimSpace(collectionType))
 	keys := sortedPathKeys(dirStructure.Paths)
-
-	// Standard collection types and their variable names (matching frontend format)
-	standardTypes := map[string]string{
-		"episode":  "<Episode>",
-		"sequence": "<Sequence>",
-		"shot":     "<Shot>",
-		"edit":     editDirectoryPlaceholder,
-	}
 
 	// Step A: explicit entity_type match or direct key lookup (deterministic order).
 	if collectionTypeLower != "" && collectionTypeLower != allEntityType {
@@ -863,106 +875,49 @@ func findMatchingPathConfig(collectionType string, dirStructure integrations.Dir
 		}
 	}
 
-	_, isStandard := standardTypes[collectionTypeLower]
-	if !isStandard {
-		for _, key := range keys {
-			if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
-				if pathConfigEntityType(data) == assetEntityType {
-					return data
-				}
+	// Step B: specificity fallback matching the collection type's own placeholder (e.g. <Episode>, <Scene>).
+	if match := findBestTemplateByPlaceholder(keys, dirStructure.Paths, placeholderForEntityType(collectionTypeLower)); match != nil {
+		return match
+	}
+
+	// Step C: generic asset fallback for non-hierarchy collection types (e.g. Character, Prop).
+	for _, key := range keys {
+		if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
+			if pathConfigEntityType(data) == assetEntityType {
+				return data
 			}
 		}
 	}
-
-	// Step B: specificity fallback for legacy/untyped configs and missing hierarchy levels.
-	varName := assetDirectoryPlaceholder
-	if v, ok := standardTypes[collectionTypeLower]; ok {
-		varName = v
-	}
-
-	hierarchyPlaceholders := []string{
-		"<Episode>",
-		"<Sequence>",
-		"<Shot>",
-		editDirectoryPlaceholder,
-		assetDirectoryPlaceholder,
-	}
-
-	var bestData map[string]interface{}
-	bestScore := 0
-	for _, key := range keys {
-		data, ok := dirStructure.Paths[key].(map[string]interface{})
-		if !ok {
-			continue
-		}
-		tmpl, ok := data["template"].(string)
-		if !ok || !strings.Contains(tmpl, varName) {
-			continue
-		}
-		score := countTrailingHierarchyPlaceholders(tmpl, varName, hierarchyPlaceholders)
-		if bestData == nil || score < bestScore {
-			bestData = data
-			bestScore = score
-		}
-	}
-
-	return bestData
+	return findBestTemplateByPlaceholder(keys, dirStructure.Paths, assetDirectoryPlaceholder)
 }
 
 // resolveTemplateVariables resolves variables in a template path.
-// Variables like <Episode>, <Sequence>, <Shot>, <Asset>, <CollectionType>, and <Category> are replaced with actual values.
 // The template is truncated at the collection's level to avoid unresolved variables.
 func resolveTemplateVariables(template string, collection integrations.ExternalCollection, collectionByID map[string]integrations.ExternalCollection, style string) string {
-	collectionTypeLower := strings.ToLower(collection.Type)
+	ownPlaceholder := placeholderForEntityType(collection.Type)
+	hasOwnPlaceholder := ownPlaceholder != "" && strings.Contains(template, ownPlaceholder)
 
-	// Standard variable mappings by collection type (matching frontend format)
-	typeToVar := map[string]string{
-		"episode":  "<Episode>",
-		"sequence": "<Sequence>",
-		"shot":     "<Shot>",
-		"edit":     editDirectoryPlaceholder,
-	}
-
-	// Truncate template at the collection's variable level
-	// For a sequence, "Episodes/<Episode>/<Sequence>/<Shot>" becomes "Episodes/<Episode>/<Sequence>"
-	if varName, ok := typeToVar[collectionTypeLower]; ok {
-		// Find the position of this collection's variable and truncate after it
-		idx := strings.Index(template, varName)
-		if idx != -1 {
-			template = template[:idx+len(varName)]
-		}
-	} else {
-		// For assets (non-standard types), truncate at <Asset>
-		idx := strings.Index(template, "<Asset>")
-		if idx != -1 {
-			template = template[:idx+len("<Asset>")]
-		}
+	if hasOwnPlaceholder {
+		idx := strings.Index(template, ownPlaceholder)
+		template = template[:idx+len(ownPlaceholder)]
+	} else if idx := strings.Index(template, assetDirectoryPlaceholder); idx != -1 {
+		template = template[:idx+len(assetDirectoryPlaceholder)]
 	}
 
 	result := template
-
-	// Build collection hierarchy for variable resolution
 	hierarchy := buildCollectionHierarchy(collection, collectionByID)
-
-	// Resolve standard type variables from hierarchy
 	for _, e := range hierarchy {
-		typeLower := strings.ToLower(e.Type)
-		if varName, ok := typeToVar[typeLower]; ok {
+		if varName := placeholderForEntityType(e.Type); varName != "" {
 			result = strings.ReplaceAll(result, varName, applyNamingStyle(e.Name, style))
 		}
 	}
 
-	// For assets, resolve <Asset> and <CollectionType>
-	if collectionTypeLower != "episode" && collectionTypeLower != "sequence" && collectionTypeLower != "shot" && collectionTypeLower != "edit" {
-		// This is an asset - resolve <Asset> with collection name
-		result = strings.ReplaceAll(result, "<Asset>", applyNamingStyle(collection.Name, style))
-		// Resolve <CollectionType> with collection type (like "Character", "Prop")
+	if !hasOwnPlaceholder {
+		result = strings.ReplaceAll(result, assetDirectoryPlaceholder, applyNamingStyle(collection.Name, style))
 		result = strings.ReplaceAll(result, "<CollectionType>", applyNamingStyle(collection.Type, style))
 		result = replaceCategoryVariable(result, collection, style)
 	}
 
-	// Remove any path segments that still contain unresolved variables
-	// This handles cases where parent collections are missing (e.g., sequence without episode)
 	return removeUnresolvedPathSegments(result)
 }
 
@@ -971,23 +926,14 @@ func resolveAssetTemplateVariables(template string, parentCollection integration
 	result := template
 	style := dirStructure.Style
 
-	typeToVar := map[string]string{
-		"episode":  "<Episode>",
-		"sequence": "<Sequence>",
-		"shot":     "<Shot>",
-		"edit":     editDirectoryPlaceholder,
-	}
-
 	hierarchy := buildCollectionHierarchy(parentCollection, collectionByID)
 	for _, e := range hierarchy {
-		typeLower := strings.ToLower(e.Type)
-		if varName, ok := typeToVar[typeLower]; ok {
+		if varName := placeholderForEntityType(e.Type); varName != "" {
 			result = strings.ReplaceAll(result, varName, applyNamingStyle(e.Name, style))
 		}
 	}
 
-	result = strings.ReplaceAll(result, "<Asset>", applyNamingStyle(parentCollection.Name, style))
-	result = strings.ReplaceAll(result, editDirectoryPlaceholder, applyNamingStyle(parentCollection.Name, style))
+	result = strings.ReplaceAll(result, assetDirectoryPlaceholder, applyNamingStyle(parentCollection.Name, style))
 	result = strings.ReplaceAll(result, "<CollectionType>", applyNamingStyle(parentCollection.Type, style))
 	result = replaceCategoryVariable(result, parentCollection, style)
 	assetType := asset.AssetType
@@ -1127,23 +1073,14 @@ func countAssetActions(assets []integrations.SyncAsset, action string) int {
 func resolveAssetTemplateVariablesWithoutOutput(template string, parentCollection integrations.ExternalCollection, asset integrations.ExternalAsset, collectionByID map[string]integrations.ExternalCollection, style, templateExtension string) string {
 	result := template
 
-	typeToVar := map[string]string{
-		"episode":  "<Episode>",
-		"sequence": "<Sequence>",
-		"shot":     "<Shot>",
-		"edit":     editDirectoryPlaceholder,
-	}
-
 	hierarchy := buildCollectionHierarchy(parentCollection, collectionByID)
 	for _, e := range hierarchy {
-		typeLower := strings.ToLower(e.Type)
-		if varName, ok := typeToVar[typeLower]; ok {
+		if varName := placeholderForEntityType(e.Type); varName != "" {
 			result = strings.ReplaceAll(result, varName, applyNamingStyle(e.Name, style))
 		}
 	}
 
-	result = strings.ReplaceAll(result, "<Asset>", applyNamingStyle(parentCollection.Name, style))
-	result = strings.ReplaceAll(result, editDirectoryPlaceholder, applyNamingStyle(parentCollection.Name, style))
+	result = strings.ReplaceAll(result, assetDirectoryPlaceholder, applyNamingStyle(parentCollection.Name, style))
 	result = strings.ReplaceAll(result, "<CollectionType>", applyNamingStyle(parentCollection.Type, style))
 	result = replaceCategoryVariable(result, parentCollection, style)
 	assetType := fallbackAssetTaskType(asset)
@@ -2819,6 +2756,7 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 	totalAssets := len(assetIds)
 	showProgress := previewPath != ""
 	integrationName := integration.Name()
+	statusMappingSupported := supportsStatusMapping(integration.GetInfo())
 
 	for i, assetId := range assetIds {
 
@@ -2834,7 +2772,7 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 		asset, err := repository.GetAsset(tx, assetId)
 		if err == nil {
 			assetName = asset.Name
-			if syncOptions.StatusMappings != nil && asset.StatusId != "" {
+			if statusMappingSupported && syncOptions.StatusMappings != nil && asset.StatusId != "" {
 				if sid, ok := syncOptions.StatusMappings[asset.StatusId]; ok {
 					externalStatusId = sid
 				}
