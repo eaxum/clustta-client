@@ -149,6 +149,27 @@ export class AuthenticationSpec {
              * @member
              * @type {string | undefined}
              */
+            this["developmentApiUrl"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["developmentIssuer"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["developmentResource"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
             this["clientId"] = undefined;
         }
         if (/** @type {any} */(false)) {
@@ -210,22 +231,22 @@ export class AuthenticationSpec {
      * @returns {AuthenticationSpec}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType1;
-        const $$createField8_0 = $$createType3;
-        const $$createField9_0 = $$createType3;
-        const $$createField10_0 = $$createType5;
+        const $$createField7_0 = $$createType1;
+        const $$createField11_0 = $$createType3;
+        const $$createField12_0 = $$createType3;
+        const $$createField13_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("scopes" in $$parsedSource) {
-            $$parsedSource["scopes"] = $$createField4_0($$parsedSource["scopes"]);
+            $$parsedSource["scopes"] = $$createField7_0($$parsedSource["scopes"]);
         }
         if ("login" in $$parsedSource) {
-            $$parsedSource["login"] = $$createField8_0($$parsedSource["login"]);
+            $$parsedSource["login"] = $$createField11_0($$parsedSource["login"]);
         }
         if ("validation" in $$parsedSource) {
-            $$parsedSource["validation"] = $$createField9_0($$parsedSource["validation"]);
+            $$parsedSource["validation"] = $$createField12_0($$parsedSource["validation"]);
         }
         if ("response" in $$parsedSource) {
-            $$parsedSource["response"] = $$createField10_0($$parsedSource["response"]);
+            $$parsedSource["response"] = $$createField13_0($$parsedSource["response"]);
         }
         return new AuthenticationSpec(/** @type {Partial<AuthenticationSpec>} */($$parsedSource));
     }

@@ -18,8 +18,14 @@
 
       <!-- Authentication Form -->
       <div v-else class="auth-form">
+        <div v-if="hasDevelopmentEndpoint" class="environment-selector">
+          <span :class="{ 'environment-active': !useDevelopment }">Live</span>
+          <ToggleSwitch :switchValueProp="useDevelopment" @click="toggleEnvironment" />
+          <span :class="{ 'environment-active': useDevelopment }">Development</span>
+        </div>
         <FormInput v-model="apiUrl" placeholder="Server URL" needsValidation
-          :valid="isApiUrlValid" :showValidation="!!apiUrl" :error="apiUrlError" />
+          :valid="isApiUrlValid" :showValidation="!!apiUrl" :error="apiUrlError"
+          :readonly="usesFixedEndpoint" />
         <div v-if="usesCredentialAuthentication" class="form-fields">
           <FormInput v-if="selectedIntegration.auth_type === 'password'" v-model="email" placeholder="Email address" needsValidation :valid="isEmailValid"
             :showValidation="!!email" />
@@ -65,6 +71,7 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import FormInput from '@/instances/desktop/components/FormInput.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
+import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -88,6 +95,7 @@ const email = ref('');
 const isAuthenticating = ref(false);
 const password = ref('');
 const selectedIntegration = ref(null);
+const useDevelopment = ref(false);
 
 // computed
 const title = computed(() => {
@@ -105,6 +113,14 @@ const usesBrowserAuthentication = computed(() => {
 
 const usesCredentialAuthentication = computed(() => {
   return ['password', 'token'].includes(selectedIntegration.value?.auth_type);
+});
+
+const usesFixedEndpoint = computed(() => {
+  return !!selectedIntegration.value?.api_url;
+});
+
+const hasDevelopmentEndpoint = computed(() => {
+  return !!selectedIntegration.value?.development_api_url;
 });
 
 const headerIcon = computed(() => {
@@ -145,6 +161,7 @@ const authenticate = async () => {
   try {
     const result = await integrationStore.authenticate(selectedIntegration.value.id, {
       api_url: apiUrl.value.trim(),
+      environment: useDevelopment.value ? 'development' : 'live',
       email: email.value,
       password: password.value,
       api_key: apiKey.value,
@@ -173,6 +190,7 @@ const clearSelection = () => {
   email.value = '';
   password.value = '';
   apiUrlError.value = '';
+  useDevelopment.value = false;
 };
 
 // Closes the modal.
@@ -221,9 +239,20 @@ const isAuthenticated = (integrationId) => {
 // Selects an integration for authentication.
 const selectIntegration = (integration) => {
   selectedIntegration.value = integration;
-  // Pre-fill API URL if already authenticated
   const existingUrl = integrationStore.getApiUrl(integration.id);
-  apiUrl.value = existingUrl || integration.api_url || '';
+  useDevelopment.value = !!integration.development_api_url
+    && existingUrl === integration.development_api_url;
+  apiUrl.value = existingUrl
+    || integration.api_url
+    || '';
+};
+
+const toggleEnvironment = () => {
+  if (!hasDevelopmentEndpoint.value || isAuthenticating.value) return;
+  useDevelopment.value = !useDevelopment.value;
+  apiUrl.value = useDevelopment.value
+    ? selectedIntegration.value.development_api_url
+    : selectedIntegration.value.api_url;
 };
 
 // Starts OAuth flow.
@@ -307,25 +336,46 @@ onMounted(async () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: .65rem;
   width: 100%;
 }
 
 .form-fields {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: .65rem;
 }
 
 .oauth-info {
   text-align: center;
-  padding: 20px;
+  padding: .5rem 1rem;
   color: var(--text);
+}
+
+.oauth-info p {
+  margin: 0;
 }
 
 .oauth-note {
   font-size: 12px;
-  margin-top: 8px;
+  margin-top: .35rem !important;
+}
+
+.environment-selector {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+
+.environment-active {
+  color: var(--text);
+}
+
+.auth-form :deep(.form-group) {
+  margin-bottom: 0;
 }
 
 .disconnect-section {

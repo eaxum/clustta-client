@@ -68,12 +68,13 @@ func (e *ExtensionClient) GetInfo() IntegrationInfo {
 		icon = "brick"
 	}
 	return IntegrationInfo{
-		ID:          manifest.ID,
-		Name:        manifest.Name,
-		Description: manifest.Description,
-		Icon:        icon,
-		AuthType:    manifest.Authentication.Type,
-		APIURL:      manifest.Authentication.APIURL,
+		ID:                manifest.ID,
+		Name:              manifest.Name,
+		Description:       manifest.Description,
+		Icon:              icon,
+		AuthType:          manifest.Authentication.Type,
+		APIURL:            manifest.Authentication.APIURL,
+		DevelopmentAPIURL: manifest.Authentication.DevelopmentAPIURL,
 	}
 }
 
@@ -218,7 +219,18 @@ func (e *ExtensionClient) activeToken(fallback string) (string, error) {
 	if credential.ExpiresAt == 0 || time.Now().Unix() < credential.ExpiresAt-60 {
 		return credential.AccessToken, nil
 	}
-	session, err := extensions.RefreshOIDC(e.manifest.Extension, credential.RefreshToken)
+	manifest := e.manifest.Extension
+	if strings.EqualFold(
+		strings.TrimRight(credential.ApiUrl, "/"),
+		strings.TrimRight(manifest.Authentication.DevelopmentAPIURL, "/"),
+	) {
+		manifest.Authentication.APIURL = manifest.Authentication.DevelopmentAPIURL
+		manifest.Authentication.Issuer = manifest.Authentication.DevelopmentIssuer
+		if manifest.Authentication.DevelopmentResource != "" {
+			manifest.Authentication.Resource = manifest.Authentication.DevelopmentResource
+		}
+	}
+	session, err := extensions.RefreshOIDC(manifest, credential.RefreshToken)
 	if err != nil {
 		return "", err
 	}

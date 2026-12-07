@@ -27,11 +27,14 @@ func TestManifestRejectsUnsafeEntrypoint(t *testing.T) {
 func TestManifestAcceptsOIDCAuthentication(t *testing.T) {
 	manifest := validTestManifest()
 	manifest.Authentication = AuthenticationSpec{
-		Type:     "oidc",
-		APIURL:   "https://api.example.com",
-		Issuer:   "https://identity.example.com",
-		ClientID: "clustta-desktop",
-		Scopes:   []string{"openid", "profile"},
+		Type:                "oidc",
+		APIURL:              "https://api.example.com",
+		Issuer:              "https://identity.example.com",
+		DevelopmentAPIURL:   "https://dev-api.example.com",
+		DevelopmentIssuer:   "https://dev-identity.example.com",
+		DevelopmentResource: "https://dev-api.example.com/external",
+		ClientID:            "clustta-desktop",
+		Scopes:              []string{"openid", "profile"},
 	}
 	data, err := json.Marshal(manifest)
 	if err != nil {
@@ -39,6 +42,48 @@ func TestManifestAcceptsOIDCAuthentication(t *testing.T) {
 	}
 	if _, err := ParseManifest(data); err != nil {
 		t.Fatalf("expected valid OIDC manifest: %v", err)
+	}
+}
+
+func TestManifestRejectsIncompleteOIDCDevelopmentEnvironment(t *testing.T) {
+	manifest := validTestManifest()
+	manifest.Authentication = AuthenticationSpec{
+		Type:              "oidc",
+		APIURL:            "https://api.example.com",
+		Issuer:            "https://identity.example.com",
+		DevelopmentAPIURL: "https://dev-api.example.com",
+		ClientID:          "clustta-desktop",
+		Scopes:            []string{"openid", "profile"},
+	}
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseManifest(data); err == nil {
+		t.Fatal("expected incomplete OIDC development environment to fail")
+	}
+}
+
+func TestAuthenticationForDevelopmentEnvironment(t *testing.T) {
+	spec := AuthenticationSpec{
+		APIURL:              "https://api.example.com",
+		Issuer:              "https://identity.example.com",
+		DevelopmentAPIURL:   "https://dev-api.example.com",
+		DevelopmentIssuer:   "https://dev-identity.example.com",
+		DevelopmentResource: "https://dev-api.example.com/external",
+	}
+	authentication, err := authenticationForEnvironment(spec, "development")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if authentication.APIURL != spec.DevelopmentAPIURL {
+		t.Fatalf("unexpected development API URL: %s", authentication.APIURL)
+	}
+	if authentication.Issuer != spec.DevelopmentIssuer {
+		t.Fatalf("unexpected development issuer: %s", authentication.Issuer)
+	}
+	if authentication.Resource != spec.DevelopmentResource {
+		t.Fatalf("unexpected development resource: %s", authentication.Resource)
 	}
 }
 

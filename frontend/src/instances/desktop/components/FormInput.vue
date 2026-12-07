@@ -4,6 +4,7 @@
     <div class="form-input-wrapper">
       <div class="form-input-container">
         <input ref="inputRef" :type="inputType" :value="modelValue" @input="handleInput" :disabled="disabled"
+          :readonly="readonly"
           :placeholder="placeholder" class="form-input" :class="{ 'has-icon': showValidation || isSecret }" />
         <div v-if="needsValidation && showValidation" class="form-input-icon">
           <ActionButton v-if="error" :icon="getAppIcon('alert')" :isInactive="true" useAlert :showLabel="false" />
@@ -76,6 +77,10 @@ const props = defineProps({
     default: ''
   },
   needsValidation: {
+    type: Boolean,
+    default: false
+  },
+  readonly: {
     type: Boolean,
     default: false
   },

@@ -340,6 +340,13 @@ export class IntegrationInfo {
              */
             this["api_url"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["development_api_url"] = undefined;
+        }
         if (!("configured" in $$source)) {
             /**
              * User has authenticated

@@ -21,6 +21,8 @@ import (
 const (
 	authRequestTimeout  = 30 * time.Second
 	oidcCallbackTimeout = 5 * time.Minute
+	oidcCallbackAddress = "127.0.0.1:43827"
+	oidcCallbackPath    = "/oauth/callback"
 )
 
 // AuthSession is the provider-neutral result of a core-owned authentication flow.
@@ -37,15 +39,20 @@ type AuthSession struct {
 
 // Authenticate performs a manifest-declared exchange without exposing credentials to JavaScript.
 func Authenticate(manifest Manifest, credentials map[string]string) (AuthSession, error) {
-	apiURLValue := strings.TrimSpace(credentials["api_url"])
+	authentication, err := authenticationForEnvironment(manifest.Authentication, credentials["environment"])
+	if err != nil {
+		return AuthSession{Error: err.Error()}, err
+	}
+	apiURLValue := strings.TrimSpace(authentication.APIURL)
 	if apiURLValue == "" {
-		apiURLValue = manifest.Authentication.APIURL
+		apiURLValue = strings.TrimSpace(credentials["api_url"])
 	}
 	apiURL, err := validateAPIURL(apiURLValue)
 	if err != nil {
 		return AuthSession{Error: err.Error()}, err
 	}
-	switch manifest.Authentication.Type {
+	manifest.Authentication = authentication
+	switch authentication.Type {
 	case "password":
 		return authenticatePassword(manifest.Authentication, apiURL, credentials)
 	case "token":
@@ -62,9 +69,28 @@ func Authenticate(manifest Manifest, credentials map[string]string) (AuthSession
 		}
 		return AuthSession{Success: true, AccessToken: token}, nil
 	case "oidc":
-		return authenticateOIDC(manifest.Authentication)
+		return authenticateOIDC(authentication)
 	default:
 		return AuthSession{Error: "authentication method is not implemented"}, errors.New("authentication method is not implemented")
+	}
+}
+
+func authenticationForEnvironment(spec AuthenticationSpec, environment string) (AuthenticationSpec, error) {
+	switch strings.TrimSpace(environment) {
+	case "", "live":
+		return spec, nil
+	case "development":
+		if spec.DevelopmentAPIURL == "" || spec.DevelopmentIssuer == "" {
+			return AuthenticationSpec{}, errors.New("extension does not declare a development environment")
+		}
+		spec.APIURL = spec.DevelopmentAPIURL
+		spec.Issuer = spec.DevelopmentIssuer
+		if spec.DevelopmentResource != "" {
+			spec.Resource = spec.DevelopmentResource
+		}
+		return spec, nil
+	default:
+		return AuthenticationSpec{}, errors.New("unsupported integration environment")
 	}
 }
 
@@ -127,14 +153,14 @@ func authenticateOIDC(spec AuthenticationSpec) (AuthSession, error) {
 	if err != nil {
 		return AuthSession{}, err
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := net.Listen("tcp", oidcCallbackAddress)
 	if err != nil {
 		return AuthSession{}, fmt.Errorf("start OIDC callback server: %w", err)
 	}
-	callbackURL := fmt.Sprintf("http://127.0.0.1:%d/oauth/callback", listener.Addr().(*net.TCPAddr).Port)
+	callbackURL := "http://" + oidcCallbackAddress + oidcCallbackPath
 	result := make(chan oidcCallbackResult, 1)
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /oauth/callback", func(writer http.ResponseWriter, request *http.Request) {
+	mux.HandleFunc("GET "+oidcCallbackPath, func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if request.URL.Query().Get("state") != state {
 			http.Error(writer, "Authentication failed: invalid state.", http.StatusBadRequest)

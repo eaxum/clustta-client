@@ -192,13 +192,14 @@ type SyncPreviewSummary struct {
 
 // IntegrationInfo contains metadata about an integration for UI display.
 type IntegrationInfo struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Icon        string `json:"icon"`
-	AuthType    string `json:"auth_type"` // "password", "oauth", "token"
-	APIURL      string `json:"api_url,omitempty"`
-	Configured  bool   `json:"configured"` // User has authenticated
+	ID                string `json:"id"`
+	Name              string `json:"name"`
+	Description       string `json:"description"`
+	Icon              string `json:"icon"`
+	AuthType          string `json:"auth_type"` // "password", "oauth", "token"
+	APIURL            string `json:"api_url,omitempty"`
+	DevelopmentAPIURL string `json:"development_api_url,omitempty"`
+	Configured        bool   `json:"configured"` // User has authenticated
 }
 
 // TypeMapping maps an external type name to a Clustta type.

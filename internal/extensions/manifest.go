@@ -41,17 +41,20 @@ type Manifest struct {
 
 // AuthenticationSpec declares the core-owned authentication exchange.
 type AuthenticationSpec struct {
-	Type       string            `json:"type"`
-	APIURL     string            `json:"apiUrl,omitempty"`
-	Issuer     string            `json:"issuer,omitempty"`
-	ClientID   string            `json:"clientId,omitempty"`
-	Scopes     []string          `json:"scopes,omitempty"`
-	Resource   string            `json:"resource,omitempty"`
-	Header     string            `json:"header,omitempty"`
-	Scheme     string            `json:"scheme,omitempty"`
-	Login      *AuthRequestSpec  `json:"login,omitempty"`
-	Validation *AuthRequestSpec  `json:"validation,omitempty"`
-	Response   *AuthResponseSpec `json:"response,omitempty"`
+	Type                string            `json:"type"`
+	APIURL              string            `json:"apiUrl,omitempty"`
+	Issuer              string            `json:"issuer,omitempty"`
+	DevelopmentAPIURL   string            `json:"developmentApiUrl,omitempty"`
+	DevelopmentIssuer   string            `json:"developmentIssuer,omitempty"`
+	DevelopmentResource string            `json:"developmentResource,omitempty"`
+	ClientID            string            `json:"clientId,omitempty"`
+	Scopes              []string          `json:"scopes,omitempty"`
+	Resource            string            `json:"resource,omitempty"`
+	Header              string            `json:"header,omitempty"`
+	Scheme              string            `json:"scheme,omitempty"`
+	Login               *AuthRequestSpec  `json:"login,omitempty"`
+	Validation          *AuthRequestSpec  `json:"validation,omitempty"`
+	Response            *AuthResponseSpec `json:"response,omitempty"`
 }
 
 // AuthRequestSpec describes an authentication HTTP request without secrets.
@@ -160,6 +163,28 @@ func (a AuthenticationSpec) validate() error {
 		}
 		if !containsString(a.Scopes, "openid") {
 			return errors.New("OIDC scopes must include openid")
+		}
+		if (a.DevelopmentAPIURL == "") != (a.DevelopmentIssuer == "") {
+			return errors.New("OIDC development environment requires both developmentApiUrl and developmentIssuer")
+		}
+		if a.DevelopmentResource != "" && a.DevelopmentIssuer == "" {
+			return errors.New("OIDC development resource requires a development environment")
+		}
+		if a.DevelopmentIssuer != "" {
+			developmentIssuer, err := url.Parse(a.DevelopmentIssuer)
+			if err != nil || developmentIssuer.Scheme != "https" || developmentIssuer.Host == "" {
+				return errors.New("OIDC development issuer must be an HTTPS URL")
+			}
+			developmentAPIURL, err := url.Parse(a.DevelopmentAPIURL)
+			if err != nil || developmentAPIURL.Scheme != "https" || developmentAPIURL.Host == "" {
+				return errors.New("OIDC development API URL must be an HTTPS URL")
+			}
+			if a.DevelopmentResource != "" {
+				developmentResource, err := url.Parse(a.DevelopmentResource)
+				if err != nil || developmentResource.Scheme != "https" || developmentResource.Host == "" {
+					return errors.New("OIDC development resource must be an HTTPS URL")
+				}
+			}
 		}
 	case "oauth2":
 	case "none":
