@@ -804,11 +804,13 @@ func V1GetLatestAsset(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	ctx, cancel := context.WithCancel(context.Background())
 	idempotencyKey, ok := requiredOperationKey(w, r, project.Id, asset.Id, "get-latest")
 	if !ok {
+		cancel()
 		return
 	}
-	job := startJob("get-latest", idempotencyKey, true, func(update func(string, int)) (any, error) {
+	job := startJobWithCancel("get-latest", idempotencyKey, true, cancel, func(update func(string, int)) (any, error) {
 		remoteURL, err := utils.ResolveProjectRemoteURL(project.Uri)
 		if err != nil {
 			return nil, err
@@ -821,14 +823,16 @@ func V1GetLatestAsset(w http.ResponseWriter, r *http.Request) {
 		if err = syncService.UpdateProject(project.Uri, remoteURL); err != nil {
 			return nil, err
 		}
+		if err = ctx.Err(); err != nil {
+			return nil, err
+		}
 		update("Restoring latest asset", 50)
-		checkpointService := &services.CheckpointService{}
 		assetIDs := []string{asset.Id}
 		var result services.FetchResult
 		if body.AllowModified {
-			result, err = checkpointService.Revert(project.Uri, remoteURL, assetIDs)
+			result, err = services.RevertContext(ctx, project.Uri, remoteURL, assetIDs)
 		} else {
-			result, err = checkpointService.RevertUnmodified(project.Uri, remoteURL, assetIDs)
+			result, err = services.RevertUnmodifiedContext(ctx, project.Uri, remoteURL, assetIDs)
 		}
 		if err != nil {
 			return nil, err
@@ -1376,19 +1380,23 @@ func V1BuildAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
 	idempotencyKey := operationKey(r, project.Id, asset.Id, "build:"+body.PlanFingerprint)
-	job := startJob("build", idempotencyKey, true, func(update func(string, int)) (any, error) {
+	job := startJobWithCancel("build", idempotencyKey, true, cancel, func(update func(string, int)) (any, error) {
 		update("Revalidating dependency plan", 10)
 		remoteURL, err := utils.ResolveProjectRemoteURL(project.Uri)
 		if err != nil {
 			return nil, err
 		}
-		buildResult, err := services.ExecuteDependencyBuildPlanDirect(
+		buildResult, err := services.ExecuteDependencyBuildPlanContext(
+			ctx,
 			project.Uri,
 			remoteURL,
 			asset.Id,
 			body.PlanFingerprint,
+			nil,
 			body.AllowModified,
+			update,
 		)
 		if err != nil {
 			return nil, err
@@ -1451,19 +1459,21 @@ func V1RevertAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
 	idempotencyKey := operationKey(r, project.Id, asset.Id, "revert:"+body.CheckpointID)
-	job := startJob("revert", idempotencyKey, true, func(update func(string, int)) (any, error) {
+	job := startJobWithCancel("revert", idempotencyKey, true, cancel, func(update func(string, int)) (any, error) {
 		update("Restoring checkpoint", 20)
 		remoteURL, err := utils.ResolveProjectRemoteURL(project.Uri)
 		if err != nil {
 			return nil, err
 		}
-		checkpointService := &services.CheckpointService{}
-		if err = checkpointService.RevertToCheckpoint(
+		if err = services.RevertToCheckpointActivity(
+			ctx,
 			project.Uri,
 			remoteURL,
 			asset.Id,
 			body.CheckpointID,
+			update,
 		); err != nil {
 			return nil, err
 		}

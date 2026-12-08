@@ -51,13 +51,15 @@ func getContext() context.Context {
 
 func clearChunkCache(projectPath string, dbConn *sqlx.DB) error {
 	return reclaimChunkCache(projectPath, dbConn, func() {
-		application.Get().Event.Emit("progress-update", output.ProgressReport{
-			Title:      "Reclaiming archive space",
-			Message:    "Compacting project archive",
-			Percentage: 99,
-			Current:    1,
-			Total:      1,
-		})
+		if app := application.Get(); app != nil {
+			app.Event.Emit("progress-update", output.ProgressReport{
+				Title:      "Reclaiming archive space",
+				Message:    "Compacting project archive",
+				Percentage: 99,
+				Current:    1,
+				Total:      1,
+			})
+		}
 	})
 }
 

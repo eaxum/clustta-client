@@ -109,7 +109,9 @@ func (c *CheckpointService) RevertToCheckpoint(projectPath, remoteUrl, assetId, 
 				if !ok {
 					return
 				}
-				app.Event.Emit("progress-update", progress)
+				if app != nil {
+					app.Event.Emit("progress-update", progress)
+				}
 			}
 		}
 	}()
@@ -162,17 +164,20 @@ func (c *CheckpointService) RevertToCheckpoint(projectPath, remoteUrl, assetId, 
 			if ctx.Err() != nil {
 				return
 			}
-			currentSize := utils.BytesToHumanReadable(current)
-			totalSize := utils.BytesToHumanReadable(total)
+			percentage := 0.0
+			if total > 0 {
+				percentage = float64(current) / float64(total) * 99
+			}
 			select {
 			case <-ctx.Done():
 				return
 			case progressChan <- output.ProgressReport{
-				Title:      "Downloading Checkpoint",
-				Message:    fmt.Sprintf("Receiving %s/%s", currentSize, totalSize),
-				Percentage: (float64(current) / float64(total) * 99),
-				Current:    1,
-				Total:      1,
+				Title:        "Downloading Checkpoint",
+				Message:      message,
+				Percentage:   percentage,
+				Current:      1,
+				Total:        1,
+				ExtraMessage: extraMessage,
 			}:
 			default: // Skip progress update if channel is full
 			}
@@ -210,14 +215,20 @@ func (c *CheckpointService) RevertToCheckpoint(projectPath, remoteUrl, assetId, 
 	defer tx.Rollback()
 
 	callBack := func(current int, total int, message string, extraMessage string) {
+		percentage := 0.0
+		if total > 0 {
+			percentage = float64(current) / float64(total) * 100
+		}
 		progress := output.ProgressReport{
 			Title:      "Reverting Asset",
 			Message:    asset.Name,
-			Percentage: float64(current) / float64(total) * 100,
+			Percentage: percentage,
 			Current:    1,
 			Total:      1,
 		}
-		app.Event.Emit("progress-update", progress)
+		if app != nil {
+			app.Event.Emit("progress-update", progress)
+		}
 	}
 	err = repository.RevertToCheckpoint(tx, checkpointId, asset.GetFilePath(), callBack)
 	if err != nil {
@@ -238,7 +249,9 @@ func (c *CheckpointService) RevertToCheckpoint(projectPath, remoteUrl, assetId, 
 		Current:    1,
 		Total:      1,
 	}
-	app.Event.Emit("progress-update", progress)
+	if app != nil {
+		app.Event.Emit("progress-update", progress)
+	}
 	return nil
 }
 
@@ -1014,16 +1027,155 @@ func (c *CheckpointService) GetTimeline(projectPath string) ([]repository.Compat
 // Revert reverts multiple assets to their latest checkpoints.
 // Downloads missing chunks if needed and supports cancellation.
 func (c *CheckpointService) Revert(projectPath, remoteUrl string, assetIds []string) (FetchResult, error) {
-	return c.revert(projectPath, remoteUrl, assetIds, true)
+	return c.revert(context.Background(), projectPath, remoteUrl, assetIds, true)
 }
 
 // RevertUnmodified restores latest checkpoints without overwriting modified files.
 func (c *CheckpointService) RevertUnmodified(projectPath, remoteUrl string, assetIds []string) (FetchResult, error) {
-	return c.revert(projectPath, remoteUrl, assetIds, false)
+	return c.revert(context.Background(), projectPath, remoteUrl, assetIds, false)
 }
 
-func (c *CheckpointService) revert(projectPath, remoteUrl string, assetIds []string, allowModified bool) (FetchResult, error) {
-	action, err := beginTransfer(context.Background(), projectPath, "fetch", "Fetching assets")
+// RevertContext reverts multiple assets to their latest checkpoints using the provided context.
+func RevertContext(ctx context.Context, projectPath, remoteUrl string, assetIds []string) (FetchResult, error) {
+	return (&CheckpointService{}).revert(ctx, projectPath, remoteUrl, assetIds, true)
+}
+
+// RevertUnmodifiedContext restores latest checkpoints without overwriting modified files using the provided context.
+func RevertUnmodifiedContext(ctx context.Context, projectPath, remoteUrl string, assetIds []string) (FetchResult, error) {
+	return (&CheckpointService{}).revert(ctx, projectPath, remoteUrl, assetIds, false)
+}
+
+// RevertToCheckpointActivity reverts a single asset to a specific checkpoint via the Activity Panel.
+func RevertToCheckpointActivity(
+	ctx context.Context,
+	projectPath, remoteUrl, assetId, checkpointId string,
+	onProgress func(message string, percentage int),
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	action, err := beginTransfer(ctx, projectPath, "revert", "Reverting asset")
+	if err != nil {
+		return err
+	}
+	if err = action.prepareAndWait([]string{assetId}, "", checkpointId); err != nil {
+		action.finish(err)
+		return err
+	}
+	err = revertToCheckpointAction(action, remoteUrl, assetId, checkpointId, onProgress)
+	action.finish(err)
+	return err
+}
+
+func revertToCheckpointAction(
+	action *transferAction,
+	remoteUrl, assetId, checkpointId string,
+	onProgress func(message string, percentage int),
+) error {
+	if err := action.ctx.Err(); err != nil {
+		return err
+	}
+	dbConn, err := utils.OpenDb(action.path)
+	if err != nil {
+		return err
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	asset, err := repository.GetAsset(tx, assetId)
+	if err != nil {
+		return err
+	}
+	checkpoint, err := repository.GetCheckpoint(tx, checkpointId)
+	if err != nil {
+		return err
+	}
+	if checkpoint.Trashed || checkpoint.AssetId != assetId {
+		return fmt.Errorf("checkpoint %s is not active for asset %s", checkpointId, assetId)
+	}
+	fileState, err := captureTransferFile(asset.GetFilePath())
+	if err != nil {
+		return err
+	}
+	hasMissingChunks, err := checkpoint.HasMissingChunks(tx)
+	if err != nil {
+		return err
+	}
+	if err := action.authorize(tx, []string{assetId}, hasMissingChunks); err != nil {
+		return err
+	}
+	if err = tx.Rollback(); err != nil {
+		return err
+	}
+
+	if hasMissingChunks {
+		downloadCallback := func(current, total int, message, extraMessage string) {
+			action.downloaded(current, total, message, extraMessage)
+			if onProgress != nil {
+				pct := 10
+				if total > 0 {
+					pct = max(10, min(80, int(float64(current)/float64(total)*80)))
+				}
+				onProgress(message, pct)
+			}
+		}
+		if err = sync_service.DownloadCheckpoint(action.ctx, action.path, remoteUrl, checkpointId, action.user.Id, downloadCallback); err != nil {
+			if errors.Is(err, syscall.ECONNREFUSED) {
+				return errors.New("download failed, connection refused")
+			}
+			return fmt.Errorf("download failed: %w", err)
+		}
+	}
+
+	if err := action.ctx.Err(); err != nil {
+		return err
+	}
+	releaseWrite, err := transfer.Write(action.ctx, action.path)
+	if err != nil {
+		return err
+	}
+	defer releaseWrite()
+
+	tx, err = dbConn.Beginx()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := action.authorize(tx, []string{assetId}, false); err != nil {
+		return err
+	}
+	if err := fileState.verify(asset.GetFilePath()); err != nil {
+		return err
+	}
+	rebuildCallback := func(current, total int, message, extraMessage string) {
+		action.rebuilding(0, 1, current, total, asset.Name)
+		if onProgress != nil {
+			fraction := 0.0
+			if total > 0 {
+				fraction = min(max(float64(current)/float64(total), 0), 1)
+			}
+			onProgress("Restoring "+asset.Name, 80+int(fraction*19))
+		}
+	}
+	if err = repository.RevertToCheckpoint(tx, checkpointId, asset.GetFilePath(), rebuildCallback); err != nil {
+		return err
+	}
+	if err = tx.Rollback(); err != nil {
+		return err
+	}
+	action.restored([]string{assetId})
+	return nil
+}
+
+func (c *CheckpointService) revert(ctx context.Context, projectPath, remoteUrl string, assetIds []string, allowModified bool) (FetchResult, error) {
+	if err := ctx.Err(); err != nil {
+		return FetchResult{}, err
+	}
+	action, err := beginTransfer(ctx, projectPath, "fetch", "Fetching assets")
 	if err != nil {
 		return FetchResult{}, err
 	}
@@ -1207,10 +1359,34 @@ func (c *CheckpointService) ExecuteDependencyBuildPlan(
 	selectedAssetIds []string,
 	allowModified bool,
 ) (models.DependencyBuildResult, error) {
+	return ExecuteDependencyBuildPlanContext(
+		context.Background(),
+		projectPath,
+		remoteUrl,
+		rootAssetId,
+		expectedFingerprint,
+		selectedAssetIds,
+		allowModified,
+		nil,
+	)
+}
+
+// ExecuteDependencyBuildPlanContext queues and restores a revalidated exact-checkpoint plan
+// using the caller's cancellable context and Activity Panel coordination.
+func ExecuteDependencyBuildPlanContext(
+	ctx context.Context,
+	projectPath, remoteUrl, rootAssetId, expectedFingerprint string,
+	selectedAssetIds []string,
+	allowModified bool,
+	onProgress func(message string, percentage int),
+) (models.DependencyBuildResult, error) {
 	if expectedFingerprint == "" {
 		return models.DependencyBuildResult{}, errors.New("build plan fingerprint is required")
 	}
-	action, err := beginTransfer(context.Background(), projectPath, "build", "Download with dependencies")
+	if err := ctx.Err(); err != nil {
+		return models.DependencyBuildResult{}, err
+	}
+	action, err := beginTransfer(ctx, projectPath, "build", "Download with dependencies")
 	if err != nil {
 		return models.DependencyBuildResult{}, err
 	}
@@ -1218,7 +1394,7 @@ func (c *CheckpointService) ExecuteDependencyBuildPlan(
 		action.finish(err)
 		return models.DependencyBuildResult{}, err
 	}
-	result, err := c.executeDependencyBuildPlan(
+	result, err := (&CheckpointService{}).executeDependencyBuildPlan(
 		action.ctx,
 		action.path,
 		remoteUrl,
@@ -1229,75 +1405,35 @@ func (c *CheckpointService) ExecuteDependencyBuildPlan(
 		action.user.Id,
 		true,
 		dependencyBuildProgress{
-			downloaded: action.downloaded,
-			rebuilding: action.rebuilding,
-			restored:   action.restored,
+			downloaded: func(current, total int, message, extra string) {
+				action.downloaded(current, total, message, extra)
+				if onProgress != nil {
+					pct := 10
+					if total > 0 {
+						pct = max(10, min(80, int(float64(current)/float64(total)*80)))
+					}
+					onProgress(message, pct)
+				}
+			},
+			rebuilding: func(index, count, current, total int, name string) {
+				action.rebuilding(index, count, current, total, name)
+				if onProgress != nil {
+					fraction := 0.0
+					if total > 0 {
+						fraction = min(max(float64(current)/float64(total), 0), 1)
+					}
+					pct := 80
+					if count > 0 {
+						pct = 80 + int((float64(index)+fraction)/float64(count)*19)
+					}
+					onProgress("Restoring "+name, pct)
+				}
+			},
+			restored: action.restored,
 		},
 	)
 	action.finish(err)
 	return result, err
-}
-
-// ExecuteDependencyBuildPlanDirect runs a build admitted by an external job queue.
-func ExecuteDependencyBuildPlanDirect(
-	projectPath, remoteUrl, rootAssetId, expectedFingerprint string,
-	allowModified bool,
-) (models.DependencyBuildResult, error) {
-	if expectedFingerprint == "" {
-		return models.DependencyBuildResult{}, errors.New("build plan fingerprint is required")
-	}
-	releaseTransfer, err := transfer.Exclusive(projectPath)
-	if err != nil {
-		return models.DependencyBuildResult{}, err
-	}
-	defer releaseTransfer()
-	defer reset()
-
-	ctx := getContext()
-	user, err := auth_service.GetActiveUser()
-	if err != nil {
-		return models.DependencyBuildResult{}, err
-	}
-	app := application.Get()
-	progress := dependencyBuildProgress{
-		downloaded: func(current, total int, message, extraMessage string) {
-			if ctx.Err() != nil || app == nil {
-				return
-			}
-			app.Event.Emit("progress-update", output.ProgressReport{
-				Title:        "Downloading files",
-				Message:      message,
-				Percentage:   float64(current) / float64(total) * 100,
-				Current:      current,
-				Total:        total,
-				ExtraMessage: extraMessage,
-			})
-		},
-		rebuilding: func(index, count, current, total int, name string) {
-			if app == nil {
-				return
-			}
-			app.Event.Emit("progress-update", output.ProgressReport{
-				Title:      "Download with dependencies",
-				Message:    name,
-				Percentage: float64(current) / float64(total) * 100,
-				Current:    index + 1,
-				Total:      count,
-			})
-		},
-	}
-	return (&CheckpointService{}).executeDependencyBuildPlan(
-		ctx,
-		projectPath,
-		remoteUrl,
-		rootAssetId,
-		expectedFingerprint,
-		nil,
-		allowModified,
-		user.Id,
-		false,
-		progress,
-	)
 }
 
 func prepareDependencyBuildActivity(
@@ -1532,9 +1668,6 @@ func (c *CheckpointService) executeDependencyBuildPlan(
 			progress.restored(restoredIds)
 		}
 	}
-	if err = clearChunkCache(projectPath, dbConn); err != nil {
-		return result, err
-	}
 	result.PlanFingerprint = plan.Fingerprint
 	return result, nil
 }
@@ -1573,7 +1706,9 @@ func (c *CheckpointService) RevertAssetPaths(projectPath, remoteUrl string, asse
 				if !ok {
 					return
 				}
-				app.Event.Emit("progress-update", progress)
+				if app != nil {
+					app.Event.Emit("progress-update", progress)
+				}
 			}
 		}
 	}()
@@ -1766,7 +1901,9 @@ func (c *CheckpointService) RevertProject(projectPath, remoteUrl string, checkpo
 				if !ok {
 					return
 				}
-				app.Event.Emit("progress-update", progress)
+				if app != nil {
+					app.Event.Emit("progress-update", progress)
+				}
 			}
 		}
 	}()
@@ -1901,7 +2038,9 @@ func (c *CheckpointService) RevertProject(projectPath, remoteUrl string, checkpo
 					Current:    i + 1,
 					Total:      totalAssets,
 				}
-				app.Event.Emit("progress-update", progress)
+				if app != nil {
+					app.Event.Emit("progress-update", progress)
+				}
 				tx.Rollback()
 				continue // Skip if the file is already in the correct state
 			}

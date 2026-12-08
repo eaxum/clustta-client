@@ -105,7 +105,7 @@ func (a *transferAction) finish(err error) {
 	if settingsErr != nil {
 		log.Printf("Reading chunk cleanup preference: %s", settingsErr)
 	}
-	if metadataOnly && err == nil && a.kind == "fetch" {
+	if metadataOnly && err == nil && (a.kind == "fetch" || a.kind == "build" || a.kind == "revert") {
 		transfer.CleanupWhenIdle(a.path, func() {
 			db, cleanupErr := utils.OpenDb(a.path)
 			if cleanupErr == nil {

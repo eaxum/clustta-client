@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -67,6 +68,39 @@ func TestCancelRejectsNonCancellableJob(t *testing.T) {
 	if _, err := cancelJob(job.ID); err != errNotCancelable {
 		t.Fatalf("expected errNotCancelable, got %v", err)
 	}
+}
+
+func TestCancelJobCancelsOperationContext(t *testing.T) {
+	resetJobsForTest()
+	ctx, cancel := context.WithCancel(context.Background())
+	started := make(chan struct{})
+	job := startJobWithCancel("build", "", true, cancel, func(func(string, int)) (any, error) {
+		close(started)
+		<-ctx.Done()
+		return nil, ctx.Err()
+	})
+
+	<-started
+	cancelled, err := cancelJob(job.ID)
+	if err != nil {
+		t.Fatalf("cancelJob failed: %v", err)
+	}
+	if cancelled.Status != jobCancelling && cancelled.Status != jobCancelled {
+		t.Fatalf("unexpected status after cancelJob: %s", cancelled.Status)
+	}
+
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		current, err := getJob(job.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if current.Status == jobCancelled {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("job did not transition to cancelled")
 }
 
 func resetJobsForTest() {

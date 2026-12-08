@@ -30,7 +30,12 @@
       </div>
 
       <div class="progress-bar-loader tint">
-        <ProgressBar :assetProgress="notificationStore.getProgress.percentage" v-stop-propagation />
+        <ProgressBar
+          :assetProgress="notificationStore.getProgress.percentage"
+          :savedProgress="transferProgress.savedPercentage"
+          :savedTooltip="transferProgress.saved > 0 ? t('activity.savedTooltip', { size: utils.formatBytes(transferProgress.saved, 2) }) : ''"
+          :downloadedTooltip="transferProgress.downloading ? t('activity.downloadedTooltip', { size: utils.formatBytes(transferProgress.downloaded, 2) }) : ''"
+          v-stop-propagation />
       </div>
 
       <div class="pop-up-actions">
@@ -68,6 +73,11 @@ import emitter from '@/lib/mitt';
 import { useStageStore } from '@/stores/stages';
 import { useIconStore } from '@/stores/icons';
 import { usePlatformStore } from '@/stores/platform';
+import { progressBarTransfer } from '@/lib/activity';
+import utils from '@/services/utils';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const platformStore = usePlatformStore();
 
@@ -100,6 +110,8 @@ const files = ref(214);
 // timers
 const progressDelay = 100;
 let progressTimer = null;
+
+const transferProgress = computed(() => progressBarTransfer(notificationStore.getProgress));
 
 const progressIcon = computed(() => {
   const message = notificationStore.getProgress.message?.toLowerCase() || '';
@@ -438,7 +450,7 @@ onBeforeUnmount(() => {
 .progress-bar-loader {
   position: relative;
   width: 100%;
-  height: .2rem;
+  height: .3rem;
   border-radius: 999px;
   /* background-color: white; */
 

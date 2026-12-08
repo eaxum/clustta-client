@@ -1,4 +1,4 @@
-import { activityTransferProgress } from './activity.js';
+import { activityTransferProgress, progressBarTransfer } from './activity.js';
 import { sentenceCase, activityTransferSizes, activitySavedSize } from './activity.js';
 import { formatError, isCancellationError } from './errors.js';
 import assert from 'node:assert/strict';
@@ -147,4 +147,50 @@ test('transfer segments partition progress without counting saved data as downlo
   assert.equal(activityTransferProgress({ ...operation, extra_message: 'Data saved: 300 MB (100.00%)' }).downloadedPercentage, 0);
   assert.equal(activityTransferProgress({ ...operation, extra_message: '' }).downloadedPercentage, 60);
   assert.deepEqual(activityTransferProgress({}), { downloading: false, phase: 'preparing', saved: 0, downloaded: 0, savedPercentage: 0, downloadedPercentage: 0 });
+});
+
+test('progressBarTransfer separates cached and newly downloaded progress segments', () => {
+  const partial = progressBarTransfer({
+    percentage: 60,
+    message: 'Receiving 300 MB/500 MB',
+    extra_message: 'Data saved: 100 MB (33.33%)',
+  });
+  assert.equal(partial.downloading, true);
+  assert.equal(partial.saved, 100 * 1024 ** 2);
+  assert.equal(partial.downloaded, 200 * 1024 ** 2);
+  assert.equal(partial.savedPercentage, 20);
+  assert.equal(partial.downloadedPercentage, 40);
+
+  const allCached = progressBarTransfer({
+    percentage: 60,
+    message: 'Receiving 300 MB/500 MB',
+    extra_message: 'Data saved: 300 MB (100.00%)',
+  });
+  assert.equal(allCached.savedPercentage, 60);
+  assert.equal(allCached.downloadedPercentage, 0);
+
+  const noCached = progressBarTransfer({
+    percentage: 60,
+    message: 'Receiving 300 MB/500 MB',
+    extra_message: '',
+  });
+  assert.equal(noCached.savedPercentage, 0);
+  assert.equal(noCached.downloadedPercentage, 60);
+
+  const rebuilding = progressBarTransfer({
+    percentage: 60,
+    message: 'Scene.blend',
+    extra_message: 'Data saved: 100 MB (33.33%)',
+  });
+  assert.equal(rebuilding.downloading, false);
+  assert.equal(rebuilding.savedPercentage, 0);
+  assert.equal(rebuilding.downloadedPercentage, 60);
+
+  assert.deepEqual(progressBarTransfer({}), {
+    downloading: false,
+    saved: 0,
+    downloaded: 0,
+    savedPercentage: 0,
+    downloadedPercentage: 0,
+  });
 });

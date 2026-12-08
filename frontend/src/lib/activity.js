@@ -41,6 +41,22 @@ export function activityTransferProgress(operation) {
   };
 }
 
+export function progressBarTransfer(progress) {
+  const message = progress?.message || '';
+  const downloading = /^Receiving /.test(message);
+  const received = downloading ? parseByteSize(activityTransferSizes({ message }).split('/')[0]) : 0;
+  const saved = downloading ? Math.min(received, parseByteSize(activitySavedSize(progress || {}))) : 0;
+  const percentage = Math.min(100, Math.max(0, Number(progress?.percentage) || 0));
+  const savedPercentage = downloading && received > 0 ? percentage * saved / received : 0;
+  return {
+    downloading,
+    saved,
+    downloaded: Math.max(0, received - saved),
+    savedPercentage,
+    downloadedPercentage: Math.max(0, percentage - savedPercentage),
+  };
+}
+
 export function activityDisplayName(operation) {
   if (['Fetching assets', 'Downloading checkpoint'].includes(operation.title)) {
     return sentenceCase(operation.assets.map((asset) => `${asset.name}${asset.extension || ''}`).join(', ') || operation.title);

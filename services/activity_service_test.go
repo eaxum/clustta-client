@@ -5,6 +5,7 @@ import (
 	"clustta/internal/repository/models"
 	"clustta/output"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,5 +81,24 @@ func TestActivityRebuildingProgressSpansAllAssets(t *testing.T) {
 				t.Fatalf("progress = %v, want %v", operation.Percentage, step.want)
 			}
 		}
+	}
+}
+
+func TestCancelledContextStopsBridgeTransferBeforeQueue(t *testing.T) {
+	before := len(activities.List().Operations)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := ExecuteDependencyBuildPlanContext(ctx, "missing", "", "asset", "fingerprint", nil, false, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ExecuteDependencyBuildPlanContext expected context.Canceled, got %v", err)
+	}
+	if _, err := RevertContext(ctx, "missing", "", []string{"asset"}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("RevertContext expected context.Canceled, got %v", err)
+	}
+	if err := RevertToCheckpointActivity(ctx, "missing", "", "asset", "checkpoint", nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("RevertToCheckpointActivity expected context.Canceled, got %v", err)
+	}
+	if after := len(activities.List().Operations); after != before {
+		t.Fatalf("cancelled transfers created activity entries: %d before, %d after", before, after)
 	}
 }

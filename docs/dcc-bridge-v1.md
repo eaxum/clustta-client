@@ -327,7 +327,7 @@ Job states are `queued`, `running`, `cancelling`, `cancelled`, `succeeded`, and
 
 ## Desktop transfer coordination
 
-Desktop checkpoint downloads and asset/collection fetches now have independent Activity IDs and cancellation. Existing Bridge job contracts are unchanged. Bridge build/revert and checkpoint/sync service calls use project admission and return a busy error when they conflict with active desktop transfers. See [Activity transfers](activity-transfers.md) for scope and verification.
+Desktop checkpoint downloads, asset/collection fetches, and bridge-triggered `build`, `get-latest`, and `revert` transfers have independent Activity IDs, participate in Activity Panel tracking, and support per-job cancellation via cancellable contexts. Existing Bridge job contracts are unchanged. Other exclusive project operations (such as checkpoint/sync service calls) use project admission and return a busy error when they conflict with active transfers. See [Activity transfers](activity-transfers.md) for scope and verification.
 
 ### Checkpoint sources
 

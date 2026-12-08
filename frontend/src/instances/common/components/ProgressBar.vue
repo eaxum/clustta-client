@@ -2,20 +2,40 @@
   <div class="progress-bar-container">
     <div  v-if="assetProgress === 0" class="loaderBar"></div>
     <div v-if="assetProgress === 0" class="queued" :style="{ width: '100%' }"></div>
+    <div v-else-if="hasSplit" class="progress-bar-split">
+      <span class="progress-bar-saved" :style="{ width: savedProgress + '%' }" v-tooltip="savedTooltip"></span>
+      <span v-if="downloadedProgress > 0" class="progress-bar-downloaded" :style="{ width: downloadedProgress + '%' }" v-tooltip="downloadedTooltip"></span>
+    </div>
     <div v-else class="progress-bar" :style="{ width: assetProgress + '%' }"></div>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 
 const props = defineProps({
 
   assetProgress: {
     type: Number,
     required: true,
-  }
+  },
+  savedProgress: {
+    type: Number,
+    default: 0,
+  },
+  savedTooltip: {
+    type: String,
+    default: '',
+  },
+  downloadedTooltip: {
+    type: String,
+    default: '',
+  },
 
 })
+
+const hasSplit = computed(() => props.savedProgress > 0);
+const downloadedProgress = computed(() => Math.max(0, props.assetProgress - props.savedProgress));
 
 </script>
 
@@ -80,6 +100,30 @@ const props = defineProps({
   background-color: rgb(67, 210, 67);
   opacity: 1;
   border-radius: 10px;
+}
+
+.progress-bar-split {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.progress-bar-split span {
+  height: 100%;
+  border-radius: 10px;
+}
+
+.progress-bar-saved {
+  background-color: var(--info);
+}
+
+.progress-bar-downloaded {
+  background-color: rgb(67, 210, 67);
+}
+
+.progress-bar-saved + .progress-bar-downloaded {
+  margin-left: .2rem;
+  box-sizing: border-box;
 }
 
 .queued {
