@@ -66,6 +66,7 @@ import { useI18n } from 'vue-i18n';
 import dagre from '@dagrejs/dagre'
 import { AssetService, CollectionService } from "@/services";
 import emitter from '@/lib/mitt';
+import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import utils from '@/services/utils';
 import { canActOnAsset } from '@/lib/permissions';
 
@@ -689,26 +690,10 @@ const openAssignmentMenu = (nodeData, event) => {
 
 const goToGraphItem = async (nodeData) => {
   try {
-    const item = nodeData.rawEntity;
     const isCollection = nodeData.entityType === 'collection' || nodeData.entityType === 'collection-assets';
-    const collection = isCollection ? item : item.collection_id
-      ? await CollectionService.GetCollectionByID(projectStore.activeProject.uri, item.collection_id)
-      : null;
-    commonStore.activeWorkspace = 'Project';
-    commonStore.viewSearchQuery = '';
-    commonStore.resetFilters();
-    commonStore.navigatorMode = true;
-    stage.deselectAllItems();
-    collectionStore.navigateToCollection(collection);
-    if (isCollection) {
-      collectionStore.selectCollection(item);
-    } else {
-      assetStore.selectAsset(item);
-    }
-    stage.firstSelectedItemId = item.id;
-    stage.markedItems = [item.id];
-    emitter.emit('view-details');
-    emitter.emit('refresh-browser');
+    await navigateToBrowserItem(nodeData.rawEntity, {
+      itemType: isCollection ? 'collection' : 'asset',
+    });
     modals.setModalVisibility('dependencyGraphModal', false);
   } catch (error) {
     notificationStore.errorNotification(t('notifications.failedToNavigate'), error);

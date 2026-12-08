@@ -14,6 +14,7 @@ import { useAgentApprovalStore } from '@/stores/agentApproval';
 import { useAgentScriptActions } from '@/composables/useAgentScriptActions';
 import { Events } from "@wailsio/runtime";
 import emitter from '@/lib/mitt';
+import { navigateToBrowserItem, navigateToBrowserItemById } from '@/lib/itemNavigation';
 import { pullData, updateProject } from '@/lib/sync';
 import { isActiveProjectChange, projectDataChangedEvent } from '@/lib/projectDataChanges';
 
@@ -182,50 +183,22 @@ const resolveDeepLinkTarget = async ({ assetId, collectionId, collectionPath }) 
     const projectUri = projectStore.activeProject?.uri;
     if (!projectUri) return;
 
-    const focusAsset = async (asset) => {
-        if (!asset?.id) return;
-        if (asset.collection_id) {
-            try {
-                const parent = await CollectionService.GetCollectionByID(projectUri, asset.collection_id);
-                if (parent) {
-                    collectionStore.navigateToCollection(parent);
-                    commonStore.navigatorMode = true;
-                }
-            } catch (error) {
-                console.error('Failed to resolve asset parent collection:', error);
-            }
-        }
-        stageStore.selectItem(asset, 'asset', true);
-        stageStore.firstSelectedItemId = asset.id;
-        stageStore.markedItems = [asset.id];
-        paneStore.showDetailsPane = true;
-    };
-
-    const focusCollection = (collection) => {
-        if (!collection?.id) return;
-        collectionStore.navigateToCollection(collection);
-        commonStore.navigatorMode = true;
-        stageStore.selectItem(collection, 'collection', true);
-        stageStore.firstSelectedItemId = collection.id;
-        stageStore.markedItems = [collection.id];
-        paneStore.showDetailsPane = true;
-    };
-
     try {
         if (assetId) {
-            const asset = await AssetService.GetAssetByID(projectUri, assetId);
-            await focusAsset(asset);
+            await navigateToBrowserItemById(assetId, 'asset', { projectUri, scroll: true });
             return;
         }
         if (collectionId) {
-            const collection = await CollectionService.GetCollectionByID(projectUri, collectionId);
-            focusCollection(collection);
+            await navigateToBrowserItemById(collectionId, 'collection', { projectUri });
             return;
         }
         if (collectionPath) {
             try {
                 const collection = await CollectionService.GetCollectionByPath(projectUri, collectionPath);
-                if (collection?.id) { focusCollection(collection); return; }
+                if (collection?.id) {
+                    await navigateToBrowserItem(collection, { itemType: 'collection', projectUri });
+                    return;
+                }
             } catch (_) { /* fall through to notification */ }
             notificationStore.addNotification(
                 "Not Found",

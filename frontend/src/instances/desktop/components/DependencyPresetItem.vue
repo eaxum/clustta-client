@@ -60,27 +60,20 @@
 // imports
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { navigateToBrowserItemById } from '@/lib/itemNavigation';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 
 // services
-import { AssetService, CollectionService } from '@/services';
+import { AssetService } from '@/services';
 
 // stores
-import { useAssetStore } from '@/stores/assets';
-import { useCollectionStore } from '@/stores/collections';
-import { useCommonStore } from '@/stores/common';
 import { useIconStore } from '@/stores/icons';
 import { useProjectStore } from '@/stores/projects';
-import { useStageStore } from '@/stores/stages';
 
-const assetStore = useAssetStore();
-const collectionStore = useCollectionStore();
-const commonStore = useCommonStore();
 const iconStore = useIconStore();
 const projectStore = useProjectStore();
-const stage = useStageStore();
 const { t } = useI18n();
 
 // utils
@@ -178,25 +171,10 @@ const getAppIcon = (iconName) => {
 // Navigates to the dependency item in the browser.
 const goToItem = async (dep) => {
     try {
-        if (dep.type === 'asset') {
-            const asset = await AssetService.GetAssetByID(projectStore.activeProject.uri, dep.id);
-            if (!asset?.id) return;
-            const assetParent = await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id);
-            if (assetParent) {
-                collectionStore.navigateToCollection(assetParent);
-                commonStore.navigatorMode = true;
-            }
-            stage.deselectAllItems();
-            assetStore.selectAsset(asset.id);
-            stage.firstSelectedItemId = asset.id;
-            stage.markedItems = [asset.id];
-        } else if (dep.type === 'collection') {
-            const collection = await CollectionService.GetCollectionByID(projectStore.activeProject.uri, dep.id);
-            if (collection) {
-                collectionStore.navigateToCollection(collection);
-                commonStore.navigatorMode = true;
-            }
-        }
+        if (dep.type !== 'asset' && dep.type !== 'collection') return;
+        await navigateToBrowserItemById(dep.id, dep.type, {
+            scroll: dep.type === 'asset',
+        });
     } catch (error) {
         console.error('Failed to navigate to dependency:', error);
     }

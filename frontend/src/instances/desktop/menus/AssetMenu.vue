@@ -92,6 +92,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Clipboard } from '@wailsio/runtime';
 import emitter from '@/lib/mitt';
+import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import { canActOnAsset } from '@/lib/permissions';
 import { isValidWeblink } from '@/lib/pointer';
 import { useI18n } from 'vue-i18n';
@@ -103,7 +104,7 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import { useRevealLabel } from '@/composables/useRevealLabel';
 
 // services
-import { AssetService, CheckpointService, CollectionService, FSService, SyncService } from "@/services";
+import { AssetService, CheckpointService, FSService, SyncService } from "@/services";
 // stores
 import { useAssetStore } from '@/stores/assets';
 import { useCollectionStore } from '@/stores/collections';
@@ -440,23 +441,17 @@ const goToDependencyGraph = () => {
   menu.hideContextMenu();
 };
 
-// Navigates to the asset's location in the browser.// Navigates to the asset's location in the browser.
+// Navigates to the asset's location in the browser.
 const goToLocation = async () => {
-  commonStore.activeWorkspace = 'Project';
   menu.hideContextMenu();
-  commonStore.viewSearchQuery = '';
-  commonStore.resetFilters();
-  
+  const selectedAsset = assetStore.selectedAsset;
+  if (!selectedAsset?.id) return;
+
   try {
-    commonStore.navigatorMode = true;
-    const selectedAsset = assetStore.selectedAsset;
-    if (selectedAsset && selectedAsset.collection_id) {
-      const parentCollection = await CollectionService.GetCollectionByID(projectStore.activeProject.uri, selectedAsset.collection_id);
-      if (parentCollection) {
-        collectionStore.navigatedCollection = parentCollection;
-        collectionStore.selectedCollection = parentCollection;
-      }
-    }
+    await navigateToBrowserItem(selectedAsset, {
+      itemType: 'asset',
+      scroll: true,
+    });
   } catch (error) {
     console.error('Error navigating to location:', error);
     notificationStore.errorNotification(t('notifications.failedToNavigate'), error);

@@ -85,21 +85,18 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CheckpointService, CollectionService, AssetService, TrashService } from "@/services";
-import emitter from '@/lib/mitt';
+import { CheckpointService } from "@/services";
+import { navigateToBrowserAssetByPath } from '@/lib/itemNavigation';
 import utils from '@/services/utils';
 import { generateAvatar } from '@/lib/avatar';
-import { useCollectionStore } from '@/stores/collections';
 
 import { useTrayStates } from '@/stores/TrayStates';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
 import { useProjectStore } from '@/stores/projects';
 import { useAssetStore } from '@/stores/assets';
-import { useStageStore } from '@/stores/stages';
-import { useCommonStore } from '@/stores/common';
 import AssetItem from '@/instances/desktop/components/AssetItem.vue';
 
 const props = defineProps({
@@ -117,9 +114,6 @@ const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
 const assetStore = useAssetStore();
-const stage = useStageStore();
-const collectionStore = useCollectionStore();
-const commonStore = useCommonStore();
 
 const { t, locale } = useI18n();
 const MAX_VISIBLE_TAGS = 3;
@@ -197,8 +191,6 @@ const revertProject = async (createdAt) => {
         });
 };
 
-const selectedAssetId = ref('');
-
 const selectItem = async (assetPath, extension) => {
     await findItem(assetPath, extension);
 }
@@ -221,46 +213,12 @@ const getAssetName = (assetPath, index) => {
 
 const findItem = async (assetPath, extension) => {
     try {
-        const asset = await AssetService.GetAssetByPath(projectStore.activeProject.uri, assetPath, extension);
-        if (!asset?.id) return;
-        const assetParent = asset.collection_id
-            ? await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id)
-            : null;
-
-        collectionStore.navigateToCollection(assetParent);
-        commonStore.navigatorMode = true;
-        stage.selectItem(asset, 'asset', true);
-        stage.selectedItem = asset;
-        stage.selectedItems = [asset];
-        stage.firstSelectedItemId = asset.id;
-        stage.lastSelectedItemId = '';
-        stage.markedItems = [asset.id];
-        stage.markedAssets = [asset.id];
-        selectedAssetId.value = asset.id;
-        emitter.emit('view-details');
-        emitter.emit('refresh-browser');
+        await navigateToBrowserAssetByPath(assetPath, extension, {
+            scroll: true,
+        });
     } catch (error) {
         notificationStore.errorNotification(t('notifications.errorNavigatingToItem'), error);
     }
-};
-
-const scrollIntoView = () => {
-    
-    const assetId = selectedAssetId.value;
-
-    const item_class = 'virtua-item-header';
-    const allElements = Array.from(document.querySelectorAll(`.${item_class}`));
-    const allItemsIds = allElements.map((item) => item.id);
-    const currentIndex = allItemsIds.indexOf(assetId);
-    const selectedElement = allElements[currentIndex];
-
-    nextTick(() => {
-        selectedElement.scrollIntoView({
-            behavior: 'auto',
-            block: 'center'
-        });
-    });
-
 };
 
 

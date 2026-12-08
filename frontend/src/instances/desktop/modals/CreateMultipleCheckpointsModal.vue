@@ -139,6 +139,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { v4 as uuidv4 } from 'uuid';
 import emitter from '@/lib/mitt';
+import { navigateToBrowserItemById, scrollBrowserItemIntoView } from '@/lib/itemNavigation';
 import { canCreateCheckpointForItem } from '@/lib/permissions';
 import utils from '@/services/utils';
 
@@ -551,17 +552,6 @@ const resolveUntrackedParent = async (item) => {
   };
 };
 
-// Waits briefly for the browser to render the target element after navigation.
-const waitForItemElement = async (itemId) => {
-  for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await nextTick();
-    const el = dndStore.visibleItemRefs[itemId] || dndStore.itemRefs[itemId];
-    if (el) return el;
-  }
-  return null;
-};
-
 // Waits for a path-only untracked candidate to resolve to a rendered browser item.
 const waitForUntrackedItem = async (filePath, fallbackItem) => {
   for (let i = 0; i < 10; i++) {
@@ -578,31 +568,16 @@ const waitForUntrackedItem = async (filePath, fallbackItem) => {
 // Navigates to a checkpoint candidate in the browser.
 const goToItem = async (item) => {
   try {
-    commonStore.navigatorMode = true;
     if (item.kind === 'modified') {
-      const asset = await AssetService.GetAssetByID(projectStore.activeProject.uri, item.id);
+      const asset = await navigateToBrowserItemById(item.id, 'asset', {
+        scroll: true,
+      });
       if (!asset?.id) return;
-      if (asset.collection_id) {
-        const parent = await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id);
-        if (parent) {
-          collectionStore.navigateToCollection(parent);
-        }
-      } else {
-        collectionStore.navigatedCollection = null;
-      }
-      stage.deselectAllItems();
-      assetStore.selectAsset(asset);
-      stage.selectedItem = asset;
-      stage.selectedItems = [asset];
-      stage.firstSelectedItemId = asset.id;
-      stage.markedItems = [asset.id];
-      emitter.emit('refresh-browser');
-      const el = await waitForItemElement(asset.id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       modals.disableAllModals();
       return;
     }
 
+    commonStore.navigatorMode = true;
     let untrackedItem = resolveUntrackedItemByPath(item.fullPath) || item.source;
     const parent = await resolveUntrackedParent(untrackedItem);
     collectionStore.navigateToCollection(parent);
@@ -619,8 +594,7 @@ const goToItem = async (item) => {
     stage.selectedItems = [untrackedItem];
     stage.firstSelectedItemId = untrackedItem.id;
     stage.markedItems = [untrackedItem.id];
-    const el = await waitForItemElement(untrackedItem.id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await scrollBrowserItemIntoView(untrackedItem.id);
     modals.disableAllModals();
   } catch (error) {
     console.error(error);

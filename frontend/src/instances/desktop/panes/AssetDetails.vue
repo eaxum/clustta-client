@@ -213,6 +213,7 @@ import { Browser, Clipboard } from '@wailsio/runtime';
 import utils from '@/services/utils';
 import emitter from '@/lib/mitt';
 import { useAssetThumbnail, getFileTypeIcon } from '@/composables/useAssetThumbnail';
+import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import { canActOnAsset } from '@/lib/permissions';
 
 // store imports
@@ -220,7 +221,6 @@ import { useProjectStore } from '@/stores/projects';
 import { useUserStore } from '@/stores/users';
 import { useStageStore } from '@/stores/stages';
 import { useDesktopModalStore } from '@/stores/desktopModals';
-import { useCollectionStore } from '@/stores/collections';
 import { useAssetStore } from '@/stores/assets';
 import { useStatusStore } from '@/stores/status';
 import { useIconStore } from '@/stores/icons';
@@ -232,7 +232,7 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 
 // services
-import { AssetService, CheckpointService, IntegrationService, CollectionService } from "@/services";
+import { AssetService, CheckpointService, IntegrationService } from "@/services";
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -266,24 +266,11 @@ const assetIntegrationDetails = ref(null);
 const multiStatusChange = ref(false);
 const latestCheckpoint = ref(null);
 const sourceAsset = ref(null);
-const collectionStore = useCollectionStore();
 const goToSource = async () => {
   const asset = sourceAsset.value;
   if (!asset) return;
   try {
-    const collection = asset.collection_id
-      ? await CollectionService.GetCollectionByID(projectStore.activeProject.uri, asset.collection_id) : null;
-    commonStore.activeWorkspace = 'Project';
-    commonStore.viewSearchQuery = '';
-    commonStore.resetFilters();
-    commonStore.navigatorMode = true;
-    stage.deselectAllItems();
-    collectionStore.navigateToCollection(collection);
-    assetStore.selectAsset(asset);
-    stage.firstSelectedItemId = asset.id;
-    stage.markedItems = [asset.id];
-    emitter.emit('view-details');
-    emitter.emit('refresh-browser');
+    await navigateToBrowserItem(asset, { itemType: 'asset', scroll: true });
   } catch (error) {
     notificationStore.errorNotification('Unable to navigate to source', error);
   }

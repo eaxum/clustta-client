@@ -18,7 +18,7 @@
 // imports
 import { computed, onMounted, ref, watch } from 'vue';
 import { Browser } from '@wailsio/runtime';
-import emitter from '@/lib/mitt';
+import { navigateToBrowserItemById } from '@/lib/itemNavigation';
 import { FSService } from '@/services';
 
 // components
@@ -26,20 +26,12 @@ import ProfilePhoto from '@/instances/common/components/ProfilePhoto.vue';
 
 // stores
 import { useAgentEntityCacheStore } from '@/stores/agentEntityCache';
-import { useAssetStore } from '@/stores/assets';
-import { useCollectionStore } from '@/stores/collections';
-import { useCommonStore } from '@/stores/common';
 import { useIconStore } from '@/stores/icons';
 import { useProjectStore } from '@/stores/projects';
-import { useStageStore } from '@/stores/stages';
 
 const cacheStore = useAgentEntityCacheStore();
-const assetStore = useAssetStore();
-const collectionStore = useCollectionStore();
-const commonStore = useCommonStore();
 const iconStore = useIconStore();
 const projectStore = useProjectStore();
-const stage = useStageStore();
 
 // props
 const props = defineProps({
@@ -121,34 +113,17 @@ const resolveAssetIcon = async (entity) => {
 
 // Opens the asset's parent collection in the browser and selects the asset.
 const revealAsset = async (asset) => {
-  commonStore.activeWorkspace = 'Project';
-  commonStore.viewSearchQuery = '';
-  commonStore.resetFilters();
-  commonStore.navigatorMode = true;
-
-  if (asset.collection_id) {
-    const parent = await cacheStore.ensure('collection', asset.collection_id);
-    if (parent) collectionStore.navigateToCollection(parent);
-  } else {
-    collectionStore.navigateToCollection(null);
-  }
-
-  stage.deselectAllItems();
-  assetStore.selectAsset(asset);
-  stage.firstSelectedItemId = asset.id;
-  stage.markedItems = [asset.id];
-  emitter.emit('refresh-browser');
+  await navigateToBrowserItemById(asset.id, 'asset', {
+    openDetails: false,
+    scroll: true,
+  });
 };
 
 // Opens the collection in the browser and marks it selected.
-const revealCollection = (collection) => {
-  commonStore.activeWorkspace = 'Project';
-  commonStore.viewSearchQuery = '';
-  commonStore.resetFilters();
-  commonStore.navigatorMode = true;
-  collectionStore.navigateToCollection(collection);
-  collectionStore.selectedCollection = collection;
-  emitter.emit('refresh-browser');
+const revealCollection = async (collection) => {
+  await navigateToBrowserItemById(collection.id, 'collection', {
+    openDetails: false,
+  });
 };
 
 // Opens the user's public Clustta profile page in the system browser.

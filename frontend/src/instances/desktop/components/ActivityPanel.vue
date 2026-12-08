@@ -76,6 +76,7 @@ import { activityDisplayName, activityTransferSizes, activityTransferProgress, s
 import PageState from '@/instances/common/components/PageState.vue';
 import { formatError } from '@/lib/errors';
 import emitter from '@/lib/mitt';
+import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import utils from '@/services/utils';
 import { useI18n } from 'vue-i18n';
 
@@ -110,32 +111,41 @@ const goToItem = async (operation, requestedItem, type = 'asset') => {
     const target = type === 'asset'
       ? await AssetService.GetAssetByID(project.uri, requestedItem.id)
       : requestedItem.id ? await CollectionService.GetCollectionByID(project.uri, requestedItem.id) : null;
-    const collection = type === 'collection' ? target : target.collection_id
+    const collection = type === 'collection' ? target : target?.collection_id
       ? await CollectionService.GetCollectionByID(project.uri, target.collection_id)
       : null;
     if (projectStore.activeProject?.uri !== project.uri) await projectStore.gotoProject(project);
     if (projectStore.activeProject?.uri !== project.uri) return;
-    commonStore.activeWorkspace = 'Project';
-    commonStore.viewSearchQuery = '';
-    commonStore.resetFilters();
-    commonStore.applyViewMode(viewMode);
     emit('restore');
     await nextTick();
-    collectionStore.navigateToCollection(collection);
-    commonStore.navigatorMode = true;
-    stage.deselectAllItems();
-    const selectedItem = target ? { ...target, type } : null;
-    if (selectedItem) stage.selectItem(selectedItem, type);
-    stage.selectedItem = selectedItem;
-    stage.selectedItems = selectedItem ? [selectedItem] : [];
-    stage.firstSelectedItemId = target?.id || '';
-    stage.lastSelectedItemId = target?.id || '';
-    stage.markedItems = target ? [target.id] : [];
-    panes.showDetailsPane = true;
-    panes.setPaneVisibility(target ? `${type}Details` : 'projectDetails', true);
+    if (target?.id) {
+      await navigateToBrowserItem(target, {
+        itemType: type,
+        parentCollection: collection,
+        viewMode,
+      });
+    } else {
+      commonStore.activeWorkspace = 'Project';
+      commonStore.viewSearchQuery = '';
+      commonStore.resetFilters();
+      commonStore.applyViewMode(viewMode);
+      collectionStore.navigateToCollection(null);
+      commonStore.navigatorMode = false;
+      stage.deselectAllItems();
+      stage.selectedItem = null;
+      stage.selectedItems = [];
+      stage.firstSelectedItemId = '';
+      stage.lastSelectedItemId = '';
+      stage.markedItems = [];
+      stage.markedAssets = [];
+      stage.markedCollections = [];
+      panes.showDetailsPane = true;
+      panes.setPaneVisibility('projectDetails', true);
+      await nextTick();
+      emitter.emit('view-details');
+      emitter.emit('refresh-browser');
+    }
     detailsId.value = null;
-    await nextTick();
-    emitter.emit('view-details');
     delete activity.errors[operation.operation_id];
   } catch (error) {
     activity.errors[operation.operation_id] = formatError(error);

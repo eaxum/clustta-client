@@ -1311,7 +1311,7 @@ const refreshBrowserData = async (options = {}, isSoftRefresh = false) => {
 		composeVisibleItems(children)
 	);
 	if (reconciledItems === null) return;
-	if (!isSoftRefresh) assetStore.assetsLoaded = true;
+	assetStore.assetsLoaded = true;
 	loadStateBarFlags();
 	refreshUnsyncedState();
 	await nextTick();
@@ -1342,7 +1342,7 @@ const handleBrowserRefresh = async (options = {}) => {
 		}
 	} catch (error) {
 		console.error('Error refreshing browser data:', error);
-		if (requiresHardRefresh) assetStore.assetsLoaded = true;
+		assetStore.assetsLoaded = true;
 		notificationStore.errorNotification(
 			t('notifications.errorLoadingProjectData'),
 			error

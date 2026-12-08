@@ -77,16 +77,15 @@ import { VERSIONED_DEPENDENCIES } from '@/lib/apiCapabilities';
 import utils from '@/services/utils';
 import { isValidWeblink } from '@/lib/pointer';
 import { usePaneAssetContext } from '@/composables/usePaneItemContext';
+import { navigateToBrowserItem } from '@/lib/itemNavigation';
 
 // services
 import { AssetService, CollectionService, SettingsService } from "@/services";
 
 // states/store imports
 import { useCommonStore } from '@/stores/common';
-import { useStageStore } from '@/stores/stages';
 import { useNotificationStore } from '@/stores/notifications';
 import { useAssetStore } from '@/stores/assets';
-import { useCollectionStore } from '@/stores/collections';
 import { useIconStore } from '@/stores/icons';
 import { useProjectStore } from '@/stores/projects';
 import { useMenu } from '@/stores/menu';
@@ -104,10 +103,8 @@ import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 
 // states/stores
 const commonStore = useCommonStore();
-const stage = useStageStore();
 const notificationStore = useNotificationStore();
 const assetStore = useAssetStore();
-const collectionStore = useCollectionStore();
 const projectStore = useProjectStore();
 const iconStore = useIconStore();
 const menu = useMenu();
@@ -148,27 +145,9 @@ const isFilterActive = computed(() => {
 const goToDependency = async (dependency) => {
   try {
     const isCollection = dependency.type === 'collection';
-    const collection = isCollection ? dependency : dependency.collection_id
-      ? await CollectionService.GetCollectionByID(projectStore.activeProject.uri, dependency.collection_id)
-      : null;
-
-    commonStore.activeWorkspace = 'Project';
-    commonStore.viewSearchQuery = '';
-    commonStore.resetFilters();
-    commonStore.navigatorMode = true;
-    collectionStore.navigateToCollection(collection);
-
-    const itemType = isCollection ? 'collection' : 'asset';
-    stage.selectItem(dependency, itemType, true);
-    stage.selectedItem = dependency;
-    stage.selectedItems = [dependency];
-    stage.firstSelectedItemId = dependency.id;
-    stage.lastSelectedItemId = '';
-    stage.markedItems = [dependency.id];
-    stage.markedAssets = isCollection ? [] : [dependency.id];
-    stage.markedCollections = isCollection ? [dependency.id] : [];
-    emitter.emit('view-details');
-    emitter.emit('refresh-browser');
+    await navigateToBrowserItem(dependency, {
+      itemType: isCollection ? 'collection' : 'asset',
+    });
     return true;
   } catch (error) {
     notificationStore.errorNotification(t('notifications.failedToNavigate'), error);
