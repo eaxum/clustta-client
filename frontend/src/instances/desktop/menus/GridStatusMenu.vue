@@ -1,6 +1,6 @@
 <template>
   <div class="grid-status-menu-overlay" v-stop-propagation>
-    <div class="grid-status-menu-container" role="listbox" :aria-label="$t('modals.actions.changeStatus')">
+    <div class="grid-status-menu-container" role="listbox" :aria-label="$t('modals.agentApproval.actions.changeStatus')">
       <div v-for="(status, index) in projectStatuses" :key="index" 
         v-stop-propagation 
         role="option"

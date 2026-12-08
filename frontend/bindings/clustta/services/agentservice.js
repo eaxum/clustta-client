@@ -148,7 +148,7 @@ export function RemoveAPIKey() {
  * @param {string} toolCallID
  * @param {boolean} success
  * @param {string} errorMessage
- * @param {{ [_ in string]?: any }} data
+ * @param {{ [_: string]: any }} data
  * @returns {$CancellablePromise<void>}
  */
 export function ResolveEditorAction(toolCallID, success, errorMessage, data) {

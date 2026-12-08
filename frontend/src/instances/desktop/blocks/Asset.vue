@@ -107,7 +107,7 @@
               
               <!-- Asset Status -->
               <div v-if="!isUntracked && asset.status" role="button" tabindex="0"
-                :aria-label="`${$t('modals.actions.changeStatus')}: ${assetName}`" @click="openGridStatusMenu"
+                :aria-label="`${$t('modals.agentApproval.actions.changeStatus')}: ${assetName}`" @click="openGridStatusMenu"
                 @keydown.enter.prevent="openGridStatusMenu" @keydown.space.prevent="openGridStatusMenu"
                 class="asset-item-grid-status-display">
                 <div class="asset-item-status-grid" :style="{ backgroundColor: asset.status.color }">
@@ -313,7 +313,7 @@
             <StatusMenu @statusSelected="closeStatusMenu" v-if="statusMenuDisplayed" />
 
             <div :class="{ 'is-disabled': stage.operationActive }" v-else class="asset-item-status-container"
-              role="button" tabindex="0" :aria-label="`${$t('modals.actions.changeStatus')}: ${assetName}`"
+              role="button" tabindex="0" :aria-label="`${$t('modals.agentApproval.actions.changeStatus')}: ${assetName}`"
               v-stop-propagation @click="toggleDisplayStatusMenu(index, asset, $event)"
               @keydown.enter.prevent="toggleDisplayStatusMenu(index, asset, $event)"
               @keydown.space.prevent="toggleDisplayStatusMenu(index, asset, $event)">

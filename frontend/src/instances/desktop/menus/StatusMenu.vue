@@ -1,5 +1,5 @@
 <template>
-  <div class="status-menu-list-parent" role="listbox" :aria-label="$t('modals.actions.changeStatus')">
+  <div class="status-menu-list-parent" role="listbox" :aria-label="$t('modals.agentApproval.actions.changeStatus')">
     <div v-for="(status, index) in projectStatuses" :key="index" v-stop-propagation role="option" tabindex="0"
       :aria-label="status.short_name" @click="selectStatus(status)" @keydown.enter.prevent="selectStatus(status)"
       @keydown.space.prevent="selectStatus(status)"
