@@ -32,7 +32,7 @@ export class AuthRequestSpec {
         if (/** @type {any} */(false)) {
             /**
              * @member
-             * @type {{ [_: string]: string } | undefined}
+             * @type {{ [_ in string]?: string } | undefined}
              */
             this["fields"] = undefined;
         }
