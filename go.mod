@@ -1,6 +1,6 @@
 module clustta
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/dop251/goja v0.0.0-20261127213540-516d13cfa287
@@ -9,7 +9,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/jotfs/fastcdc-go v0.2.0
-	github.com/klauspost/compress v1.18.3
+	github.com/klauspost/compress v1.20.2
 	github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
 	github.com/mattn/go-sqlite3 v1.14.22
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
@@ -19,9 +19,9 @@ require (
 	github.com/zalando/go-keyring v0.2.6
 	github.com/zeebo/xxh3 v1.1.0
 	golang.design/x/clipboard v0.7.0
-	golang.org/x/crypto v0.57.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/image v0.45.0
-	golang.org/x/sys v0.48.0
+	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.6
 )
 
@@ -44,7 +44,7 @@ require (
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
 	golang.org/x/exp/shiny v0.0.0-20250106191152-7588d65b2ba8 // indirect
 	golang.org/x/mobile v0.0.0-20231127183840-76ac6878050a // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
