@@ -29,6 +29,8 @@ type InstalledExtension struct {
 	Icon            string   `json:"icon,omitempty"`
 	Enabled         bool     `json:"enabled"`
 	Verified        bool     `json:"verified"`
+	Revoked         bool     `json:"revoked,omitempty"`
+	RevokeReason    string   `json:"revokeReason,omitempty"`
 	InstalledAt     string   `json:"installedAt"`
 	ValidationError string   `json:"validationError,omitempty"`
 }
@@ -45,7 +47,8 @@ type registryEntry struct {
 
 // Manager installs and tracks extension packages under one application directory.
 type Manager struct {
-	root string
+	root       string
+	trustRoots []TrustRoot
 }
 
 // NewManager creates an extension manager rooted at an explicit directory.
@@ -57,12 +60,12 @@ func NewManager(root string) (*Manager, error) {
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, fmt.Errorf("create extension root: %w", err)
 	}
-	return &Manager{root: root}, nil
+	return &Manager{root: root, trustRoots: OfficialTrustRoots()}, nil
 }
 
 // Install validates and extracts a .clx package without replacing older versions.
 func (m *Manager) Install(packagePath string) (InstalledExtension, error) {
-	return m.install(packagePath, "", false)
+	return m.install(packagePath, "", "", "", false)
 }
 
 // InstallOrReplace installs an update or safely replaces the same version.
@@ -70,12 +73,41 @@ func (m *Manager) InstallOrReplace(packagePath, expectedExtensionID string) (Ins
 	if !extensionIDPattern.MatchString(expectedExtensionID) {
 		return InstalledExtension{}, errors.New("invalid extension id")
 	}
-	return m.install(packagePath, expectedExtensionID, true)
+	return m.install(packagePath, expectedExtensionID, "", "", true)
 }
 
-func (m *Manager) install(packagePath, expectedExtensionID string, replace bool) (InstalledExtension, error) {
+// InstallVerified validates archive and content SHA-256 digests before activating a package.
+func (m *Manager) InstallVerified(
+	packagePath string,
+	expectedExtensionID string,
+	expectedPackageSHA256 string,
+	expectedContentSHA256 string,
+	replace bool,
+) (InstalledExtension, error) {
+	if !extensionIDPattern.MatchString(expectedExtensionID) {
+		return InstalledExtension{}, errors.New("invalid extension id")
+	}
+	return m.install(packagePath, expectedExtensionID, expectedPackageSHA256, expectedContentSHA256, replace)
+}
+
+func (m *Manager) install(
+	packagePath string,
+	expectedExtensionID string,
+	expectedPackageSHA256 string,
+	expectedContentSHA256 string,
+	replace bool,
+) (InstalledExtension, error) {
 	if strings.ToLower(filepath.Ext(packagePath)) != ".clx" {
 		return InstalledExtension{}, errors.New("extension package must use the .clx suffix")
+	}
+	if expectedPackageSHA256 != "" {
+		actualPackageSHA256, err := FileSHA256(packagePath)
+		if err != nil {
+			return InstalledExtension{}, fmt.Errorf("hash extension package: %w", err)
+		}
+		if !strings.EqualFold(actualPackageSHA256, strings.TrimSpace(expectedPackageSHA256)) {
+			return InstalledExtension{}, errors.New("extension package SHA-256 digest does not match expected value")
+		}
 	}
 	archive, err := zip.OpenReader(packagePath)
 	if err != nil {
@@ -108,6 +140,15 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 	defer os.RemoveAll(tempRoot)
 	if err := extractArchive(archive.File, tempRoot); err != nil {
 		return InstalledExtension{}, err
+	}
+	if expectedContentSHA256 != "" {
+		actualContentSHA256, err := ContentSHA256(tempRoot)
+		if err != nil {
+			return InstalledExtension{}, fmt.Errorf("hash extracted extension content: %w", err)
+		}
+		if !strings.EqualFold(actualContentSHA256, strings.TrimSpace(expectedContentSHA256)) {
+			return InstalledExtension{}, errors.New("extracted extension content SHA-256 digest does not match expected value")
+		}
 	}
 	if _, err := os.Stat(filepath.Join(tempRoot, filepath.FromSlash(manifest.Entrypoint))); err != nil {
 		return InstalledExtension{}, errors.New("extension entrypoint is missing from package")
@@ -158,13 +199,18 @@ func (m *Manager) install(packagePath, expectedExtensionID string, replace bool)
 		}
 		return InstalledExtension{}, err
 	}
-	return InstalledExtension{
+	installed := InstalledExtension{
 		Manifest:    manifest,
 		Path:        target,
 		Icon:        ResolveIcon(target, manifest),
 		Enabled:     previous.Enabled,
 		InstalledAt: installedAt,
-	}, nil
+	}
+	doc, trusted, _, cacheErr := newRegistryClientWithRoots(m.root, "", m.trustRoots).LoadCached()
+	if cacheErr == nil && trusted {
+		installed.Verified, installed.Revoked, installed.RevokeReason = VerifyInstalledExtension(doc, trusted, installed)
+	}
+	return installed, nil
 }
 
 // SetActiveVersion selects an installed version without deleting the rollback version.
@@ -253,6 +299,9 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 	if err != nil {
 		return nil, err
 	}
+	doc, trusted, _, cacheErr := newRegistryClientWithRoots(m.root, "", m.trustRoots).LoadCached()
+	hasTrustedRegistry := cacheErr == nil && trusted
+
 	result := make([]InstalledExtension, 0, len(state.Extensions))
 	for id, entry := range state.Extensions {
 		path := filepath.Join(m.root, id, entry.Version)
@@ -266,13 +315,17 @@ func (m *Manager) List() ([]InstalledExtension, error) {
 			result = append(result, invalidInstalledExtension(id, path, entry, manifestData, parseErr))
 			continue
 		}
-		result = append(result, InstalledExtension{
+		installed := InstalledExtension{
 			Manifest:    manifest,
 			Path:        path,
 			Icon:        ResolveIcon(path, manifest),
 			Enabled:     entry.Enabled,
 			InstalledAt: entry.InstalledAt,
-		})
+		}
+		if hasTrustedRegistry {
+			installed.Verified, installed.Revoked, installed.RevokeReason = VerifyInstalledExtension(doc, true, installed)
+		}
+		result = append(result, installed)
 	}
 	sort.Slice(result, func(left, right int) bool {
 		leftName := strings.ToLower(result[left].Manifest.Name)
@@ -420,29 +473,5 @@ func (m *Manager) saveRegistry(state registry) error {
 	if err != nil {
 		return err
 	}
-	temp, err := os.CreateTemp(m.root, ".registry-*.json")
-	if err != nil {
-		return err
-	}
-	tempPath := temp.Name()
-	defer os.Remove(tempPath)
-	if err := temp.Chmod(registryFilePermission); err != nil {
-		temp.Close()
-		return err
-	}
-	if _, err := temp.Write(data); err != nil {
-		temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	registryPath := filepath.Join(m.root, registryFileName)
-	if err := os.Rename(tempPath, registryPath); err == nil {
-		return nil
-	}
-	if err := os.Remove(registryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return os.Rename(tempPath, registryPath)
+	return writeFileAtomically(m.root, ".registry-*.json", filepath.Join(m.root, registryFileName), registryFilePermission, data)
 }

@@ -23,6 +23,9 @@ var CHANNEL = channel
 // UPDATE_MANIFEST_URL points to the JSON manifest describing the latest release.
 const UPDATE_MANIFEST_URL = "https://eaxum.github.io/clustta-client/latest.json"
 
+// EXTENSION_REGISTRY_URL points to the official community extension catalog.
+const EXTENSION_REGISTRY_URL = "https://eaxum.github.io/clustta-community-extensions/registry.json"
+
 // Store / distribution destinations used when the client cannot self-update.
 const (
 	MS_STORE_PRODUCT_ID = "9PNRGHGP3LGX"

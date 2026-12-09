@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	runnersDirectoryEnvironment          = "CLUSTTA_RUNNERS_DIR"
+	runnersDirectoryEnvironment           = "CLUSTTA_RUNNERS_DIR"
 	runnerScreenshotsDirectoryEnvironment = "CLUSTTA_RUNNER_SCREENSHOTS_DIR"
-	runnersRepositoryName                = "clustta-runners"
-	docsRepositoryName                   = "clustta-docs"
-	runnersSubdirectory                  = "runners"
-	screenshotDirectoryPermission        = 0o755
-	screenshotFilePermission             = 0o644
+	runnersRepositoryName                 = "clustta-runners"
+	docsRepositoryName                    = "clustta-docs"
+	runnersSubdirectory                   = "runners"
+	screenshotDirectoryPermission         = 0o755
+	screenshotFilePermission              = 0o644
 )
 
 var runnerIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)

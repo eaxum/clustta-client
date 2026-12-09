@@ -253,6 +253,223 @@ export class AuthenticationSpec {
 }
 
 /**
+ * CatalogEntry is the UI-ready view of a catalog extension merged with local install state.
+ */
+export class CatalogEntry {
+    /**
+     * Creates a new CatalogEntry instance.
+     * @param {Partial<CatalogEntry>} [$$source = {}] - The source object to create the CatalogEntry.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["description"] = undefined;
+        }
+        if (!("publisher" in $$source)) {
+            /**
+             * @member
+             * @type {RegistryPublisher}
+             */
+            this["publisher"] = (new RegistryPublisher());
+        }
+        if (!("latestVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["latestVersion"] = "";
+        }
+        if (!("minimumClusttaVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["minimumClusttaVersion"] = "";
+        }
+        if (!("downloadUrl" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["downloadUrl"] = "";
+        }
+        if (!("packageSha256" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["packageSha256"] = "";
+        }
+        if (!("contentSha256" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["contentSha256"] = "";
+        }
+        if (!("publishedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["publishedAt"] = "";
+        }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["reason"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["replacementVersion"] = undefined;
+        }
+        if (!("compatible" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["compatible"] = false;
+        }
+        if (!("installed" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["installed"] = false;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["installedVersion"] = undefined;
+        }
+        if (!("updateAvailable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["updateAvailable"] = false;
+        }
+        if (!("revoked" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["revoked"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CatalogEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CatalogEntry}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("publisher" in $$parsedSource) {
+            $$parsedSource["publisher"] = $$createField3_0($$parsedSource["publisher"]);
+        }
+        return new CatalogEntry(/** @type {Partial<CatalogEntry>} */($$parsedSource));
+    }
+}
+
+/**
+ * CatalogState is returned to the UI with catalog entries and cache/trust status.
+ */
+export class CatalogState {
+    /**
+     * Creates a new CatalogState instance.
+     * @param {Partial<CatalogState>} [$$source = {}] - The source object to create the CatalogState.
+     */
+    constructor($$source = {}) {
+        if (!("entries" in $$source)) {
+            /**
+             * @member
+             * @type {CatalogEntry[]}
+             */
+            this["entries"] = [];
+        }
+        if (!("verified" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["verified"] = false;
+        }
+        if (!("stale" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["stale"] = false;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["generatedAt"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["error"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CatalogState instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CatalogState}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType8;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entries" in $$parsedSource) {
+            $$parsedSource["entries"] = $$createField0_0($$parsedSource["entries"]);
+        }
+        return new CatalogState(/** @type {Partial<CatalogState>} */($$parsedSource));
+    }
+}
+
+/**
  * InstalledExtension describes a package known to the local extension manager.
  */
 export class InstalledExtension {
@@ -296,6 +513,20 @@ export class InstalledExtension {
              */
             this["verified"] = false;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["revoked"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["revokeReason"] = undefined;
+        }
         if (!("installedAt" in $$source)) {
             /**
              * @member
@@ -320,7 +551,7 @@ export class InstalledExtension {
      * @returns {InstalledExtension}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType6;
+        const $$createField0_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("manifest" in $$parsedSource) {
             $$parsedSource["manifest"] = $$createField0_0($$parsedSource["manifest"]);
@@ -455,8 +686,8 @@ export class Manifest {
     static createFrom($$source = {}) {
         const $$createField11_0 = $$createType1;
         const $$createField12_0 = $$createType1;
-        const $$createField13_0 = $$createType7;
-        const $$createField14_0 = $$createType9;
+        const $$createField13_0 = $$createType10;
+        const $$createField14_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("capabilities" in $$parsedSource) {
             $$parsedSource["capabilities"] = $$createField11_0($$parsedSource["capabilities"]);
@@ -625,7 +856,7 @@ export class MappingPresetSpec {
      * @returns {MappingPresetSpec}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType11;
+        const $$createField2_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("templates" in $$parsedSource) {
             $$parsedSource["templates"] = $$createField2_0($$parsedSource["templates"]);
@@ -688,9 +919,9 @@ export class MappingSpec {
      * @returns {MappingSpec}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType13;
-        const $$createField3_0 = $$createType15;
-        const $$createField4_0 = $$createType16;
+        const $$createField2_0 = $$createType16;
+        const $$createField3_0 = $$createType18;
+        const $$createField4_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("presets" in $$parsedSource) {
             $$parsedSource["presets"] = $$createField2_0($$parsedSource["presets"]);
@@ -764,6 +995,44 @@ export class MappingTemplateSpec {
     }
 }
 
+/**
+ * RegistryPublisher identifies the maintainer of an extension entry.
+ */
+export class RegistryPublisher {
+    /**
+     * Creates a new RegistryPublisher instance.
+     * @param {Partial<RegistryPublisher>} [$$source = {}] - The source object to create the RegistryPublisher.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RegistryPublisher instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RegistryPublisher}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RegistryPublisher(/** @type {Partial<RegistryPublisher>} */($$parsedSource));
+    }
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
 const $$createType1 = $Create.Array($Create.Any);
@@ -771,14 +1040,17 @@ const $$createType2 = AuthRequestSpec.createFrom;
 const $$createType3 = $Create.Nullable($$createType2);
 const $$createType4 = AuthResponseSpec.createFrom;
 const $$createType5 = $Create.Nullable($$createType4);
-const $$createType6 = Manifest.createFrom;
-const $$createType7 = AuthenticationSpec.createFrom;
-const $$createType8 = MappingSpec.createFrom;
-const $$createType9 = $Create.Nullable($$createType8);
-const $$createType10 = MappingTemplateSpec.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = MappingPresetSpec.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = MappingPlaceholderSpec.createFrom;
-const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = MappingCapabilitiesSpec.createFrom;
+const $$createType6 = RegistryPublisher.createFrom;
+const $$createType7 = CatalogEntry.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = Manifest.createFrom;
+const $$createType10 = AuthenticationSpec.createFrom;
+const $$createType11 = MappingSpec.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = MappingTemplateSpec.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = MappingPresetSpec.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = MappingPlaceholderSpec.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = MappingCapabilitiesSpec.createFrom;

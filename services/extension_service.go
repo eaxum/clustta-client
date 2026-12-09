@@ -3,7 +3,9 @@ package services
 import (
 	"errors"
 	"fmt"
+	"os"
 
+	"clustta/internal/constants"
 	"clustta/internal/extensions"
 	"clustta/internal/integrations"
 	"clustta/internal/settings"
@@ -33,6 +35,62 @@ func (s *ExtensionService) GetExtensions() ([]extensions.InstalledExtension, err
 		return nil, err
 	}
 	return manager.List()
+}
+
+// GetExtensionCatalog returns extensions from the remote catalog merged with local install state.
+func (s *ExtensionService) GetExtensionCatalog(forceRefresh bool) (extensions.CatalogState, error) {
+	root, manager, err := extensionRootAndManager()
+	if err != nil {
+		return extensions.CatalogState{}, err
+	}
+	installed, err := manager.List()
+	if err != nil {
+		return extensions.CatalogState{}, err
+	}
+	client := extensions.NewRegistryClient(root, constants.EXTENSION_REGISTRY_URL)
+	return client.GetCatalog(installed, constants.VERSION, forceRefresh)
+}
+
+// InstallExtensionFromCatalog downloads, verifies, and installs an extension in a disabled state.
+func (s *ExtensionService) InstallExtensionFromCatalog(extensionID, version string) (extensions.InstalledExtension, error) {
+	return s.installFromCatalog(extensionID, version, false)
+}
+
+// UpdateExtensionFromCatalog downloads, verifies, and updates an installed extension.
+func (s *ExtensionService) UpdateExtensionFromCatalog(extensionID, version string) (extensions.InstalledExtension, error) {
+	updated, err := s.installFromCatalog(extensionID, version, true)
+	if err != nil {
+		return extensions.InstalledExtension{}, err
+	}
+	if !updated.Enabled {
+		return updated, nil
+	}
+	return reloadEnabledExtension(updated)
+}
+
+func (s *ExtensionService) installFromCatalog(extensionID, version string, replace bool) (extensions.InstalledExtension, error) {
+	root, manager, err := extensionRootAndManager()
+	if err != nil {
+		return extensions.InstalledExtension{}, err
+	}
+	client := extensions.NewRegistryClient(root, constants.EXTENSION_REGISTRY_URL)
+	ver, err := client.FindVersion(extensionID, version)
+	if err != nil {
+		return extensions.InstalledExtension{}, err
+	}
+	if ver.Status == extensions.VersionStatusRevoked {
+		return extensions.InstalledExtension{}, fmt.Errorf("extension %s %s is revoked", extensionID, version)
+	}
+	if !extensions.IsVersionCompatible(constants.VERSION, ver.MinimumClusttaVersion) {
+		return extensions.InstalledExtension{}, fmt.Errorf("extension %s %s requires Clustta %s or newer", extensionID, version, ver.MinimumClusttaVersion)
+	}
+	tempPath, err := client.DownloadPackage(ver.DownloadURL, ver.PackageSHA256)
+	if err != nil {
+		return extensions.InstalledExtension{}, err
+	}
+	defer os.Remove(tempPath)
+
+	return manager.InstallVerified(tempPath, extensionID, ver.PackageSHA256, ver.ContentSHA256, replace)
 }
 
 // GetExtensionHealth validates an enabled extension and its stored credentials.
@@ -103,10 +161,18 @@ func (s *ExtensionService) UpdateExtension(extensionID, packagePath string) (ext
 	if !updated.Enabled {
 		return updated, nil
 	}
+	return reloadEnabledExtension(updated)
+}
+
+func reloadEnabledExtension(updated extensions.InstalledExtension) (extensions.InstalledExtension, error) {
+	manager, err := extensionManager()
+	if err != nil {
+		return extensions.InstalledExtension{}, err
+	}
 	client, err := integrations.NewExtensionClient(updated.Path)
 	if err != nil {
-		_ = manager.SetEnabled(extensionID, false)
-		integrations.Unregister(extensionID)
+		_ = manager.SetEnabled(updated.Manifest.ID, false)
+		integrations.Unregister(updated.Manifest.ID)
 		return extensions.InstalledExtension{}, err
 	}
 	integrations.Register(client)
@@ -166,12 +232,21 @@ func (s *ExtensionService) UninstallExtension(extensionID string) error {
 	return manager.Uninstall(extensionID)
 }
 
-func extensionManager() (*extensions.Manager, error) {
+func extensionRootAndManager() (string, *extensions.Manager, error) {
 	root, err := settings.GetExtensionsPath()
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return extensions.NewManager(root)
+	manager, err := extensions.NewManager(root)
+	if err != nil {
+		return "", nil, err
+	}
+	return root, manager, nil
+}
+
+func extensionManager() (*extensions.Manager, error) {
+	_, manager, err := extensionRootAndManager()
+	return manager, err
 }
 
 func findInstalledExtension(manager *extensions.Manager, extensionID string) (extensions.InstalledExtension, error) {

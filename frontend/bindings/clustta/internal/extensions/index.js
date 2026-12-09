@@ -6,11 +6,14 @@ export {
     AuthRequestSpec,
     AuthResponseSpec,
     AuthenticationSpec,
+    CatalogEntry,
+    CatalogState,
     InstalledExtension,
     Manifest,
     MappingCapabilitiesSpec,
     MappingPlaceholderSpec,
     MappingPresetSpec,
     MappingSpec,
-    MappingTemplateSpec
+    MappingTemplateSpec,
+    RegistryPublisher
 } from "./models.js";

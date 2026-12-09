@@ -20,13 +20,24 @@ import * as extensions$0 from "../internal/extensions/models.js";
 import * as $models from "./models.js";
 
 /**
+ * GetExtensionCatalog returns extensions from the remote catalog merged with local install state.
+ * @param {boolean} forceRefresh
+ * @returns {$CancellablePromise<extensions$0.CatalogState>}
+ */
+export function GetExtensionCatalog(forceRefresh) {
+    return $Call.ByID(3078696198, forceRefresh).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * GetExtensionHealth validates an enabled extension and its stored credentials.
  * @param {string} extensionID
  * @returns {$CancellablePromise<$models.ExtensionHealth>}
  */
 export function GetExtensionHealth(extensionID) {
     return $Call.ByID(1850583597, extensionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -36,7 +47,7 @@ export function GetExtensionHealth(extensionID) {
  */
 export function GetExtensions() {
     return $Call.ByID(2761439240).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -47,7 +58,19 @@ export function GetExtensions() {
  */
 export function InstallExtension(packagePath) {
     return $Call.ByID(1775310090, packagePath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
+    }));
+}
+
+/**
+ * InstallExtensionFromCatalog downloads, verifies, and installs an extension in a disabled state.
+ * @param {string} extensionID
+ * @param {string} version
+ * @returns {$CancellablePromise<extensions$0.InstalledExtension>}
+ */
+export function InstallExtensionFromCatalog(extensionID, version) {
+    return $Call.ByID(1186141157, extensionID, version).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
     }));
 }
 
@@ -88,11 +111,24 @@ export function UninstallExtension(extensionID) {
  */
 export function UpdateExtension(extensionID, packagePath) {
     return $Call.ByID(1542979968, extensionID, packagePath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
+    }));
+}
+
+/**
+ * UpdateExtensionFromCatalog downloads, verifies, and updates an installed extension.
+ * @param {string} extensionID
+ * @param {string} version
+ * @returns {$CancellablePromise<extensions$0.InstalledExtension>}
+ */
+export function UpdateExtensionFromCatalog(extensionID, version) {
+    return $Call.ByID(3929321391, extensionID, version).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
     }));
 }
 
 // Private type creation functions
-const $$createType0 = $models.ExtensionHealth.createFrom;
-const $$createType1 = extensions$0.InstalledExtension.createFrom;
-const $$createType2 = $Create.Array($$createType1);
+const $$createType0 = extensions$0.CatalogState.createFrom;
+const $$createType1 = $models.ExtensionHealth.createFrom;
+const $$createType2 = extensions$0.InstalledExtension.createFrom;
+const $$createType3 = $Create.Array($$createType2);

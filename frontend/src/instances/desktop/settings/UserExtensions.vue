@@ -2,7 +2,20 @@
   <div class="settings-component-root">
     <div class="settings-component-scroll">
       <div class="settings-component-container">
+        <div class="settings-component-tabs">
+          <PaneHeaderTabs
+            :iconsOnly="false"
+            :fullWidth="true"
+            :useSelected="true"
+            :selectedTab="activeTab"
+            :dataTypes="extensionTabs"
+            @filter="(tab) => { activeTab = tab; }"
+          />
+        </div>
+
         <SettingsCard
+          v-if="activeTab === 'installed'"
+          class="extensions-card"
           :title="$t('settings.extensions')"
           :description="$t('settings.extensionsDescription')"
           :items="extensionItems"
@@ -17,8 +30,8 @@
                 :buttonFunction="refreshExtensions"
               />
               <ActionButton
-                :icon="iconStore.getAppIcon('plus-circle')"
-                :label="$t('common.add')"
+                :icon="iconStore.getAppIcon(installing ? 'loading' : 'plus-circle')"
+                :label="$t('settings.installFromFile')"
                 :isLoading="installing"
                 :isDisabled="installing || refreshing"
                 :buttonFunction="installExtension"
@@ -42,6 +55,12 @@
               >
                 {{ item.healthLabel }}
               </span>
+              <span
+                v-if="(item.verified || item.revoked) && item.updateAvailable"
+                class="extension-update-badge"
+              >
+                {{ $t('settings.updateAvailable') }}
+              </span>
             </div>
           </template>
 
@@ -54,6 +73,15 @@
 
           <template #action="{ item }">
             <div class="extension-actions">
+              <ActionButton
+                v-if="(item.verified || item.revoked) && item.updateAvailable"
+                :icon="iconStore.getAppIcon(busyExtensionId === item.id ? 'loading' : 'download')"
+                :label="$t('settings.updateToVersion', { version: item.latestVersion })"
+                :useGo="true"
+                :isLoading="busyExtensionId === item.id"
+                :isDisabled="Boolean(busyExtensionId) || installing"
+                :buttonFunction="() => updateExtensionFromCatalog(item)"
+              />
               <div class="extension-hover-actions" :class="{ 'always-visible': item.isInvalid }">
                 <ActionButton
                   v-if="!item.isInvalid && item.requiresAuthentication"
@@ -63,6 +91,7 @@
                   :buttonFunction="() => openAuthentication(item)"
                 />
                 <ActionButton
+                  v-if="!item.verified && !item.revoked"
                   :icon="iconStore.getAppIcon('refresh')"
                   :label="$t('settings.reinstallExtension')"
                   :isDisabled="busyExtensionId === item.id"
@@ -92,11 +121,88 @@
               <img class="tiny-icons extension-error-icon" :src="iconStore.getAppIcon('info')" alt="">
               <span>{{ item.validationError }}</span>
             </div>
+            <div v-else-if="item.revoked" class="extension-revoked-warning">
+              <img class="tiny-icons extension-error-icon" :src="iconStore.getAppIcon('info')" alt="">
+              <span>
+                {{
+                  item.revokeReason
+                    ? $t('settings.extensionRevokedWithReason', { reason: item.revokeReason })
+                    : $t('settings.extensionRevoked')
+                }}
+              </span>
+            </div>
           </template>
 
           <div v-if="!extensionItems.length" class="extension-empty-state">
             <PageState
               :message="$t('settings.noExtensions')"
+              illustration="/page-states/extensions.png"
+            />
+          </div>
+        </SettingsCard>
+
+        <SettingsCard
+          v-else
+          class="extensions-card"
+          :title="$t('settings.availableExtensions')"
+          :description="$t('settings.availableExtensionsDescription')"
+          :items="availableCatalogItems"
+        >
+          <template #header-action>
+            <div class="extension-header-actions">
+              <ActionButton
+                :icon="iconStore.getAppIcon('refresh')"
+                :label="$t('integrations.refresh')"
+                :isLoading="refreshing"
+                :isDisabled="refreshing || installing"
+                :buttonFunction="refreshExtensions"
+              />
+              <ActionButton
+                :icon="iconStore.getAppIcon(installing ? 'loading' : 'plus-circle')"
+                :label="$t('settings.installFromFile')"
+                :isLoading="installing"
+                :isDisabled="installing || refreshing"
+                :buttonFunction="installExtension"
+              />
+            </div>
+          </template>
+
+          <template #label="{ item }">
+            <div class="extension-title">
+              <span>{{ item.name }}</span>
+              <img
+                v-if="catalogVerified"
+                class="verification-icon"
+                :src="iconStore.getAppIcon('check-badge')"
+                :alt="$t('settings.verifiedExtension')"
+                v-tooltip="$t('settings.verifiedExtension')"
+              >
+            </div>
+          </template>
+
+          <template #description="{ item }">
+            <span>{{ item.description }}</span>
+            <span class="extension-maintainer">
+              {{ item.publisher }} - {{ item.latestVersion }}
+            </span>
+            <span v-if="!item.compatible" class="extension-incompatible">
+              {{ $t('settings.extensionIncompatible', { version: item.minimumClusttaVersion }) }}
+            </span>
+          </template>
+
+          <template #action="{ item }">
+            <ActionButton
+              :icon="iconStore.getAppIcon(busyExtensionId === item.id ? 'loading' : 'download')"
+              :label="$t('settings.install')"
+              :isLoading="busyExtensionId === item.id"
+              :isDisabled="!item.compatible || Boolean(busyExtensionId) || installing"
+              :buttonFunction="() => installFromCatalog(item)"
+            />
+          </template>
+
+          <div v-if="!availableCatalogItems.length" class="extension-empty-state">
+            <PageState
+              :message="catalogError && !catalogEntries.length ? $t('settings.catalogUnavailable') : $t('settings.noAvailableExtensions')"
               illustration="/page-states/extensions.png"
             />
           </div>
@@ -110,6 +216,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import PageState from '@/instances/common/components/PageState.vue';
+import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 import { DialogService, ExtensionService } from '@/services';
@@ -122,6 +229,10 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useI18n } from 'vue-i18n';
 
 const EXTENSION_DIALOG_FILTER = '*.clx';
+const extensionTabs = [
+  { id: 'installed', nameKey: 'settings.installedExtensions', icon: 'circle-check' },
+  { id: 'available', nameKey: 'settings.availableExtensionsTab', icon: 'download' },
+];
 
 const { t } = useI18n();
 const desktopModals = useDesktopModalStore();
@@ -131,6 +242,10 @@ const notificationStore = useNotificationStore();
 const settingsStore = useSettingsStore();
 const trayStates = useTrayStates();
 const extensions = ref([]);
+const activeTab = ref('installed');
+const catalogEntries = ref([]);
+const catalogVerified = ref(false);
+const catalogError = ref('');
 const healthByExtensionId = ref({});
 const installing = ref(false);
 const refreshing = ref(false);
@@ -155,8 +270,13 @@ const extensionHealthLabel = (health) => {
   return labels[health] || labels.unavailable;
 };
 
+const catalogEntryById = computed(() => Object.fromEntries(
+  catalogEntries.value.map((entry) => [entry.id, entry]),
+));
+
 const extensionItems = computed(() => extensions.value.map((extension) => {
   const isInvalid = Boolean(extension.validationError);
+  const catalogEntry = catalogEntryById.value[extension.manifest.id];
   const health = isInvalid
     ? 'invalid'
     : (healthByExtensionId.value[extension.manifest.id] || (extension.enabled ? 'checking' : 'disabled'));
@@ -170,6 +290,10 @@ const extensionItems = computed(() => extensions.value.map((extension) => {
       || extension.manifest.developer
       || t('settings.unknownMaintainer'),
     verified: extension.verified,
+    revoked: Boolean(extension.revoked),
+    revokeReason: extension.revokeReason || '',
+    updateAvailable: Boolean(catalogEntry?.updateAvailable),
+    latestVersion: catalogEntry?.latestVersion || '',
     enabled: extension.enabled,
     isInvalid,
     validationError: formatValidationError(extension.validationError),
@@ -180,14 +304,40 @@ const extensionItems = computed(() => extensions.value.map((extension) => {
   };
 }));
 
+const availableCatalogItems = computed(() => catalogEntries.value
+  .filter((entry) => !entry.installed && entry.status !== 'revoked')
+  .map((entry) => ({
+    id: entry.id,
+    icon: iconStore.getAppIcon('brick'),
+    name: entry.name || entry.id,
+    description: entry.description || entry.id,
+    publisher: entry.publisher?.name || t('settings.unknownMaintainer'),
+    latestVersion: entry.latestVersion,
+    minimumClusttaVersion: entry.minimumClusttaVersion,
+    compatible: entry.compatible,
+  })));
+
 const loadExtensions = async () => {
   extensions.value = await ExtensionService.GetExtensions();
+};
+
+const loadCatalog = async (forceRefresh = false) => {
+  try {
+    const state = await ExtensionService.GetExtensionCatalog(forceRefresh);
+    catalogEntries.value = state.entries || [];
+    catalogVerified.value = Boolean(state.verified);
+    catalogError.value = state.error || '';
+  } catch (error) {
+    console.error('Unable to load extension catalog:', error);
+    catalogError.value = error.message || String(error);
+  }
 };
 
 const refreshExtensions = async () => {
   if (refreshing.value || installing.value) return;
   refreshing.value = true;
   try {
+    await loadCatalog(true);
     await Promise.all([
       loadExtensions(),
       integrationStore.loadAvailableIntegrations(),
@@ -225,7 +375,7 @@ const installExtensionPackage = async (packagePath) => {
   installing.value = true;
   try {
     const extension = await ExtensionService.InstallExtension(packagePath);
-    await loadExtensions();
+    await Promise.all([loadExtensions(), loadCatalog(false)]);
     await loadExtensionHealth();
     notificationStore.addNotification(
       t('settings.extensionInstalled'),
@@ -241,6 +391,58 @@ const installExtensionPackage = async (packagePath) => {
     );
   } finally {
     installing.value = false;
+  }
+};
+
+const installFromCatalog = async (entry) => {
+  if (busyExtensionId.value || installing.value) return;
+  busyExtensionId.value = entry.id;
+  try {
+    const extension = await ExtensionService.InstallExtensionFromCatalog(entry.id, entry.latestVersion);
+    await Promise.all([loadExtensions(), loadCatalog(false)]);
+    await loadExtensionHealth();
+    notificationStore.addNotification(
+      t('settings.extensionInstalled'),
+      t('settings.extensionInstalledDescription', { name: extension.manifest.name }),
+      'success',
+    );
+  } catch (error) {
+    console.error('Unable to install extension from catalog:', error);
+    notificationStore.addNotification(
+      t('settings.extensionInstallFailed'),
+      error.message || String(error),
+      'error',
+    );
+  } finally {
+    busyExtensionId.value = '';
+  }
+};
+
+const updateExtensionFromCatalog = async (item) => {
+  if (busyExtensionId.value || installing.value) return;
+  busyExtensionId.value = item.id;
+  try {
+    const extension = await ExtensionService.UpdateExtensionFromCatalog(item.id, item.latestVersion);
+    await Promise.all([
+      loadExtensions(),
+      loadCatalog(false),
+      integrationStore.loadAvailableIntegrations(),
+    ]);
+    await loadExtensionHealth();
+    notificationStore.addNotification(
+      t('settings.extensionUpdated'),
+      t('settings.extensionReinstalledDescription', { name: extension.manifest.name }),
+      'success',
+    );
+  } catch (error) {
+    console.error('Unable to update extension from catalog:', error);
+    notificationStore.addNotification(
+      t('settings.extensionUpdateFailed'),
+      error.message || String(error),
+      'error',
+    );
+  } finally {
+    busyExtensionId.value = '';
   }
 };
 
@@ -310,6 +512,7 @@ const updateExtension = async (item) => {
     const extension = await ExtensionService.UpdateExtension(item.id, packagePath);
     await Promise.all([
       loadExtensions(),
+      loadCatalog(false),
       integrationStore.loadAvailableIntegrations(),
     ]);
     await loadExtensionHealth();
@@ -362,6 +565,7 @@ const deleteExtension = async (item) => {
     await ExtensionService.UninstallExtension(item.id);
     await Promise.all([
       loadExtensions(),
+      loadCatalog(false),
       integrationStore.loadAvailableIntegrations(),
     ]);
     notificationStore.addNotification(
@@ -384,6 +588,7 @@ const deleteExtension = async (item) => {
 onMounted(async () => {
   try {
     await integrationStore.initialize();
+    await loadCatalog(false);
     await loadExtensions();
     await loadExtensionHealth();
   } catch (error) {
@@ -416,23 +621,65 @@ watch(
 @import "@/assets/desktop.css";
 
 .settings-component-root {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  border-radius: var(--very-large-radius);
+  /* border-radius: var(--very-large-radius); */
   box-sizing: border-box;
 }
 
 .settings-component-scroll {
   display: flex;
+  flex: 1;
+  min-height: 100%;
   justify-content: center;
 }
 
 .settings-component-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  max-width: 900px;
+  gap: .75rem;
   width: 100%;
   padding-right: .2rem;
   box-sizing: border-box;
+}
+
+.settings-component-tabs {
+  width: 100%;
+  width: min-content;
+  display: flex;
+  align-items: flex-start;
+  background-color: var(--surface-1);
+  border-radius: var(--very-large-radius);
+  box-sizing: border-box;
+  padding: .3rem;
+}
+
+.extensions-card {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.extensions-card :deep(.settings-card-content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.extension-update-badge {
+  padding: .2rem .55rem;
+  border-radius: var(--small-radius);
+  color: var(--online);
+  background-color: color-mix(in srgb, var(--online) 14%, transparent);
+  font-size: var(--font-size-tiny);
+  white-space: nowrap;
 }
 
 .extension-title,
@@ -488,7 +735,8 @@ watch(
   background-color: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
-.extension-validation-error {
+.extension-validation-error,
+.extension-revoked-warning {
   display: flex;
   align-items: flex-start;
   gap: .45rem;
@@ -502,6 +750,19 @@ watch(
   color: var(--danger);
   font-size: var(--font-size-tiny);
   line-height: 1.4;
+}
+
+.extension-revoked-warning {
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+  background-color: color-mix(in srgb, var(--warning) 10%, transparent);
+  color: var(--warning);
+}
+
+.extension-incompatible {
+  display: block;
+  padding-top: .15rem;
+  color: var(--warning);
+  font-size: var(--font-size-tiny);
 }
 
 .extension-hover-actions {
@@ -532,7 +793,8 @@ watch(
 
 .extension-empty-state {
   width: 100%;
-  min-height: 440px;
+  flex: 1;
+  min-height: 360px;
   display: flex;
   align-items: center;
 }
