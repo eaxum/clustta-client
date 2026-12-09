@@ -488,6 +488,7 @@ onBeforeUnmount(() => {
   outline: var(--transparent-line);
   outline-offset: -1px;
   transition: all .2s ease-out;
+  
 }
 
 .project-item-root:hover {
