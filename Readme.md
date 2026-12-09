@@ -17,7 +17,7 @@
 
 ## Why Clustta
 
-Creative teams need to version large binary files, coordinate assignments, and roll back safely without fighting developer-focused Git tooling or fragile cloud auto-sync. Clustta combines intentional version control with approachable asset management built for animation, design, and game pipelines.
+Creative teams need to version large binary files, coordinate assignments, and roll back safely without fighting developer-focused Git tooling or fragile cloud auto-sync. Clustta is open-source version control and pipeline software for animation, design, and game production - combining intentional versioning with approachable asset management.
 
 - **Artist-first UI** - Save, version, and share work without branches, merge conflicts, or terminal commands.
 - **Fast delta storage** - Files are chunked with FastCDC and compressed with Zstandard so only changed chunks are stored and transferred.
@@ -33,6 +33,12 @@ Creative teams need to version large binary files, coordinate assignments, and r
 
 ## Features
 
+### Project Browser & Tasks
+- **Asset & Collection Browser** - Navigate hierarchical collections, inspect asset thumbnails and metadata, and review checkpoint history from the details pane.
+- **Tasks, Assignments & Status Tracking** - Assign collections or assets to team members and track progress across Todo, In Progress, Review, and Done.
+
+<img src="./docs/images/clustta-browser-tasks.png" alt="Clustta Project Browser and Tasks" />
+
 ### Versioning & Sync
 - **Checkpoints & Checkpoint Groups** - Version individual assets with hashes, authors, timestamps, and comments, or record atomic multi-file [checkpoint groups](docs/checkpoint-groups-v1.md).
 - **Selective Sync & Soft Locks** - User-triggered push/pull; checkouts download only assigned assets and dependencies, with soft locks preventing conflicting checkpoints.
@@ -42,13 +48,14 @@ Creative teams need to version large binary files, coordinate assignments, and r
 ### Organization & Pipelines
 - **Collections, Types & Tags** - Nestable collections and shared libraries with custom types, icons, and synced tags, plus full-text search.
 - **Recursive Dependencies & Workflows** - Link asset/collection dependencies so assignments resolve everything needed automatically, scaffold structures in the visual workflow editor, and start files from **Asset Templates**.
-- **Assignments & Status Tracking** - Assign collections or assets to team members and track progress across Todo, In Progress, Review, and Done.
 
 <img src="./docs/images/clustta-dependency-graph.png" alt="Clustta Dependency Graph" />
 
-### Team & Sharing
-- **Studios & RBAC** - Run Dedicated (self-hosted) or Cloud studios with custom, granular permissions across assets, checkpoints, templates, assignments, dependencies, and users.
+### Team, Roles & Permissions
+- **Studios & RBAC** - Run Dedicated (self-hosted) or Cloud studios with custom roles and granular permissions across assets, collections, checkpoints, templates, assignments, dependencies, and users.
 - **Share Links & Activity Panel** - Generate time-limited download URLs for external reviewers and monitor syncs, cached reverts, and bridge transfers in the Activity Panel.
+
+<img src="./docs/images/clustta-roles-permissions.png" alt="Clustta Roles and Permissions" />
 
 ### Built-in Tools & AI
 - **Native Code & Diff Editor** - Edit project scripts and compare versions side by side with an integrated Monaco editor.
