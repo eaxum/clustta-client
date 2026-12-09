@@ -41,7 +41,6 @@ app.use(i18n);
 // Always use router for both desktop and web mode
 app.use(router);
 
-// app.use(VueCropper);
 app.directive("stop-propagation", stopPropagation);
 app.directive("right-click", rightClick);
 app.directive("tooltip", tooltip);
