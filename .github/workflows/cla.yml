@@ -9,6 +9,7 @@ on:
 permissions:
   actions: write
   contents: write
+  issues: write
   pull-requests: write
   statuses: write
 
@@ -31,4 +32,9 @@ jobs:
           allowlist: "taiwofolu,Taiwofolu,dependabot[bot],github-actions[bot]"
           lock-pullrequest-aftermerge: false
           custom-pr-sign-comment: "I have read the CLA Document and I hereby sign the CLA"
-          custom-notsigned-prcomment: "Thank you for your contribution! Before we can merge this pull request, please read our [Contributor License Agreement](https://github.com/eaxum/.github/blob/main/CLA.md) and comment below with:\n\n> I have read the CLA Document and I hereby sign the CLA\n\nOnce signed, the CLA check will pass automatically across all Eaxum repositories."
+          custom-notsigned-prcomment: |
+            Thank you for your contribution! Before we can merge this pull request, please read our [Contributor License Agreement](https://github.com/eaxum/.github/blob/main/CLA.md) and comment below with:
+
+            > I have read the CLA Document and I hereby sign the CLA
+
+            Once signed, the CLA check will pass automatically across all Eaxum repositories.
