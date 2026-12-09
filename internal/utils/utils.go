@@ -30,8 +30,6 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/nfnt/resize"
 	"github.com/zeebo/xxh3"
-	"golang.org/x/text/language"
-	"golang.org/x/text/message"
 )
 
 type ProjectContext struct {
@@ -477,18 +475,6 @@ func CreateSchemaTx(tx *sqlx.Tx, schema string) error {
 		}
 	}
 	return nil
-}
-
-func FormatDateTime(t time.Time, timezone *time.Location, locale language.Tag) string {
-	// Convert to specified timezone
-	localTime := t.In(timezone)
-
-	// Create a localized printer for formatting
-	p := message.NewPrinter(locale)
-
-	// Format the time using a localized format
-	// You can customize the format string based on locale preferences
-	return p.Sprintf("%s", localTime.Format(time.RFC3339))
 }
 
 // Helper function to resize and return the image bytes
