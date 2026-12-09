@@ -52,6 +52,14 @@ All contributions are welcomed as long as they respect the [C4
 contract](https://rfc.zeromq.org/spec:42/C4). You can find tickets waiting for a fix on our GitHub repository and
 feature requests on our Canny page.
 
+### Contributor License Agreement (CLA)
+
+All code pull requests require signing the [Eaxum Contributor License Agreement](https://github.com/eaxum/.github/blob/main/CLA.md) before they can be merged.
+
+- On your first pull request, the CLA bot will prompt you with a link to the agreement. Comment `I have read the CLA Document and I hereby sign the CLA` on the pull request to sign.
+- Your signature is stored once and applies automatically across all Eaxum repositories.
+- The CLA supersedes the C4 contract's default inbound-equals-outbound licensing assumption so Eaxum can offer both open-source (AGPL-3.0) and commercial or proprietary licenses.
+
 The Clustta Studio code is written with Go and is based on the
 [Wails](https://wails.io/) framework.
 
