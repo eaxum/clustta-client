@@ -559,6 +559,9 @@ export const useProjectStore = defineStore("projects", {
         await ProjectService.ProjectInfo(this.activeProject.uri)
           .then((response) => {
             this.activeProject.sync_token = response.sync_token;
+            if (response.version) {
+              this.activeProject.version = response.version;
+            }
             // find the project in the projects array and update it
             let projectIndex = this.projects.findIndex((project) => {
               return project.id === this.activeProject.id;

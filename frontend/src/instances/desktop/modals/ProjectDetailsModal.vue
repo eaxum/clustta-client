@@ -63,6 +63,10 @@
           <div class="simple-text-key">{{ $t('modals.clusttaFileSize') }}</div>
           <div class="simple-text-value">{{ clusttaSize }}</div>
         </div>
+        <div v-if="projectVersion" class="pane-parameter-detail">
+          <div class="simple-text-key">{{ $t('modals.projectVersion') }}</div>
+          <div class="simple-text-value">{{ projectVersion }}</div>
+        </div>
       </div>
 
       <div v-if="displayEmojiSelector" class="header-tab-container">
@@ -151,6 +155,7 @@ const selectedEmoji = ref('');
 // constants
 const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 const title = computed(() => t('modals.projectDetails'));
+const projectVersion = computed(() => projectStore.activeProject?.version || '');
 
 // computed
 // Returns whether the project icon is a custom image.

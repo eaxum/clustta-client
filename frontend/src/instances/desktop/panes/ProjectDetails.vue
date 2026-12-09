@@ -123,6 +123,15 @@
               {{  clusttaSize }}
               </div>
             </div>
+
+            <div v-if="projectVersion" class="pane-parameter-detail">
+              <div class="simple-text-key">
+              {{ $t('panes.projectVersion') }}
+              </div>
+              <div class="simple-text-value">
+              {{ projectVersion }}
+              </div>
+            </div>
             </div>
       </div>
 
@@ -189,6 +198,7 @@ const canPurgeTrash = computed(() => (
 
 // i18n
 const { t } = useI18n();
+const projectVersion = computed(() => projectStore.getActiveProject?.version || '');
 
 const getAppIcon = (iconName) => {
   const icon = iconStore.getAppIcon(iconName);

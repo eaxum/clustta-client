@@ -471,6 +471,7 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			isDownloaded := utils.FileExists(projectPath)
 			projectUrl := constants.HOST + "/studio/" + studioId + "/" + studioProject.Name
 			syncToken := ""
+			projectVersion := studioProject.Version
 
 			if isDownloaded {
 				valid, err := repository.VerifyProjectIntegrity(projectPath)
@@ -537,6 +538,11 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 						return studioProjects, err
 					}
 
+					projectVersion, err = utils.GetProjectVersion(tx)
+					if err != nil {
+						return studioProjects, err
+					}
+
 					err = tx.Commit()
 					if err != nil {
 						return studioProjects, err
@@ -551,6 +557,7 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			studioProjects[i].IsDownloaded = isDownloaded
 			studioProjects[i].IsTracked = true
 			studioProjects[i].SyncToken = syncToken
+			studioProjects[i].Version = projectVersion
 		}
 
 		return studioProjects, nil
@@ -603,6 +610,7 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			isDownloaded := utils.FileExists(projectPath)
 			projectUrl := url + "/" + studioProject.Name
 			syncToken := ""
+			projectVersion := studioProject.Version
 
 			if isDownloaded {
 				valid, err := repository.VerifyProjectIntegrity(projectPath)
@@ -669,6 +677,11 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 						return studioProjects, err
 					}
 
+					projectVersion, err = utils.GetProjectVersion(tx)
+					if err != nil {
+						return studioProjects, err
+					}
+
 					err = tx.Commit()
 					if err != nil {
 						return studioProjects, err
@@ -683,6 +696,7 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			studioProjects[i].IsDownloaded = isDownloaded
 			studioProjects[i].IsTracked = true
 			studioProjects[i].SyncToken = syncToken
+			studioProjects[i].Version = projectVersion
 		}
 
 		return studioProjects, nil
