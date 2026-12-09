@@ -2,8 +2,12 @@
   <div ref="tabRoot" class="header-tab-root"
     :class="{ 'fullwidth-header-tab-root': fullWidth, 'icon-header-tab-root': iconsOnly }">
 
-    <div class="selection-indicator" :class="{ 'selection-indicator-ready': isIndicatorReady }"
-      :style="indicatorStyle" aria-hidden="true"></div>
+    <div
+      class="selection-indicator"
+      :class="{ 'selection-indicator-ready': isIndicatorReady }"
+      :style="indicatorStyle"
+      aria-hidden="true"
+    ></div>
 
     <div v-for="(dataType, index) in dataTypes" ref="tabElements" :key="dataType.id || dataType.name"
       :data-tab-key="dataType.id || dataType.name"
@@ -13,8 +17,6 @@
       @click="filterList(index, dataType.id || dataType.name)" class="tab-button"
       :class="{
         'selected-tab-button': selectedTab === (dataType.id || dataType.name),
-        'first-selected-tab': index === 0 && selectedTab === (dataType.id || dataType.name),
-        'last-selected-tab': index === dataTypes.length - 1 && selectedTab === (dataType.id || dataType.name),
         'fullwidth-tab-button': fullWidth,
       }">
       <div class="tab-content">
@@ -95,7 +97,7 @@ const updateSelectionIndicator = () => {
   if (!tabRoot.value) return;
 
   const selectedElement = tabElements.value.find((element) => {
-    return element.dataset.tabKey === props.selectedTab;
+    return element?.dataset?.tabKey === props.selectedTab;
   });
 
   observeSelectedTab(selectedElement);
@@ -105,14 +107,11 @@ const updateSelectionIndicator = () => {
     return;
   }
 
-  const rootBounds = tabRoot.value.getBoundingClientRect();
-  const selectedBounds = selectedElement.getBoundingClientRect();
-
   indicatorStyle.value = {
-    width: `${selectedBounds.width}px`,
-    height: `${selectedBounds.height}px`,
+    width: `${selectedElement.offsetWidth}px`,
+    height: `${selectedElement.offsetHeight}px`,
     opacity: 1,
-    transform: `translate3d(${selectedBounds.left - rootBounds.left}px, ${selectedBounds.top - rootBounds.top}px, 0)`,
+    transform: `translate3d(${selectedElement.offsetLeft}px, ${selectedElement.offsetTop}px, 0)`,
   };
 };
 
@@ -233,7 +232,6 @@ onBeforeUnmount(() => {
 .tab-button {
   position: relative;
   z-index: 1;
-  border-radius: 8px;
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -249,8 +247,8 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
-.tab-button:hover {
-  background-color: var(--surface-4);
+.tab-button:not(.selected-tab-button):hover {
+  background-color: var(--hover);
   opacity: 1;
 }
 
@@ -271,9 +269,7 @@ onBeforeUnmount(() => {
   width: 100%;
   background-color: transparent;
   opacity: 1;
-  transition:
-    background-color var(--motion-duration-layout) ease-out,
-    opacity var(--motion-duration-layout) ease-out;
+  transition: opacity var(--motion-duration-layout) ease-out;
   min-width: 0;
   flex-shrink: 1;
   overflow: hidden;
@@ -281,19 +277,6 @@ onBeforeUnmount(() => {
 
 .fullwidth-tab-button {
   width: max-content;
-}
-
-.selected-tab-button:hover {
-  background-color: var(--surface-4);
-  border-radius: var(--normal-radius);
-}
-
-.selected-tab-button.first-selected-tab:hover {
-  border-top-left-radius: var(--large-radius);
-}
-
-.selected-tab-button.last-selected-tab:hover {
-  border-top-right-radius: var(--large-radius);
 }
 
 .tab-content {
