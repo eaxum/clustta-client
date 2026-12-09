@@ -410,8 +410,12 @@ onBeforeUnmount(() => {
 .inline-confirm,
 .inline-confirm:hover {
   background-color: var(--danger) !important;
-  color: var(--accent-fg) !important;
+  color: white !important;
   opacity: 1;
+}
+
+.inline-confirm .button-label {
+  color: white !important;
 }
 
 .inline-confirm img,
