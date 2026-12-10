@@ -1,117 +1,255 @@
 // Palette generator for Clustta theming.
-// Builds a flat map of CSS custom properties from a tint config and mode.
+// Builds a flat map of CSS custom properties from a curated theme preset.
 
-// Lightness stops per mode. Index 0 = deepest background, 5 = highest elevation.
 const ramps = {
   light: {
-    surface:    [1.000, 0.985, 0.970, 0.950, 0.920, 0.880],
-    text:       0.18,
-    textMuted:  0.42,
-    border:     0.90,
+    surface: [1.000, 0.985, 0.970, 0.950, 0.920, 0.880],
+    text: 0.18,
+    textMuted: 0.42,
+    border: 0.90,
     hoverAlpha: 'oklch(0 0 0 / 0.05)',
-    accentL:    0.45,
-    accentFgL:  0.99,
-    selectedAlpha:     0.70,
+    accentL: 0.45,
+    accentFgL: 0.99,
+    selectedAlpha: 0.70,
     selectedSoftAlpha: 0.22,
     iconInvert: 0,
   },
   dark: {
-    surface:    [0.165, 0.200, 0.240, 0.285, 0.335, 0.400],
-    text:       0.94,
-    textMuted:  0.65,
-    border:     0.28,
+    surface: [0.165, 0.200, 0.240, 0.285, 0.335, 0.400],
+    text: 0.94,
+    textMuted: 0.65,
+    border: 0.28,
     hoverAlpha: 'oklch(1 0 0 / 0.05)',
-    accentL:    0.72,
-    accentFgL:  0.12,
-    selectedAlpha:     0.70,
+    accentL: 0.72,
+    accentFgL: 0.12,
+    selectedAlpha: 0.70,
     selectedSoftAlpha: 0.22,
     iconInvert: 1,
   },
 };
 
-// Semantic colors that never retint (status indicators).
 const fixed = {
-  '--danger':  'oklch(0.58 0.22 25)',
+  '--danger': 'oklch(0.58 0.22 25)',
   '--warning': 'oklch(0.75 0.16 75)',
-  '--alert':   'oklch(0.70 0.15 60)',
+  '--alert': 'oklch(0.70 0.15 60)',
   '--success': 'oklch(0.62 0.16 145)',
-  '--online':  'oklch(0.72 0.20 145)',
-  '--info':    'oklch(0.65 0.15 235)',
+  '--online': 'oklch(0.72 0.20 145)',
+  '--info': 'oklch(0.65 0.15 235)',
 };
 
-// Available tints. `chroma` tints surfaces (keep <= 0.025); `accentChroma`
-// controls saturation of the accent. Optional `accent` overrides the ramp's
-// accentL / accentFgL per mode.
-export const tints = {
-  default: {
-    hue: 264, chroma: 0.000, accentHue: 255, accentChroma: 0.16,
-    accent: {
-      light: { l: 0.42, fgL: 0.99 },
-      dark:  { l: 0.50, fgL: 0.99 },
+export const THEMES = {
+  system: { mode: 'system' },
+  light: {
+    mode: 'light',
+    hue: 264,
+    chroma: 0.000,
+    accentHue: 255,
+    accentChroma: 0.16,
+    accentL: 0.42,
+    accentFgL: 0.99,
+  },
+  dark: {
+    mode: 'dark',
+    hue: 264,
+    chroma: 0.000,
+    accentHue: 255,
+    accentChroma: 0.16,
+    accentL: 0.50,
+    accentFgL: 0.99,
+  },
+  midnight: {
+    mode: 'dark',
+    hue: 245,
+    chroma: 0.022,
+    accentHue: 230,
+    accentChroma: 0.20,
+    accentL: 0.70,
+    accentFgL: 0.12,
+  },
+  blush: {
+    mode: 'light',
+    hue: 350,
+    chroma: 0.016,
+    accentHue: 342,
+    accentChroma: 0.20,
+    accentL: 0.50,
+    accentFgL: 0.99,
+  },
+  paper: {
+    mode: 'light',
+    hue: 82,
+    chroma: 0.018,
+    surface: [0.975, 0.960, 0.942, 0.918, 0.888, 0.850],
+    text: 0.17,
+    textMuted: 0.40,
+    border: 0.78,
+    borderStrong: 0.36,
+    accentHue: 40,
+    accentChroma: 0.18,
+    accentL: 0.58,
+    accentFgL: 0.99,
+    semantic: {
+      '--warning': 'oklch(0.64 0.17 75)',
+      '--alert': 'oklch(0.60 0.16 58)',
+      '--success': 'oklch(0.54 0.16 145)',
     },
   },
-  blue:    { hue: 240, chroma: 0.015, accentHue: 230, accentChroma: 0.20 },
-  pink:    { hue: 350, chroma: 0.018, accentHue: 340, accentChroma: 0.20 },
+  forest: {
+    mode: 'dark',
+    hue: 162,
+    chroma: 0.028,
+    surface: [0.145, 0.180, 0.220, 0.265, 0.315, 0.375],
+    text: 0.94,
+    textMuted: 0.70,
+    border: 0.30,
+    borderStrong: 0.42,
+    accentHue: 132,
+    accentChroma: 0.17,
+    accentL: 0.83,
+    accentFgL: 0.16,
+    semantic: {
+      '--success': 'oklch(0.72 0.18 145)',
+      '--warning': 'oklch(0.80 0.17 82)',
+      '--alert': 'oklch(0.74 0.16 62)',
+    },
+  },
+  'classic-light': {
+    mode: 'light',
+    hue: 0,
+    chroma: 0.000,
+    surface: [1.000, 0.975, 0.945, 0.910, 0.865, 0.815],
+    text: 0.08,
+    textMuted: 0.32,
+    border: 0.22,
+    borderStrong: 0.08,
+    accentHue: 0,
+    accentChroma: 0.000,
+    accentL: 0.70,
+    accentFgL: 0.08,
+    selectedAlpha: 0.50,
+    selectedSoftAlpha: 0.22,
+    semantic: {
+      '--warning': 'oklch(0.60 0.17 75)',
+      '--alert': 'oklch(0.56 0.17 55)',
+      '--success': 'oklch(0.48 0.17 145)',
+    },
+  },
+  'classic-dark': {
+    mode: 'dark',
+    hue: 0,
+    chroma: 0.000,
+    surface: [0.060, 0.100, 0.145, 0.195, 0.250, 0.315],
+    text: 0.98,
+    textMuted: 0.74,
+    border: 0.42,
+    borderStrong: 0.78,
+    accentHue: 0,
+    accentChroma: 0.000,
+    accentL: 0.46,
+    accentFgL: 0.98,
+    selectedAlpha: 0.65,
+    selectedSoftAlpha: 0.25,
+    semantic: {
+      '--warning': 'oklch(0.82 0.17 82)',
+      '--alert': 'oklch(0.76 0.16 60)',
+      '--success': 'oklch(0.72 0.18 145)',
+    },
+  },
 };
 
-export const TINT_NAMES = Object.keys(tints);
-export const MODES = ['system', 'light', 'dark'];
+export const THEME_IDS = Object.keys(THEMES);
+export const CORNER_STYLES = ['rounded', 'square'];
 
-// Backwards-compat re-export under the previous name.
-export const TINTS = tints;
+const LEGACY_BASE_THEMES = new Set(['system', 'light', 'dark']);
 
-// Returns the effective mode, resolving "system" against prefers-color-scheme.
-export function resolveMode(mode) {
-  if (mode === 'system') {
+/** Resolves a theme ID (handling "system") to a concrete preset ID. */
+export function resolveTheme(themeId) {
+  if (themeId === 'system') {
     return typeof matchMedia === 'function'
       && matchMedia('(prefers-color-scheme: dark)').matches
       ? 'dark' : 'light';
   }
-  return mode === 'dark' ? 'dark' : 'light';
+  return Object.prototype.hasOwnProperty.call(THEMES, themeId) ? themeId : 'dark';
 }
 
-// Builds the full set of CSS variables for a given (mode, tint) pair.
-export function buildPalette({ mode = 'light', tint = 'default' } = {}) {
-  const ramp = ramps[mode] || ramps.light;
-  const t = tints[tint] || tints.default;
-  const h = t.hue;
-  const c = t.chroma;
+/** Resolves a theme ID to its base light or dark mode. */
+export function resolveMode(themeId) {
+  const resolved = resolveTheme(themeId);
+  return THEMES[resolved]?.mode === 'light' ? 'light' : 'dark';
+}
+
+/** Maps legacy (mode, tint) settings to the closest unified theme ID. */
+export function migrateLegacyTheme(storedTheme, storedTint) {
+  if (storedTheme && THEME_IDS.includes(storedTheme) && !LEGACY_BASE_THEMES.has(storedTheme)) {
+    return storedTheme;
+  }
+  if (storedTint === 'blue' && storedTheme === 'dark') return 'midnight';
+  if (storedTint === 'pink' && storedTheme === 'light') return 'blush';
+  if (storedTheme && THEME_IDS.includes(storedTheme)) return storedTheme;
+  return 'dark';
+}
+
+/** Builds the full map of CSS variables for a theme ID or options object. */
+export function buildPalette(themeIdOrOptions = 'light') {
+  const rawId = typeof themeIdOrOptions === 'string'
+    ? themeIdOrOptions
+    : (themeIdOrOptions?.theme || themeIdOrOptions?.mode || 'light');
+  const resolvedId = resolveTheme(rawId);
+  const theme = THEMES[resolvedId] || THEMES.dark;
+  const mode = theme.mode === 'light' ? 'light' : 'dark';
+  const ramp = ramps[mode];
+
+  const surface = theme.surface || ramp.surface;
+  const h = theme.hue;
+  const c = theme.chroma;
   const s = (l) => `oklch(${l} ${c} ${h})`;
-  const accentOverride = t.accent && t.accent[mode];
-  const accentL = accentOverride?.l ?? ramp.accentL;
-  const accentFgL = accentOverride?.fgL ?? ramp.accentFgL;
+
+  const textL = theme.text ?? ramp.text;
+  const textMutedL = theme.textMuted ?? ramp.textMuted;
+  const borderL = theme.border ?? ramp.border;
+  const borderStrongL = theme.borderStrong ?? (mode === 'dark' ? 0.35 : 0.70);
+
+  const accentL = theme.accentL ?? ramp.accentL;
+  const accentFgL = theme.accentFgL ?? ramp.accentFgL;
+  const hoverDelta = mode === 'dark'
+    ? (accentL > 0.90 ? -0.08 : 0.05)
+    : (accentL < 0.15 ? 0.08 : -0.05);
+  const accentColor = `oklch(${accentL} ${theme.accentChroma} ${theme.accentHue})`;
+
+  const selectedAlpha = theme.selectedAlpha ?? ramp.selectedAlpha;
+  const selectedSoftAlpha = theme.selectedSoftAlpha ?? ramp.selectedSoftAlpha;
 
   const palette = {
-    '--bg':           s(ramp.surface[0]),
-    '--surface-1':    s(ramp.surface[1]),
-    '--surface-2':    s(ramp.surface[2]),
-    '--surface-2-5':  s((ramp.surface[2] + ramp.surface[3]) / 2),
-    '--surface-3':    s(ramp.surface[3]),
-    '--surface-4':    s(ramp.surface[4]),
-    '--surface-5':    s(ramp.surface[5]),
+    '--bg': s(surface[0]),
+    '--surface-1': s(surface[1]),
+    '--surface-2': s(surface[2]),
+    '--surface-2-5': s((surface[2] + surface[3]) / 2),
+    '--surface-3': s(surface[3]),
+    '--surface-4': s(surface[4]),
+    '--surface-5': s(surface[5]),
 
-    '--text':         `oklch(${ramp.text} ${c * 0.3} ${h})`,
-    '--text-muted':   `oklch(${ramp.textMuted} ${c * 0.5} ${h})`,
-    '--text-inverse': `oklch(${1 - ramp.text} ${c * 0.3} ${h})`,
+    '--text': `oklch(${textL} ${c * 0.3} ${h})`,
+    '--text-muted': `oklch(${textMutedL} ${c * 0.5} ${h})`,
+    '--text-inverse': `oklch(${1 - textL} ${c * 0.3} ${h})`,
 
-    '--surface-inverse':       `oklch(${ramp.text} ${c * 0.3} ${h})`,
-    '--surface-inverse-muted': `oklch(${ramp.textMuted} ${c * 0.5} ${h})`,
+    '--surface-inverse': `oklch(${textL} ${c * 0.3} ${h})`,
+    '--surface-inverse-muted': `oklch(${textMutedL} ${c * 0.5} ${h})`,
 
-    '--skeleton':     `color-mix(in oklch, oklch(${ramp.text} ${c * 0.3} ${h}) 10%, transparent)`,
+    '--skeleton': `color-mix(in oklch, oklch(${textL} ${c * 0.3} ${h}) 10%, transparent)`,
 
-    '--border':        `oklch(${ramp.border} ${c} ${h})`,
-    '--border-strong': `oklch(${mode === 'dark' ? 0.35 : 0.70} ${c} ${h})`,
+    '--border': `oklch(${borderL} ${c} ${h})`,
+    '--border-strong': `oklch(${borderStrongL} ${c} ${h})`,
 
-    '--accent':       `oklch(${accentL} ${t.accentChroma} ${t.accentHue})`,
-    '--accent-hover': `oklch(${accentL + (mode === 'dark' ? 0.05 : -0.05)} ${t.accentChroma} ${t.accentHue})`,
-    '--accent-fg':    `oklch(${accentFgL} 0 0)`,
+    '--accent': accentColor,
+    '--accent-hover': `oklch(${accentL + hoverDelta} ${theme.accentChroma} ${theme.accentHue})`,
+    '--accent-fg': `oklch(${accentFgL} 0 0)`,
 
-    '--selected':      `color-mix(in oklch, oklch(${accentL} ${t.accentChroma} ${t.accentHue}) ${ramp.selectedAlpha * 100}%, transparent)`,
-    '--selected-soft': `color-mix(in oklch, oklch(${accentL} ${t.accentChroma} ${t.accentHue}) ${ramp.selectedSoftAlpha * 100}%, transparent)`,
+    '--selected': `color-mix(in oklch, ${accentColor} ${selectedAlpha * 100}%, transparent)`,
+    '--selected-soft': `color-mix(in oklch, ${accentColor} ${selectedSoftAlpha * 100}%, transparent)`,
 
-    '--hover':        ramp.hoverAlpha,
-    '--icon-invert':  String(ramp.iconInvert),
+    '--hover': ramp.hoverAlpha,
+    '--icon-invert': String(ramp.iconInvert),
   };
 
-  return { ...fixed, ...palette };
+  return { ...fixed, ...palette, ...(theme.semantic || {}) };
 }

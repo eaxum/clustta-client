@@ -1,78 +1,115 @@
-import { defineStore } from "pinia";
-import { SettingsService } from "@/services";
-import { applyTheme } from "@/theme/apply";
-import { MODES, TINT_NAMES, resolveMode } from "@/theme/palette";
+import { defineStore } from 'pinia';
+import { SettingsService } from '@/services';
+import { applyCornerStyle, applyTheme } from '@/theme/apply';
+import {
+  CORNER_STYLES,
+  THEME_IDS,
+  migrateLegacyTheme,
+  resolveMode,
+  resolveTheme,
+} from '@/theme/palette';
 
-// Theme store: tracks `mode` (system|light|dark) and `tint` (neutral|blue|...)
-// and applies the resulting palette to the document root.
-// Backward-compatible getters/actions (isDarkMode, currentTheme, themes,
-// selectedTheme, toggleTheme, applyTheme, initializeTheme) are preserved so
-// existing components do not need to change.
-export const useThemeStore = defineStore("theme", {
+const CORNER_STYLE_STORAGE_KEY = 'clustta.cornerStyle';
+
+export const useThemeStore = defineStore('theme', {
   state: () => ({
-    mode: "system",
-    tint: "default",
+    theme: 'system',
+    cornerStyle: 'rounded',
     initialized: false,
   }),
 
   getters: {
-    // Resolved mode after taking OS preference into account.
-    resolvedMode: (state) => resolveMode(state.mode),
-    availableModes: () => MODES,
-    availableTints: () => TINT_NAMES,
+    availableThemes: () => THEME_IDS,
+    availableCornerStyles: () => CORNER_STYLES,
+    resolvedTheme: (state) => resolveTheme(state.theme),
+    resolvedMode: (state) => resolveMode(state.theme),
 
-    // --- Backward-compatible getters (deprecated) ---
-    isDarkMode: (state) => resolveMode(state.mode) === "dark",
-    currentTheme: (state) => state.mode,
-    selectedTheme: (state) => state.mode,
-    themes: () => MODES,
+    // Backward-compatible getters kept for existing callers.
+    mode: (state) => state.theme,
+    isDarkMode: (state) => resolveMode(state.theme) === 'dark',
+    currentTheme: (state) => state.theme,
+    selectedTheme: (state) => state.theme,
+    themes: () => THEME_IDS,
   },
 
   actions: {
-    // Re-applies the current palette to <html>.
     apply() {
-      applyTheme({ mode: this.mode, tint: this.tint });
+      applyTheme(this.theme);
+      applyCornerStyle(this.cornerStyle);
     },
 
-    // Sets and persists the theme mode.
+    async setTheme(themeId) {
+      if (!THEME_IDS.includes(themeId)) return;
+      this.theme = themeId;
+      applyTheme(themeId);
+      try {
+        await SettingsService.SetTheme(themeId);
+      } catch (e) {
+        console.error(e);
+      }
+    },
+
     async setMode(mode) {
-      if (!MODES.includes(mode)) return;
-      this.mode = mode;
-      this.apply();
-      try { await SettingsService.SetTheme(mode); } catch (e) { console.error(e); }
+      await this.setTheme(mode);
     },
 
-    // Sets and persists the theme tint.
-    async setTint(tint) {
-      if (!TINT_NAMES.includes(tint)) return;
-      this.tint = tint;
-      this.apply();
-      try { await SettingsService.SetThemeTint(tint); } catch (e) { console.error(e); }
+    setCornerStyle(style) {
+      if (!CORNER_STYLES.includes(style)) return;
+      this.cornerStyle = style;
+      applyCornerStyle(style);
+      try {
+        localStorage.setItem(CORNER_STYLE_STORAGE_KEY, style);
+      } catch (e) {
+        console.error(e);
+      }
     },
 
-    // Loads stored preferences and applies them. Safe to call multiple times.
     async initialize() {
       if (this.initialized) return;
+
+      let storedTheme = '';
+      let storedTint = '';
       try {
-        const storedMode = await SettingsService.GetTheme();
-        if (storedMode && MODES.includes(storedMode)) this.mode = storedMode;
-      } catch (e) { /* keep default */ }
+        storedTheme = await SettingsService.GetTheme();
+      } catch (e) {
+        console.error(e);
+      }
       try {
-        if (typeof SettingsService.GetThemeTint === "function") {
-          const storedTint = await SettingsService.GetThemeTint();
-          if (storedTint && TINT_NAMES.includes(storedTint)) this.tint = storedTint;
+        if (typeof SettingsService.GetThemeTint === 'function') {
+          storedTint = await SettingsService.GetThemeTint();
         }
-      } catch (e) { /* keep default */ }
+      } catch (e) {
+        console.error(e);
+      }
+
+      if (storedTheme || storedTint) {
+        this.theme = migrateLegacyTheme(storedTheme, storedTint);
+      }
+
+      try {
+        const storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY);
+        if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
+          this.cornerStyle = storedCorner;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
       this.apply();
       this.initialized = true;
     },
 
-    // --- Backward-compatible actions (deprecated) ---
-    applyTheme() { this.apply(); },
-    async initializeTheme() { await this.initialize(); },
+    applyTheme() {
+      this.apply();
+    },
+
+    async initializeTheme() {
+      await this.initialize();
+    },
+
     toggleTheme() {
-      const next = this.resolvedMode === "dark" ? "light" : "dark";
-      this.setMode(next);
+      const next = this.resolvedMode === 'dark' ? 'light' : 'dark';
+      this.setTheme(next);
     },
   },
 });

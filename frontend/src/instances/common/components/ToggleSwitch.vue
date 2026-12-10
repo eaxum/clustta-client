@@ -111,6 +111,8 @@ const finishAnimation = () => {
   flex-basis: var(--switch-container-width);
   border-radius: var(--switch-track-radius);
   background-color: var(--primaryDarkestColor);
+  outline: var(--transparent-line);
+  outline-offset: -1px;
   flex-shrink: 0;
   transition:
     background-color var(--motion-duration-standard) ease-in-out,

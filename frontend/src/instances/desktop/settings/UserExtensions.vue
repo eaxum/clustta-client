@@ -782,6 +782,7 @@ watch(
 .verification-icon {
   width: 16px;
   height: 16px;
+  filter: invert(calc(1 - var(--icon-invert)));
 }
 
 .extension-maintainer {

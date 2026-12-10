@@ -703,7 +703,18 @@
       "solid": "Solid",
       "outline": "Outline"
     },
-    "themeDescription": "Light or Dark mode.",
+    "themeDescription": "Choose a visual theme for the interface.",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "midnight": "Midnight",
+      "blush": "Blush",
+      "paper": "Paper",
+      "forest": "Forest",
+      "classic-light": "Classic Light",
+      "classic-dark": "Classic Dark"
+    },
     "themeModes": {
       "system": "System",
       "light": "Light",
@@ -713,8 +724,19 @@
     "accentDescription": "Choose a color tint for the interface.",
     "textSize": "Text size",
     "textSizeDescription": "Adjust the size of interface text.",
+    "textSizes": {
+      "small": "Small",
+      "default": "Default",
+      "large": "Large"
+    },
     "interfaceFont": "Interface font",
     "interfaceFontDescription": "Choose the font used throughout the interface.",
+    "cornerStyle": "Edges",
+    "cornerStyleDescription": "Switch between rounded and square interface edges.",
+    "cornerStyles": {
+      "rounded": "Rounded",
+      "square": "Square"
+    },
     "tints": {
       "default": "Blackberry",
       "blue": "Blueberry",

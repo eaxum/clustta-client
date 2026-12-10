@@ -226,6 +226,16 @@
   --font-family-interface: 'Sour Gummy', sans-serif;
 }
 
+:root[data-corner-style="square"] {
+  --tiny-radius: 0px;
+  --small-radius: 0px;
+  --normal-radius: 0px;
+  --large-radius: 0px;
+  --very-large-radius: 0px;
+  --gigantic-radius: 0px;
+  --pill-radius: 0px;
+}
+
 :root[data-motion="off"] {
   --motion-duration-fast: 0ms;
   --motion-duration-standard: 0ms;

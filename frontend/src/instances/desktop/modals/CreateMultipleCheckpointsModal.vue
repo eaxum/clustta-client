@@ -873,6 +873,7 @@ onBeforeUnmount(() => {
   width: 10px;
   height: 10px;
   opacity: .65;
+  filter: invert(calc(1 - var(--icon-invert)));
   transform: rotate(-90deg);
   transition: transform .15s ease;
 }
