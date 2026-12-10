@@ -18,7 +18,7 @@
           class="extensions-card"
           :title="$t('settings.extensions')"
           :description="$t('settings.extensionsDescription')"
-          :items="extensionItems"
+          :items="showInstalledSkeleton ? [] : extensionItems"
         >
           <template #header-action>
             <div class="extension-header-actions">
@@ -26,14 +26,14 @@
                 :icon="iconStore.getAppIcon('refresh')"
                 :label="$t('integrations.refresh')"
                 :isLoading="refreshing"
-                :isDisabled="refreshing || installing"
+                :isDisabled="isLoading || refreshing || installing"
                 :buttonFunction="refreshExtensions"
               />
               <ActionButton
                 :icon="iconStore.getAppIcon(installing ? 'loading' : 'plus-circle')"
                 :label="$t('settings.installFromFile')"
                 :isLoading="installing"
-                :isDisabled="installing || refreshing"
+                :isDisabled="isLoading || installing || refreshing"
                 :buttonFunction="installExtension"
               />
             </div>
@@ -133,7 +133,9 @@
             </div>
           </template>
 
-          <div v-if="!extensionItems.length" class="extension-empty-state">
+          <ExtensionListSkeleton v-if="showInstalledSkeleton" variant="installed" />
+
+          <div v-else-if="!extensionItems.length" class="extension-empty-state">
             <PageState
               :message="$t('settings.noExtensions')"
               illustration="/page-states/extensions.png"
@@ -146,7 +148,7 @@
           class="extensions-card"
           :title="$t('settings.availableExtensions')"
           :description="$t('settings.availableExtensionsDescription')"
-          :items="availableCatalogItems"
+          :items="showAvailableSkeleton ? [] : availableCatalogItems"
         >
           <template #header-action>
             <div class="extension-header-actions">
@@ -154,14 +156,14 @@
                 :icon="iconStore.getAppIcon('refresh')"
                 :label="$t('integrations.refresh')"
                 :isLoading="refreshing"
-                :isDisabled="refreshing || installing"
+                :isDisabled="isLoading || refreshing || installing"
                 :buttonFunction="refreshExtensions"
               />
               <ActionButton
                 :icon="iconStore.getAppIcon(installing ? 'loading' : 'plus-circle')"
                 :label="$t('settings.installFromFile')"
                 :isLoading="installing"
-                :isDisabled="installing || refreshing"
+                :isDisabled="isLoading || installing || refreshing"
                 :buttonFunction="installExtension"
               />
             </div>
@@ -200,7 +202,9 @@
             />
           </template>
 
-          <div v-if="!availableCatalogItems.length" class="extension-empty-state">
+          <ExtensionListSkeleton v-if="showAvailableSkeleton" variant="available" />
+
+          <div v-else-if="!availableCatalogItems.length" class="extension-empty-state">
             <PageState
               :message="catalogError && !catalogEntries.length ? $t('settings.catalogUnavailable') : $t('settings.noAvailableExtensions')"
               illustration="/page-states/extensions.png"
@@ -215,6 +219,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import ExtensionListSkeleton from '@/instances/desktop/components/ExtensionListSkeleton.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
@@ -247,9 +252,17 @@ const catalogEntries = ref([]);
 const catalogVerified = ref(false);
 const catalogError = ref('');
 const healthByExtensionId = ref({});
+const isLoading = ref(true);
 const installing = ref(false);
 const refreshing = ref(false);
 const busyExtensionId = ref('');
+
+const showInstalledSkeleton = computed(() => (
+  isLoading.value || (refreshing.value && !extensionItems.value.length)
+));
+const showAvailableSkeleton = computed(() => (
+  isLoading.value || (refreshing.value && !availableCatalogItems.value.length)
+));
 
 const formatValidationError = (message) => {
   const trimmed = String(message || '').trim();
@@ -334,7 +347,7 @@ const loadCatalog = async (forceRefresh = false) => {
 };
 
 const refreshExtensions = async () => {
-  if (refreshing.value || installing.value) return;
+  if (isLoading.value || refreshing.value || installing.value) return;
   refreshing.value = true;
   try {
     await loadCatalog(true);
@@ -598,6 +611,8 @@ onMounted(async () => {
       error.message || String(error),
       'error',
     );
+  } finally {
+    isLoading.value = false;
   }
 });
 
