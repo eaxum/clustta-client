@@ -55,7 +55,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   background-color: var(--surface-2);
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding: .5rem;
   min-height: 60px;
@@ -70,7 +70,7 @@ onMounted(async () => {
     width: 100%;
     height: 30px;
     height: 60%;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 .asset-skeleton-spacer{
@@ -79,7 +79,7 @@ onMounted(async () => {
     width: 50px;
     height: 30px;
     height: 60%;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 .thumb-skeleton{
@@ -87,7 +87,7 @@ onMounted(async () => {
     background-color: var(--skeleton);
     height: 80%;
     aspect-ratio: 16/9;
-    border-radius: 8px;
+    border-radius: var(--small-radius);
 }
 
 .status-pill{
@@ -96,7 +96,7 @@ onMounted(async () => {
     width: 5rem;
     height: 30px;
     height: 60%;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 .icon-skeleton{
@@ -105,7 +105,7 @@ onMounted(async () => {
     /* width: 5rem; */
     height: 50%;
     aspect-ratio: 1/1;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 

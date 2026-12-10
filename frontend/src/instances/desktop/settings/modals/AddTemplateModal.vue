@@ -282,7 +282,7 @@ onMounted(() => {
   font-weight: 400;
   background-color: var(--surface-3);
   padding: 0.2rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   white-space: nowrap;
   flex-shrink: 0;
 }

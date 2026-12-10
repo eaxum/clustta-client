@@ -68,7 +68,7 @@
     overflow: hidden;
     display: flex;
     align-items: center;
-    border-radius: 10px;
+    border-radius: var(--small-radius);
     padding: 5px;
 }
 .icon-button:hover{
@@ -135,7 +135,7 @@ background-color: #00000013;
   width: max-content;
   height: max-content;
   padding: .4rem;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgb(56, 56, 56);
 }
 
@@ -167,7 +167,7 @@ background-color: #00000013;
   bottom: 0;
   overflow: hidden;
   padding: 10px 10px;
-  border-radius: 16px 16px 0px 0px;
+  border-radius: var(--large-radius) var(--large-radius) 0px 0px;
   outline: var(--transparent-line);
   outline-offset: -1px;
   backdrop-filter: var(--mild-blur);
@@ -253,7 +253,7 @@ background-color: #00000013;
 
 .action-button{
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -326,7 +326,7 @@ background-color: #00000013;
   width: 90%;
   justify-content: center;
   align-items: center;
-  border-radius: 16px;
+  border-radius: var(--large-radius);
   box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05000000074505806);
   padding: 10px 18px;
   border-color: rgba(234, 236, 240, 1);
@@ -461,7 +461,7 @@ background-color: #00000013;
   background-color: salmon;
   /* background-color: rgba(0, 0, 0, 0.144); */
   background-color: transparent;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   color: white;
   /* height: max-content; */
   padding: .3rem;
@@ -513,12 +513,12 @@ background-color: #00000013;
 }
 
 .tray-filter-menu-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .tray-filter-menu-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   /* background-color: rgba(0, 0, 0, 0.295); */
 }
 
@@ -531,7 +531,7 @@ background-color: #00000013;
   background-color: transparent;
   color: white;
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;

@@ -391,12 +391,12 @@ onMounted(() => {
 }
 
 .public-profile-root::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .public-profile-root::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .loading-container {
@@ -529,7 +529,7 @@ onMounted(() => {
   align-items: center;
   gap: 0.375rem;
   padding: 0.25rem 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--large-radius);
   font-size: 0.875rem;
   color: var(--text);
 }
@@ -557,7 +557,7 @@ onMounted(() => {
 .studio-logo {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   object-fit: cover;
 }
 

@@ -161,7 +161,7 @@ onMounted(resolveIcon);
   font-size: 10px;
   font-weight: 500;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   text-transform: uppercase;
   white-space: nowrap;
   flex-shrink: 0;

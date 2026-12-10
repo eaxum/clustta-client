@@ -73,7 +73,7 @@ const triggerAction = () => {
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 24px;
+  border-radius: 50%;
 }
 
 .profile-img {
@@ -108,7 +108,7 @@ const triggerAction = () => {
 
 .assignee-list-item:hover {
   background-color: #ffffff15;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .assignee-list-item:last-child {

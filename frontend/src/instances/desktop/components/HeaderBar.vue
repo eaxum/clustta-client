@@ -342,7 +342,7 @@ const logUserOut = async () => {
 	font-weight: 200;
 	box-sizing: border-box;
 	font-size: 16px;
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	padding: 10px;
 	border: 0px;
 	border-style: solid;

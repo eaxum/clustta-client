@@ -773,13 +773,13 @@ watch(() => route.query, () => {
 
 .discover-root::-webkit-scrollbar-track {
   background: var(--bg);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .discover-root::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.15);
   background: var(--surface-3);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   transition: background-color 0.2s;
 }
 

@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
   gap: 0;
   overflow: hidden;
   overflow-y: scroll;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   padding-right: 5px;
   padding-bottom: 1rem;
 }
@@ -336,12 +336,12 @@ onBeforeUnmount(() => {
 }
 
 .checkpoint-list-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .checkpoint-list-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   /* background-color: rgba(0, 0, 0, 0.295); */
 }
 </style>

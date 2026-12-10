@@ -226,7 +226,7 @@ const openRoleMenu = (event) => {
   width: 100%;
   height: min-content;
   justify-content: flex-end;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 }
@@ -368,7 +368,7 @@ const openRoleMenu = (event) => {
   color: var(--text);
   background-color: rgba(0, 0, 0, 0.216);
   padding: .3rem .5rem;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   white-space: nowrap;
   font-size: 12px;
   max-width: 100px;

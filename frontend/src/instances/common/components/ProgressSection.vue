@@ -121,7 +121,7 @@ const displayMessage = computed(() => {
   position: relative;
   width: 100%;
   height: 0.2rem;
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   overflow: hidden;
   background-color: var(--surface-2);
 }

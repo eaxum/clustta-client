@@ -676,12 +676,12 @@ onUnmounted(() => {
 }
 
 .kanban-root::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
     background-color: var(--surface-inverse);
 }
 
 .kanban-root::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(0, 0, 0, 0);
   margin: 1rem;
 }
@@ -737,7 +737,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   justify-content: flex-start;
-  border-radius: 9999px;
+  border-radius: var(--pill-radius);
   outline-offset: -1px;
   gap: .5rem;
 }
@@ -803,12 +803,12 @@ onUnmounted(() => {
 }
 
 .column-cards-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
     background-color: var(--surface-inverse);
 }
 
 .column-cards-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   margin-bottom: 1rem;
 }
 
@@ -816,7 +816,7 @@ onUnmounted(() => {
   /* background: tomato; */
   /* padding: 10px; */
   /* margin: 10px 0; */
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   cursor: grab;
 }
 /* .column-card:active {
@@ -837,7 +837,7 @@ onUnmounted(() => {
   width: 100%;
   height: 3px;
   background-color: var(--surface-inverse);
-  border-radius: 2px;
+  border-radius: var(--tiny-radius);
   margin: 2px 0;
   opacity: 0.8;
   /* box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); */

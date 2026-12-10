@@ -7,7 +7,7 @@
     background-color: transparent;
     color: white;
     position: relative;
-    border-radius: 8px;
+    border-radius: var(--small-radius);
     border-radius: var(--small-radius);
     box-sizing: border-box;
     cursor: pointer;

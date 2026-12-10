@@ -230,11 +230,11 @@ onBeforeUnmount(async () => {
 	padding-top: 0;
 	background-color: forestgreen;
 	background-color: var(--surface-2-5);
-	border-radius: 16px 16px 0 0;
+	border-radius: var(--large-radius) var(--large-radius) 0 0;
 }
 
 .main-area-expanded-radius {
-	border-radius: 28px 28px 0 0;
+	border-radius: var(--very-large-radius) var(--very-large-radius) 0 0;
 }
 </style>
 

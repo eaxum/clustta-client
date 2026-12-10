@@ -298,7 +298,7 @@ watch(() => `${extension.value}:${explicitIcon.value}`, loadIcon, { immediate: t
 }
 
 .asset-item-badge {
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   flex-shrink: 0;
   font-size: 10px;
   font-weight: 500;

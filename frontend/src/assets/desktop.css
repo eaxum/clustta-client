@@ -142,7 +142,7 @@
   font-weight: 300;
   box-sizing: border-box;
   font-size: 14px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 10px;
   border-width: 0px;
   border-style: solid;
@@ -185,7 +185,7 @@
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  border-radius: 16px;
+  border-radius: var(--large-radius);
   padding: 10px 18px;
   border-color: rgba(234, 236, 240, 1);
   border-width: 1px;
@@ -324,12 +324,12 @@
 }
 
 .general-pane-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .general-pane-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .pane-parameter-section{
@@ -430,7 +430,7 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 20px;
+  border-radius: 50%;
   /* padding: 5px; */
 }
 

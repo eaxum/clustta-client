@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
   /* width: 100%; */
   justify-content: space-evenly;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   color: var(--text);
   padding: 1rem .3rem;
   gap: .5rem;
@@ -292,14 +292,14 @@ onBeforeUnmount(() => {
   width: 3px;
   height: 3px;
   background-color: #ecb603;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
   top: -3px;
   right: -3px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   padding: 3px;
   font-size: 12px;
   color: var(--text);

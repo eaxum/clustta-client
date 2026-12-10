@@ -182,7 +182,7 @@ watch(() => props.cardView, async () => {
     outline-offset: -1px;
     width: 100%;
     aspect-ratio: 16/9;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
     height: 100%;
 }
 
@@ -202,7 +202,7 @@ watch(() => props.cardView, async () => {
     background-color: var(--surface-3);
     height: 100%;
     aspect-ratio: 16/9;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
     min-width: 60px;
 }
 
@@ -212,7 +212,7 @@ watch(() => props.cardView, async () => {
     background-color: var(--surface-3);
     width: 100%;
     height: 30px;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 /* Action buttons container */
@@ -229,7 +229,7 @@ watch(() => props.cardView, async () => {
     background-color: var(--surface-3);
     width: 20px;
     height: 20px;
-    border-radius: 8px;
+    border-radius: var(--small-radius);
 }
 
 

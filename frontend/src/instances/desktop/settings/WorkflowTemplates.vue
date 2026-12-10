@@ -148,12 +148,12 @@ onMounted(async () => {
 }
 
 .workflow-items-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-3);
 }
 
 .workflow-items-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .settings-component-body {

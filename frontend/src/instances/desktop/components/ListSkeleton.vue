@@ -116,7 +116,7 @@ onMounted(async () => {
   height: min-content;
   justify-content: space-between;
   align-items: center;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   overflow: hidden;
   padding: .5rem 1rem;
   height: 90%;
@@ -132,7 +132,7 @@ onMounted(async () => {
     width: 100%;
     height: 30px;
     height: 60%;
-    border-radius: 8px;
+    border-radius: var(--small-radius);
 }
 
 .status-pill{
@@ -141,7 +141,7 @@ onMounted(async () => {
     width: 5rem;
     height: 30px;
     height: 60%;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
 }
 
 .icon-skeleton{

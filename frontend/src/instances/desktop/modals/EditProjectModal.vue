@@ -420,7 +420,7 @@ onUnmounted(() => {
   /* width: 100%; */
   justify-content: space-evenly;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   color: var(--text);
   padding: .3rem;
   gap: .5rem;
@@ -485,11 +485,11 @@ onUnmounted(() => {
 
 .upload-image {
   background-color: rgb(82, 81, 81);
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   cursor: pointer;
   display: flex;
   padding: 14px 90px;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   color: var(--text);
   flex-direction: row;
   font-weight: 500;

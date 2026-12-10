@@ -410,7 +410,7 @@ onMounted(() => {
   margin-top: 0.5rem;
   background: rgba(245, 158, 11, 0.15);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   font-size: 0.75rem;
   color: #fbbf24;
 }

@@ -223,7 +223,7 @@ const selectItem = () => {
 
 :deep(.vue-flow__handle) {
   width: 6px;
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
   cursor: pointer;
   height: 50%;
   background: #ffffff;
@@ -239,7 +239,7 @@ const selectItem = () => {
   position: relative;
   height: min-content;
   width: min-content;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   color: black;
   cursor: pointer;
   text-align: center;
@@ -292,7 +292,7 @@ const selectItem = () => {
   justify-content: flex-end;
   background-color: darkblue;
   background-color: var(--surface-2);
-  border-radius: 14px;
+  border-radius: var(--normal-radius);
   overflow: visible;
   background-color: var(--surface-3);
   /* border-radius: var(--very-large-radius); */
@@ -345,7 +345,7 @@ const selectItem = () => {
 .checkboxes {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   border: 2px solid yellow;
   background: #FFF;
   padding: 10px;
@@ -391,7 +391,7 @@ const selectItem = () => {
   height: 100%;
   aspect-ratio: 16 / 9;
   background-color: var(--surface-4);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .virtual-node-icon-container {
@@ -438,7 +438,7 @@ const selectItem = () => {
 .collection-selector-label {
   padding: .15rem .35rem;
   border: 1px solid var(--border-color);
-  border-radius: .3rem;
+  border-radius: var(--tiny-radius);
   color: var(--text-muted);
   font-size: .62rem;
 }
@@ -489,7 +489,7 @@ const selectItem = () => {
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 

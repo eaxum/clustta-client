@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
   background-color: transparent;
   color: var(--text);
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
   width: 20px;
   min-width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   object-fit: cover;
 }
 
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
   width: 7px;
   height: 7px;
   position: fixed;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   outline: solid 1px var(--attention);
   background-color: var(--attention);
   z-index: 1;

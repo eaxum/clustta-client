@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
 
   display: flex;
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
   justify-content: space-between;
   white-space: nowrap;
@@ -331,7 +331,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   /* box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1); */
   justify-content: space-between;
   white-space: nowrap;
@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: .3rem;
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   /* background-color: white; */
 
 }
@@ -479,7 +479,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
   justify-content: space-between;
   outline: solid 1px var(--border-strong);

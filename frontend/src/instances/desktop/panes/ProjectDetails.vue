@@ -640,12 +640,12 @@ onBeforeUnmount(() => {
 }
 
 .action-bar::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: var(--surface-3);
 }
 
 .action-bar::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .project-stats{

@@ -510,7 +510,7 @@ const chipChange = () => {
   height: 100%;
   background-color: red;
   /* opacity: .2; */
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 
 }
 
@@ -602,7 +602,7 @@ const chipChange = () => {
   z-index: 1000;
   box-sizing: border-box;
   position: absolute;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   min-height: 32px;
   line-height: 1.4 !important;
   background-color: #e7e7e7;
@@ -625,7 +625,7 @@ const chipChange = () => {
   z-index: 1000;
   box-sizing: border-box;
   position: absolute;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   min-height: 32px;
   line-height: 1.4 !important;
   background-color: #e7e7e7;
@@ -647,17 +647,17 @@ const chipChange = () => {
 
 .tag-parent::-webkit-scrollbar {
 
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   width: 8px;
 }
 
 .tag-parent::-webkit-scrollbar-thumb {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .tag-parent::-webkit-scrollbar-track {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(0, 0, 0, 0.295);
 }
 
@@ -697,7 +697,7 @@ const chipChange = () => {
   transition: background-color 0.2s ease-in-out;
   padding: 0.2rem .4rem;
   /* background-color: #858585; */
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   width: max-content;
   width: 100%;
   overflow: hidden;
@@ -785,7 +785,7 @@ const chipChange = () => {
 
 .arrow-buttons {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -879,7 +879,7 @@ const chipChange = () => {
 
 
 .search-container {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   min-height: 32px;
   background-color: #f56c6c;
   background-color: rgba(0, 0, 0, 0.103);
@@ -917,17 +917,17 @@ const chipChange = () => {
 }
 
 .combo-content::-webkit-scrollbar {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   width: 8px;
 }
 
 .combo-content::-webkit-scrollbar-thumb {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .combo-content::-webkit-scrollbar-track {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(0, 0, 0, 0.295);
 }
 

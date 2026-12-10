@@ -485,12 +485,12 @@ onBeforeUnmount(() => {
 }
 
 .assignees::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-inverse);
 }
 
 .assignees::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .assignees-search {

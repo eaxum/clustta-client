@@ -1133,12 +1133,12 @@ onBeforeUnmount(() => {
 
 .user-profile-body::-webkit-scrollbar-thumb {
   background-color: var(--surface-4);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .user-profile-body::-webkit-scrollbar-track {
   background-color: var(--surface-2);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .user-profile-container {
@@ -1325,7 +1325,7 @@ onBeforeUnmount(() => {
   gap: 0.375rem;
   padding: 0.375rem 0.75rem;
   background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   font-size: 0.875rem;
   color: var(--text);
 }
@@ -1385,7 +1385,7 @@ onBeforeUnmount(() => {
   gap: 0.5rem;
   padding: 0.75rem;
   background-color: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   transition: all 0.2s ease;
   cursor: pointer;
   min-width: 120px;
@@ -1400,7 +1400,7 @@ onBeforeUnmount(() => {
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 .studio-icon-default {
@@ -1450,7 +1450,7 @@ onBeforeUnmount(() => {
   gap: 1rem;
   padding: 1rem 1.5rem;
   background: linear-gradient(135deg, var(--surface-1) 0%, var(--surface-2) 100%);
-  border-radius: 50px;
+  border-radius: var(--gigantic-radius);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 1000;

@@ -279,7 +279,7 @@ const prepAssignAsset = (event) => {
   width: 100%;
   /* aspect-ratio: 4 / 3; */
   background-color: var(--surface-1);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   pointer-events: none;
 }
 
@@ -389,7 +389,7 @@ const prepAssignAsset = (event) => {
   color: var(--text);
   background-color: rgba(0, 0, 0, 0.216);
   padding: .3rem;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   font-size: 12px;
 }
 
@@ -400,7 +400,7 @@ const prepAssignAsset = (event) => {
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 .collection-item-tags {
@@ -419,7 +419,7 @@ const prepAssignAsset = (event) => {
   padding: 2px 7px;
   font-size: 12px;
   line-height: 1.4;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   border: 1px solid var(--surface-3);
   background-color: var(--surface-1);
   color: var(--text);

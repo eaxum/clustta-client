@@ -123,7 +123,7 @@ onMounted(async () => {
   height: 100%;
   width: 100%;
   /* background-color: rgba(0, 0, 0, 0.2); */
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   align-items: center;
   justify-content: center;
   margin-bottom: 1rem;
@@ -135,7 +135,7 @@ onMounted(async () => {
   background-color: var(--surface-3);
   width: 50%;
   height: 50%;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 .grid-skeleton-assignee-top-right {
@@ -172,7 +172,7 @@ onMounted(async () => {
   background-color: var(--surface-3);
   flex: 1;
   height: 20px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   margin-left: .3rem;
   margin-right: .3rem;
 }

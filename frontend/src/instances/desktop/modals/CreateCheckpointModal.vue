@@ -547,7 +547,7 @@ onUnmounted(() => {
 }
 
 .asset-item-status:hover {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   transform: scale(1.03);
 }
 

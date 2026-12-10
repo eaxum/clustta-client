@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   height: 100%;
-  border-radius: 24px 24px 0px 0px;
+  border-radius: var(--very-large-radius) var(--very-large-radius) 0px 0px;
 }
 .info-bar-maximized .expandable-panel-container {
   flex: 1;
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
 
 .version-info.outdated {
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   padding: .3rem .3rem;
   background-color: var(--warning);
   color: var(--text-inverse);
@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: .3rem;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   height: 70%;
   justify-content: flex-end;
@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   gap: .3rem;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   height: 70%;
   padding: .3rem .5rem;
@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
   /* flex-direction: column; */
   gap: .5rem;
   padding: .2rem .6rem;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   /* background-color: rgba(44, 117, 226, 0.15); */
   cursor: pointer;
   transition: all 0.2s ease;
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
   min-width: 100px;
   height: 4px;
   background-color: rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   overflow: hidden;
   background-color: var(--surface-4);
 }
@@ -535,7 +535,7 @@ onBeforeUnmount(() => {
   height: 100%;
   background-color: rgb(44, 117, 226);
   background-color: rgb(67, 210, 67);
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   transition: width 0.3s ease;
 }
 
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   gap: 1rem;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   height: 70%;
   justify-content: flex-start;

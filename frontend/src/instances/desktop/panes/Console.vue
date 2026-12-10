@@ -1712,8 +1712,6 @@ onUnmounted(() => {
   min-height: 0;
   padding: 12px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .console-messages::-webkit-scrollbar {
@@ -1922,8 +1920,20 @@ onUnmounted(() => {
   padding: 10px 12px;
   max-height: 320px;
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+}
+
+.console-messages :deep(pre)::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.console-messages :deep(pre)::-webkit-scrollbar-thumb {
+  border-radius: var(--small-radius);
+  background-color: var(--surface-4);
+}
+
+.console-messages :deep(pre)::-webkit-scrollbar-track {
+  border-radius: var(--small-radius);
 }
 
 .console-messages :deep(pre code) {

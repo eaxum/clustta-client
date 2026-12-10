@@ -485,12 +485,12 @@ onMounted(() => {
 
 .share-download-root::-webkit-scrollbar-track {
   background: var(--bg);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .share-download-root::-webkit-scrollbar-thumb {
   background: var(--surface-3);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .share-download-root::-webkit-scrollbar-thumb:hover {

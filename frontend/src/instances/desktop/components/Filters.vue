@@ -87,7 +87,7 @@ const handleWheel = (event) => {
   color: white;
   position: relative;
   /* border-radius: 8px; */
-  border-radius: 20px;
+  border-radius: var(--large-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -128,7 +128,7 @@ const handleWheel = (event) => {
     overflow: hidden;
     display: flex;
     align-items: center;
-    border-radius: 24px;
+    border-radius: 50%;
     /* padding: 5px; */
 }
 .profile-img{
@@ -167,12 +167,12 @@ const handleWheel = (event) => {
 }
 
 .filter-root::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-2);
 }
 
 .filter-root::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .filter-item-meta {
@@ -180,7 +180,7 @@ const handleWheel = (event) => {
     color: white;
     background-color: rgba(0, 0, 0, 0.216);
     padding: .3rem;
-    border-radius: 5px;
+    border-radius: var(--tiny-radius);
     font-size: 12px;
 }
 
@@ -215,13 +215,13 @@ const handleWheel = (event) => {
 }
 
 .filter-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: white;
   /* background-color: rgb(236, 0, 0); */
 }
 
 .filter-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 
@@ -307,7 +307,7 @@ const handleWheel = (event) => {
 .checkboxes{
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   border: 2px solid yellow;
   background: #FFF;
   padding: 10px;
@@ -398,7 +398,7 @@ const handleWheel = (event) => {
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 

@@ -178,7 +178,7 @@ const updateAssetMapping = (externalType, localType) => {
   color: var(--text-tertiary);
   background-color: var(--background-tertiary);
   padding: 2px 6px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .mapping-rows {

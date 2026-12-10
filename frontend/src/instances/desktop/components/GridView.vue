@@ -212,12 +212,12 @@ const onMouseUp = (event, item) => {
 }
 
 .navigator-root-viewport::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .navigator-root-viewport::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .navigator-root {

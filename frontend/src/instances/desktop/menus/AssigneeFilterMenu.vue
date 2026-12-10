@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     display: flex;
     align-items: center;
-    border-radius: 24px;
+    border-radius: 50%;
     /* padding: 5px; */
 }
 

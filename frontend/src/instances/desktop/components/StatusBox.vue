@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   position: fixed;
   width: max-content;
   padding: 0.2rem;
-  border-radius: 0.5rem;
+  border-radius: var(--small-radius);
   background-color: #fff;
   border: 1px solid #e0e0e0;
   z-index: 1000;
@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
   background-color: #51e064;
   width: 4rem;
   height: 2rem;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
   width: 4rem;
   height: 2rem;
   width: 100%;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   display: flex;
   align-items: center;

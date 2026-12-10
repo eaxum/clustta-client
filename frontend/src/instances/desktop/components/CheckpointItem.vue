@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
     flex-wrap: wrap;
     opacity: 0;
     animation: fadeIn .4s ease-in-out forwards;
-    border-radius: 12px;
+    border-radius: var(--normal-radius);
     outline: var(--transparent-line);
     outline-offset: -1px;
     background-color: var(--surface-2);
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
 
 .checkpoint-item-recent {
     background-color: rgba(0, 0, 0, 0.185);
-    border-radius: 10px;
+    border-radius: var(--small-radius);
     outline: var(--solid-line);
 }
 
@@ -422,7 +422,7 @@ onBeforeUnmount(() => {
     width: 30%;
     width: 100%;
     aspect-ratio: 16/9;
-    border-radius: 8px;
+    border-radius: var(--small-radius);
 }
 
 
@@ -639,7 +639,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     display: flex;
     align-items: center;
-    border-radius: 24px;
+    border-radius: 50%;
     /* padding: 5px; */
 }
 
@@ -666,7 +666,7 @@ onBeforeUnmount(() => {
     max-width: 108px;
     padding: .1rem .3rem;
     border: 1px solid var(--border-strong);
-    border-radius: 999px;
+    border-radius: var(--pill-radius);
     color: var(--text);
     font-size: .72rem;
     white-space: nowrap;

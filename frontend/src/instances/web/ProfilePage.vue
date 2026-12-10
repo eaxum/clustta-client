@@ -61,12 +61,12 @@ import UserProfile from '@/instances/desktop/stages/UserProfile.vue';
 
 .profile-page-root::-webkit-scrollbar-track {
   background: var(--bg);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .profile-page-root::-webkit-scrollbar-thumb {
   background: var(--surface-3);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .profile-page-root::-webkit-scrollbar-thumb:hover {

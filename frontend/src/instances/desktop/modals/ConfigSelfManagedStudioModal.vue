@@ -315,7 +315,7 @@ onMounted(async () => {
   font-weight: 300;
   width: 100%;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   gap: .5rem;
   color: var(--text);
   display: flex;
@@ -488,7 +488,7 @@ onMounted(async () => {
   font-family: var(--font-family-interface);
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   padding: 10px;
   border: 0px;
   border-style: solid;
@@ -570,7 +570,7 @@ onMounted(async () => {
   color: var(--text);
   background-color: var(--bg);
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   word-break: break-word;
 }
 
@@ -609,7 +609,7 @@ onMounted(async () => {
   background-color: var(--bg);
   color: var(--text);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 10px 12px;
   font-family: var(--font-family-technical);
   font-size: 14px;
@@ -655,7 +655,7 @@ onMounted(async () => {
   height: min-content;
   background-color: var(--bg);
   color: var(--text);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 8px;
 }
 
@@ -680,7 +680,7 @@ onMounted(async () => {
   overflow: hidden;
   box-sizing: border-box;
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   cursor: pointer;
 }
 
@@ -689,7 +689,7 @@ onMounted(async () => {
 }
 
 .env-file-textarea::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-3);
 }
 

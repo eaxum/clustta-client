@@ -970,12 +970,12 @@ onUnmounted(() => {
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-inverse);
 }
 
 .sidebar::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .filter-alert {
@@ -983,14 +983,14 @@ onUnmounted(() => {
   width: 2px;
   height: 2px;
   background-color: #ecb603;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
   top: 2px;
   right: 2px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   padding: 3px;
   font-size: 12px;
   color: var(--text);
@@ -1015,7 +1015,7 @@ onUnmounted(() => {
   font-weight: 200;
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 10px;
   border: 0px;
   border-style: solid;
@@ -1157,7 +1157,7 @@ onUnmounted(() => {
   background-color: #e0e0e0;
   color: black;
   border: 1px solid #ccc;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   cursor: pointer;
 
 }
@@ -1185,7 +1185,7 @@ onUnmounted(() => {
   background: goldenrod;
   color: black;
   border: 1px solid #ccc;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   /* cursor: move; */
   cursor: pointer;
 
@@ -1199,7 +1199,7 @@ onUnmounted(() => {
 
 :deep(.dependency-conflict-node) {
   border: 2px solid var(--danger);
-  border-radius: .4rem;
+  border-radius: var(--small-radius);
 }
 
 :deep(.vue-flow__edge-path) {

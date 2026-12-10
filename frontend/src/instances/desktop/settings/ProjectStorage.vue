@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
 .search-bar { display: flex; flex: 1; max-width: 40%; min-width: 240px; padding: .2rem; }
 .project-list-container { width: 100%; height: 100%; overflow-y: auto; padding: .4rem; box-sizing: border-box; }
 .project-list-container::-webkit-scrollbar { width: 8px; }
-.project-list-container::-webkit-scrollbar-thumb { border-radius: 10px; background: var(--surface-2); }
+.project-list-container::-webkit-scrollbar-thumb { border-radius: var(--small-radius); background: var(--surface-2); }
 .project-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 10px; width: 100%; }
 .project-item-main {
   display: flex;
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
   max-width: 132px;
   overflow: hidden;
 }
-.storage-progress-track { height: 4px; margin-top: .35rem; overflow: hidden; border-radius: 4px; background: var(--surface-4); }
+.storage-progress-track { height: 4px; margin-top: .35rem; overflow: hidden; border-radius: var(--tiny-radius); background: var(--surface-4); }
 .storage-progress-value { height: 100%; background: var(--accent); transition: width .2s ease; }
 .storage-error { margin-top: .2rem; color: var(--warning); font-size: .72rem; }
 </style>

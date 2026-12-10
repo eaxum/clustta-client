@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 0.5rem;
   padding: 0.3rem 0.5rem;
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
   margin-bottom: 2px;
   word-break: break-word;
 }

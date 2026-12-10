@@ -137,7 +137,7 @@ const canScrollRef = () => {
 
 .arrow-buttons {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -169,7 +169,7 @@ const canScrollRef = () => {
 
 .apps-flex-item {
   padding: .2rem;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 /* .app-icons{
@@ -179,7 +179,7 @@ const canScrollRef = () => {
 .app-ext {
   box-sizing: border-box;
   background-color: rgb(6, 86, 117);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 2px;
   height: 40px;
   width: 40px;

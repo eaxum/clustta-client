@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
   width: 15px;
   height: 15px;
   border: 1.5px solid var(--border-strong);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   background-color: var(--surface-1);
   box-sizing: border-box;
   content: '';
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
   margin-top: -1px;
   border: solid var(--accent-fg);
   border-width: 0 2px 2px 0;
-  border-bottom-right-radius: 3px;
+  border-bottom-right-radius: var(--tiny-radius);
   content: '';
   transform: translate(-50%, -50%) rotate(45deg);
 }

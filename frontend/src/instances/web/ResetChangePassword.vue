@@ -325,7 +325,7 @@ onMounted(() => {
 
 .compound-form-input {
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   transition: border-color 0.2s;
   width: 100%;
@@ -343,7 +343,7 @@ onMounted(() => {
   color: var(--text);
   box-sizing: border-box;
   border: 0px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   width: 100%;
   height: 100%;
@@ -352,7 +352,7 @@ onMounted(() => {
   font-family: var(--font-family-interface);
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   padding: 10px;
   border: 0px;
   border-style: solid;

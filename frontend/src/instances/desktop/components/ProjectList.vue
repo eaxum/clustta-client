@@ -258,7 +258,7 @@ const handleScroll = () => {
 	width: 10px;
 	height: 10px;
 	background-color: #ecb603;
-	border-radius: 5px;
+	border-radius: var(--tiny-radius);
 	position: absolute;
 	position: fixed;
 	display: flex;
@@ -266,7 +266,7 @@ const handleScroll = () => {
 	justify-content: center;
 	top: 15px;
 	right: 15px;
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	padding: 3px;
 	font-size: 12px;
 	color: white;
@@ -282,13 +282,13 @@ const handleScroll = () => {
 	min-width: 5px;
 	height: 5px;
 	background-color: #ecb603;
-	border-radius: 5px;
+	border-radius: var(--tiny-radius);
 	position: absolute;
 	position: fixed;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	padding: 3px;
 	font-size: 12px;
 	color: white;
@@ -302,7 +302,7 @@ const handleScroll = () => {
 
 
 .project-avatar-item {
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	box-sizing: border-box;
 	cursor: pointer;
 	display: flex;
@@ -357,7 +357,7 @@ const handleScroll = () => {
 	width: 100%;
 	aspect-ratio: 1;
 	/* background-color: var(--surface-4); */
-	border-radius: 5px;
+	border-radius: var(--tiny-radius);
 	filter: blur(0px);
 }
 
@@ -390,7 +390,7 @@ const handleScroll = () => {
 	width: 100%;
 	height: max-content;
 	/* background-color: var(--surface-1); */
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	transition: all 0.3s cubic-bezier(0.6, 0.05, 0.01, 0.99);
 	height: 100%;
 	overflow-y: scroll;

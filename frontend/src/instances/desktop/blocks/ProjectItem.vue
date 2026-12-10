@@ -450,14 +450,14 @@ onBeforeUnmount(() => {
   aspect-ratio: 16 / 9;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   transition: all .2s ease-out;
 }
 
 .project-item-preview-container-cards {
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
 }
 
 .project-item-preview-image {
@@ -502,7 +502,7 @@ onBeforeUnmount(() => {
 
 .project-item-root:hover :deep(.tab) {
   background-color: var(--surface-4);
-  border-radius: 24px 16px 0 0;
+  border-radius: var(--very-large-radius) var(--large-radius) 0 0;
 }
 
 .project-item-root:hover :deep(.tab::after) {

@@ -100,14 +100,14 @@ defineProps({
   width: 100%;
   height: 4px;
   background-color: var(--surface-4);
-  border-radius: 2px;
+  border-radius: var(--tiny-radius);
   overflow: hidden;
 }
 
 .progress-bar-fill {
   height: 100%;
   background-color: var(--accent);
-  border-radius: 2px;
+  border-radius: var(--tiny-radius);
   transition: width 0.3s ease;
 }
 

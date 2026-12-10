@@ -464,13 +464,13 @@ onMounted(async () => {
 
 .cloud-modal-body::-webkit-scrollbar-thumb,
 .plan-cards::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .cloud-modal-body::-webkit-scrollbar-track,
 .plan-cards::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: transparent;
 }
 

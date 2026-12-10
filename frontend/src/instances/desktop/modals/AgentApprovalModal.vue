@@ -793,7 +793,7 @@ watch(paginatedItems, async (items) => {
 .operation-badge {
   flex: 0 0 auto;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 10px;
   font-weight: 500;
   text-transform: uppercase;

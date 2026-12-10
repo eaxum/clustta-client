@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   align-items: flex-start;
   background-color: var(--surface-2);
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: min-content;
   justify-content: flex-end;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
   height: 100%;
   aspect-ratio: 16 / 9;
   background-color: var(--surface-4);
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .collection-item-icon-container {
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
   height: 24px;
   width: 24px;
   /* padding: 5px; */

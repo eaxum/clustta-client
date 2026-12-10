@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
 
 .status-menu-pill:hover {
   background-color: rgb(206, 165, 51);
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   transform: scale(1.03);
 }
 

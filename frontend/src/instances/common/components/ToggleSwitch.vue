@@ -102,8 +102,8 @@ const finishAnimation = () => {
   --switch-travel: calc(var(--switch-container-width) - var(--switch-size));
   --switch-motion-trailing-distance: 5px;
   --switch-motion-overshoot: 2px;
-  --switch-track-radius: 12px;
-  --switch-thumb-radius: 12px;
+  --switch-track-radius: var(--normal-radius);
+  --switch-thumb-radius: var(--normal-radius);
   display: flex;
   align-items: center;
   position: relative;

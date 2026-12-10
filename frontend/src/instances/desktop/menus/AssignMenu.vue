@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
 @import "@/assets/menu.css";
 
 .filter-menu-container{
-  border-radius: 50px !important;
+  border-radius: var(--gigantic-radius) !important;
 }
 
 .input-section {
@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
   gap: .2rem;
   overflow: hidden;
   width: 100%;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .current-assignee {

@@ -1157,7 +1157,7 @@ onBeforeUnmount(() => {
   width: 100%;
   justify-content: flex-end;
   align-items: center;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 
@@ -1425,7 +1425,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: min-content;
   justify-content: flex-end;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 
@@ -1463,7 +1463,7 @@ onBeforeUnmount(() => {
 .checkboxes {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   border: 2px solid yellow;
   background: #FFF;
   padding: 10px;
@@ -1551,7 +1551,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   min-width: unset;
   z-index: 1;
 }
@@ -1689,7 +1689,7 @@ onBeforeUnmount(() => {
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 
@@ -1722,7 +1722,7 @@ onBeforeUnmount(() => {
 }
 
 .asset-item-status:hover {
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .asset-item-actions {
@@ -1824,7 +1824,7 @@ onBeforeUnmount(() => {
 }
 
 .asset-item-status-grid:hover {
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .asset-item-grid-untracked-label {
@@ -1923,7 +1923,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   font-size: 14px;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   height: 100%;
   color: var(--text);
 }

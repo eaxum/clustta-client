@@ -155,7 +155,7 @@ const activePage = computed(() => {
 .settings-page-content::-webkit-scrollbar-thumb,
 .settings-page-content *::-webkit-scrollbar-thumb {
   min-height: 36px;
-  border-radius: 999px !important;
+  border-radius: var(--pill-radius) !important;
   background-color: var(--surface-4) !important;
 }
 

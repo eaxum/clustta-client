@@ -48,7 +48,7 @@ const props = defineProps({
   /* position: absolute; */
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.216);
-  border-radius: 16px;
+  border-radius: var(--large-radius);
   padding: .4rem 1rem;
   text-align: center;
   font-size: 14px;
@@ -88,7 +88,7 @@ const props = defineProps({
   overflow: hidden;
   /* max-height: 80%; */
   /* padding: .5rem 0; */
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   /* background-color: royalblue; */
   gap: .5rem;
 }

@@ -232,12 +232,12 @@ onUnmounted(() => {
 }
 
 .ignore-list-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .ignore-list-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .input-field {
@@ -261,7 +261,7 @@ onUnmounted(() => {
   font-weight: 300;
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05000000074505806);
   padding: 10px;
   border-color: rgba(234, 236, 240, 1);

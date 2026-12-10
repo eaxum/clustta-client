@@ -195,6 +195,7 @@
   --large-radius: 16px;
   --very-large-radius: 24px;
   --gigantic-radius: 36px;
+  --pill-radius: 999px;
 
   /* width */
   --actions-width: 30px;
@@ -402,7 +403,7 @@ animation: loadingRotate .5s linear infinite;
   min-width: min-content;
   padding: .18rem .35rem;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-3);
   color: var(--text-secondary, var(--text));
   font-family: inherit;
@@ -488,7 +489,7 @@ animation: loadingRotate .5s linear infinite;
   font-weight: 300;
   box-sizing: border-box;
   font-size: var(--font-size-interface);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05000000074505806);
   padding: 10px;
   border-color: rgba(234, 236, 240, 1);
@@ -553,7 +554,7 @@ animation: loadingRotate .5s linear infinite;
 }
 
 .list-item{
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -606,7 +607,7 @@ animation: loadingRotate .5s linear infinite;
   align-items: center;
   transition: background-color 0.2s ease-in-out;
   padding: 0.3rem .4rem;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   width: max-content;
   width: fit-content;
   width: initial;
@@ -708,7 +709,7 @@ img.no-filter {
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 20px;
+  border-radius: 50%;
   /* padding: 5px; */
 }
 
@@ -814,12 +815,12 @@ img.no-filter {
 }
 
 .screenshot-preview::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgb(95, 95, 95);
 }
 
 .screenshot-preview::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(0, 0, 0, 0);
 }
 

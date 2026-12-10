@@ -493,18 +493,18 @@ onUnmounted(() => {
 
 
 .listbox-list-items::-webkit-scrollbar {
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   width: 4px;
 }
 
 .listbox-list-items::-webkit-scrollbar-thumb {
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .listbox-list-items::-webkit-scrollbar-track {
   /* margin: 10px; */
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   background-color: rgba(0, 0, 0, 0.295);
 }
 
@@ -605,7 +605,7 @@ img.listbox-icon.listbox-icon-go {
   box-sizing: border-box;
   background-color: var(--surface-inverse);
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   height: 35px;
   padding-right: 8px;
   overflow: hidden;

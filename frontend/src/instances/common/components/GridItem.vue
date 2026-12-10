@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   margin: 0 auto;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   width: 100%;
 }

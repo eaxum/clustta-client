@@ -186,12 +186,12 @@ onMounted(async () => {
 }
 
 .apps-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .apps-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   /* background-color: rgba(0, 0, 0, 0.295); */
 }
 
@@ -267,7 +267,7 @@ onMounted(async () => {
 .app-ext {
   box-sizing: border-box;
   background-color: rgb(6, 86, 117);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 2px;
   height: 40px;
   width: 40px;

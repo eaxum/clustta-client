@@ -49,7 +49,7 @@ const props = defineProps({
   line-height: 14px;
   color: var(--text);
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;

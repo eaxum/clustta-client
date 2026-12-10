@@ -251,7 +251,7 @@ onMounted(() => {
     align-items: center;
     box-sizing: border-box;
     width: 100%;
-    border-radius: 10px;
+    border-radius: var(--small-radius);
     overflow: hidden;
     min-height: 60px;
     min-height: max-content;
@@ -315,8 +315,8 @@ onMounted(() => {
 .timeline-checkpoints-root-closed {
     position: relative;
     background-color: rgb(51, 51, 51);
-    border-bottom-left-radius: 10px;
-    border-bottom-right-radius: 10px;
+    border-bottom-left-radius: var(--small-radius);
+    border-bottom-right-radius: var(--small-radius);
     transition: height 0.2s ease-in-out;
     height: 100px;
     width: 100%;
@@ -348,7 +348,7 @@ onMounted(() => {
     background-color: rgb(81, 224, 100);
     width: 15px;
     height: 15px;
-    border-radius: 20px;
+    border-radius: var(--large-radius);
     margin: 0px 5px;
     overflow: hidden;
     display: flex;
@@ -361,7 +361,7 @@ onMounted(() => {
     background-color: rgb(81, 224, 100);
     width: .3rem;
     height: 50%;
-    border-radius: 20px;
+    border-radius: var(--large-radius);
     margin: 0px 5px;
     overflow: hidden;
     display: flex;
@@ -415,7 +415,7 @@ onMounted(() => {
     color: rgb(219, 219, 219);
     background-color: rgba(0, 0, 0, 0.216);
     padding: .3rem;
-    border-radius: 5px;
+    border-radius: var(--tiny-radius);
     font-size: 12px;
     transition: all 0.2s ease-in-out;
 }
@@ -456,7 +456,7 @@ onMounted(() => {
     overflow: hidden;
     display: flex;
     align-items: center;
-    border-radius: 24px;
+    border-radius: 50%;
 }
 
 .profile-img {
@@ -481,7 +481,7 @@ onMounted(() => {
     max-width: 108px;
     padding: .1rem .3rem;
     border: 1px solid var(--border-strong);
-    border-radius: .3rem;
+    border-radius: var(--tiny-radius);
     color: var(--text);
     font-size: .62rem;
     white-space: nowrap;

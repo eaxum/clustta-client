@@ -104,7 +104,7 @@ onMounted(() => {
 
 .btn {
   padding: 0.5rem 1rem;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
   border: 1px solid var(--border, #333);
   background: transparent;
   color: inherit;

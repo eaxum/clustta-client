@@ -425,7 +425,7 @@ onUnmounted(() => {
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 24px;
+  border-radius: 50%;
 }
 
 .profile-img {
@@ -527,17 +527,17 @@ onUnmounted(() => {
 
 .added-users::-webkit-scrollbar {
   width: 6px;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .added-users::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.295);
   background-color: var(--surface-3);
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .added-users::-webkit-scrollbar-track {
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .user-item-wrapper {
@@ -577,17 +577,17 @@ onUnmounted(() => {
 
 .tag-parent::-webkit-scrollbar {
   width: 8px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 .tag-parent::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.295);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 .tag-parent::-webkit-scrollbar-track {
   background-color: rgba(0, 0, 0, 0.295);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
 }
 
 .tag-item {
@@ -677,7 +677,7 @@ onUnmounted(() => {
 .user-type-indicator {
   font-size: 10px;
   padding: 2px 6px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   text-transform: uppercase;
   font-weight: 500;
 }

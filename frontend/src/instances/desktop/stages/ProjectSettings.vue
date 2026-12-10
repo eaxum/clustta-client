@@ -172,12 +172,12 @@ onUnmounted(() => {
 }
 
 .page-list-container::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: rgb(36, 49, 59);
 }
 
 .page-list-container::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .page-header {

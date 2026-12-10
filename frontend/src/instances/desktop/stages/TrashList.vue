@@ -186,7 +186,7 @@ onBeforeUnmount(() => {
 
 .trash-list-body::-webkit-scrollbar-thumb {
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   background-color: var(--surface-4);
 }
 

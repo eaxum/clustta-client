@@ -132,7 +132,7 @@ onMounted(() => {
   font-family: var(--font-family-interface);
   font-style: italic;
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   font-size: 16px;
   outline: none;
   /* box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05000000074505806); */

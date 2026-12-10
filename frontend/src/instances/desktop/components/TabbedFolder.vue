@@ -54,7 +54,7 @@
   align-items: center;
   width: 60%;
   height: 70px;
-  border-radius: 24px 22px 0 0;
+  border-radius: var(--very-large-radius) var(--very-large-radius) 0 0;
   background-color: var(--surface-3);
   color: var(--text);
   user-select: none;
@@ -77,8 +77,8 @@
   height: 25px;
   background-color: forestgreen;
   background-color: transparent;
-  border-bottom-right-radius: 16px;
-  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: var(--large-radius);
+  border-bottom-left-radius: var(--large-radius);
   box-shadow: -25px 0 0 0 var(--surface-3);
   border-left: var(--transparent-line);
   /* transition: all .2s ease-out; */
@@ -87,8 +87,8 @@
 .folder {
   width: 100%;
   height: 100%;
-  border-radius: 0 24px 0px 0px;
-  border-radius: 0 36px 0px 0px;
+  border-radius: 0 var(--very-large-radius) 0px 0px;
+  border-radius: 0 var(--gigantic-radius) 0px 0px;
   background-color: var(--surface-3);
   display: flex;
   align-items: flex-end;

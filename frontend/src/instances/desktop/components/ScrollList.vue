@@ -255,7 +255,7 @@ const props = defineProps({
   overflow: hidden;
   display: flex;
   align-items: center;
-  border-radius: 24px;
+  border-radius: 50%;
   /* padding: 5px; */
 }
 
@@ -292,19 +292,19 @@ const props = defineProps({
 }
 
 .scroll-list-root::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-2);
 }
 
 .scroll-list-root::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .scroll-list-item-meta {
   color: var(--text);
   background-color: rgba(0, 0, 0, 0.216);
   padding: .3rem;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   white-space: nowrap;
   /* background-color: hotpink; */
   font-size: 12px;
@@ -326,7 +326,7 @@ const props = defineProps({
   min-height: max-content;
   /* overflow: hidden; */
   width: 100%;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   padding: 1%;
   height: 100px;
   height: max-content;
@@ -346,13 +346,13 @@ const props = defineProps({
 }
 
 .scroll-list-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
   /* background-color: rgb(236, 0, 0); */
 }
 
 .scroll-list-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 
@@ -365,7 +365,7 @@ const props = defineProps({
   box-sizing: border-box;
   width: 100%;
   background-color: var(--surface-2);
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   height: 50px;
   outline: var(--transparent-line);
@@ -443,7 +443,7 @@ const props = defineProps({
 .checkboxes {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   border: 2px solid yellow;
   background: #FFF;
   padding: 10px;
@@ -531,7 +531,7 @@ const props = defineProps({
   padding: .1rem .4rem;
   font-size: 12px;
   background-color: black;
-  border-radius: 20px;
+  border-radius: var(--large-radius);
 }
 
 

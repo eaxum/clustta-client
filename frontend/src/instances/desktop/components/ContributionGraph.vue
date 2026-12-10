@@ -257,11 +257,11 @@ onMounted(() => {
 
 .graph-container::-webkit-scrollbar-thumb {
   background-color: var(--surface-4);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .graph-container::-webkit-scrollbar-track {
   background-color: var(--surface-2);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 </style>

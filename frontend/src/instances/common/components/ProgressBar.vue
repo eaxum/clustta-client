@@ -90,7 +90,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
   background-color: var(--surface-4);
   /* opacity: .2; */
   cursor: not-allowed !important;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
 }
 
@@ -99,7 +99,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
   height: 100%;
   background-color: rgb(67, 210, 67);
   opacity: 1;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .progress-bar-split {
@@ -110,7 +110,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
 
 .progress-bar-split span {
   height: 100%;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .progress-bar-saved {
@@ -131,7 +131,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
   height: 100%;
   background-color: rgb(205, 210, 67);
   opacity: 1;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .progress-bar::before {
@@ -142,7 +142,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
   height: 100%;
   width: 100%;
   background-color: rgba(255, 255, 255, 0.5);
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   opacity: 0;
   transition: opacity 0.5s ease-in-out;
   pointer-events: none;

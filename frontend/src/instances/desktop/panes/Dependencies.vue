@@ -626,12 +626,12 @@ onUnmounted(() => {
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-inverse);
 }
 
 .sidebar::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .action-bar {
@@ -684,7 +684,7 @@ onUnmounted(() => {
 }
 
 .dependency-items::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-inverse);
 }
 

@@ -141,7 +141,7 @@ const emitAssetUpdates = (assetId, updates) => {
 
 .grid-status-menu-pill:hover {
   filter: brightness(1.2);
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .grid-status-menu-pill-text {

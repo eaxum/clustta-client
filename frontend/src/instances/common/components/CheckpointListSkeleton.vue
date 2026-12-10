@@ -48,7 +48,7 @@ opacity: 0;
 gap: .5rem;
 animation: fadeInFadeOut infinite  4s ease-in-out;
 outline: var(--transparent-line);
-border-radius: 12px;
+border-radius: var(--normal-radius);
 border-radius: var(--large-radius);
 }
 
@@ -73,7 +73,7 @@ align-items: center;
 flex: 1;
 gap: .2rem;
 background-color: var(--surface-3);
-border-radius: 10px;
+border-radius: var(--small-radius);
 }
 
 .checkpoint-skeleton-container{

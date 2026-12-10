@@ -35,7 +35,7 @@ defineProps({
   width: 200px;
   height: 4px;
   background-color: var(--thick-transparent-line);
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   overflow: hidden;
   position: relative;
 }

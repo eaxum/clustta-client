@@ -33,7 +33,7 @@ const props = defineProps({
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  border-radius: 16px;
+  border-radius: var(--large-radius);
   padding: 10px 18px;
   border: 0px;
   font-size: var(--font-size-interface);
@@ -68,12 +68,12 @@ const props = defineProps({
   width: 35px;
   min-width: 35px;
   padding: 0;
-  border-radius: 18px;
+  border-radius: var(--large-radius);
 }
 
 .general-button:hover{
   /* transform: scale(1.02); */
-  border-radius: 10px ;
+  border-radius: var(--small-radius);
 }
 
 .general-button.loading:hover{

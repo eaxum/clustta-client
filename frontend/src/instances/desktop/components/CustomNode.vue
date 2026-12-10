@@ -24,7 +24,7 @@ const props = defineProps({
   height: min-content;
   width: min-content;
   /* padding: .2rem; */
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   /* background: #fff; */
   color: black;
   border: 1px solid #1a192b;

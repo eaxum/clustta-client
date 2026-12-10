@@ -101,7 +101,7 @@ onMounted(async () => {
 
 .close {
   opacity: .5;
-  border-radius: 60px;
+  border-radius: var(--gigantic-radius);
   position: absolute;
   top: 8px;
   right: 8px;

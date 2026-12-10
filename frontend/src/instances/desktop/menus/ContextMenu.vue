@@ -227,13 +227,13 @@ onUnmounted(() => {
 }
 
 .context-menu-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-1);
 }
 
 .context-menu-container::-webkit-scrollbar-track {
   margin: 10px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .menu-fade-enter-active {

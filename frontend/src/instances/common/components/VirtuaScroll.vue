@@ -117,11 +117,11 @@ onUnmounted(() => {
 
 .virtua-scroll-container::-webkit-scrollbar-thumb {
   background-color: var(--surface-4);
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .virtua-scroll-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 </style>
 

@@ -334,7 +334,7 @@ const selectCollectionType = (collectionTypeName) => {
   color: white;
   background-color: var(--surface-1);
   padding: .3rem;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   font-size: 13px;
   /* font-weight: 200; */
 }

@@ -185,7 +185,7 @@ watch(() => [props.group.items, props.expandedId], () => {
     width: 10px;
     height: 10px;
     background-color: var(--selected);
-    border-radius: 2px;
+    border-radius: var(--tiny-radius);
     transform: translate(-50%, -50%) rotate(45deg);
 }
 

@@ -650,12 +650,12 @@ onUnmounted(() => {
 }
 
 .project-list-root::-webkit-scrollbar-thumb {
-	border-radius: 4px;
+	border-radius: var(--tiny-radius);
 	background-color: var(--surface-2);
 }
 
 .project-list-root::-webkit-scrollbar-track {
-	border-radius: 4px;
+	border-radius: var(--tiny-radius);
 }
 
 .project-list-root {
@@ -704,12 +704,12 @@ onUnmounted(() => {
 }
 
 .project-list-container::-webkit-scrollbar-thumb {
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	background-color: var(--surface-2);
 }
 
 .project-list-container::-webkit-scrollbar-track {
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	margin: 10px;
 }
 

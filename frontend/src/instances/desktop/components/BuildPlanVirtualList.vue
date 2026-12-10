@@ -284,7 +284,7 @@ watch(totalHeight, height => {
   max-width: 180px;
   padding: .25rem .5rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   background-color: var(--surface-3);
   color: var(--text);
   font-size: .8rem;

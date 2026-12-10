@@ -247,7 +247,7 @@ const leftTabPosition = (index) => {
 .tab.active {
   color: var(--text);
   border-bottom: none;
-  border-radius: 12px 12px 0px 0px;
+  border-radius: var(--normal-radius) var(--normal-radius) 0px 0px;
   height: 100%;
   width: 100%;
   /* width: min-content; */
@@ -277,7 +277,7 @@ const leftTabPosition = (index) => {
   transform: translateX(50%);
   /* background: linear-gradient(to bottom, var(--surface-2), transparent); */
   /* background-color: crimson; */
-  border-radius: 16px 16px 0px 0px;
+  border-radius: var(--large-radius) var(--large-radius) 0px 0px;
   /* box-sizing: border-box; */
   border: var(--medium-transparent-line);
   border-bottom: 0px;
@@ -287,13 +287,13 @@ const leftTabPosition = (index) => {
 /* Remove left border and left border radius for first tab */
 .tab:first-child .tab-gradient {
   border-left: none;
-  border-radius: 0px 16px 0px 0px;
+  border-radius: 0px var(--large-radius) 0px 0px;
 }
 
 /* Remove right border and right border radius for last tab */
 .tab:last-child .tab-gradient {
   border-right: none;
-  border-radius: 16px 0px 0px 0px;
+  border-radius: var(--large-radius) 0px 0px 0px;
 }
 
 .tab.active:not(:first-child)::before {
@@ -305,7 +305,7 @@ const leftTabPosition = (index) => {
   bottom: 0px;
   height: 20px;
   width: 100vw;
-  border-bottom-right-radius: 16px;
+  border-bottom-right-radius: var(--large-radius);
   border-right: var(--medium-transparent-line);
   border-bottom: var(--medium-transparent-line);
   box-sizing: border-box;
@@ -321,7 +321,7 @@ const leftTabPosition = (index) => {
   bottom: 0px;
   height: 20px;
   width: 100vw;
-  border-bottom-left-radius: 12px;
+  border-bottom-left-radius: var(--normal-radius);
   border-left: var(--medium-transparent-line);
   border-bottom: var(--medium-transparent-line);
   box-sizing: border-box;
@@ -357,14 +357,14 @@ const leftTabPosition = (index) => {
   width: 3px;
   height: 3px;
   background-color: #ecb603;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
   top: -8px;
   right: -8px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   padding: 3px;
   font-size: 12px;
   color: var(--text);

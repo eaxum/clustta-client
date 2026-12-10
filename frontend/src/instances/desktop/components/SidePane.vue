@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
 	background-color: transparent;
 	color: var(--text);
 	position: relative;
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	box-sizing: border-box;
 	cursor: pointer;
 	display: flex;
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
 	/* background-color: firebrick; */
 	color: var(--text);
 	position: relative;
-	border-radius: 8px;
+	border-radius: var(--small-radius);
 	box-sizing: border-box;
 	cursor: pointer;
 	display: flex;

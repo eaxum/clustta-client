@@ -188,7 +188,7 @@ const platformStore = usePlatformStore()
 
 .compound-form-input{
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   transition: border-color 0.2s;
   width: 100%;
@@ -206,7 +206,7 @@ const platformStore = usePlatformStore()
   color: var(--text);
   box-sizing: border-box;
   border: 0px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   width: 100%;
   height: 100%;
@@ -217,7 +217,7 @@ const platformStore = usePlatformStore()
   /* font-weight: 200; */
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   padding: 10px;
   border: 0px;
   border-style: solid;
@@ -234,7 +234,7 @@ const platformStore = usePlatformStore()
   flex: 1;
   box-sizing: border-box;
   border: 0px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   width: 100%;
   height: 100%;
@@ -264,7 +264,7 @@ const platformStore = usePlatformStore()
 
 .form-input {
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   transition: border-color 0.2s;
   width: 100%;
@@ -327,7 +327,7 @@ input.error {
 }
 
 .user-profile-container{
-  border-radius: 60px;
+  border-radius: 50%;
   width: 80px;
   height: 80px;
   box-sizing: border-box;

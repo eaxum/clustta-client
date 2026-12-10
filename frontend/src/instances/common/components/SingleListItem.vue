@@ -67,7 +67,7 @@ const props = defineProps({
     color: rgb(219, 219, 219);
     background-color: rgba(0, 0, 0, 0.216);
     padding: .3rem;
-    border-radius: 5px;
+    border-radius: var(--tiny-radius);
     font-size: 12px;
 }
 .scroll-list-container {
@@ -82,7 +82,7 @@ const props = defineProps({
   overflow: hidden;
   overflow-y: scroll;
   width: 100%;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .scroll-list-container::-webkit-scrollbar {
@@ -90,13 +90,13 @@ const props = defineProps({
 }
 
 .scroll-list-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
   /* background-color: rgb(236, 0, 0); */
 }
 
 .scroll-list-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .scroll-list-item {

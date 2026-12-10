@@ -569,7 +569,7 @@ onMounted(async () => {
   overflow: hidden;
   overflow-y: scroll;
   padding: 10px;
-  border-radius: 5px;
+  border-radius: var(--tiny-radius);
 }
 
 .file-hierarchy::-webkit-scrollbar {
@@ -577,12 +577,12 @@ onMounted(async () => {
 }
 
 .file-hierarchy::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .file-hierarchy::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .config-bar {

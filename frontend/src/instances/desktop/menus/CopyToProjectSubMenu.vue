@@ -376,13 +376,13 @@ onBeforeUnmount(() => {
 }
 
 .scrollable-list-container::-webkit-scrollbar-thumb {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-4);
 }
 
 .scrollable-list-container::-webkit-scrollbar-track {
   margin-top: 5px;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .sub-menu-loading,

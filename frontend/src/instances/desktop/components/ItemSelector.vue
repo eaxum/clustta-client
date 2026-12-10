@@ -346,17 +346,17 @@ onBeforeUnmount(() => {
 
 .suggestions-parent::-webkit-scrollbar {
   width: 6px;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .suggestions-parent::-webkit-scrollbar-thumb {
   background-color: var(--surface-4);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .suggestions-parent::-webkit-scrollbar-track {
   background-color: var(--surface-2);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .item-suggestion {

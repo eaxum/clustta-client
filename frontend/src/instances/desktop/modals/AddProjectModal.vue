@@ -531,7 +531,7 @@ onMounted(async () => {
   color: var(--text-secondary);
   padding: 0.5rem;
   background: var(--bg-secondary);
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   margin-top: 0.5rem;
   word-break: break-all;
 }

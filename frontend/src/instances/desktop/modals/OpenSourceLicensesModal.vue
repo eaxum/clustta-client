@@ -55,12 +55,12 @@ onMounted(loadNotices);
   position: absolute;
   top: 8px;
   right: 8px;
-  border-radius: 60px;
+  border-radius: var(--gigantic-radius);
   opacity: .5;
 }
 
 .close:hover {
-  border-radius: 60px;
+  border-radius: var(--gigantic-radius);
   background-color: crimson;
   opacity: 1;
   transform: scale(1.02);
@@ -90,7 +90,7 @@ onMounted(loadNotices);
   padding: 1rem;
   overflow: hidden;
   overflow-y: scroll;
-  border-radius: 10px 10px 18px 18px;
+  border-radius: var(--small-radius) var(--small-radius) var(--large-radius) var(--large-radius);
   color: var(--text);
   background-color: var(--surface-3);
   font-size: 12px;

@@ -115,7 +115,7 @@ const getAppIcon = (iconName) => {
   width: 100%;
   height: min-content;
   justify-content: flex-end;
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   overflow: hidden;
   padding-right: 0px;
 }

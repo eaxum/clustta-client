@@ -253,12 +253,12 @@ onMounted(async () => {
 }
 
 .project-list-root::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: var(--surface-2);
 }
 
 .project-list-root::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .project-list-root {
@@ -301,12 +301,12 @@ onMounted(async () => {
 }
 
 .project-list-container::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: var(--surface-2);
 }
 
 .project-list-container::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .asset-header {

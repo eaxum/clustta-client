@@ -220,7 +220,7 @@ const toggleExpanded = async () => {
 .dependency-selector-label {
     padding: .15rem .35rem;
     border: 1px solid var(--border-color);
-    border-radius: .3rem;
+    border-radius: var(--tiny-radius);
     color: var(--text-muted);
     font-size: .65rem;
 }

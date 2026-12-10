@@ -114,7 +114,7 @@ const handleNavigationKeydown = (event, pageId) => {
 
 .sidebar-navigation-list::-webkit-scrollbar-thumb {
 	min-height: 36px;
-	border-radius: 999px;
+	border-radius: var(--pill-radius);
 	background-color: var(--surface-4);
 }
 
@@ -141,7 +141,7 @@ const handleNavigationKeydown = (event, pageId) => {
 .sidebar-navigation-badge {
 	margin-left: auto;
 	padding: .15rem .35rem;
-	border-radius: 999px;
+	border-radius: var(--pill-radius);
 	color: var(--text-muted);
 	background-color: var(--surface-2);
 	font-size: var(--font-size-compact);

@@ -92,7 +92,7 @@ const handleChange = () => {
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   box-sizing: border-box;
-  border-radius: 7px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-1);
   transition: all 0.2s ease-in-out;
   border: 1.5px solid var(--border-strong);
@@ -115,14 +115,14 @@ const handleChange = () => {
   border: solid var(--accent-fg);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
-  border-bottom-right-radius: 3px;
+  border-bottom-right-radius: var(--tiny-radius);
   animation: checkmarkAppear 0.2s ease-in-out;
 }
 
 .checkbox-indeterminate {
   width: 9px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--tiny-radius);
   background-color: var(--accent-fg);
 }
 

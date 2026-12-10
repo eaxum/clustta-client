@@ -308,12 +308,12 @@ onMounted(async () => {
 }
 
 .file-list::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: var(--surface-2);
 }
 
 .file-list::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .file-item {

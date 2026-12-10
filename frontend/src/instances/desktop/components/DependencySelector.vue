@@ -159,7 +159,7 @@ defineExpose({ openEditor });
   padding: .2rem .45rem;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: .35rem;
+  border-radius: var(--small-radius);
   background: var(--surface-2);
   color: var(--text);
   cursor: pointer;

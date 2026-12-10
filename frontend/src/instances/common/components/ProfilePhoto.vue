@@ -55,7 +55,7 @@ const profileColor = (uuid) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 24px;
+    border-radius: 50%;
     opacity: 1;
   }
   
@@ -97,7 +97,7 @@ const profileColor = (uuid) => {
   
   .assignee-list-item:hover {
     background-color: #ffffff15;
-    border-radius: 10px;
+    border-radius: var(--small-radius);
   }
   
   .assignee-list-item:last-child {

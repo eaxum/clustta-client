@@ -433,7 +433,7 @@ const remainingTools = computed(() => {
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.55rem;
-  border-radius: 1rem;
+  border-radius: var(--large-radius);
   font-size: 0.7rem;
   font-weight: 500;
   background-color: transparent;
@@ -503,7 +503,7 @@ const remainingTools = computed(() => {
 .studio-badge {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   overflow: hidden;
   background-color: rgba(255, 255, 255, 0.1);
   display: flex;

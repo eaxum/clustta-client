@@ -232,7 +232,7 @@ onMounted(() => {
   background-color: var(--bg);
   color: var(--text);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   padding: 10px 12px;
   font-family: var(--font-family-technical);
   font-size: 14px;

@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: row;
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   height: 35px;
   align-items: center;
   padding: 4px;
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
   color: var(--text);
   box-sizing: border-box;
   z-index: 100000;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   min-height: 32px;
   line-height: 1.4 !important;
   background-color: var(--surface-3);
@@ -245,24 +245,24 @@ onBeforeUnmount(() => {
 
 
 .listbox-list-items-root::-webkit-scrollbar {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   width: 8px;
 }
 
 .listbox-list-items-root::-webkit-scrollbar-thumb {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(255, 255, 255, 0.295);
 }
 
 .listbox-list-items-root::-webkit-scrollbar-track {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   background-color: rgba(0, 0, 0, 0.295);
 }
 
 .listbox-list-items {
   color: var(--text);
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   min-height: 32px;
   background-color: var(--surface-3);
   overflow: hidden;
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   background-color: transparent;
   transition: background-color 0.2s ease-in-out;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   width: max-content;
   width: 100%;
   display: flex;
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   background-color: var(--surface-inverse);
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   height: 35px;
   padding-right: 8px;
   overflow: hidden;

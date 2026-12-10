@@ -173,7 +173,7 @@ const logUserOut = async () => {
   height: 35px;
   /* height: 100%; */
   min-height: 35px;
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   /* background-color: blue; */
   overflow: hidden;
   gap: 10px;
@@ -184,7 +184,7 @@ const logUserOut = async () => {
 .footer-actions {
   display: flex;
   /* background-color: red; */
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   height: 100%;
 
 }
@@ -197,7 +197,7 @@ const logUserOut = async () => {
 }
 
 .footer-item {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;

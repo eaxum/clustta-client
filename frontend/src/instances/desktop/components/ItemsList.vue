@@ -228,14 +228,14 @@ watch(() => props.items.length, () => {
 }
 
 .virtual-scroll-container::-webkit-scrollbar-thumb {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
   background-color: white;
   background-color: rgba(255, 255, 255, 0.295);
 
 }
 
 .virtual-scroll-container::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: var(--small-radius);
 }
 
 .scroll-height {
@@ -252,7 +252,7 @@ watch(() => props.items.length, () => {
 }
 
 .column-card {
-  border-radius: 8px;
+  border-radius: var(--small-radius);
   cursor: grab;
 }
 

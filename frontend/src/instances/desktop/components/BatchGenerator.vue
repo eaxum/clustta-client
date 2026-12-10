@@ -170,12 +170,12 @@ label {
 }
 
 .input-short::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: var(--surface-2);
 }
 
 .input-short::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .result-display{
@@ -203,7 +203,7 @@ label {
 .sequence-item {
   background: white;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   border: 1px solid #e5e7eb;
   font-size: 14px;
   font-family: var(--font-family-technical);
@@ -213,7 +213,7 @@ label {
   margin-top: 16px;
   padding: 12px;
   background: #dbeafe;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .pattern-info p {
@@ -226,7 +226,7 @@ label {
   margin-top: 16px;
   padding: 12px;
   background: #fef2f2;
-  border-radius: 6px;
+  border-radius: var(--small-radius);
 }
 
 .error-message p {

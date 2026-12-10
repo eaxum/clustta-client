@@ -407,7 +407,7 @@ onBeforeMount(async () => {
 
 .compound-form-input{
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   transition: border-color 0.2s;
   width: 100%;
@@ -423,7 +423,7 @@ onBeforeMount(async () => {
 .form-input {
   box-sizing: border-box;
   border: 1px solid #d1d5db;
-  border-radius: 4px;
+  border-radius: var(--tiny-radius);
   font-size: 1rem;
   transition: border-color 0.2s;
   width: 100%;
@@ -435,7 +435,7 @@ onBeforeMount(async () => {
   font-weight: 200;
   box-sizing: border-box;
   font-size: 16px;
-  border-radius: 12px;
+  border-radius: var(--normal-radius);
   padding: 10px;
   border: 0px;
   border-style: solid;
@@ -555,12 +555,12 @@ onBeforeMount(async () => {
 }
 
 .page-list-container::-webkit-scrollbar-thumb {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 	background-color: rgb(36, 49, 59);
 }
 
 .page-list-container::-webkit-scrollbar-track {
-	border-radius: 10px;
+	border-radius: var(--small-radius);
 }
 
 .page-header {
@@ -623,7 +623,7 @@ onBeforeMount(async () => {
     margin: 1rem 0;
     padding: 0.75rem;
     background-color: #fee2e2;
-    border-radius: 4px;
+    border-radius: var(--tiny-radius);
   }
   
   .success-message {
@@ -631,7 +631,7 @@ onBeforeMount(async () => {
     margin: 1rem 0;
     padding: 0.75rem;
     background-color: #ecfdf5;
-    border-radius: 4px;
+    border-radius: var(--tiny-radius);
   }
 </style>
 

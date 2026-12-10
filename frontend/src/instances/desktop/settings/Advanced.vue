@@ -302,12 +302,12 @@ onMounted(async () => {
 
 .settings-component-root::-webkit-scrollbar-thumb {
   background-color: var(--bg);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .settings-component-root::-webkit-scrollbar-track {
   background-color: var(--surface-4);
-  border-radius: 3px;
+  border-radius: var(--tiny-radius);
 }
 
 .settings-component-scroll {
