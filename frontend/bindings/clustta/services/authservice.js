@@ -11,6 +11,22 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as auth_service$0 from "../internal/auth_service/models.js";
 
 /**
+ * @param {string} studioURL
+ * @param {string} token
+ * @param {string} firstName
+ * @param {string} lastName
+ * @param {string} username
+ * @param {string} password
+ * @param {string} confirmPassword
+ * @returns {$CancellablePromise<auth_service$0.User>}
+ */
+export function AcceptStudioInvite(studioURL, token, firstName, lastName, username, password, confirmPassword) {
+    return $Call.ByID(639210518, studioURL, token, firstName, lastName, username, password, confirmPassword).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * AuthUser retrieves the currently authenticated user.
  * Returns an error if no user is found or the token is invalid.
  * @returns {$CancellablePromise<auth_service$0.User>}
@@ -51,6 +67,17 @@ export function CheckEmailExists(email) {
  */
 export function CheckUsernameExists(username) {
     return $Call.ByID(397037963, username);
+}
+
+/**
+ * @param {string} studioURL
+ * @param {string} token
+ * @param {string} newPassword
+ * @param {string} confirmPassword
+ * @returns {$CancellablePromise<void>}
+ */
+export function CompleteStudioPasswordReset(studioURL, token, newPassword, confirmPassword) {
+    return $Call.ByID(1605102880, studioURL, token, newPassword, confirmPassword);
 }
 
 /**
@@ -106,6 +133,17 @@ export function GetAuthMode() {
 }
 
 /**
+ * @param {string} studioURL
+ * @param {string} token
+ * @returns {$CancellablePromise<auth_service$0.StudioInviteDetails>}
+ */
+export function GetStudioInvite(studioURL, token) {
+    return $Call.ByID(2929332076, studioURL, token).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * IsAuthenticated checks if a user is currently authenticated.
  * Returns authentication status, user data, and any error encountered.
  * @returns {$CancellablePromise<[boolean, auth_service$0.User]>}
@@ -134,7 +172,7 @@ export function IsOfflineMode() {
  */
 export function Login(username, password) {
     return $Call.ByID(3065492878, username, password).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -151,7 +189,7 @@ export function Login(username, password) {
  */
 export function LoginWithHost(username, password, authHost, authMode, studioId) {
     return $Call.ByID(2698997364, username, password, authHost, authMode, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -166,7 +204,7 @@ export function LoginWithHost(username, password, authHost, authMode, studioId) 
  */
 export function LoginWithSSO(authHost, provider, authMode, studioId) {
     return $Call.ByID(3336914293, authHost, provider, authMode, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -214,6 +252,15 @@ export function RegisterWithHost(firstName, lastName, username, email, password,
     return $Call.ByID(51704238, firstName, lastName, username, email, password, confirmPassword, authHost).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
+}
+
+/**
+ * @param {string} studioURL
+ * @param {string} email
+ * @returns {$CancellablePromise<void>}
+ */
+export function RequestStudioPasswordReset(studioURL, email) {
+    return $Call.ByID(3656446008, studioURL, email);
 }
 
 /**
@@ -300,4 +347,5 @@ export function VerifyOTP(email, token) {
 
 // Private type creation functions
 const $$createType0 = auth_service$0.User.createFrom;
-const $$createType1 = auth_service$0.Token.createFrom;
+const $$createType1 = auth_service$0.StudioInviteDetails.createFrom;
+const $$createType2 = auth_service$0.Token.createFrom;

@@ -169,3 +169,31 @@ func (s *StudioService) DeleteStudioAuthenticationProvider(studioURL, providerID
 func (s *StudioService) TestStudioAuthenticationProvider(studioURL, providerID string) error {
 	return studio_service.TestStudioAuthenticationProvider(studioURL, providerID)
 }
+
+func (s *StudioService) ListStudioInvitations(studioURL string) ([]studio_service.StudioInvitation, error) {
+	return studio_service.ListStudioInvitations(studioURL)
+}
+
+func (s *StudioService) ResendStudioInvitation(studioURL, inviteID string) (studio_service.StudioInvitationActionResult, error) {
+	return studio_service.ResendStudioInvitation(studioURL, inviteID)
+}
+
+func (s *StudioService) RevokeStudioInvitation(studioURL, inviteID string) error {
+	return studio_service.RevokeStudioInvitation(studioURL, inviteID)
+}
+
+func (s *StudioService) AdminResetUserPassword(studioURL, userID string) (studio_service.StudioPasswordResetResult, error) {
+	return studio_service.AdminResetUserPassword(studioURL, userID)
+}
+
+func (s *StudioService) GetStudioMail(studioURL string) (studio_service.StudioMailConfig, error) {
+	return studio_service.GetStudioMail(studioURL)
+}
+
+func (s *StudioService) SaveStudioMail(studioURL string, cfg studio_service.StudioMailConfig) (studio_service.StudioMailConfig, error) {
+	return studio_service.SaveStudioMail(studioURL, cfg)
+}
+
+func (s *StudioService) TestStudioMail(studioURL, to string) error {
+	return studio_service.TestStudioMail(studioURL, to)
+}

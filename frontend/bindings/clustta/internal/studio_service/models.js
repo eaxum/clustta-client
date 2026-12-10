@@ -238,6 +238,34 @@ export class AuthenticationProviderConfig {
     }
 }
 
+export class MailCapabilities {
+    /**
+     * Creates a new MailCapabilities instance.
+     * @param {Partial<MailCapabilities>} [$$source = {}] - The source object to create the MailCapabilities.
+     */
+    constructor($$source = {}) {
+        if (!("configured" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["configured"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MailCapabilities instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MailCapabilities}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MailCapabilities(/** @type {Partial<MailCapabilities>} */($$parsedSource));
+    }
+}
+
 export class ProjectStorageCapabilities {
     /**
      * Creates a new ProjectStorageCapabilities instance.
@@ -463,6 +491,13 @@ export class StudioCapabilities {
              */
             this["authentication"] = (new AuthenticationCapabilities());
         }
+        if (!("mail" in $$source)) {
+            /**
+             * @member
+             * @type {MailCapabilities}
+             */
+            this["mail"] = (new MailCapabilities());
+        }
 
         Object.assign(this, $$source);
     }
@@ -475,12 +510,16 @@ export class StudioCapabilities {
     static createFrom($$source = {}) {
         const $$createField0_0 = $$createType6;
         const $$createField1_0 = $$createType7;
+        const $$createField2_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("project_storage" in $$parsedSource) {
             $$parsedSource["project_storage"] = $$createField0_0($$parsedSource["project_storage"]);
         }
         if ("authentication" in $$parsedSource) {
             $$parsedSource["authentication"] = $$createField1_0($$parsedSource["authentication"]);
+        }
+        if ("mail" in $$parsedSource) {
+            $$parsedSource["mail"] = $$createField2_0($$parsedSource["mail"]);
         }
         return new StudioCapabilities(/** @type {Partial<StudioCapabilities>} */($$parsedSource));
     }
@@ -561,8 +600,8 @@ export class StudioInfo {
      * @returns {StudioInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType8;
-        const $$createField7_0 = $$createType9;
+        const $$createField6_0 = $$createType9;
+        const $$createField7_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
             $$parsedSource["api"] = $$createField6_0($$parsedSource["api"]);
@@ -571,6 +610,297 @@ export class StudioInfo {
             $$parsedSource["capabilities"] = $$createField7_0($$parsedSource["capabilities"]);
         }
         return new StudioInfo(/** @type {Partial<StudioInfo>} */($$parsedSource));
+    }
+}
+
+export class StudioInvitation {
+    /**
+     * Creates a new StudioInvitation instance.
+     * @param {Partial<StudioInvitation>} [$$source = {}] - The source object to create the StudioInvitation.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("email" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["email"] = "";
+        }
+        if (!("role_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["role_name"] = "";
+        }
+        if (!("invited_by" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["invited_by"] = "";
+        }
+        if (!("expires_at" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["expires_at"] = 0;
+        }
+        if (!("created_at" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["created_at"] = 0;
+        }
+        if (!("expired" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["expired"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioInvitation instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioInvitation}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StudioInvitation(/** @type {Partial<StudioInvitation>} */($$parsedSource));
+    }
+}
+
+export class StudioInvitationActionResult {
+    /**
+     * Creates a new StudioInvitationActionResult instance.
+     * @param {Partial<StudioInvitationActionResult>} [$$source = {}] - The source object to create the StudioInvitationActionResult.
+     */
+    constructor($$source = {}) {
+        if (!("invitation" in $$source)) {
+            /**
+             * @member
+             * @type {StudioInvitation}
+             */
+            this["invitation"] = (new StudioInvitation());
+        }
+        if (!("invite_url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["invite_url"] = "";
+        }
+        if (!("token" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["token"] = "";
+        }
+        if (!("email_sent" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["email_sent"] = false;
+        }
+        if (!("email_error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["email_error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioInvitationActionResult instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioInvitationActionResult}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType11;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("invitation" in $$parsedSource) {
+            $$parsedSource["invitation"] = $$createField0_0($$parsedSource["invitation"]);
+        }
+        return new StudioInvitationActionResult(/** @type {Partial<StudioInvitationActionResult>} */($$parsedSource));
+    }
+}
+
+export class StudioMailConfig {
+    /**
+     * Creates a new StudioMailConfig instance.
+     * @param {Partial<StudioMailConfig>} [$$source = {}] - The source object to create the StudioMailConfig.
+     */
+    constructor($$source = {}) {
+        if (!("enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["enabled"] = false;
+        }
+        if (!("host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["host"] = "";
+        }
+        if (!("port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["port"] = 0;
+        }
+        if (!("tls_mode" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["tls_mode"] = "";
+        }
+        if (!("username" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["username"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["password"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["clear_password"] = undefined;
+        }
+        if (!("from_email" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["from_email"] = "";
+        }
+        if (!("from_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["from_name"] = "";
+        }
+        if (!("has_password" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_password"] = false;
+        }
+        if (!("configured" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["configured"] = false;
+        }
+        if (!("managed_by_env" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["managed_by_env"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioMailConfig instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioMailConfig}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StudioMailConfig(/** @type {Partial<StudioMailConfig>} */($$parsedSource));
+    }
+}
+
+export class StudioPasswordResetResult {
+    /**
+     * Creates a new StudioPasswordResetResult instance.
+     * @param {Partial<StudioPasswordResetResult>} [$$source = {}] - The source object to create the StudioPasswordResetResult.
+     */
+    constructor($$source = {}) {
+        if (!("reset_url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["reset_url"] = "";
+        }
+        if (!("token" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["token"] = "";
+        }
+        if (!("expires_at" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["expires_at"] = 0;
+        }
+        if (!("email_sent" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["email_sent"] = false;
+        }
+        if (!("email_error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["email_error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioPasswordResetResult instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioPasswordResetResult}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StudioPasswordResetResult(/** @type {Partial<StudioPasswordResetResult>} */($$parsedSource));
     }
 }
 
@@ -635,5 +965,7 @@ const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = AuthenticationPolicy.createFrom;
 const $$createType6 = ProjectStorageCapabilities.createFrom;
 const $$createType7 = AuthenticationCapabilities.createFrom;
-const $$createType8 = compatibility$0.APIInfo.createFrom;
-const $$createType9 = StudioCapabilities.createFrom;
+const $$createType8 = MailCapabilities.createFrom;
+const $$createType9 = compatibility$0.APIInfo.createFrom;
+const $$createType10 = StudioCapabilities.createFrom;
+const $$createType11 = StudioInvitation.createFrom;

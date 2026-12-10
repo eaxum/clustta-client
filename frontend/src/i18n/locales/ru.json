@@ -173,7 +173,8 @@
     "deny": "Отклонить",
     "collection": "Collection",
     "project": "Project",
-    "purgeUntracked": "Purge untracked"
+    "purgeUntracked": "Purge untracked",
+    "viewImage": "Просмотр изображения"
   },
   "placeholders": {
     "addItem": "Добавить элемент",
@@ -217,7 +218,8 @@
     "collectionType": "Тип коллекции",
     "assetType": "Тип ресурса",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "Добавьте элементы через пробел или запятую"
   },
   "confirmations": {
     "deleteItemPermanently": "Вы уверены, что хотите удалить этот элемент? Это безвозвратно удалит этот элемент. Подтвердите, если хотите продолжить.",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "Some untracked items could not be purged",
     "failedToPurgeUntrackedItems": "Failed to purge untracked items",
     "overwriteDroppedFilesToggled": "Перезапись перетащенных файлов {status}",
-    "failedToUpdateOverwriteDroppedFiles": "Не удалось обновить настройку перезаписи перетащенных файлов"
+    "failedToUpdateOverwriteDroppedFiles": "Не удалось обновить настройку перезаписи перетащенных файлов",
+    "userReactivatedToStudio": "Пользователь снова активирован в студии.",
+    "inviteLinkCopied": "Ссылка-приглашение скопирована в буфер обмена.",
+    "resetLinkCopied": "Ссылка для сброса пароля скопирована в буфер обмена.",
+    "resetLinkEmailedAndCopied": "Письмо для сброса отправлено, ссылка скопирована.",
+    "errorCreatingTag": "Ошибка создания тега",
+    "errorDeletingTag": "Ошибка удаления тега",
+    "errorLoadingTagUsage": "Ошибка загрузки использования тега",
+    "errorLoadingTags": "Ошибка загрузки тегов",
+    "errorUpdatingTag": "Ошибка обновления тега",
+    "tagCreated": "Тег создан",
+    "tagDeleted": "Тег удален",
+    "tagRenamed": "Тег переименован",
+    "tagsMerged": "Теги объединены"
   },
   "settings": {
     "codeEditor": "Редактор кода",
@@ -903,7 +918,108 @@
     "overwriteDroppedFilesDescription": "Когда файл ОС перетаскивается в Clustta, совпадающий файл назначения перезаписывается вместо создания нумерованной копии. Если файл относится к отслеживаемому ассету, создается checkpoint.",
     "openTextFilesInClustta": "Открывать текстовые файлы в Clustta",
     "openTextFilesInClusttaDescription": "Использовать редактор кода как приложение по умолчанию для поддерживаемых текстовых файлов.",
-    "extensionInvalid": "Недействительно"
+    "extensionInvalid": "Недействительно",
+    "mail": "Почта",
+    "mailServer": "Почтовый сервер (SMTP)",
+    "mailServerDescription": "Настройте SMTP для приглашений студии и сброса паролей. Приглашения и сброс администратором работают через копируемые ссылки и без почты.",
+    "mailManagedByEnv": "Настройки SMTP заданы через переменные окружения сервера и доступны только для чтения.",
+    "enableMailDelivery": "Включить отправку писем",
+    "enableMailDeliveryDescription": "Автоматически отправлять письма при приглашении пользователей или сбросе паролей.",
+    "smtpHost": "SMTP-хост",
+    "smtpPreset": "Шаблон провайдера",
+    "smtpPresetCustom": "Свой SMTP",
+    "smtpPort": "SMTP-порт",
+    "smtpTlsMode": "Режим TLS",
+    "smtpUsername": "Имя пользователя",
+    "smtpPassword": "Пароль",
+    "smtpPasswordPlaceholder": "Оставьте пустым, чтобы сохранить текущий пароль",
+    "smtpFromEmail": "Email отправителя",
+    "smtpFromName": "Имя отправителя",
+    "testEmailAddress": "Email получателя для теста",
+    "sendTestEmail": "Отправить тестовое письмо",
+    "testEmailSent": "Тестовое письмо успешно отправлено.",
+    "mailSaved": "Настройки почты сохранены.",
+    "pendingInvitations": "Ожидающие приглашения",
+    "pendingInvitationsDescription": "Пользователи, приглашённые в студию, но ещё не активировавшие учётную запись.",
+    "inviteExpired": "Истекло",
+    "resendInvite": "Отправить снова",
+    "revokeInvite": "Отозвать",
+    "inviteRevoked": "Приглашение отозвано.",
+    "inviteResent": "Приглашение обновлено, ссылка скопирована.",
+    "addProvider": "Добавить провайдера",
+    "addTag": "Добавить тег",
+    "applyIgnoreTemplateMessage": "Шаблоны игнорирования будут объединены с вашим текущим списком. Повторяющиеся записи будут пропущены.",
+    "applyIgnoreTemplateTitle": "Применить шаблон \"{name}\"?",
+    "applyTemplate": "Применить шаблон",
+    "archiveProject": "Архивировать проект",
+    "archivedProjects": "Архивные",
+    "authentication": "Аутентификация",
+    "clearAll": "Очистить все",
+    "clearIgnoreListMessage": "Это удалит все элементы из вашего списка игнорирования.",
+    "clearIgnoreListTitle": "Очистить список игнорирования?",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "columns": "Столбцы",
+    "confirmDeleteProvider": "Удалить эту конфигурацию провайдера? Провайдеров со связанными учетными записями необходимо отключить вместо удаления.",
+    "cornerStyle": "Углы",
+    "cornerStyleDescription": "Переключение между скругленными и прямыми углами интерфейса.",
+    "cornerStyles": {
+      "rounded": "Скругленные",
+      "square": "Прямые"
+    },
+    "defaultProvider": "Провайдер по умолчанию",
+    "deleteIgnorePresetMessage": "Этот сохраненный пресет списка игнорирования будет удален безвозвратно.",
+    "deleteIgnorePresetTitle": "Удалить \"{name}\"?",
+    "deleteIgnorePresetTooltip": "Удалить пресет",
+    "deleteProject": "Удалить проект",
+    "deleteTagMessage": "Тег будет удален безвозвратно и снят с {count} ассета. | Тег будет удален безвозвратно и снят с {count} ассетов.",
+    "deleteTagTitle": "Удалить \"{name}\"?",
+    "editProvider": "Редактировать провайдера",
+    "ignoreListDescriptionMid": "для типов файлов или",
+    "ignoreListDescriptionPost": "для каталогов.",
+    "ignoreListDescriptionPre": "Добавленные сюда элементы будут исключены из сканирования проекта. Используйте шаблоны вроде",
+    "issuerUrl": "URL издателя (Issuer)",
+    "keepExistingSecret": "Оставьте пустым, чтобы сохранить существующий секрет",
+    "localPasswordLogin": "Вход по эл. почте и паролю",
+    "localPasswordLoginDescription": "Разрешить пользователям вход с локальным паролем.",
+    "localRegistration": "Регистрация локальной учетной записи",
+    "localRegistrationDescription": "Разрешить пользователям создавать учетные записи с эл. почтой и паролем.",
+    "multipleProvidersAvailable": "Корпоративный SSO позволяет включить несколько провайдеров.",
+    "noOidcProviders": "OIDC-провайдеры не настроены.",
+    "noProjectsMatch": "Нет проектов, соответствующих вашему запросу.",
+    "noTags": "У вас нет тегов",
+    "oidcProviders": "OIDC-провайдеры",
+    "oidcScopes": "Области (Scopes)",
+    "oneProviderLimit": "В Community-студиях можно включить одного провайдера. Для нескольких провайдеров требуется корпоративный SSO.",
+    "projects": "Проекты",
+    "providerConnectionSuccessful": "Обнаружение провайдера выполнено успешно.",
+    "providerName": "Имя провайдера",
+    "providerSlug": "Идентификатор (slug) провайдера",
+    "provisioningInvitationOnly": "Только по приглашению",
+    "provisioningJustInTime": "Just in time",
+    "provisioningMode": "Подготовка учетных записей",
+    "saveAsPreset": "Сохранить как пресет",
+    "searchProjects": "Поиск проектов",
+    "selectProvider": "Выберите провайдера",
+    "selectTemplate": "Выберите пресет",
+    "testConnection": "Проверить подключение",
+    "textSizes": {
+      "default": "По умолчанию",
+      "large": "Крупный",
+      "small": "Мелкий"
+    },
+    "themes": {
+      "blush": "Румянец",
+      "classic-dark": "Классическая темная",
+      "classic-light": "Классическая светлая",
+      "dark": "Темная",
+      "forest": "Лесная",
+      "light": "Светлая",
+      "midnight": "Полночь",
+      "paper": "Бумага",
+      "system": "Системная"
+    },
+    "unarchiveProject": "Разархивировать проект"
   },
   "modals": {
     "advanced": "Дополнительно",
@@ -1207,12 +1323,20 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "скрипт | скрипты"
       },
       "viewArguments": "Показать исходные аргументы",
       "queueHint": "После этого ещё {remaining} действие(й) в очереди.",
       "alwaysAllow": "Всегда разрешать деструктивные действия без подтверждения"
-    }
+    },
+    "createdInviteLinks": "Ссылки-приглашения",
+    "copyInviteLink": "Копировать ссылку",
+    "inviteEmailed": "Письмо с приглашением отправлено",
+    "inviteLinkReady": "Скопируйте и передайте эту ссылку пользователю",
+    "addTag": "Добавить тег",
+    "editTag": "Редактировать тег",
+    "sendToIntegration": "Отправить в {name}"
   },
   "menus": {
     "copyAsset": "Копировать ресурс",
@@ -1310,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "Вид столбцами",
+    "imageViewer": "Просмотрщик изображений"
   },
   "panes": {
     "attachFile": "Прикрепить файл",
@@ -1448,7 +1574,8 @@
     "addTag": "Добавить тег",
     "stopAgent": "Остановить",
     "projectUpdatedByAgent": "Проект обновлён агентом",
-    "agentModel": "Модель агента"
+    "agentModel": "Модель агента",
+    "resolution": "Разрешение"
   },
   "blocks": {
     "dragIntoOtherApp": "Перетащить в другое приложение",
@@ -1503,7 +1630,9 @@
     "altKeyMoveToRoot": "Клавиша ALT для перемещения в корень проекта. Отпустите или клавиша ESC для отмены.",
     "releaseToMoveToRootShort": "Отпустите для перемещения в корень проекта.",
     "itemsSelected": "{count} элементов —",
-    "unpinProject": "Открепить проект"
+    "unpinProject": "Открепить проект",
+    "modifiedItems": "Измененные элементы",
+    "untrackedItems": "Неотслеживаемые элементы"
   },
   "eula": {
     "title": "Лицензионное соглашение Clustta"
@@ -1713,7 +1842,8 @@
       "bridgeRunning": "Мост активен",
       "bridgeDisconnected": "Мост отключён",
       "clickToStartBridge": "Нажмите, чтобы запустить мост",
-      "clickToStopBridge": "Нажмите, чтобы остановить мост"
+      "clickToStopBridge": "Нажмите, чтобы остановить мост",
+      "clickToUpdateTo": "Нажмите, чтобы обновить до {version}"
     },
     "itemSelector": {
       "noMatchingItems": "Не найдено подходящих {type}",
@@ -1741,7 +1871,9 @@
       "addToProject": "Добавить в проект",
       "errorRemovingCollaborator": "Ошибка удаления соавтора",
       "errorAddingCollaborator": "Ошибка добавления соавтора",
-      "errorUpdatingRole": "Ошибка обновления роли"
+      "errorUpdatingRole": "Ошибка обновления роли",
+      "resetPassword": "Сбросить пароль",
+      "errorResettingPassword": "Ошибка сброса пароля"
     },
     "checkpointItem": {
       "close": "Закрыть",
@@ -2015,7 +2147,9 @@
       "latest": "Последняя",
       "noMessage": "Нет сообщения",
       "unableToUpdateDependencyVersion": "Не удалось обновить версию зависимости",
-      "searchVersionsPlaceholder": "Начните вводить..."
+      "searchVersionsPlaceholder": "Начните вводить...",
+      "assetCount": "Ассетов: {count}",
+      "collectionContents": "Содержимое коллекции"
     },
     "detailsPane": {
       "collections": "коллекции",
@@ -2230,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "Удалить"
+    },
+    "tagForm": {
+      "merge": "Объединить теги",
+      "mergeMessage": "Все ассеты с тегом \"{source}\" будут использовать \"{target}\" вместо него. Тег \"{source}\" будет удален.",
+      "mergeTitle": "Объединить теги?",
+      "mergeWarning": "Тег с таким именем уже существует. При продолжении они будут объединены.",
+      "nameAlreadyExists": "Тег с таким именем уже существует.",
+      "namePlaceholder": "Имя тега"
     }
   },
   "auth": {
@@ -2287,7 +2429,11 @@
       "salesSubmitFailed": "Не удалось отправить. Попробуйте ещё раз.",
       "salesSuccessTitle": "Спасибо за обращение!",
       "salesSuccessDescription": "Наша команда свяжется с вами в ближайшее время.",
-      "getStartedPersonal": "Начать с персонального аккаунта"
+      "getStartedPersonal": "Начать с персонального аккаунта",
+      "acceptInviteTitle": "Принять приглашение в студию",
+      "inviteTokenPlaceholder": "Вставьте ссылку или код приглашения",
+      "loadInviteButton": "Продолжить с приглашением",
+      "inviteAccountCreated": "Приглашение принято для {url}. Теперь вы можете войти."
     },
     "login": {
       "title": "Вход в Clustta",
@@ -2329,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "Забыли пароль?",
+      "haveStudioInvite": "Есть ссылка или код приглашения?"
     },
     "signUp": {
       "title": "Регистрация в Clustta",
@@ -2380,7 +2528,16 @@
       "passwordResetSent": "Сброс пароля отправлен",
       "checkEmailForInstructions": "Проверьте почту для получения инструкций по сбросу пароля.",
       "errorTitle": "Ошибка",
-      "resetFailed": "Не удалось отправить письмо для сброса пароля. Попробуйте снова."
+      "resetFailed": "Не удалось отправить письмо для сброса пароля. Попробуйте снова.",
+      "tokenModeSubheader": "Введите ссылку или код сброса и задайте новый пароль.",
+      "tokenPlaceholder": "Вставьте ссылку или код сброса",
+      "newPasswordPlaceholder": "Новый пароль",
+      "confirmNewPasswordPlaceholder": "Подтвердите новый пароль",
+      "completeResetButton": "Обновить пароль",
+      "haveResetToken": "Уже есть ссылка или код сброса?",
+      "requestNewResetLink": "Запросить письмо для сброса",
+      "passwordResetCompleted": "Пароль обновлён",
+      "passwordResetCompletedMessage": "Ваш пароль обновлён. Теперь вы можете войти."
     },
     "verifyEmail": {
       "title": "Подтверждение аккаунта",
@@ -2479,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "Пресет с таким именем уже существует и будет перезаписан",
     "ignorePresetBuiltInCollision": "Это имя зарезервировано для встроенного шаблона. Выберите другое имя."
+  },
+  "activity": {
+    "cancel": "Отмена",
+    "cancelled": "Отменено",
+    "cancelling": "Отмена",
+    "clearFinished": "Очистить завершенные",
+    "closePanel": "Закрыть панель",
+    "completed": "Завершено",
+    "details": "Сведения о запрошенных ассетах",
+    "dismiss": "Скрыть",
+    "downloadedTooltip": "Скачано {size}",
+    "failed": "Ошибка",
+    "filterPlaceholder": "Фильтр активности...",
+    "maximizePanel": "Развернуть панель",
+    "noActivity": "Активности пока нет",
+    "noMatches": "Нет подходящей активности",
+    "pending": "Ожидание",
+    "queued": "В очереди",
+    "rebuildingTooltip": "Пересборка: {percent}%",
+    "requestedAssets": "Запрошенные ассеты [{count}]",
+    "restorePanel": "Восстановить высоту панели",
+    "running": "Выполняется",
+    "savedTooltip": "Сохранено {size}",
+    "title": "Активность",
+    "transferTooltip": "Сохранено {saved}, скачано {downloaded}"
+  },
+  "agentChanges": {
+    "createNotice": "Создает файл на диске и открывает его в редакторе. Он не будет выполнен, и контрольная точка не будет создана.",
+    "created": "Создан",
+    "diffFor": "Изменения в {name}",
+    "editNotice": "Применение изменений сохраняет обновленный буфер редактора на диск, включая существующие несохраненные правки. Скрипт не запускается, и контрольная точка не создается.",
+    "editedFiles": "Изменен 1 файл | Изменено файлов: {count}",
+    "formatOnly": "Изменились только окончания строк или завершающий перевод строки.",
+    "largeDiff": "Крупное изменение: измененная область показана полностью.",
+    "proposedFiles": "1 предложенный файл | Предложено файлов: {count}",
+    "reviewTitle": "Проверка изменений скрипта",
+    "unchangedLines": "Без изменений: {count} строк",
+    "undo": "Отменить",
+    "undone": "Отменено"
+  },
+  "columns": {
+    "empty": "В этом расположении нет элементов",
+    "loadFailed": "Не удалось загрузить это расположение",
+    "results": "Результаты",
+    "retry": "Повторить"
   }
 }

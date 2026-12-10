@@ -173,7 +173,8 @@
     "deny": "拒否",
     "collection": "コレクション",
     "project": "プロジェクト",
-    "purgeUntracked": "未追跡を削除"
+    "purgeUntracked": "未追跡を削除",
+    "viewImage": "画像を表示"
   },
   "placeholders": {
     "addItem": "アイテムを追加",
@@ -217,7 +218,8 @@
     "collectionType": "コレクションタイプ",
     "assetType": "アセットタイプ",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "スペースまたはカンマ区切りで項目を追加"
   },
   "confirmations": {
     "deleteItemPermanently": "このアイテムを削除してもよろしいですか？このアイテムは完全に削除されます。続行する場合は確認してください。",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "一部の未追跡アイテムを削除できませんでした",
     "failedToPurgeUntrackedItems": "未追跡アイテムの削除に失敗しました",
     "overwriteDroppedFilesToggled": "ドロップしたファイルの上書きが {status} になりました",
-    "failedToUpdateOverwriteDroppedFiles": "ドロップしたファイルの上書き設定を更新できませんでした"
+    "failedToUpdateOverwriteDroppedFiles": "ドロップしたファイルの上書き設定を更新できませんでした",
+    "userReactivatedToStudio": "スタジオのユーザーを再有効化しました。",
+    "inviteLinkCopied": "招待リンクをクリップボードにコピーしました。",
+    "resetLinkCopied": "パスワードリセットリンクをクリップボードにコピーしました。",
+    "resetLinkEmailedAndCopied": "パスワードリセットメールを送信し、リンクをコピーしました。",
+    "errorCreatingTag": "タグの作成中にエラーが発生しました",
+    "errorDeletingTag": "タグの削除中にエラーが発生しました",
+    "errorLoadingTagUsage": "タグ使用状況の読み込み中にエラーが発生しました",
+    "errorLoadingTags": "タグの読み込み中にエラーが発生しました",
+    "errorUpdatingTag": "タグの更新中にエラーが発生しました",
+    "tagCreated": "タグを作成しました",
+    "tagDeleted": "タグを削除しました",
+    "tagRenamed": "タグ名を変更しました",
+    "tagsMerged": "タグを統合しました"
   },
   "settings": {
     "codeEditor": "コードエディター",
@@ -903,7 +918,108 @@
     "overwriteDroppedFilesDescription": "OS のファイルを Clustta にドロップしたとき、一致する保存先ファイルがあれば番号付きコピーを作成せずに上書きします。追跡中のアセットのファイルであればチェックポイントを作成します。",
     "openTextFilesInClustta": "Clustta でテキストファイルを開く",
     "openTextFilesInClusttaDescription": "対応するテキストファイルの既定のアプリとしてコードエディターを使用します。",
-    "extensionInvalid": "無効"
+    "extensionInvalid": "無効",
+    "mail": "メール",
+    "mailServer": "メールサーバー (SMTP)",
+    "mailServerDescription": "スタジオの招待やパスワードリセット用の SMTP を設定します。メール無効時でも、コピー可能なリンクで招待と管理者リセットを利用できます。",
+    "mailManagedByEnv": "SMTP 設定はサーバーの環境変数で管理されているため、ここでは読み取り専用です。",
+    "enableMailDelivery": "メール送信を有効にする",
+    "enableMailDeliveryDescription": "ユーザーの招待やパスワードリセット時に自動でメールを送信します。",
+    "smtpHost": "SMTP ホスト",
+    "smtpPreset": "プロバイダープリセット",
+    "smtpPresetCustom": "カスタム SMTP",
+    "smtpPort": "SMTP ポート",
+    "smtpTlsMode": "TLS モード",
+    "smtpUsername": "ユーザー名",
+    "smtpPassword": "パスワード",
+    "smtpPasswordPlaceholder": "既存のパスワードを保持する場合は空欄",
+    "smtpFromEmail": "送信元メールアドレス",
+    "smtpFromName": "送信元名",
+    "testEmailAddress": "テスト送信先メールアドレス",
+    "sendTestEmail": "テストメールを送信",
+    "testEmailSent": "テストメールを送信しました。",
+    "mailSaved": "メール設定を保存しました。",
+    "pendingInvitations": "保留中の招待",
+    "pendingInvitationsDescription": "このスタジオに招待されたが、まだアカウントを有効化していないユーザーです。",
+    "inviteExpired": "期限切れ",
+    "resendInvite": "再送",
+    "revokeInvite": "取り消し",
+    "inviteRevoked": "招待を取り消しました。",
+    "inviteResent": "招待を更新し、リンクをコピーしました。",
+    "addProvider": "プロバイダーを追加",
+    "addTag": "タグを追加",
+    "applyIgnoreTemplateMessage": "テンプレートの除外パターンを現在のリストに統合します。重複するエントリはスキップされます。",
+    "applyIgnoreTemplateTitle": "テンプレート「{name}」を適用しますか？",
+    "applyTemplate": "テンプレートを適用",
+    "archiveProject": "プロジェクトをアーカイブ",
+    "archivedProjects": "アーカイブ済み",
+    "authentication": "認証",
+    "clearAll": "すべて消去",
+    "clearIgnoreListMessage": "除外リストからすべての項目を削除します。",
+    "clearIgnoreListTitle": "除外リストを空にしますか？",
+    "clientId": "クライアント ID",
+    "clientSecret": "クライアントシークレット",
+    "columns": "カラム",
+    "confirmDeleteProvider": "このプロバイダー設定を削除しますか？リンクされた ID があるプロバイダーは、代わりに無効化する必要があります。",
+    "cornerStyle": "角の形状",
+    "cornerStyleDescription": "UI の角を丸くするか四角にするかを切り替えます。",
+    "cornerStyles": {
+      "rounded": "丸角",
+      "square": "直角"
+    },
+    "defaultProvider": "デフォルトプロバイダー",
+    "deleteIgnorePresetMessage": "保存された除外リストのプリセットを完全に削除します。",
+    "deleteIgnorePresetTitle": "「{name}」を削除しますか？",
+    "deleteIgnorePresetTooltip": "プリセットを削除",
+    "deleteProject": "プロジェクトを削除",
+    "deleteTagMessage": "このタグを完全に削除し、{count} 件のアセットから取り除きます。 | このタグを完全に削除し、{count} 件のアセットから取り除きます。",
+    "deleteTagTitle": "「{name}」を削除しますか？",
+    "editProvider": "プロバイダーを編集",
+    "ignoreListDescriptionMid": "（ファイル形式用）または",
+    "ignoreListDescriptionPost": "（ディレクトリ用）のようなパターンを使用してください。",
+    "ignoreListDescriptionPre": "ここに追加された項目はプロジェクトスキャンから除外されます。",
+    "issuerUrl": "Issuer URL",
+    "keepExistingSecret": "既存のシークレットを保持する場合は空欄にしてください",
+    "localPasswordLogin": "メールとパスワードによるログイン",
+    "localPasswordLoginDescription": "ローカルパスワードを持つユーザーのサインインを許可します。",
+    "localRegistration": "ローカルアカウント登録",
+    "localRegistrationDescription": "ユーザーがメールアドレスとパスワードでアカウントを作成できるようにします。",
+    "multipleProvidersAvailable": "エンタープライズ SSO 機能により、複数のプロバイダーを有効化できます。",
+    "noOidcProviders": "OIDC プロバイダーが設定されていません。",
+    "noProjectsMatch": "検索に一致するプロジェクトがありません。",
+    "noTags": "タグがありません",
+    "oidcProviders": "OIDC プロバイダー",
+    "oidcScopes": "スコープ",
+    "oneProviderLimit": "コミュニティスタジオでは 1 つのプロバイダーのみ有効化できます。複数のプロバイダーを有効にするにはエンタープライズ SSO が必要です。",
+    "projects": "プロジェクト",
+    "providerConnectionSuccessful": "プロバイダーの検出に成功しました。",
+    "providerName": "プロバイダー名",
+    "providerSlug": "プロバイダースラッグ",
+    "provisioningInvitationOnly": "招待のみ",
+    "provisioningJustInTime": "ジャストインタイム",
+    "provisioningMode": "アカウントプロビジョニング",
+    "saveAsPreset": "プリセットとして保存",
+    "searchProjects": "プロジェクトを検索",
+    "selectProvider": "プロバイダーを選択",
+    "selectTemplate": "プリセットを選択",
+    "testConnection": "接続テスト",
+    "textSizes": {
+      "default": "デフォルト",
+      "large": "大",
+      "small": "小"
+    },
+    "themes": {
+      "blush": "ブラッシュ",
+      "classic-dark": "クラシックダーク",
+      "classic-light": "クラシックライト",
+      "dark": "ダーク",
+      "forest": "フォレスト",
+      "light": "ライト",
+      "midnight": "ミッドナイト",
+      "paper": "ペーパー",
+      "system": "システム"
+    },
+    "unarchiveProject": "プロジェクトのアーカイブを解除"
   },
   "modals": {
     "advanced": "詳細設定",
@@ -1208,12 +1324,19 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "スクリプト | スクリプト"
       },
       "viewArguments": "生の引数を表示",
       "queueHint": "この後に {remaining} 件のアクションが待機しています。",
       "alwaysAllow": "破壊的な操作を常に確認なしで許可する"
-    }
+    },
+    "createdInviteLinks": "招待リンク",
+    "copyInviteLink": "リンクをコピー",
+    "inviteEmailed": "招待メールを送信しました",
+    "inviteLinkReady": "この招待リンクをコピーしてユーザーに共有してください",
+    "addTag": "タグを追加",
+    "editTag": "タグを編集"
   },
   "menus": {
     "copyAsset": "アセットをコピー",
@@ -1311,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "カラムビュー",
+    "imageViewer": "画像ビューアー"
   },
   "panes": {
     "attachFile": "ファイルを添付",
@@ -1449,7 +1574,8 @@
     "addTag": "タグを追加",
     "stopAgent": "停止",
     "projectUpdatedByAgent": "エージェントによってプロジェクトが更新されました",
-    "agentModel": "エージェントモデル"
+    "agentModel": "エージェントモデル",
+    "resolution": "解像度"
   },
   "blocks": {
     "dragIntoOtherApp": "他のアプリケーションにドラッグ",
@@ -1504,7 +1630,9 @@
     "altKeyMoveToRoot": "ALTキーでプロジェクトルートに移動。離すかESCキーでキャンセル。",
     "releaseToMoveToRootShort": "離してプロジェクトルートに移動。",
     "itemsSelected": "{count}個のアイテム -",
-    "unpinProject": "プロジェクトの固定を解除"
+    "unpinProject": "プロジェクトの固定を解除",
+    "modifiedItems": "変更された項目",
+    "untrackedItems": "追跡されていない項目"
   },
   "eula": {
     "title": "Clustta エンドユーザーライセンス契約"
@@ -1714,7 +1842,8 @@
       "bridgeRunning": "ブリッジ稼働中",
       "bridgeDisconnected": "ブリッジ切断",
       "clickToStartBridge": "クリックしてブリッジを開始",
-      "clickToStopBridge": "クリックしてブリッジを停止"
+      "clickToStopBridge": "クリックしてブリッジを停止",
+      "clickToUpdateTo": "クリックして {version} に更新"
     },
     "itemSelector": {
       "noMatchingItems": "一致する{type}が見つかりません",
@@ -1742,7 +1871,9 @@
       "addToProject": "プロジェクトに追加",
       "errorRemovingCollaborator": "コラボレーターの削除エラー",
       "errorAddingCollaborator": "コラボレーターの追加エラー",
-      "errorUpdatingRole": "役割の更新エラー"
+      "errorUpdatingRole": "役割の更新エラー",
+      "resetPassword": "パスワードをリセット",
+      "errorResettingPassword": "パスワードのリセットに失敗しました"
     },
     "checkpointItem": {
       "close": "閉じる",
@@ -2016,7 +2147,9 @@
       "latest": "最新",
       "noMessage": "メッセージなし",
       "unableToUpdateDependencyVersion": "依存関係のバージョンを更新できません",
-      "searchVersionsPlaceholder": "入力して検索..."
+      "searchVersionsPlaceholder": "入力して検索...",
+      "assetCount": "{count} 件のアセット",
+      "collectionContents": "コレクションの内容"
     },
     "detailsPane": {
       "collections": "コレクション",
@@ -2231,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "削除"
+    },
+    "tagForm": {
+      "merge": "タグを統合",
+      "mergeMessage": "「{source}」タグが付いたすべてのアセットは、代わりに「{target}」を使用します。「{source}」タグは削除されます。",
+      "mergeTitle": "タグを統合しますか？",
+      "mergeWarning": "この名前のタグはすでに存在します。続行すると統合されます。",
+      "nameAlreadyExists": "この名前のタグはすでに存在します。",
+      "namePlaceholder": "タグ名"
     }
   },
   "auth": {
@@ -2288,7 +2429,11 @@
       "salesSubmitFailed": "送信に失敗しました。もう一度お試しください。",
       "salesSuccessTitle": "お問い合わせありがとうございます！",
       "salesSuccessDescription": "チームが早急にご連絡いたします。",
-      "getStartedPersonal": "パーソナルアカウントで始める"
+      "getStartedPersonal": "パーソナルアカウントで始める",
+      "acceptInviteTitle": "スタジオへの招待を承諾",
+      "inviteTokenPlaceholder": "招待リンクまたはコードを貼り付け",
+      "loadInviteButton": "招待で続行",
+      "inviteAccountCreated": "{url} への招待を承諾しました。ログインできます。"
     },
     "login": {
       "title": "Clusttaにログイン",
@@ -2330,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "パスワードをお忘れですか？",
+      "haveStudioInvite": "招待リンクまたはコードをお持ちですか？"
     },
     "signUp": {
       "title": "Clusttaに登録",
@@ -2381,7 +2528,16 @@
       "passwordResetSent": "パスワードリセットを送信しました",
       "checkEmailForInstructions": "パスワードリセットの手順についてメールを確認してください。",
       "errorTitle": "エラー",
-      "resetFailed": "パスワードリセットメールの送信に失敗しました。もう一度お試しください。"
+      "resetFailed": "パスワードリセットメールの送信に失敗しました。もう一度お試しください。",
+      "tokenModeSubheader": "リセットリンクまたはコードを入力し、新しいパスワードを設定してください。",
+      "tokenPlaceholder": "リセットリンクまたはコードを貼り付け",
+      "newPasswordPlaceholder": "新しいパスワード",
+      "confirmNewPasswordPlaceholder": "新しいパスワード（確認）",
+      "completeResetButton": "パスワードを更新",
+      "haveResetToken": "すでにリセットリンクまたはコードをお持ちですか？",
+      "requestNewResetLink": "代わりにリセットメールをリクエスト",
+      "passwordResetCompleted": "パスワードを更新しました",
+      "passwordResetCompletedMessage": "パスワードが更新されました。サインインできます。"
     },
     "verifyEmail": {
       "title": "アカウントを確認",
@@ -2480,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "この名前のプリセットは既に存在し、上書きされます",
     "ignorePresetBuiltInCollision": "この名前は組み込みテンプレート用に予約されています。別の名前を選択してください。"
+  },
+  "activity": {
+    "cancel": "キャンセル",
+    "cancelled": "キャンセル済み",
+    "cancelling": "キャンセル中",
+    "clearFinished": "完了済みを消去",
+    "closePanel": "パネルを閉じる",
+    "completed": "完了",
+    "details": "リクエストされたアセットの詳細",
+    "dismiss": "閉じる",
+    "downloadedTooltip": "{size} ダウンロード済み",
+    "failed": "失敗",
+    "filterPlaceholder": "アクティビティをフィルター...",
+    "maximizePanel": "パネルを最大化",
+    "noActivity": "アクティビティはまだありません",
+    "noMatches": "一致するアクティビティがありません",
+    "pending": "保留中",
+    "queued": "待機中",
+    "rebuildingTooltip": "再構築中: {percent}%",
+    "requestedAssets": "リクエストされたアセット [{count}]",
+    "restorePanel": "パネルの高さを復元",
+    "running": "実行中",
+    "savedTooltip": "{size} 保存済み",
+    "title": "アクティビティ",
+    "transferTooltip": "{saved} 保存済み、{downloaded} ダウンロード済み"
+  },
+  "agentChanges": {
+    "createNotice": "ディスク上にファイルを作成し、エディターで開きます。実行やチェックポイント作成は行われません。",
+    "created": "作成済み",
+    "diffFor": "{name} への変更",
+    "editNotice": "変更を適用すると、既存の未保存の編集を含め、更新されたエディターバッファーがディスクに保存されます。スクリプトの実行やチェックポイント作成は行われません。",
+    "editedFiles": "1 件のファイルを変更 | {count} 件のファイルを変更",
+    "formatOnly": "改行コードまたは末尾の改行のみが変更されました。",
+    "largeDiff": "大規模な書き換え: 変更領域をすべて表示しています。",
+    "proposedFiles": "1 件の提案ファイル | {count} 件の提案ファイル",
+    "reviewTitle": "スクリプト変更の確認",
+    "unchangedLines": "{count} 行の未変更行",
+    "undo": "元に戻す",
+    "undone": "元に戻しました"
+  },
+  "columns": {
+    "empty": "この場所に項目はありません",
+    "loadFailed": "この場所を読み込めませんでした",
+    "results": "結果",
+    "retry": "再試行"
   }
 }

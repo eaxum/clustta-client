@@ -231,7 +231,7 @@ router.beforeEach(async (to, from, next) => {
   const canAccessProtectedRoute = isAuthenticated || hasCachedDesktopAccount;
 
   // Auth pages: redirect to home if already logged in (except pages that allow authenticated users)
-  if (to.meta.isAuthPage && isAuthenticated && !to.meta.allowAuthenticated) {
+  if (to.meta.isAuthPage && isAuthenticated && !to.meta.allowAuthenticated && to.name !== 'forgot-password') {
     return next(isWebMode ? '/profile' : '/');
   }
 

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -31,6 +32,52 @@ type StudioInfo struct {
 type StudioCapabilities struct {
 	ProjectStorage ProjectStorageCapabilities `json:"project_storage"`
 	Authentication AuthenticationCapabilities `json:"authentication"`
+	Mail           MailCapabilities           `json:"mail"`
+}
+
+type MailCapabilities struct {
+	Configured bool `json:"configured"`
+}
+
+type StudioInvitation struct {
+	ID        string `json:"id"`
+	Email     string `json:"email"`
+	RoleName  string `json:"role_name"`
+	InvitedBy string `json:"invited_by"`
+	ExpiresAt int64  `json:"expires_at"`
+	CreatedAt int64  `json:"created_at"`
+	Expired   bool   `json:"expired"`
+}
+
+type StudioInvitationActionResult struct {
+	Invitation StudioInvitation `json:"invitation"`
+	InviteURL  string           `json:"invite_url"`
+	Token      string           `json:"token"`
+	EmailSent  bool             `json:"email_sent"`
+	EmailError string           `json:"email_error"`
+}
+
+type StudioPasswordResetResult struct {
+	ResetURL   string `json:"reset_url"`
+	Token      string `json:"token"`
+	ExpiresAt  int64  `json:"expires_at"`
+	EmailSent  bool             `json:"email_sent"`
+	EmailError string           `json:"email_error"`
+}
+
+type StudioMailConfig struct {
+	Enabled       bool   `json:"enabled"`
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	TLSMode       string `json:"tls_mode"`
+	Username      string `json:"username"`
+	Password      string `json:"password,omitempty"`
+	ClearPassword bool   `json:"clear_password,omitempty"`
+	FromEmail     string `json:"from_email"`
+	FromName      string `json:"from_name"`
+	HasPassword   bool   `json:"has_password"`
+	Configured    bool   `json:"configured"`
+	ManagedByEnv  bool   `json:"managed_by_env"`
 }
 
 type AuthenticationCapabilities struct {
@@ -1100,4 +1147,145 @@ func ResolveStudioUrl(url, altUrl string) (string, error) {
 	case <-ctx.Done():
 		return url, fmt.Errorf("both studio URLs are unreachable")
 	}
+}
+
+func resolveOnboardingHost(studioURL string) (string, error) {
+	host := strings.TrimRight(strings.TrimSpace(studioURL), "/")
+	if host == "" {
+		host = strings.TrimRight(strings.TrimSpace(getEffectiveHost()), "/")
+	}
+	if host == "" {
+		return "", fmt.Errorf("studio URL is unavailable")
+	}
+	return host, nil
+}
+
+func parseStudioErrorMessage(body []byte, statusCode int) error {
+	var errPayload struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &errPayload) == nil {
+		if errPayload.Error != "" {
+			return fmt.Errorf("%s", errPayload.Error)
+		}
+		if errPayload.Message != "" {
+			return fmt.Errorf("%s", errPayload.Message)
+		}
+	}
+	trimmed := strings.TrimSpace(string(body))
+	if trimmed == "" {
+		return fmt.Errorf("request failed with status code %d", statusCode)
+	}
+	return fmt.Errorf("%s", trimmed)
+}
+
+func doStudioOnboardingJSON(method, endpoint string, payload any, result any) error {
+	var body io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequest(method, endpoint, body)
+	if err != nil {
+		return err
+	}
+	if err := attachPrivateStudioAuth(req); err != nil {
+		return err
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	response, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+
+	responseBody, _ := io.ReadAll(response.Body)
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		return parseStudioErrorMessage(responseBody, response.StatusCode)
+	}
+	if result == nil || len(responseBody) == 0 {
+		return nil
+	}
+	return json.Unmarshal(responseBody, result)
+}
+
+// ListStudioInvitations returns pending invitations for a private studio.
+func ListStudioInvitations(studioURL string) ([]StudioInvitation, error) {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return nil, err
+	}
+	var invitations []StudioInvitation
+	if err := doStudioOnboardingJSON(http.MethodGet, host+"/studio/invitations", nil, &invitations); err != nil {
+		return nil, err
+	}
+	return invitations, nil
+}
+
+// ResendStudioInvitation rotates an invitation token and sends email when configured.
+func ResendStudioInvitation(studioURL, inviteID string) (StudioInvitationActionResult, error) {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return StudioInvitationActionResult{}, err
+	}
+	var result StudioInvitationActionResult
+	err = doStudioOnboardingJSON(http.MethodPost, host+"/studio/invitations/"+url.PathEscape(inviteID)+"/resend", nil, &result)
+	return result, err
+}
+
+// RevokeStudioInvitation revokes a pending invitation on a private studio.
+func RevokeStudioInvitation(studioURL, inviteID string) error {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return err
+	}
+	return doStudioOnboardingJSON(http.MethodDelete, host+"/studio/invitations/"+url.PathEscape(inviteID), nil, nil)
+}
+
+// AdminResetUserPassword creates a single-use password reset link for a local studio user.
+func AdminResetUserPassword(studioURL, userID string) (StudioPasswordResetResult, error) {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return StudioPasswordResetResult{}, err
+	}
+	var result StudioPasswordResetResult
+	err = doStudioOnboardingJSON(http.MethodPost, host+"/studio/person/"+url.PathEscape(userID)+"/password-reset", nil, &result)
+	return result, err
+}
+
+// GetStudioMail fetches SMTP mail configuration metadata from a private studio.
+func GetStudioMail(studioURL string) (StudioMailConfig, error) {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return StudioMailConfig{}, err
+	}
+	var cfg StudioMailConfig
+	err = doStudioOnboardingJSON(http.MethodGet, host+"/studio/mail", nil, &cfg)
+	return cfg, err
+}
+
+// SaveStudioMail persists SMTP mail configuration on a private studio.
+func SaveStudioMail(studioURL string, cfg StudioMailConfig) (StudioMailConfig, error) {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return StudioMailConfig{}, err
+	}
+	var saved StudioMailConfig
+	err = doStudioOnboardingJSON(http.MethodPut, host+"/studio/mail", cfg, &saved)
+	return saved, err
+}
+
+// TestStudioMail sends a test email using the studio's active SMTP settings.
+func TestStudioMail(studioURL, to string) error {
+	host, err := resolveOnboardingHost(studioURL)
+	if err != nil {
+		return err
+	}
+	return doStudioOnboardingJSON(http.MethodPost, host+"/studio/mail/test", map[string]string{"to": to}, nil)
 }

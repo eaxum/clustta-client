@@ -19,6 +19,7 @@
         </div>
 
         <div v-if="!compact" class="collaborator-item-actions">
+          <ActionButton v-if="canEditRole && onResetPassword" :icon="getAppIcon('key')" @click="onResetPassword(collaborator)" v-tooltip="$t('components.collaboratorItem.resetPassword')" />
           <ActionButton v-if="canDeleteUser" :icon="getAppIcon('person-minus')" @click="deleteCollaborator(collaborator.id)" v-tooltip="$t('components.collaboratorItem.remove')" />
           <ActionButton :icon="getAppIcon('person-search')" @click="openUserProfile" v-tooltip="$t('components.collaboratorItem.viewProfile')" />
         </div>
@@ -84,6 +85,7 @@ const props = defineProps({
   isProjectMember: { type: Boolean, default: true },
   onAdd: { type: Function, default: null },
   onDelete: { type: Function, default: null },
+  onResetPassword: { type: Function, default: null },
   onRoleChange: { type: Function, default: null },
   roles: { type: Array, default: () => ['Admin', 'User'] },
 });
@@ -135,7 +137,7 @@ const deleteCollaborator = (collaboratorId) => {
       studioStore.studioUsers = studioStore.studioUsers.filter((user) => user.id !== userId);
     })
     .catch((error) => {
-      notificationStore.errorNotification(t('components.collaboratorItem.errorRemovingCollaborator'), error.response.data);
+      notificationStore.errorNotification(t('components.collaboratorItem.errorRemovingCollaborator'), error?.response?.data || error?.message || error);
     });
 };
 
@@ -318,7 +320,7 @@ const openRoleMenu = (event) => {
 }
 
 .collaborator-item-main:hover .collaborator-item-actions {
-  max-width: 96px;
+  max-width: 148px;
   opacity: 1;
   transform: translateX(0);
   min-width: 78px;
@@ -327,7 +329,8 @@ const openRoleMenu = (event) => {
   justify-content: center;
   overflow: hidden;
   box-sizing: border-box;
-  /* background-color: crimson; */
+  justify-content: flex-end;
+  flex-shrink: 0;
 }
 
 /* Compact mode styles */

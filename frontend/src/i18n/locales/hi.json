@@ -173,7 +173,8 @@
     "deny": "अस्वीकार करें",
     "collection": "Collection",
     "project": "Project",
-    "purgeUntracked": "Purge untracked"
+    "purgeUntracked": "Purge untracked",
+    "viewImage": "छवि देखें"
   },
   "placeholders": {
     "addItem": "आइटम जोड़ें",
@@ -217,7 +218,8 @@
     "collectionType": "कलेक्शन टाइप",
     "assetType": "एसेट टाइप",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "स्पेस या कॉमा से अलग करके आइटम जोड़ें"
   },
   "confirmations": {
     "deleteItemPermanently": "क्या आप वाकई इस आइटम को हटाना चाहते हैं? इससे यह आइटम स्थायी रूप से हटा दिया जाएगा। कृपया पुष्टि करें कि आप आगे बढ़ना चाहते हैं।",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "Some untracked items could not be purged",
     "failedToPurgeUntrackedItems": "Failed to purge untracked items",
     "overwriteDroppedFilesToggled": "Drop ki gayi files overwrite {status}",
-    "failedToUpdateOverwriteDroppedFiles": "Drop ki gayi files overwrite setting update nahi ho saki"
+    "failedToUpdateOverwriteDroppedFiles": "Drop ki gayi files overwrite setting update nahi ho saki",
+    "userReactivatedToStudio": "उपयोगकर्ता को स्टूडियो में पुनः सक्रिय किया गया।",
+    "inviteLinkCopied": "आमंत्रण लिंक क्लिपबोर्ड पर कॉपी किया गया।",
+    "resetLinkCopied": "पासवर्ड रीसेट लिंक क्लिपबोर्ड पर कॉपी किया गया।",
+    "resetLinkEmailedAndCopied": "पासवर्ड रीसेट ईमेल भेजा गया और लिंक कॉपी किया गया।",
+    "errorCreatingTag": "टैग बनाने में त्रुटि",
+    "errorDeletingTag": "टैग हटाने में त्रुटि",
+    "errorLoadingTagUsage": "टैग उपयोग लोड करने में त्रुटि",
+    "errorLoadingTags": "टैग लोड करने में त्रुटि",
+    "errorUpdatingTag": "टैग अपडेट करने में त्रुटि",
+    "tagCreated": "टैग बनाया गया",
+    "tagDeleted": "टैग हटाया गया",
+    "tagRenamed": "टैग का नाम बदला गया",
+    "tagsMerged": "टैग मर्ज किए गए"
   },
   "settings": {
     "codeEditor": "कोड एडिटर",
@@ -903,7 +918,108 @@
     "overwriteDroppedFilesDescription": "जब ऑपरेटिंग सिस्टम की कोई फ़ाइल Clustta में ड्रॉप की जाती है, तो क्रमांकित प्रति बनाने के बजाय उससे मेल खाने वाली गंतव्य फ़ाइल को ओवरराइट करें। यदि फ़ाइल किसी ट्रैक किए गए एसेट से जुड़ी है, तो एक चेकपॉइंट बनाएँ।",
     "openTextFilesInClustta": "टेक्स्ट फ़ाइलें Clustta में खोलें",
     "openTextFilesInClusttaDescription": "समर्थित टेक्स्ट फ़ाइलों के लिए कोड एडिटर को डिफ़ॉल्ट एप के रूप में उपयोग करें।",
-    "extensionInvalid": "अमान्य"
+    "extensionInvalid": "अमान्य",
+    "mail": "मेल",
+    "mailServer": "मेल सर्वर (SMTP)",
+    "mailServerDescription": "स्टूडियो आमंत्रणों और पासवर्ड रीसेट के लिए SMTP कॉन्फ़िगर करें। मेल बंद होने पर भी आमंत्रण और एडमिन रीसेट कॉपी करने योग्य लिंक से काम करते हैं।",
+    "mailManagedByEnv": "SMTP सेटिंग्स सर्वर एनवायरनमेंट वेरिएबल्स द्वारा प्रबंधित हैं और यहाँ केवल पढ़ने योग्य हैं।",
+    "enableMailDelivery": "ईमेल डिलीवरी सक्षम करें",
+    "enableMailDeliveryDescription": "उपयोगकर्ताओं को आमंत्रित करते समय या पासवर्ड रीसेट करते समय स्वचालित रूप से ईमेल भेजें।",
+    "smtpHost": "SMTP होस्ट",
+    "smtpPreset": "प्रदाता प्रीसेट",
+    "smtpPresetCustom": "कस्टम SMTP",
+    "smtpPort": "SMTP पोर्ट",
+    "smtpTlsMode": "TLS मोड",
+    "smtpUsername": "उपयोगकर्ता नाम",
+    "smtpPassword": "पासवर्ड",
+    "smtpPasswordPlaceholder": "मौजूदा पासवर्ड रखने के लिए खाली छोड़ें",
+    "smtpFromEmail": "प्रेषक ईमेल",
+    "smtpFromName": "प्रेषक नाम",
+    "testEmailAddress": "परीक्षण प्राप्तकर्ता ईमेल",
+    "sendTestEmail": "परीक्षण ईमेल भेजें",
+    "testEmailSent": "परीक्षण ईमेल सफलतापूर्वक भेजा गया।",
+    "mailSaved": "मेल सेटिंग्स सहेजी गईं।",
+    "pendingInvitations": "लंबित आमंत्रण",
+    "pendingInvitationsDescription": "इस स्टूडियो में आमंत्रित उपयोगकर्ता जिन्होंने अभी तक अपना खाता सक्रिय नहीं किया है।",
+    "inviteExpired": "समाप्त",
+    "resendInvite": "पुनः भेजें",
+    "revokeInvite": "निरस्त करें",
+    "inviteRevoked": "आमंत्रण निरस्त किया गया।",
+    "inviteResent": "आमंत्रण अपडेट किया गया और लिंक कॉपी किया गया।",
+    "addProvider": "प्रदाता जोड़ें",
+    "addTag": "टैग जोड़ें",
+    "applyIgnoreTemplateMessage": "यह टेम्पलेट के इग्नोर पैटर्न को आपकी वर्तमान सूची में मर्ज कर देगा। डुप्लिकेट प्रविष्टियाँ छोड़ दी जाएंगी।",
+    "applyIgnoreTemplateTitle": "\"{name}\" टेम्पलेट लागू करें?",
+    "applyTemplate": "टेम्पलेट लागू करें",
+    "archiveProject": "प्रोजेक्ट आर्काइव करें",
+    "archivedProjects": "आर्काइव किए गए",
+    "authentication": "प्रमाणीकरण",
+    "clearAll": "सभी साफ़ करें",
+    "clearIgnoreListMessage": "यह आपकी इग्नोर सूची से सभी आइटम हटा देगा।",
+    "clearIgnoreListTitle": "इग्नोर सूची साफ़ करें?",
+    "clientId": "क्लाइंट ID",
+    "clientSecret": "क्लाइंट सीक्रेट",
+    "columns": "कॉलम",
+    "confirmDeleteProvider": "यह प्रदाता कॉन्फ़िगरेशन हटाएं? लिंक की गई पहचान वाले प्रदाताओं को इसके बजाय अक्षम किया जाना चाहिए।",
+    "cornerStyle": "किनारे",
+    "cornerStyleDescription": "गोल और चौकोर इंटरफ़ेस किनारों के बीच स्विच करें।",
+    "cornerStyles": {
+      "rounded": "गोल",
+      "square": "चौकोर"
+    },
+    "defaultProvider": "डिफ़ॉल्ट प्रदाता",
+    "deleteIgnorePresetMessage": "यह इस सहेजे गए इग्नोर सूची प्रीसेट को स्थायी रूप से हटा देगा।",
+    "deleteIgnorePresetTitle": "\"{name}\" हटाएं?",
+    "deleteIgnorePresetTooltip": "प्रीसेट हटाएं",
+    "deleteProject": "प्रोजेक्ट हटाएं",
+    "deleteTagMessage": "यह टैग को स्थायी रूप से हटा देगा और इसे {count} एसेट से हटा देगा। | यह टैग को स्थायी रूप से हटा देगा और इसे {count} एसेट्स से हटा देगा।",
+    "deleteTagTitle": "\"{name}\" हटाएं?",
+    "editProvider": "प्रदाता संपादित करें",
+    "ignoreListDescriptionMid": "फ़ाइल प्रकारों के लिए या",
+    "ignoreListDescriptionPost": "निर्देशिकाओं के लिए।",
+    "ignoreListDescriptionPre": "यहाँ जोड़े गए आइटम प्रोजेक्ट स्कैन से बाहर रखे जाएंगे। जैसे पैटर्न उपयोग करें",
+    "issuerUrl": "इश्यूअर URL",
+    "keepExistingSecret": "मौजूदा सीक्रेट बनाए रखने के लिए खाली छोड़ें",
+    "localPasswordLogin": "ईमेल और पासवर्ड लॉगिन",
+    "localPasswordLoginDescription": "स्थानीय पासवर्ड वाले उपयोगकर्ताओं को साइन इन करने की अनुमति दें।",
+    "localRegistration": "स्थानीय खाता पंजीकरण",
+    "localRegistrationDescription": "उपयोगकर्ताओं को ईमेल और पासवर्ड से खाते बनाने की अनुमति दें।",
+    "multipleProvidersAvailable": "आपकी एंटरप्राइज़ SSO क्षमता एकाधिक सक्षम प्रदाताओं की अनुमति देती है।",
+    "noOidcProviders": "कोई OIDC प्रदाता कॉन्फ़िगर नहीं किया गया है।",
+    "noProjectsMatch": "कोई प्रोजेक्ट आपकी खोज से मेल नहीं खाता।",
+    "noTags": "आपके पास कोई टैग नहीं है",
+    "oidcProviders": "OIDC प्रदाता",
+    "oidcScopes": "स्कोप",
+    "oneProviderLimit": "कम्युनिटी स्टूडियो एक प्रदाता सक्षम कर सकते हैं। एकाधिक सक्षम प्रदाताओं के लिए एंटरप्राइज़ SSO आवश्यक है।",
+    "projects": "प्रोजेक्ट्स",
+    "providerConnectionSuccessful": "प्रदाता खोज सफल रही।",
+    "providerName": "प्रदाता का नाम",
+    "providerSlug": "प्रदाता स्लग",
+    "provisioningInvitationOnly": "केवल आमंत्रण द्वारा",
+    "provisioningJustInTime": "जस्ट इन टाइम",
+    "provisioningMode": "खाता प्रोविज़निंग",
+    "saveAsPreset": "प्रीसेट के रूप में सहेजें",
+    "searchProjects": "प्रोजेक्ट खोजें",
+    "selectProvider": "प्रदाता चुनें",
+    "selectTemplate": "प्रीसेट चुनें",
+    "testConnection": "कनेक्शन जांचें",
+    "textSizes": {
+      "default": "डिफ़ॉल्ट",
+      "large": "बड़ा",
+      "small": "छोटा"
+    },
+    "themes": {
+      "blush": "ब्लश",
+      "classic-dark": "क्लासिक डार्क",
+      "classic-light": "क्लासिक लाइट",
+      "dark": "डार्क",
+      "forest": "फ़ॉरेस्ट",
+      "light": "लाइट",
+      "midnight": "मिडनाइट",
+      "paper": "पेपर",
+      "system": "सिस्टम"
+    },
+    "unarchiveProject": "प्रोजेक्ट अनआर्काइव करें"
   },
   "modals": {
     "advanced": "उन्नत",
@@ -1207,12 +1323,20 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "स्क्रिप्ट | स्क्रिप्ट्स"
       },
       "viewArguments": "कच्चे तर्क देखें",
       "queueHint": "इसके बाद {remaining} और क्रिया(एं) प्रतीक्षारत हैं।",
       "alwaysAllow": "विनाशकारी क्रियाओं को बिना पूछे हमेशा अनुमति दें"
-    }
+    },
+    "createdInviteLinks": "आमंत्रण लिंक",
+    "copyInviteLink": "लिंक कॉपी करें",
+    "inviteEmailed": "आमंत्रण ईमेल भेजा गया",
+    "inviteLinkReady": "इस आमंत्रण लिंक को कॉपी करके उपयोगकर्ता के साथ साझा करें",
+    "addTag": "टैग जोड़ें",
+    "editTag": "टैग संपादित करें",
+    "sendToIntegration": "{name} पर भेजें"
   },
   "menus": {
     "copyAsset": "एसेट कॉपी करें",
@@ -1310,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "कॉलम दृश्य",
+    "imageViewer": "छवि दर्शक"
   },
   "panes": {
     "attachFile": "फाइल संलग्न करें",
@@ -1448,7 +1574,8 @@
     "addTag": "टैग जोड़ें",
     "stopAgent": "रोकें",
     "projectUpdatedByAgent": "एजेंट द्वारा प्रोजेक्ट अपडेट किया गया",
-    "agentModel": "एजेंट मॉडल"
+    "agentModel": "एजेंट मॉडल",
+    "resolution": "रिज़ॉल्यूशन"
   },
   "blocks": {
     "dragIntoOtherApp": "दूसरे एप्लिकेशन में खींचें",
@@ -1503,7 +1630,9 @@
     "altKeyMoveToRoot": "प्रोजेक्ट रूट में स्थानांतरित करने के लिए ALT दबाएँ। छोड़ने या रद्द करने के लिए ESC दबाएँ।",
     "releaseToMoveToRootShort": "प्रोजेक्ट रूट में स्थानांतरित करने के लिए छोड़ें।",
     "itemsSelected": "{count} आइटम -",
-    "unpinProject": "प्रोजेक्ट अनपिन करें"
+    "unpinProject": "प्रोजेक्ट अनपिन करें",
+    "modifiedItems": "संशोधित आइटम",
+    "untrackedItems": "अट्रैक्ट आइटम"
   },
   "eula": {
     "title": "Clustta अंतिम उपयोगकर्ता लाइसेंस अनुबंध"
@@ -1713,7 +1842,8 @@
       "bridgeRunning": "ब्रिज चालू",
       "bridgeDisconnected": "ब्रिज डिस्कनेक्ट",
       "clickToStartBridge": "ब्रिज शुरू करने के लिए क्लिक करें",
-      "clickToStopBridge": "ब्रिज बंद करने के लिए क्लिक करें"
+      "clickToStopBridge": "ब्रिज बंद करने के लिए क्लिक करें",
+      "clickToUpdateTo": "{version} पर अपडेट करने के लिए क्लिक करें"
     },
     "itemSelector": {
       "noMatchingItems": "कोई मेल खाता {type} नहीं मिला",
@@ -1741,7 +1871,9 @@
       "addToProject": "प्रोजेक्ट में जोड़ें",
       "errorRemovingCollaborator": "सहयोगी हटाने में त्रुटि",
       "errorAddingCollaborator": "सहयोगी जोड़ने में त्रुटि",
-      "errorUpdatingRole": "भूमिका अपडेट करने में त्रुटि"
+      "errorUpdatingRole": "भूमिका अपडेट करने में त्रुटि",
+      "resetPassword": "पासवर्ड रीसेट करें",
+      "errorResettingPassword": "पासवर्ड रीसेट करने में त्रुटि"
     },
     "checkpointItem": {
       "close": "बंद करें",
@@ -2015,7 +2147,9 @@
       "latest": "नवीनतम",
       "noMessage": "कोई संदेश नहीं",
       "unableToUpdateDependencyVersion": "डिपेंडेंसी वर्ज़न अपडेट नहीं किया जा सका",
-      "searchVersionsPlaceholder": "टाइप करना शुरू करें..."
+      "searchVersionsPlaceholder": "टाइप करना शुरू करें...",
+      "assetCount": "{count} एसेट्स",
+      "collectionContents": "संग्रह सामग्री"
     },
     "detailsPane": {
       "collections": "कलेक्शन",
@@ -2230,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "हटाएँ"
+    },
+    "tagForm": {
+      "merge": "टैग मर्ज करें",
+      "mergeMessage": "\"{source}\" टैग वाले सभी एसेट इसके बजाय \"{target}\" का उपयोग करेंगे। \"{source}\" टैग हटा दिया जाएगा।",
+      "mergeTitle": "टैग मर्ज करें?",
+      "mergeWarning": "इस नाम का टैग पहले से मौजूद है। जारी रखने पर वे मर्ज हो जाएंगे।",
+      "nameAlreadyExists": "इस नाम का टैग पहले से मौजूद है।",
+      "namePlaceholder": "टैग नाम"
     }
   },
   "auth": {
@@ -2287,7 +2429,11 @@
       "salesSubmitFailed": "भेजने में विफल। कृपया पुनः प्रयास करें।",
       "salesSuccessTitle": "संपर्क करने के लिए धन्यवाद!",
       "salesSuccessDescription": "हमारी टीम जल्द ही आपसे संपर्क करेगी।",
-      "getStartedPersonal": "व्यक्तिगत खाते से शुरू करें"
+      "getStartedPersonal": "व्यक्तिगत खाते से शुरू करें",
+      "acceptInviteTitle": "स्टूडियो आमंत्रण स्वीकार करें",
+      "inviteTokenPlaceholder": "आमंत्रण लिंक या कोड पेस्ट करें",
+      "loadInviteButton": "आमंत्रण के साथ आगे बढ़ें",
+      "inviteAccountCreated": "{url} पर आमंत्रण स्वीकार किया गया। अब आप लॉगिन कर सकते हैं।"
     },
     "login": {
       "title": "Clustta में लॉगिन करें",
@@ -2329,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "पासवर्ड भूल गए?",
+      "haveStudioInvite": "क्या आपके पास आमंत्रण लिंक या कोड है?"
     },
     "signUp": {
       "title": "Clustta के लिए साइन अप करें",
@@ -2380,7 +2528,16 @@
       "passwordResetSent": "पासवर्ड रीसेट भेजा गया",
       "checkEmailForInstructions": "कृपया पासवर्ड रीसेट निर्देशों के लिए अपना ईमेल जाँचें।",
       "errorTitle": "त्रुटि",
-      "resetFailed": "पासवर्ड रीसेट ईमेल भेजने में विफल। कृपया पुनः प्रयास करें।"
+      "resetFailed": "पासवर्ड रीसेट ईमेल भेजने में विफल। कृपया पुनः प्रयास करें।",
+      "tokenModeSubheader": "अपना रीसेट लिंक या कोड दर्ज करें और नया पासवर्ड चुनें।",
+      "tokenPlaceholder": "रीसेट लिंक या कोड पेस्ट करें",
+      "newPasswordPlaceholder": "नया पासवर्ड",
+      "confirmNewPasswordPlaceholder": "नया पासवर्ड पुष्टि करें",
+      "completeResetButton": "पासवर्ड अपडेट करें",
+      "haveResetToken": "क्या आपके पास पहले से रीसेट लिंक या कोड है?",
+      "requestNewResetLink": "इसके बजाय रीसेट ईमेल अनुरोध करें",
+      "passwordResetCompleted": "पासवर्ड अपडेट हो गया",
+      "passwordResetCompletedMessage": "आपका पासवर्ड अपडेट कर दिया गया है। अब आप साइन इन कर सकते हैं।"
     },
     "verifyEmail": {
       "title": "अपना खाता सत्यापित करें",
@@ -2479,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "इस नाम का एक प्रीसेट पहले से मौजूद है और इसे अधिलेखित किया जाएगा",
     "ignorePresetBuiltInCollision": "यह नाम एक अंतर्निहित टेम्पलेट के लिए आरक्षित है। एक अलग नाम चुनें।"
+  },
+  "activity": {
+    "cancel": "रद्द करें",
+    "cancelled": "रद्द किया गया",
+    "cancelling": "रद्द किया जा रहा है",
+    "clearFinished": "पूर्ण हुए साफ़ करें",
+    "closePanel": "पैनल बंद करें",
+    "completed": "पूर्ण",
+    "details": "अनुरोधित एसेट विवरण",
+    "dismiss": "हटाएं",
+    "downloadedTooltip": "{size} डाउनलोड किया गया",
+    "failed": "विफल",
+    "filterPlaceholder": "गतिविधि फ़िल्टर करें...",
+    "maximizePanel": "पैनल बड़ा करें",
+    "noActivity": "अभी तक कोई गतिविधि नहीं",
+    "noMatches": "कोई मेल खाने वाली गतिविधि नहीं",
+    "pending": "लंबित",
+    "queued": "कतार में",
+    "rebuildingTooltip": "पुनर्निर्माण: {percent}%",
+    "requestedAssets": "अनुरोधित एसेट्स [{count}]",
+    "restorePanel": "पैनल की ऊँचाई पुनर्स्थापित करें",
+    "running": "चालू है",
+    "savedTooltip": "{size} सहेजा गया",
+    "title": "गतिविधि",
+    "transferTooltip": "{saved} सहेजा गया, {downloaded} डाउनलोड किया गया"
+  },
+  "agentChanges": {
+    "createNotice": "डिस्क पर एक फ़ाइल बनाता है और उसे संपादक में खोलता है। यह चलेगी नहीं और न ही चेकपॉइंट की जाएगी।",
+    "created": "बनाया गया",
+    "diffFor": "{name} में परिवर्तन",
+    "editNotice": "परिवर्तन लागू करने से अपडेट किया गया संपादक बफ़र डिस्क पर सहेजा जाता है, जिसमें मौजूदा बिना सहेजे संपादन भी शामिल हैं। इससे स्क्रिप्ट नहीं चलती और न ही चेकपॉइंट बनता है।",
+    "editedFiles": "1 फ़ाइल बदली गई | {count} फ़ाइलें बदली गईं",
+    "formatOnly": "केवल लाइन एंडिंग या अंतिम न्यूलाइन बदली गई है।",
+    "largeDiff": "बड़ा पुनर्लेखन: बदला हुआ भाग पूरा दिखाया जा रहा है।",
+    "proposedFiles": "1 प्रस्तावित फ़ाइल | {count} प्रस्तावित फ़ाइलें",
+    "reviewTitle": "स्क्रिप्ट परिवर्तन समीक्षा करें",
+    "unchangedLines": "{count} अपरिवर्तित पंक्तियाँ",
+    "undo": "पूर्ववत करें",
+    "undone": "पूर्ववत किया गया"
+  },
+  "columns": {
+    "empty": "इस स्थान में कोई आइटम नहीं है",
+    "loadFailed": "यह स्थान लोड नहीं हो सका",
+    "results": "परिणाम",
+    "retry": "पुनः प्रयास करें"
   }
 }

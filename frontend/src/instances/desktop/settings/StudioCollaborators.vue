@@ -25,7 +25,35 @@
                     :roles="studioRoles"
                     :canEdit="canEditCollaborator(collaborator)"
                     :canDelete="canDeleteCollaborator(collaborator)"
+                    :onResetPassword="isPrivateStudio ? resetCollaboratorPassword : null"
                     :style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
+            </div>
+
+            <div v-if="isPrivateStudio && pendingInvitationItems.length" class="invitations-section">
+              <SettingsCard
+                :title="$t('settings.pendingInvitations')"
+                :description="$t('settings.pendingInvitationsDescription')"
+                :items="pendingInvitationItems"
+              >
+                <template #action="{ item }">
+                  <ActionButton
+                    :icon="getAppIcon('refresh')"
+                    :label="$t('settings.resendInvite')"
+                    :showLabel="false"
+                    v-tooltip="$t('settings.resendInvite')"
+                    :buttonFunction="() => resendInvitation(item.id)"
+                  />
+                  <ActionButton
+                    :icon="getAppIcon('trash')"
+                    :label="$t('settings.revokeInvite')"
+                    :showLabel="false"
+                    v-tooltip="$t('settings.revokeInvite')"
+                    useDanger
+                    useOutline
+                    :buttonFunction="() => revokeInvitation(item.id)"
+                  />
+                </template>
+              </SettingsCard>
             </div>
         </div>
         <PageState v-else :message="message()" :illustration="illustration()" />
@@ -38,7 +66,7 @@
 <script setup>
 
 // imports
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useStudioStore } from '@/stores/studio';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useIconStore } from '@/stores/icons';
@@ -46,6 +74,7 @@ import { useNotificationStore } from '@/stores/notifications';
 import { useUserStore } from '@/stores/users';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useI18n } from 'vue-i18n';
+import { ClipboardService, StudioService } from '@/services';
 
 // store imports
 import { useProjectStore } from '@/stores/projects';
@@ -56,6 +85,7 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue'
 import AssetListSkeleton from '@/instances/desktop/components/AssetListSkeleton.vue'
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import PageState from '@/instances/common/components/PageState.vue';
+import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 
 
 // states
@@ -71,6 +101,19 @@ const isLoading = ref(true);
 const { t } = useI18n();
 
 const searchQuery = ref('');
+const pendingInvitations = ref([]);
+const isPrivateStudio = computed(() => {
+  const studio = projectStore.selectedStudio;
+  return !!studio && studio.name !== 'Personal' && !projectStore.isCloudHosted;
+});
+const pendingInvitationItems = computed(() => {
+  return pendingInvitations.value.map((invite) => ({
+    id: invite.id,
+    icon: getAppIcon('mail'),
+    label: invite.email,
+    description: invite.expired ? `${invite.role_name} - ${t('settings.inviteExpired')}` : invite.role_name,
+  }));
+});
 
 const studioInactive = computed(() => !entitlementStore.isStudioActive);
 const studioCollaboratorLimit = computed(() => {
@@ -118,10 +161,66 @@ const addCollaborator = () => {
   modals.setModalVisibility('addCollaboratorModal', true);
 };
 
+const loadPendingInvitations = async () => {
+  if (!isPrivateStudio.value) {
+    pendingInvitations.value = [];
+    return;
+  }
+  try {
+    const studioURL = await projectStore.resolveStudioUrl();
+    const list = await StudioService.ListStudioInvitations(studioURL);
+    pendingInvitations.value = Array.isArray(list) ? list : [];
+  } catch (error) {
+    console.warn('Failed to load pending invitations:', error);
+  }
+};
+
+const resendInvitation = async (inviteId) => {
+  try {
+    const studioURL = await projectStore.resolveStudioUrl();
+    const res = await StudioService.ResendStudioInvitation(studioURL, inviteId);
+    const link = res?.invite_url || res?.token || '';
+    if (link) {
+      await ClipboardService.WriteText(link);
+    }
+    notificationStore.addNotification(t('settings.inviteResent'), '', 'success');
+    await loadPendingInvitations();
+  } catch (error) {
+    notificationStore.errorNotification(t('notifications.errorAddingUsers'), error?.message || error);
+  }
+};
+
+const revokeInvitation = async (inviteId) => {
+  try {
+    const studioURL = await projectStore.resolveStudioUrl();
+    await StudioService.RevokeStudioInvitation(studioURL, inviteId);
+    pendingInvitations.value = pendingInvitations.value.filter((item) => item.id !== inviteId);
+    notificationStore.addNotification(t('settings.inviteRevoked'), '', 'success');
+  } catch (error) {
+    notificationStore.errorNotification(t('notifications.errorAddingUsers'), error?.message || error);
+  }
+};
+
+const resetCollaboratorPassword = async (collaborator) => {
+  try {
+    const studioURL = await projectStore.resolveStudioUrl();
+    const res = await StudioService.AdminResetUserPassword(studioURL, collaborator.id);
+    const link = res?.reset_url || res?.token || '';
+    if (link) {
+      await ClipboardService.WriteText(link);
+    }
+    const msg = res?.email_sent ? t('notifications.resetLinkEmailedAndCopied') : t('notifications.resetLinkCopied');
+    notificationStore.addNotification(msg, '', 'success');
+  } catch (error) {
+    notificationStore.errorNotification(t('components.collaboratorItem.errorResettingPassword'), error?.message || error);
+  }
+};
+
 const refresh = async () => {
   isLoading.value = true;
   try {
     await studioStore.getStudioUsers();
+    await loadPendingInvitations();
   } finally {
     isLoading.value = false;
   }
@@ -180,6 +279,7 @@ onMounted(async () => {
   const studio = projectStore.selectedStudio;
   try {
     await studioStore.getStudioUsers();
+    await loadPendingInvitations();
     if (studio?.id && (!studio.hosting_mode || studio.hosting_mode === 'cloud')) {
       await entitlementStore.getStudioEntitlements(studio.id);
     }
@@ -187,6 +287,15 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
+
+watch(
+  () => modals.modalStates.addCollaboratorModal,
+  (isVisible) => {
+    if (!isVisible) {
+      loadPendingInvitations();
+    }
+  },
+);
 
 </script>
 
@@ -354,6 +463,11 @@ onMounted(async () => {
 	width: max-content;
 	height: max-content;
 	/* background-color: darkorange; */
+}
+
+.invitations-section {
+	margin-top: 1.25rem;
+	width: 100%;
 }
 
 </style>

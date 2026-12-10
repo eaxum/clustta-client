@@ -173,7 +173,8 @@
     "deny": "Refuser",
     "collection": "Collection",
     "project": "Project",
-    "purgeUntracked": "Purge untracked"
+    "purgeUntracked": "Purge untracked",
+    "viewImage": "Voir l'image"
   },
   "placeholders": {
     "addItem": "Ajouter un élément",
@@ -217,7 +218,8 @@
     "collectionType": "Type de collection",
     "assetType": "Type d'actif",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "Ajouter des éléments séparés par un espace ou une virgule"
   },
   "confirmations": {
     "deleteItemPermanently": "Êtes-vous sûr de vouloir supprimer cet élément ? Cela supprimera définitivement cet élément. Veuillez confirmer si vous souhaitez continuer.",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "Some untracked items could not be purged",
     "failedToPurgeUntrackedItems": "Failed to purge untracked items",
     "overwriteDroppedFilesToggled": "Ecraser les fichiers deposes {status}",
-    "failedToUpdateOverwriteDroppedFiles": "Impossible de mettre a jour le parametre d ecrasement des fichiers deposes"
+    "failedToUpdateOverwriteDroppedFiles": "Impossible de mettre a jour le parametre d ecrasement des fichiers deposes",
+    "userReactivatedToStudio": "Utilisateur réactivé dans le studio.",
+    "inviteLinkCopied": "Lien d'invitation copié dans le presse-papiers.",
+    "resetLinkCopied": "Lien de réinitialisation copié dans le presse-papiers.",
+    "resetLinkEmailedAndCopied": "E-mail de réinitialisation envoyé et lien copié.",
+    "errorCreatingTag": "Erreur lors de la création du tag",
+    "errorDeletingTag": "Erreur lors de la suppression du tag",
+    "errorLoadingTagUsage": "Erreur lors du chargement de l'utilisation du tag",
+    "errorLoadingTags": "Erreur lors du chargement des tags",
+    "errorUpdatingTag": "Erreur lors de la mise à jour du tag",
+    "tagCreated": "Tag créé",
+    "tagDeleted": "Tag supprimé",
+    "tagRenamed": "Tag renommé",
+    "tagsMerged": "Tags fusionnés"
   },
   "settings": {
     "navigation": {
@@ -903,7 +918,108 @@
     "codeEditorWordWrapDescription": "Renvoyer les longues lignes dans la zone de l'éditeur.",
     "codeEditorFontSize": "Taille de police",
     "codeEditorFontSizeDescription": "Définir la taille de police de l'éditeur de code.",
-    "extensionInvalid": "Invalide"
+    "extensionInvalid": "Invalide",
+    "mail": "Messagerie",
+    "mailServer": "Serveur mail (SMTP)",
+    "mailServerDescription": "Configurez SMTP pour les invitations et réinitialisations de mot de passe. Les invitations et réinitialisations admin fonctionnent aussi via des liens copiables sans messagerie.",
+    "mailManagedByEnv": "Les paramètres SMTP sont gérés par les variables d'environnement du serveur et sont en lecture seule ici.",
+    "enableMailDelivery": "Activer l'envoi d'e-mails",
+    "enableMailDeliveryDescription": "Envoyer automatiquement des e-mails lors d'invitations ou de réinitialisations de mot de passe.",
+    "smtpHost": "Hôte SMTP",
+    "smtpPreset": "Préréglage fournisseur",
+    "smtpPresetCustom": "SMTP personnalisé",
+    "smtpPort": "Port SMTP",
+    "smtpTlsMode": "Mode TLS",
+    "smtpUsername": "Nom d'utilisateur",
+    "smtpPassword": "Mot de passe",
+    "smtpPasswordPlaceholder": "Laisser vide pour conserver le mot de passe existant",
+    "smtpFromEmail": "E-mail d'expéditeur",
+    "smtpFromName": "Nom d'expéditeur",
+    "testEmailAddress": "E-mail de test",
+    "sendTestEmail": "Envoyer un e-mail de test",
+    "testEmailSent": "E-mail de test envoyé avec succès.",
+    "mailSaved": "Paramètres de messagerie enregistrés.",
+    "pendingInvitations": "Invitations en attente",
+    "pendingInvitationsDescription": "Utilisateurs invités dans ce studio qui n'ont pas encore activé leur compte.",
+    "inviteExpired": "Expirée",
+    "resendInvite": "Renvoyer",
+    "revokeInvite": "Révoquer",
+    "inviteRevoked": "Invitation révoquée.",
+    "inviteResent": "Invitation mise à jour et lien copié.",
+    "addProvider": "Ajouter un fournisseur",
+    "addTag": "Ajouter un tag",
+    "applyIgnoreTemplateMessage": "Cela fusionnera les motifs d'exclusion du modèle dans votre liste actuelle. Les doublons seront ignorés.",
+    "applyIgnoreTemplateTitle": "Appliquer le modèle \"{name}\" ?",
+    "applyTemplate": "Appliquer le modèle",
+    "archiveProject": "Archiver le projet",
+    "archivedProjects": "Archivés",
+    "authentication": "Authentification",
+    "clearAll": "Tout effacer",
+    "clearIgnoreListMessage": "Cela supprimera tous les éléments de votre liste d'exclusion.",
+    "clearIgnoreListTitle": "Effacer la liste d'exclusion ?",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "columns": "Colonnes",
+    "confirmDeleteProvider": "Supprimer cette configuration de fournisseur ? Les fournisseurs liés à des identités doivent plutôt être désactivés.",
+    "cornerStyle": "Angles",
+    "cornerStyleDescription": "Basculer entre des bords d'interface arrondis et carrés.",
+    "cornerStyles": {
+      "rounded": "Arrondis",
+      "square": "Carrés"
+    },
+    "defaultProvider": "Fournisseur par défaut",
+    "deleteIgnorePresetMessage": "Cela supprimera définitivement ce préréglage de liste d'exclusion enregistré.",
+    "deleteIgnorePresetTitle": "Supprimer \"{name}\" ?",
+    "deleteIgnorePresetTooltip": "Supprimer le préréglage",
+    "deleteProject": "Supprimer le projet",
+    "deleteTagMessage": "Cela supprimera définitivement le tag et le retirera de {count} asset. | Cela supprimera définitivement le tag et le retirera de {count} assets.",
+    "deleteTagTitle": "Supprimer \"{name}\" ?",
+    "editProvider": "Modifier le fournisseur",
+    "ignoreListDescriptionMid": "pour les types de fichiers ou",
+    "ignoreListDescriptionPost": "pour les répertoires.",
+    "ignoreListDescriptionPre": "Les éléments ajoutés ici seront exclus des analyses du projet. Utilisez des motifs comme",
+    "issuerUrl": "URL de l'émetteur",
+    "keepExistingSecret": "Laisser vide pour conserver le secret existant",
+    "localPasswordLogin": "Connexion par e-mail et mot de passe",
+    "localPasswordLoginDescription": "Autoriser les utilisateurs ayant un mot de passe local à se connecter.",
+    "localRegistration": "Inscription de compte local",
+    "localRegistrationDescription": "Autoriser les utilisateurs à créer des comptes avec une adresse e-mail et un mot de passe.",
+    "multipleProvidersAvailable": "Votre fonctionnalité SSO entreprise autorise plusieurs fournisseurs activés.",
+    "noOidcProviders": "Aucun fournisseur OIDC n'a été configuré.",
+    "noProjectsMatch": "Aucun projet ne correspond à votre recherche.",
+    "noTags": "Vous n'avez aucun tag",
+    "oidcProviders": "Fournisseurs OIDC",
+    "oidcScopes": "Scopes",
+    "oneProviderLimit": "Les studios communautaires peuvent activer un fournisseur. Plusieurs fournisseurs activés nécessitent un SSO entreprise.",
+    "projects": "Projets",
+    "providerConnectionSuccessful": "Découverte du fournisseur réussie.",
+    "providerName": "Nom du fournisseur",
+    "providerSlug": "Slug du fournisseur",
+    "provisioningInvitationOnly": "Sur invitation uniquement",
+    "provisioningJustInTime": "Juste à temps (JIT)",
+    "provisioningMode": "Provisionnement des comptes",
+    "saveAsPreset": "Enregistrer comme préréglage",
+    "searchProjects": "Rechercher des projets",
+    "selectProvider": "Sélectionner un fournisseur",
+    "selectTemplate": "Sélectionner un préréglage",
+    "testConnection": "Tester la connexion",
+    "textSizes": {
+      "default": "Par défaut",
+      "large": "Grand",
+      "small": "Petit"
+    },
+    "themes": {
+      "blush": "Blush",
+      "classic-dark": "Sombre classique",
+      "classic-light": "Clair classique",
+      "dark": "Sombre",
+      "forest": "Forêt",
+      "light": "Clair",
+      "midnight": "Minuit",
+      "paper": "Papier",
+      "system": "Système"
+    },
+    "unarchiveProject": "Désarchiver le projet"
   },
   "modals": {
     "advanced": "Avancé",
@@ -1208,12 +1324,19 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "script | scripts"
       },
       "viewArguments": "Voir les arguments bruts",
       "queueHint": "{remaining} action(s) supplémentaire(s) en attente après celle-ci.",
       "alwaysAllow": "Toujours autoriser les actions destructives sans demander"
-    }
+    },
+    "createdInviteLinks": "Liens d'invitation",
+    "copyInviteLink": "Copier le lien",
+    "inviteEmailed": "E-mail d'invitation envoyé",
+    "inviteLinkReady": "Copiez et partagez ce lien d'invitation avec l'utilisateur",
+    "addTag": "Ajouter un tag",
+    "editTag": "Modifier le tag"
   },
   "menus": {
     "copyAsset": "Copier la ressource",
@@ -1311,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "Vue en colonnes",
+    "imageViewer": "Visionneuse d'images"
   },
   "panes": {
     "attachFile": "Joindre un fichier",
@@ -1449,7 +1574,8 @@
     "addTag": "Ajouter un tag",
     "stopAgent": "Arrêter",
     "projectUpdatedByAgent": "Projet mis à jour par l'agent",
-    "agentModel": "Modèle de l'agent"
+    "agentModel": "Modèle de l'agent",
+    "resolution": "Résolution"
   },
   "blocks": {
     "dragIntoOtherApp": "Glisser dans une autre application",
@@ -1504,7 +1630,9 @@
     "altKeyMoveToRoot": "Touche ALT pour déplacer à la racine du projet. Relâchez ou touche ESC pour annuler.",
     "releaseToMoveToRootShort": "Relâchez pour déplacer à la racine du projet.",
     "itemsSelected": "{count} éléments -",
-    "unpinProject": "Désépingler le projet"
+    "unpinProject": "Désépingler le projet",
+    "modifiedItems": "Éléments modifiés",
+    "untrackedItems": "Éléments non suivis"
   },
   "share": {
     "loading": "Chargement du lien de partage...",
@@ -1714,7 +1842,8 @@
       "bridgeRunning": "Bridge actif",
       "bridgeDisconnected": "Bridge déconnecté",
       "clickToStartBridge": "Cliquer pour démarrer le bridge",
-      "clickToStopBridge": "Cliquer pour arrêter le bridge"
+      "clickToStopBridge": "Cliquer pour arrêter le bridge",
+      "clickToUpdateTo": "Cliquer pour mettre à jour vers {version}"
     },
     "itemSelector": {
       "noMatchingItems": "Aucun {type}s correspondant trouvé",
@@ -1742,7 +1871,9 @@
       "addToProject": "Ajouter au projet",
       "errorRemovingCollaborator": "Erreur lors de la suppression du collaborateur",
       "errorAddingCollaborator": "Erreur lors de l'ajout du collaborateur",
-      "errorUpdatingRole": "Erreur lors de la mise à jour du rôle"
+      "errorUpdatingRole": "Erreur lors de la mise à jour du rôle",
+      "resetPassword": "Réinitialiser le mot de passe",
+      "errorResettingPassword": "Erreur lors de la réinitialisation du mot de passe"
     },
     "checkpointItem": {
       "close": "Fermer",
@@ -2016,7 +2147,9 @@
       "latest": "Dernière",
       "noMessage": "Aucun message",
       "unableToUpdateDependencyVersion": "Impossible de mettre à jour la version de la dépendance",
-      "searchVersionsPlaceholder": "Commencez à saisir..."
+      "searchVersionsPlaceholder": "Commencez à saisir...",
+      "assetCount": "{count} Assets",
+      "collectionContents": "Contenu de la collection"
     },
     "detailsPane": {
       "collections": "collections",
@@ -2231,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "Supprimer"
+    },
+    "tagForm": {
+      "merge": "Fusionner les tags",
+      "mergeMessage": "Tous les assets avec le tag \"{source}\" utiliseront \"{target}\" à la place. Le tag \"{source}\" sera supprimé.",
+      "mergeTitle": "Fusionner les tags ?",
+      "mergeWarning": "Un tag portant ce nom existe déjà. Continuer les fusionnera.",
+      "nameAlreadyExists": "Un tag portant ce nom existe déjà.",
+      "namePlaceholder": "Nom du tag"
     }
   },
   "auth": {
@@ -2288,7 +2429,11 @@
       "salesSubmitFailed": "Échec de l'envoi. Veuillez réessayer.",
       "salesSuccessTitle": "Merci de nous avoir contactés !",
       "salesSuccessDescription": "Notre équipe vous répondra rapidement avec tout ce dont vous avez besoin pour commencer.",
-      "getStartedPersonal": "Commencer avec un compte Personnel"
+      "getStartedPersonal": "Commencer avec un compte Personnel",
+      "acceptInviteTitle": "Accepter l'invitation au studio",
+      "inviteTokenPlaceholder": "Collez le lien ou le code d'invitation",
+      "loadInviteButton": "Continuer avec l'invitation",
+      "inviteAccountCreated": "Invitation acceptée sur {url}. Vous pouvez maintenant vous connecter."
     },
     "login": {
       "title": "Connexion à Clustta",
@@ -2330,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "Mot de passe oublié ?",
+      "haveStudioInvite": "Vous avez un lien ou un code d'invitation ?"
     },
     "signUp": {
       "title": "S'inscrire à Clustta",
@@ -2381,7 +2528,16 @@
       "passwordResetSent": "Réinitialisation du mot de passe envoyée",
       "checkEmailForInstructions": "Veuillez vérifier votre e-mail pour les instructions de réinitialisation du mot de passe.",
       "errorTitle": "Erreur",
-      "resetFailed": "Échec de l'envoi de l'e-mail de réinitialisation. Veuillez réessayer."
+      "resetFailed": "Échec de l'envoi de l'e-mail de réinitialisation. Veuillez réessayer.",
+      "tokenModeSubheader": "Entrez votre lien ou code de réinitialisation et choisissez un nouveau mot de passe.",
+      "tokenPlaceholder": "Collez le lien ou le code de réinitialisation",
+      "newPasswordPlaceholder": "Nouveau mot de passe",
+      "confirmNewPasswordPlaceholder": "Confirmer le nouveau mot de passe",
+      "completeResetButton": "Mettre à jour le mot de passe",
+      "haveResetToken": "Vous avez déjà un lien ou un code de réinitialisation ?",
+      "requestNewResetLink": "Demander plutôt un e-mail de réinitialisation",
+      "passwordResetCompleted": "Mot de passe mis à jour",
+      "passwordResetCompletedMessage": "Votre mot de passe a été mis à jour. Vous pouvez maintenant vous connecter."
     },
     "verifyEmail": {
       "title": "Vérifiez votre compte",
@@ -2480,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "Un préréglage avec ce nom existe et sera écrasé",
     "ignorePresetBuiltInCollision": "Ce nom est réservé à un modèle intégré. Choisissez un nom différent."
+  },
+  "activity": {
+    "cancel": "Annuler",
+    "cancelled": "Annulé",
+    "cancelling": "Annulation",
+    "clearFinished": "Effacer les terminées",
+    "closePanel": "Fermer le panneau",
+    "completed": "Terminé",
+    "details": "Détails des assets demandés",
+    "dismiss": "Ignorer",
+    "downloadedTooltip": "{size} téléchargé",
+    "failed": "Échoué",
+    "filterPlaceholder": "Filtrer l'activité...",
+    "maximizePanel": "Agrandir le panneau",
+    "noActivity": "Aucune activité pour le moment",
+    "noMatches": "Aucune activité correspondante",
+    "pending": "En attente",
+    "queued": "En file d'attente",
+    "rebuildingTooltip": "Reconstruction : {percent}%",
+    "requestedAssets": "Assets demandés [{count}]",
+    "restorePanel": "Rétablir la hauteur du panneau",
+    "running": "En cours",
+    "savedTooltip": "{size} enregistré",
+    "title": "Activité",
+    "transferTooltip": "{saved} enregistré, {downloaded} téléchargé"
+  },
+  "agentChanges": {
+    "createNotice": "Crée un fichier sur le disque et l'ouvre dans l'éditeur. Il ne sera ni exécuté ni enregistré en checkpoint.",
+    "created": "Créé",
+    "diffFor": "Modifications de {name}",
+    "editNotice": "L'application des modifications enregistre le tampon mis à jour de l'éditeur sur le disque, y compris les modifications non enregistrées existantes. Cela n'exécute pas le script et ne crée pas de checkpoint.",
+    "editedFiles": "1 fichier modifié | {count} fichiers modifiés",
+    "formatOnly": "Seuls les fins de ligne ou le saut de ligne final ont changé.",
+    "largeDiff": "Réécriture importante : affichage complet de la zone modifiée.",
+    "proposedFiles": "1 fichier proposé | {count} fichiers proposés",
+    "reviewTitle": "Examiner les modifications du script",
+    "unchangedLines": "{count} lignes inchangées",
+    "undo": "Annuler",
+    "undone": "Annulé"
+  },
+  "columns": {
+    "empty": "Aucun élément à cet emplacement",
+    "loadFailed": "Impossible de charger cet emplacement",
+    "results": "Résultats",
+    "retry": "Réessayer"
   }
 }

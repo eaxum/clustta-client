@@ -4,8 +4,8 @@
     <div class="general-container">
 
       <div class="horizontal-flex">
-        <CollaboratorSuggestions :allowMultipleEntries="true" :placeholder="placeholder" :selectedItems="selectedUsers" 
-          @tagAdded="addUser" @tagRemoved="removeUser"  />
+        <CollaboratorSuggestions :allowMultipleEntries="true" :placeholder="placeholder" :selectedItems="selectedUsers"
+          @tagAdded="addUser" @tagRemoved="removeUser" />
       </div>
 
       <div class="horizontal-flex">
@@ -15,17 +15,38 @@
 
       <!-- Notification section for non-studio users -->
       <div class="notification-area">
+        <div v-if="!isPrivateStudio && newUsers.length > 0" class="horizontal-flex">
+          <NotificationBox
+            type="invitation"
+            :icon="getAppIcon('mail')"
+            :iconAlt="$t('common.invitation')"
+            :title="$t('modals.invitationRequired')"
+            :message="$t('modals.invitationMessage', newUsers.length)"
+          />
+        </div>
 
-      <!-- Notification section for new users -->
-      <div v-if="newUsers.length > 0" class="horizontal-flex">
-        <NotificationBox 
-          type="invitation"
-          :icon="getAppIcon('mail')"
-          :iconAlt="$t('common.invitation')"
-          :title="$t('modals.invitationRequired')"
-          :message="$t('modals.invitationMessage', newUsers.length)"
-        />
-      </div>
+        <div v-if="createdInvites.length > 0" class="invite-results">
+          <div class="invite-results-title">{{ $t('modals.createdInviteLinks') }}</div>
+          <div v-for="invite in createdInvites" :key="invite.email" class="invite-result-row">
+            <div class="invite-result-copy">
+              <div class="invite-result-email">{{ invite.email }}</div>
+              <div class="invite-result-meta">
+                {{ invite.email_sent ? $t('modals.inviteEmailed') : (invite.email_error || $t('modals.inviteLinkReady')) }}
+              </div>
+              <div v-if="invite.token" class="invite-result-code" @click="copyInviteCode(invite)" :title="$t('modals.copyInviteLink')">
+                <span>{{ invite.token }}</span>
+                <img class="mini-copy-icon" :src="getAppIcon(copiedInviteCode === invite.email ? 'circle-check' : 'copy')" alt="">
+              </div>
+              <div class="invite-result-url">{{ invite.invite_url }}</div>
+            </div>
+            <ActionButton
+              :icon="getAppIcon(copiedInviteEmail === invite.email ? 'circle-check' : 'copy')"
+              :label="$t('modals.copyInviteLink')"
+              :showLabel="false"
+              :buttonFunction="() => copyInviteLink(invite)"
+            />
+          </div>
+        </div>
       </div>
 
       <div class="pop-up-actions">
@@ -44,6 +65,7 @@ import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 // components
+import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import CollaboratorSuggestions from '@/instances/common/components/CollaboratorSuggestions.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
@@ -51,7 +73,7 @@ import HeaderArea from '@/instances/common/components/HeaderArea.vue';
 import NotificationBox from '@/instances/common/components/NotificationBox.vue';
 
 // services
-import { AuthService, StudioService } from "@/services";
+import { AuthService, ClipboardService, StudioService } from "@/services";
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -83,11 +105,19 @@ const selectedUserEmails = ref([]);
 const studioCollaboratorRole = ref('admin');
 const studioRoles = ref(["admin", "user"]);
 const unregisteredUserEmails = ref([]);
+const createdInvites = ref([]);
+const copiedInviteEmail = ref('');
+const copiedInviteCode = ref('');
 
 // constants
 const placeholder = t('placeholders.enterNamesOrEmails');
 
 // computed
+const isPrivateStudio = computed(() => {
+  const studio = projectStore.selectedStudio;
+  return !!studio && studio.name !== 'Personal' && !projectStore.isCloudHosted;
+});
+
 // Tracks new users who need invitation emails.
 const newUsers = computed(() => {
   return selectedUsers.value.filter(user => user.userType === 'new');
@@ -167,12 +197,62 @@ const addCollaborators = async () => {
   isAwaitingResponse.value = true;
 
   let successCount = 0;
+  let reactivatedCount = 0;
   let failCount = 0;
   let invitationCount = 0;
   let invitationFailCount = 0;
   let lastError = null;
 
   try {
+    if (isPrivateStudio.value) {
+      createdInvites.value = [];
+      for (const user of selectedUsers.value) {
+        if (user.userType === 'studio') continue;
+        try {
+          const result = await StudioService.AddCollaborator(user.email, projectStore.selectedStudio.id, studioCollaboratorRole.value);
+          if (result?.status === 'reactivated') {
+            reactivatedCount++;
+          } else if (result?.status === 'invited') {
+            createdInvites.value.push({
+              email: user.email,
+              token: result.token || '',
+              invite_url: result.invite_url || result.token || '',
+              email_sent: !!result.email_sent,
+              email_error: result.email_error || '',
+            });
+            if (result.email_sent) {
+              invitationCount++;
+            }
+          } else {
+            successCount++;
+          }
+        } catch (error) {
+          console.error('Error adding private studio user:', error);
+          failCount++;
+          lastError = error;
+        }
+      }
+
+      if (reactivatedCount > 0) {
+        notificationStore.addNotification(t('notifications.userReactivatedToStudio'), '', 'success');
+      }
+      if (successCount > 0) {
+        notificationStore.addNotification(t('notifications.usersAddedToStudioSuccessfully', { count: successCount }), '', 'success');
+      }
+      if (invitationCount > 0) {
+        notificationStore.addNotification(t('notifications.invitationsSent', { count: invitationCount }), '', 'info');
+      }
+      if (failCount > 0) {
+        notificationStore.errorNotification(t('notifications.errorAddingUsers'), lastError);
+      }
+
+      if (createdInvites.value.length > 0) {
+        selectedUserEmails.value = [];
+        unregisteredUserEmails.value = [];
+      }
+      return;
+    }
+
     const globalUsers = [];
     const newUsersList = [];
 
@@ -208,7 +288,7 @@ const addCollaborators = async () => {
     for (const user of newUsersList) {
       try {
         await AuthService.SendInvitationEmail(
-          user.email, 
+          user.email,
           projectStore.selectedStudio.name || 'Clustta Studio',
           ''
         );
@@ -236,7 +316,9 @@ const addCollaborators = async () => {
   } finally {
     await studioStore.getStudioUsers();
     isAwaitingResponse.value = false;
-    closeModal();
+    if (createdInvites.value.length === 0) {
+      closeModal();
+    }
     await trayStates.refreshData();
   }
 };
@@ -259,7 +341,7 @@ const addUser = (user) => {
     if (!user.userType) {
       selectedUserEmails.value.push(userEmail);
     }
-    
+
     if (!studioStore.canManageProject) return;
 
     if (user.userType !== 'new') {
@@ -272,7 +354,30 @@ const addUser = (user) => {
 
 // Closes the modal.
 const closeModal = () => {
+  createdInvites.value = [];
+  copiedInviteEmail.value = '';
+  copiedInviteCode.value = '';
   modals.setModalVisibility('addCollaboratorModal', false);
+};
+
+const copyInviteLink = async (invite) => {
+  try {
+    await ClipboardService.WriteText(invite.invite_url);
+    copiedInviteEmail.value = invite.email;
+    notificationStore.addNotification(t('notifications.inviteLinkCopied'), '', 'success');
+  } catch (error) {
+    notificationStore.errorNotification(t('notifications.errorAddingUsers'), error?.message || error);
+  }
+};
+
+const copyInviteCode = async (invite) => {
+  try {
+    await ClipboardService.WriteText(invite.token);
+    copiedInviteCode.value = invite.email;
+    notificationStore.addNotification(t('notifications.inviteLinkCopied'), '', 'success');
+  } catch (error) {
+    notificationStore.errorNotification(t('notifications.errorAddingUsers'), error?.message || error);
+  }
 };
 
 // Generates a color for avatar based on email.
@@ -332,5 +437,76 @@ onMounted(() => {
   overflow: hidden;
   gap: .5rem;
 }
-</style>
 
+.invite-results {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: .5rem .4rem;
+}
+
+.invite-results-title {
+  font-size: var(--font-size-compact);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.invite-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .6rem .75rem;
+  background-color: var(--surface-2);
+  border-radius: var(--small-radius);
+}
+
+.invite-result-copy {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.invite-result-email {
+  font-size: var(--font-size-compact);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.invite-result-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.invite-result-url {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invite-result-code {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  width: fit-content;
+  margin-top: .2rem;
+  padding: .25rem .5rem;
+  border-radius: var(--small-radius);
+  background-color: var(--surface-3);
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.mini-copy-icon {
+  width: 12px;
+  height: 12px;
+  opacity: .75;
+}
+</style>

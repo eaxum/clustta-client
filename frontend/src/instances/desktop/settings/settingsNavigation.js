@@ -11,6 +11,7 @@ import ProjectStorage from '@/instances/desktop/settings/ProjectStorage.vue';
 import StudioCollaborators from '@/instances/desktop/settings/StudioCollaborators.vue';
 import StudioIntegrations from '@/instances/desktop/settings/StudioIntegrations.vue';
 import StudioAuthentication from '@/instances/desktop/settings/StudioAuthentication.vue';
+import StudioMail from '@/instances/desktop/settings/StudioMail.vue';
 import StudioAuditLogs from '@/instances/desktop/settings/StudioAuditLogs.vue';
 import Collaborators from '@/instances/desktop/settings/Collaborators.vue';
 import Roles from '@/instances/desktop/settings/Roles.vue';
@@ -64,6 +65,7 @@ export const studioSettingsPages = [
   { id: 'studiocollaborators', nameKey: 'settings.studioCollaborators', icon: 'person', group: 'management', component: StudioCollaborators },
   { id: 'authentication', nameKey: 'settings.authentication', icon: 'key', group: 'management', component: StudioAuthentication },
   { id: 'auditlogs', nameKey: 'settings.auditLogs', icon: 'file', group: 'management', badgeKey: 'settings.comingSoon', component: StudioAuditLogs },
+  { id: 'studiomail', nameKey: 'settings.mail', icon: 'mail', group: 'connections', component: StudioMail },
   { id: 'studiointegrations', nameKey: 'settings.studioIntegrations', icon: 'jigsaw', group: 'connections', component: StudioIntegrations },
 ];
 
@@ -71,6 +73,7 @@ export const getAvailableStudioSettingsPages = ({ canCollaborate, isCloudHosted 
   return studioSettingsPages.filter((page) => {
     if (page.id === 'studioprojects') return !isCloudHosted;
     if (page.id === 'authentication') return !isCloudHosted;
+    if (page.id === 'studiomail') return !isCloudHosted;
     if (page.id === 'studiocollaborators') return canCollaborate;
     return true;
   });

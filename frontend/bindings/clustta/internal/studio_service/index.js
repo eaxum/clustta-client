@@ -7,10 +7,15 @@ export {
     AuthenticationPolicy,
     AuthenticationProvider,
     AuthenticationProviderConfig,
+    MailCapabilities,
     ProjectStorageCapabilities,
     StorageConversionState,
     StudioAuthentication,
     StudioCapabilities,
     StudioInfo,
+    StudioInvitation,
+    StudioInvitationActionResult,
+    StudioMailConfig,
+    StudioPasswordResetResult,
     StudioUsage
 } from "./models.js";

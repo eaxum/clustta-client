@@ -58,8 +58,18 @@
             <div @click="disconnectServer" class="server-change-link">{{ $t('auth.studioSetup.changeServer') }}</div>
           </div>
 
+          <!-- invite token step (when joining via invitation) -->
+          <div v-if="inviteMode && !inviteLoaded" class="auth-form">
+            <FormInput v-model="inviteToken" :placeholder="$t('auth.studioSetup.inviteTokenPlaceholder')" />
+
+            <button class="submit-button display-font" :class="{ 'button-inactive': !inviteToken.trim() || isLoadingInvite }" @click="loadInviteDetails">
+              <div v-if="!isLoadingInvite">{{ $t('auth.studioSetup.loadInviteButton') }}</div>
+              <ActionButton v-else :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" />
+            </button>
+          </div>
+
           <!-- registration form -->
-          <form @submit.prevent="handleStudioRegister" class="auth-form" autocomplete="off">
+          <form v-if="!inviteMode || inviteLoaded" @submit.prevent="handleStudioRegister" class="auth-form" autocomplete="off">
             <div class="form-row">
               <FormInput v-model="registerForm.first_name" :placeholder="$t('auth.signUp.firstName')" :error="errors.first_name" />
               <FormInput v-model="registerForm.last_name" :placeholder="$t('auth.signUp.lastName')" />
@@ -67,7 +77,7 @@
 
             <FormInput v-model="registerForm.username" :placeholder="$t('auth.signUp.username')" :error="errors.username" />
 
-            <FormInput v-model="registerForm.email" :placeholder="$t('auth.signUp.emailAddress')" :error="errors.email" />
+            <FormInput v-model="registerForm.email" :placeholder="$t('auth.signUp.emailAddress')" :error="errors.email" :disabled="inviteMode" />
 
             <FormInput v-model="registerForm.password" :placeholder="$t('auth.signUp.password')" isSecret :error="passwordValidation" />
 
@@ -234,6 +244,10 @@ const salesError = ref('');
 const salesSubmitted = ref(false);
 const studioUrl = ref('');
 const studioUrlError = ref('');
+const inviteMode = ref(false);
+const inviteLoaded = ref(false);
+const isLoadingInvite = ref(false);
+const inviteToken = ref('');
 
 // ClusttaCloud refs
 const checkingCloudStudioName = ref(false);
@@ -505,9 +519,50 @@ const connectToServer = async () => {
 // Disconnects from the currently connected server and resets to URL input.
 const disconnectServer = () => {
   isServerConnected.value = false;
+  inviteLoaded.value = false;
   connectedServerName.value = '';
   connectionError.value = '';
   error.value = '';
+};
+
+const loadInviteDetails = async () => {
+  if (!inviteToken.value.trim() || isLoadingInvite.value) return;
+  isLoadingInvite.value = true;
+  error.value = '';
+  let rawToken = inviteToken.value.trim();
+  try {
+    const parsed = new URL(rawToken);
+    const parsedServer = parsed.searchParams.get('server');
+    const parsedToken = parsed.searchParams.get('token');
+    if (parsedServer) {
+      studioUrl.value = parsedServer;
+    } else if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.pathname.endsWith('/invite')) {
+      studioUrl.value = parsed.origin + parsed.pathname.slice(0, -'/invite'.length);
+    }
+    if (parsedToken) {
+      rawToken = parsedToken;
+      inviteToken.value = parsedToken;
+    }
+  } catch {
+    // Plain short code or token without scheme
+  }
+  const normalizedUrl = normalizeStudioUrl(studioUrl.value);
+  try {
+    const details = await AuthService.GetStudioInvite(normalizedUrl, rawToken);
+    if (!details.local_login_enabled) {
+      error.value = 'Local password login is disabled on this studio. Sign in with SSO instead.';
+      return;
+    }
+    if (details.studio_name) {
+      connectedServerName.value = details.studio_name;
+    }
+    registerForm.email = details.email || '';
+    inviteLoaded.value = true;
+  } catch (err) {
+    error.value = err?.message || String(err);
+  } finally {
+    isLoadingInvite.value = false;
+  }
 };
 
 // Returns a human-readable plan name.
@@ -624,6 +679,25 @@ const handleStudioRegister = async () => {
   const normalizedUrl = normalizeStudioUrl(studioUrl.value);
 
   try {
+    if (inviteMode.value) {
+      await AuthService.AcceptStudioInvite(
+        normalizedUrl,
+        inviteToken.value.trim(),
+        registerForm.first_name,
+        registerForm.last_name,
+        registerForm.username,
+        registerForm.password,
+        registerForm.confirm_password
+      );
+      notificationStore.addNotification(
+        t('auth.signUp.registrationSuccessful'),
+        t('auth.studioSetup.inviteAccountCreated', { url: normalizedUrl }),
+        'success'
+      );
+      goToLogin();
+      return;
+    }
+
     await AuthService.RegisterWithHost(
       registerForm.first_name,
       registerForm.last_name,
@@ -686,6 +760,10 @@ onMounted(async () => {
   const queryType = route.query.type;
   const queryUrl = route.query.url;
   const queryName = route.query.name;
+  inviteMode.value = route.query.mode === 'invite';
+  if (route.query.token) {
+    inviteToken.value = String(route.query.token);
+  }
 
   // Auto-select hosting type based on onboarding intent
   if (accountStore.onboardingIntent === 'studio') {
@@ -699,6 +777,9 @@ onMounted(async () => {
     studioUrl.value = queryUrl;
     connectedServerName.value = queryName || queryUrl;
     await connectToServer();
+    if (inviteMode.value && inviteToken.value) {
+      await loadInviteDetails();
+    }
   }
 
   // Fetch plans for ClusttaCloud studio creation

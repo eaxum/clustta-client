@@ -217,6 +217,22 @@ func (a *AuthService) ResetPassword(email string) error {
 	return auth_service.ResetPassword(email)
 }
 
+func (a *AuthService) GetStudioInvite(studioURL, token string) (auth_service.StudioInviteDetails, error) {
+	return auth_service.GetStudioInvite(studioURL, token)
+}
+
+func (a *AuthService) AcceptStudioInvite(studioURL, token, firstName, lastName, username, password, confirmPassword string) (auth_service.User, error) {
+	return auth_service.AcceptStudioInvite(studioURL, token, firstName, lastName, username, password, confirmPassword)
+}
+
+func (a *AuthService) RequestStudioPasswordReset(studioURL, email string) error {
+	return auth_service.RequestStudioPasswordReset(studioURL, email)
+}
+
+func (a *AuthService) CompleteStudioPasswordReset(studioURL, token, newPassword, confirmPassword string) error {
+	return auth_service.CompleteStudioPasswordReset(studioURL, token, newPassword, confirmPassword)
+}
+
 // SubmitDiagnostics sends diagnostic information to the support team.
 // Returns an error if the submission fails.
 func (a *AuthService) SubmitDiagnostics(email, description, os, arch, clusttaVersion string) error {

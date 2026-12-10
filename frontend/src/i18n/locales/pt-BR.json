@@ -173,7 +173,8 @@
     "deny": "Negar",
     "collection": "Collection",
     "project": "Project",
-    "purgeUntracked": "Purge untracked"
+    "purgeUntracked": "Purge untracked",
+    "viewImage": "Ver imagem"
   },
   "placeholders": {
     "addItem": "Adicionar item",
@@ -217,7 +218,8 @@
     "collectionType": "Tipo de Coleção",
     "assetType": "Tipo de Ativo",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "Adicione itens separados por espaço ou vírgula"
   },
   "confirmations": {
     "deleteItemPermanently": "Tem certeza de que deseja excluir este item? Isso removerá permanentemente este item. Confirme se deseja prosseguir.",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "Some untracked items could not be purged",
     "failedToPurgeUntrackedItems": "Failed to purge untracked items",
     "overwriteDroppedFilesToggled": "Sobrescrever arquivos soltos {status}",
-    "failedToUpdateOverwriteDroppedFiles": "Falha ao atualizar a configuracao de sobrescrever arquivos soltos"
+    "failedToUpdateOverwriteDroppedFiles": "Falha ao atualizar a configuracao de sobrescrever arquivos soltos",
+    "userReactivatedToStudio": "Usuário reativado no estúdio.",
+    "inviteLinkCopied": "Link de convite copiado para a área de transferência.",
+    "resetLinkCopied": "Link de redefinição de senha copiado para a área de transferência.",
+    "resetLinkEmailedAndCopied": "E-mail de redefinição enviado e link copiado.",
+    "errorCreatingTag": "Erro ao criar tag",
+    "errorDeletingTag": "Erro ao excluir tag",
+    "errorLoadingTagUsage": "Erro ao carregar uso da tag",
+    "errorLoadingTags": "Erro ao carregar tags",
+    "errorUpdatingTag": "Erro ao atualizar tag",
+    "tagCreated": "Tag criada",
+    "tagDeleted": "Tag excluída",
+    "tagRenamed": "Tag renomeada",
+    "tagsMerged": "Tags mescladas"
   },
   "settings": {
     "codeEditor": "Editor de código",
@@ -903,7 +918,108 @@
     "overwriteDroppedFilesDescription": "Quando um arquivo do sistema e solto no Clustta, sobrescreve o arquivo de destino correspondente em vez de criar uma copia numerada. Se o arquivo pertencer a um asset rastreado, um checkpoint sera criado.",
     "openTextFilesInClustta": "Abrir arquivos de texto no Clustta",
     "openTextFilesInClusttaDescription": "Usar o editor de código como aplicativo padrão para arquivos de texto compatíveis.",
-    "extensionInvalid": "Inválida"
+    "extensionInvalid": "Inválida",
+    "mail": "E-mail",
+    "mailServer": "Servidor de e-mail (SMTP)",
+    "mailServerDescription": "Configure o SMTP para convites do estúdio e redefinições de senha. Convites e redefinições de administrador continuam funcionando por links copiáveis sem e-mail.",
+    "mailManagedByEnv": "As configurações SMTP são gerenciadas por variáveis de ambiente do servidor e são somente leitura aqui.",
+    "enableMailDelivery": "Ativar envio de e-mails",
+    "enableMailDeliveryDescription": "Enviar e-mails automaticamente ao convidar usuários ou redefinir senhas.",
+    "smtpHost": "Host SMTP",
+    "smtpPreset": "Predefinição do provedor",
+    "smtpPresetCustom": "SMTP personalizado",
+    "smtpPort": "Porta SMTP",
+    "smtpTlsMode": "Modo TLS",
+    "smtpUsername": "Usuário",
+    "smtpPassword": "Senha",
+    "smtpPasswordPlaceholder": "Deixe em branco para manter a senha atual",
+    "smtpFromEmail": "E-mail remetente",
+    "smtpFromName": "Nome remetente",
+    "testEmailAddress": "E-mail de teste",
+    "sendTestEmail": "Enviar e-mail de teste",
+    "testEmailSent": "E-mail de teste enviado com sucesso.",
+    "mailSaved": "Configurações de e-mail salvas.",
+    "pendingInvitations": "Convites pendentes",
+    "pendingInvitationsDescription": "Usuários convidados para este estúdio que ainda não ativaram a conta.",
+    "inviteExpired": "Expirado",
+    "resendInvite": "Reenviar",
+    "revokeInvite": "Revogar",
+    "inviteRevoked": "Convite revogado.",
+    "inviteResent": "Convite atualizado e link copiado.",
+    "addProvider": "Adicionar provedor",
+    "addTag": "Adicionar tag",
+    "applyIgnoreTemplateMessage": "Isso mesclará os padrões de exclusão do modelo na sua lista atual. Entradas duplicadas serão ignoradas.",
+    "applyIgnoreTemplateTitle": "Aplicar modelo \"{name}\"?",
+    "applyTemplate": "Aplicar modelo",
+    "archiveProject": "Arquivar projeto",
+    "archivedProjects": "Arquivados",
+    "authentication": "Autenticação",
+    "clearAll": "Limpar tudo",
+    "clearIgnoreListMessage": "Isso removerá todos os itens da sua lista de exclusão.",
+    "clearIgnoreListTitle": "Limpar lista de exclusão?",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "columns": "Colunas",
+    "confirmDeleteProvider": "Excluir esta configuração de provedor? Provedores com identidades vinculadas devem ser desativados em vez disso.",
+    "cornerStyle": "Bordas",
+    "cornerStyleDescription": "Alterna entre bordas arredondadas e quadradas na interface.",
+    "cornerStyles": {
+      "rounded": "Arredondadas",
+      "square": "Quadradas"
+    },
+    "defaultProvider": "Provedor padrão",
+    "deleteIgnorePresetMessage": "Isso removerá permanentemente esta predefinição salva da lista de exclusão.",
+    "deleteIgnorePresetTitle": "Excluir \"{name}\"?",
+    "deleteIgnorePresetTooltip": "Excluir predefinição",
+    "deleteProject": "Excluir projeto",
+    "deleteTagMessage": "Isso excluirá permanentemente a tag e a removerá de {count} asset. | Isso excluirá permanentemente a tag e a removerá de {count} assets.",
+    "deleteTagTitle": "Excluir \"{name}\"?",
+    "editProvider": "Editar provedor",
+    "ignoreListDescriptionMid": "para tipos de arquivo ou",
+    "ignoreListDescriptionPost": "para diretórios.",
+    "ignoreListDescriptionPre": "Os itens adicionados aqui serão excluídos das verificações do projeto. Use padrões como",
+    "issuerUrl": "URL do emissor",
+    "keepExistingSecret": "Deixe em branco para manter o segredo existente",
+    "localPasswordLogin": "Login com e-mail e senha",
+    "localPasswordLoginDescription": "Permitir que usuários com uma senha local façam login.",
+    "localRegistration": "Cadastro de conta local",
+    "localRegistrationDescription": "Permitir que usuários criem contas com e-mail e senha.",
+    "multipleProvidersAvailable": "Seu recurso de SSO empresarial permite vários provedores habilitados.",
+    "noOidcProviders": "Nenhum provedor OIDC foi configurado.",
+    "noProjectsMatch": "Nenhum projeto corresponde à sua pesquisa.",
+    "noTags": "Você não tem tags",
+    "oidcProviders": "Provedores OIDC",
+    "oidcScopes": "Scopes",
+    "oneProviderLimit": "Estúdios comunitários podem habilitar um provedor. Vários provedores habilitados exigem SSO empresarial.",
+    "projects": "Projetos",
+    "providerConnectionSuccessful": "Descoberta do provedor concluída com sucesso.",
+    "providerName": "Nome do provedor",
+    "providerSlug": "Slug do provedor",
+    "provisioningInvitationOnly": "Somente por convite",
+    "provisioningJustInTime": "Just in time",
+    "provisioningMode": "Provisionamento de contas",
+    "saveAsPreset": "Salvar como predefinição",
+    "searchProjects": "Pesquisar projetos",
+    "selectProvider": "Selecionar um provedor",
+    "selectTemplate": "Selecionar uma predefinição",
+    "testConnection": "Testar conexão",
+    "textSizes": {
+      "default": "Padrão",
+      "large": "Grande",
+      "small": "Pequeno"
+    },
+    "themes": {
+      "blush": "Blush",
+      "classic-dark": "Escuro clássico",
+      "classic-light": "Claro clássico",
+      "dark": "Escuro",
+      "forest": "Floresta",
+      "light": "Claro",
+      "midnight": "Meia-noite",
+      "paper": "Papel",
+      "system": "Sistema"
+    },
+    "unarchiveProject": "Desarquivar projeto"
   },
   "modals": {
     "advanced": "Avançado",
@@ -1207,12 +1323,20 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "script | scripts"
       },
       "viewArguments": "Ver argumentos brutos",
       "queueHint": "Mais {remaining} ação(ões) aguardando após esta.",
       "alwaysAllow": "Sempre permitir ações destrutivas sem perguntar"
-    }
+    },
+    "createdInviteLinks": "Links de convite",
+    "copyInviteLink": "Copiar link",
+    "inviteEmailed": "E-mail de convite enviado",
+    "inviteLinkReady": "Copie e compartilhe este link de convite com o usuário",
+    "addTag": "Adicionar tag",
+    "editTag": "Editar tag",
+    "sendToIntegration": "Enviar para {name}"
   },
   "menus": {
     "copyAsset": "Copiar ativo",
@@ -1310,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "Visualização em colunas",
+    "imageViewer": "Visualizador de imagens"
   },
   "panes": {
     "attachFile": "Anexar arquivo",
@@ -1448,7 +1574,8 @@
     "addTag": "Adicionar tag",
     "stopAgent": "Parar",
     "projectUpdatedByAgent": "Projeto atualizado pelo agente",
-    "agentModel": "Modelo do agente"
+    "agentModel": "Modelo do agente",
+    "resolution": "Resolução"
   },
   "blocks": {
     "dragIntoOtherApp": "Arrastar para outro aplicativo",
@@ -1503,7 +1630,9 @@
     "altKeyMoveToRoot": "Tecla ALT para mover para a raiz do projeto. Solte ou tecla ESC para cancelar.",
     "releaseToMoveToRootShort": "Solte para mover para a raiz do projeto.",
     "itemsSelected": "{count} itens -",
-    "unpinProject": "Desfixar Projeto"
+    "unpinProject": "Desfixar Projeto",
+    "modifiedItems": "Itens modificados",
+    "untrackedItems": "Itens não rastreados"
   },
   "eula": {
     "title": "Contrato de Licença de Usuário Final do Clustta"
@@ -1713,7 +1842,8 @@
       "bridgeRunning": "Bridge ativo",
       "bridgeDisconnected": "Bridge desconectado",
       "clickToStartBridge": "Clique para iniciar o bridge",
-      "clickToStopBridge": "Clique para parar o bridge"
+      "clickToStopBridge": "Clique para parar o bridge",
+      "clickToUpdateTo": "Clique para atualizar para {version}"
     },
     "itemSelector": {
       "noMatchingItems": "Nenhum(a) {type} correspondente encontrado(a)",
@@ -1741,7 +1871,9 @@
       "addToProject": "Adicionar ao projeto",
       "errorRemovingCollaborator": "Erro ao remover colaborador",
       "errorAddingCollaborator": "Erro ao adicionar colaborador",
-      "errorUpdatingRole": "Erro ao atualizar função"
+      "errorUpdatingRole": "Erro ao atualizar função",
+      "resetPassword": "Redefinir senha",
+      "errorResettingPassword": "Erro ao redefinir senha"
     },
     "checkpointItem": {
       "close": "Fechar",
@@ -2015,7 +2147,9 @@
       "latest": "Mais recente",
       "noMessage": "Sem mensagem",
       "unableToUpdateDependencyVersion": "Não foi possível atualizar a versão da dependência",
-      "searchVersionsPlaceholder": "Comece a digitar..."
+      "searchVersionsPlaceholder": "Comece a digitar...",
+      "assetCount": "{count} Assets",
+      "collectionContents": "Conteúdo da coleção"
     },
     "detailsPane": {
       "collections": "coleções",
@@ -2230,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "Remover"
+    },
+    "tagForm": {
+      "merge": "Mesclar tags",
+      "mergeMessage": "Todos os assets com a tag \"{source}\" passarão a usar \"{target}\". A tag \"{source}\" será excluída.",
+      "mergeTitle": "Mesclar tags?",
+      "mergeWarning": "Já existe uma tag com este nome. Continuar irá mesclá-las.",
+      "nameAlreadyExists": "Já existe uma tag com este nome.",
+      "namePlaceholder": "Nome da tag"
     }
   },
   "auth": {
@@ -2287,7 +2429,11 @@
       "salesSubmitFailed": "Falha ao enviar. Tente novamente.",
       "salesSuccessTitle": "Obrigado por entrar em contato!",
       "salesSuccessDescription": "Nossa equipe retornará em breve com tudo que você precisa para começar.",
-      "getStartedPersonal": "Começar com uma conta Pessoal"
+      "getStartedPersonal": "Começar com uma conta Pessoal",
+      "acceptInviteTitle": "Aceitar convite do estúdio",
+      "inviteTokenPlaceholder": "Cole o link ou código de convite",
+      "loadInviteButton": "Continuar com o convite",
+      "inviteAccountCreated": "Convite aceito em {url}. Agora você pode entrar."
     },
     "login": {
       "title": "Entrar no Clustta",
@@ -2329,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "Esqueceu a senha?",
+      "haveStudioInvite": "Tem um link ou código de convite?"
     },
     "signUp": {
       "title": "Cadastrar no Clustta",
@@ -2380,7 +2528,16 @@
       "passwordResetSent": "Redefinição de Senha Enviada",
       "checkEmailForInstructions": "Verifique seu e-mail para obter instruções de redefinição de senha.",
       "errorTitle": "Erro",
-      "resetFailed": "Falha ao enviar e-mail de redefinição de senha. Tente novamente."
+      "resetFailed": "Falha ao enviar e-mail de redefinição de senha. Tente novamente.",
+      "tokenModeSubheader": "Insira seu link ou código de redefinição e escolha uma nova senha.",
+      "tokenPlaceholder": "Cole o link ou código de redefinição",
+      "newPasswordPlaceholder": "Nova senha",
+      "confirmNewPasswordPlaceholder": "Confirmar nova senha",
+      "completeResetButton": "Atualizar senha",
+      "haveResetToken": "Já tem um link ou código de redefinição?",
+      "requestNewResetLink": "Solicitar um e-mail de redefinição",
+      "passwordResetCompleted": "Senha atualizada",
+      "passwordResetCompletedMessage": "Sua senha foi atualizada. Agora você pode entrar."
     },
     "verifyEmail": {
       "title": "Verificar Sua Conta",
@@ -2479,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "Uma predefinição com este nome já existe e será substituída",
     "ignorePresetBuiltInCollision": "Este nome é reservado para um modelo integrado. Escolha um nome diferente."
+  },
+  "activity": {
+    "cancel": "Cancelar",
+    "cancelled": "Cancelado",
+    "cancelling": "Cancelando",
+    "clearFinished": "Limpar concluídos",
+    "closePanel": "Fechar painel",
+    "completed": "Concluído",
+    "details": "Detalhes dos assets solicitados",
+    "dismiss": "Dispensar",
+    "downloadedTooltip": "{size} baixado",
+    "failed": "Falhou",
+    "filterPlaceholder": "Filtrar atividade...",
+    "maximizePanel": "Maximizar painel",
+    "noActivity": "Nenhuma atividade ainda",
+    "noMatches": "Nenhuma atividade correspondente",
+    "pending": "Pendente",
+    "queued": "Na fila",
+    "rebuildingTooltip": "Reconstruindo: {percent}%",
+    "requestedAssets": "Assets solicitados [{count}]",
+    "restorePanel": "Restaurar altura do painel",
+    "running": "Em execução",
+    "savedTooltip": "{size} salvo",
+    "title": "Atividade",
+    "transferTooltip": "{saved} salvo, {downloaded} baixado"
+  },
+  "agentChanges": {
+    "createNotice": "Cria um arquivo no disco e o abre no editor. Ele não será executado nem terá um checkpoint criado.",
+    "created": "Criado",
+    "diffFor": "Alterações em {name}",
+    "editNotice": "Aplicar as alterações salva o buffer atualizado do editor no disco, incluindo edições não salvas existentes. Não executa o script nem cria um checkpoint.",
+    "editedFiles": "1 arquivo alterado | {count} arquivos alterados",
+    "formatOnly": "Apenas as quebras de linha ou a quebra de linha final foram alteradas.",
+    "largeDiff": "Reescrita extensa: exibindo a região alterada por completo.",
+    "proposedFiles": "1 arquivo proposto | {count} arquivos propostos",
+    "reviewTitle": "Revisar alterações do script",
+    "unchangedLines": "{count} linhas inalteradas",
+    "undo": "Desfazer",
+    "undone": "Desfeito"
+  },
+  "columns": {
+    "empty": "Nenhum item neste local",
+    "loadFailed": "Não foi possível carregar este local",
+    "results": "Resultados",
+    "retry": "Tentar novamente"
   }
 }

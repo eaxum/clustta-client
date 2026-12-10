@@ -7,6 +7,7 @@
 <script setup>
 
 import { ref, onMounted, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useNotificationStore } from './stores/notifications';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useSyncConflictStore } from '@/stores/syncConflict';
@@ -24,7 +25,7 @@ import { useCommonStore } from '@/stores/common';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from './stores/projects';
 import { useStudioStore } from './stores/studio';
-import { AssetService, AuthService, CollectionService, ProjectService, SettingsService } from "@/services";
+import { AppService, AssetService, AuthService, CollectionService, ProjectService, SettingsService } from "@/services";
 import { System } from "@wailsio/runtime";
 import { LogService } from '@/services';
 import { useStageStore } from './stores/stages';
@@ -39,6 +40,7 @@ import { useUserStore } from '@/stores/users';
 
 // Platform detection
 const menu = useMenu();
+const router = useRouter();
 const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const integrationStore = useIntegrationStore();
@@ -235,7 +237,22 @@ const handleDeepLink = async (rawUrl) => {
         return;
     }
     if (action === 'invite') {
+        const serverUrl = url.searchParams.get('server');
+        const inviteToken = url.searchParams.get('token');
         const studioName = url.searchParams.get('studio');
+        if (serverUrl && inviteToken) {
+            router.push({
+                path: '/auth/studio-setup',
+                query: {
+                    type: 'self-hosted',
+                    mode: 'invite',
+                    url: serverUrl,
+                    token: inviteToken,
+                    name: studioName || ''
+                }
+            });
+            return;
+        }
         if (!studioName) return;
         const matchingStudio = projectStore.studios.find(
             (s) => s.name.toLowerCase() === studioName.toLowerCase()
@@ -253,6 +270,22 @@ const handleDeepLink = async (rawUrl) => {
                 "warning"
             );
         }
+        return;
+    }
+    if (action === 'reset-password') {
+        const serverUrl = url.searchParams.get('server') || '';
+        const resetToken = url.searchParams.get('token') || '';
+        const studioName = url.searchParams.get('studio') || '';
+        router.push({
+            path: '/auth/forgot-password',
+            query: {
+                mode: 'studio',
+                studioUrl: serverUrl,
+                token: resetToken,
+                name: studioName,
+                mailConfigured: '0'
+            }
+        });
         return;
     }
     if (action === 'open') {
@@ -516,6 +549,16 @@ onMounted(async () => {
         startConnectivityCheckInterval();
         settingsStore.refreshLocationsHealth();
         window.addEventListener('focus', () => settingsStore.refreshLocationsHealth());
+        if (!userStore.isUserAuthenticated) {
+            try {
+                const pendingDeepLink = await AppService.GetPendingDeepLink();
+                if (pendingDeepLink) {
+                    await handleDeepLink(pendingDeepLink);
+                }
+            } catch (error) {
+                console.error('Failed to process pending deep link:', error);
+            }
+        }
     }
 });
 </script>

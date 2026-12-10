@@ -117,6 +117,14 @@
               {{ $t('auth.login.signUpToStudio') }}
             </div>
 
+            <div v-if="studioAuthentication.local_login_enabled" @click="showStudioResetPassword" class="back-link">
+              {{ $t('auth.login.forgotStudioPassword') }}
+            </div>
+
+            <div v-if="studioAuthentication.local_login_enabled" @click="goToStudioInvite" class="back-link">
+              {{ $t('auth.login.haveStudioInvite') }}
+            </div>
+
             <div @click="backToCloudLogin" class="back-link">{{ $t('auth.login.loginToCloud') }}</div>
           </div>
         </template>
@@ -134,6 +142,7 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import emitter from '@/lib/mitt';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -186,6 +195,7 @@ const loadingStatus = ref('');
 const loginMode = ref('cloud');
 const studioUrl = ref('');
 const studioUrlError = ref('');
+const studioMailConfigured = ref(false);
 const studioAuthentication = ref({
   local_login_enabled: true,
   registration_enabled: true,
@@ -193,6 +203,7 @@ const studioAuthentication = ref({
 });
 
 const resetStudioAuthentication = () => {
+  studioMailConfigured.value = false;
   studioAuthentication.value = {
     local_login_enabled: true,
     registration_enabled: true,
@@ -238,6 +249,30 @@ const backToCloudLogin = () => {
 const connectToServer = async () => {
   if (!isUrlValid.value || isConnecting.value) return;
 
+  const rawInput = studioUrl.value.trim();
+  if (rawInput.toLowerCase().startsWith('clustta://')) {
+    emitter.emit('handle-deep-link', rawInput);
+    return;
+  }
+  try {
+    const parsed = new URL(rawInput);
+    const token = parsed.searchParams.get('token');
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && token) {
+      if (parsed.pathname.endsWith('/invite')) {
+        const serverBase = parsed.origin + parsed.pathname.slice(0, -'/invite'.length);
+        router.push({ path: '/auth/studio-setup', query: { type: 'self-hosted', mode: 'invite', url: serverBase, token } });
+        return;
+      }
+      if (parsed.pathname.endsWith('/reset-password')) {
+        const serverBase = parsed.origin + parsed.pathname.slice(0, -'/reset-password'.length);
+        router.push({ path: '/auth/forgot-password', query: { mode: 'studio', studioUrl: serverBase, token, mailConfigured: '0' } });
+        return;
+      }
+    }
+  } catch {
+    // Continue with normal studio URL connection
+  }
+
   isConnecting.value = true;
   connectionError.value = '';
 
@@ -247,6 +282,7 @@ const connectToServer = async () => {
     const info = await StudioService.GetStudioInfo(normalizedUrl);
     connectedServerName.value = info.name || normalizedUrl;
     connectedStudioId.value = info.id || '';
+    studioMailConfigured.value = !!info.capabilities?.mail?.configured;
     studioAuthentication.value = info.capabilities?.authentication || {
       local_login_enabled: true,
       registration_enabled: true,
@@ -328,6 +364,25 @@ const handleSSOSuccess = async (data) => {
 };
 
 // Navigates to the studio setup page with the connected server URL.
+const showStudioResetPassword = () => {
+  router.push({
+    path: '/auth/forgot-password',
+    query: {
+      mode: 'studio',
+      studioUrl: studioUrl.value,
+      name: connectedServerName.value,
+      mailConfigured: studioMailConfigured.value ? '1' : '0'
+    }
+  });
+};
+
+const goToStudioInvite = () => {
+  router.push({
+    path: '/auth/studio-setup',
+    query: { type: 'self-hosted', mode: 'invite', url: studioUrl.value, name: connectedServerName.value }
+  });
+};
+
 const goToStudioSignUp = () => {
   router.push({
     path: '/auth/studio-setup',
@@ -453,6 +508,11 @@ const toggleLogin = () => {
 // Validates the studio URL format.
 const validateStudioUrl = () => {
   if (!studioUrl.value) {
+    studioUrlError.value = '';
+    return;
+  }
+
+  if (studioUrl.value.trim().toLowerCase().startsWith('clustta://')) {
     studioUrlError.value = '';
     return;
   }

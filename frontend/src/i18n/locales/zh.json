@@ -173,7 +173,8 @@
     "deny": "拒绝",
     "collection": "Collection",
     "project": "Project",
-    "purgeUntracked": "Purge untracked"
+    "purgeUntracked": "Purge untracked",
+    "viewImage": "查看图片"
   },
   "placeholders": {
     "addItem": "添加项目",
@@ -217,7 +218,8 @@
     "collectionType": "集合类型",
     "assetType": "资产类型",
     "projectsDirectory": "Projects directory",
-    "sharedProjectsDirectory": "Shared projects directory"
+    "sharedProjectsDirectory": "Shared projects directory",
+    "addIgnoreItem": "添加项目（用空格或逗号分隔）"
   },
   "confirmations": {
     "deleteItemPermanently": "您确定要删除此项目吗？这将永久删除此项目。请确认是否继续。",
@@ -581,7 +583,20 @@
     "someUntrackedItemsCouldNotBePurged": "Some untracked items could not be purged",
     "failedToPurgeUntrackedItems": "Failed to purge untracked items",
     "overwriteDroppedFilesToggled": "覆盖拖入的文件 {status}",
-    "failedToUpdateOverwriteDroppedFiles": "无法更新覆盖拖入文件设置"
+    "failedToUpdateOverwriteDroppedFiles": "无法更新覆盖拖入文件设置",
+    "userReactivatedToStudio": "已在工作室中重新启用该用户。",
+    "inviteLinkCopied": "邀请链接已复制到剪贴板。",
+    "resetLinkCopied": "密码重置链接已复制到剪贴板。",
+    "resetLinkEmailedAndCopied": "密码重置邮件已发送且链接已复制。",
+    "errorCreatingTag": "创建标签时出错",
+    "errorDeletingTag": "删除标签时出错",
+    "errorLoadingTagUsage": "加载标签使用情况时出错",
+    "errorLoadingTags": "加载标签时出错",
+    "errorUpdatingTag": "更新标签时出错",
+    "tagCreated": "标签已创建",
+    "tagDeleted": "标签已删除",
+    "tagRenamed": "标签已重命名",
+    "tagsMerged": "标签已合并"
   },
   "settings": {
     "codeEditor": "代码编辑器",
@@ -903,7 +918,108 @@
     "overwriteDroppedFilesDescription": "将系统文件拖入 Clustta 时，如果目标位置已有匹配文件，则覆盖它而不是创建带编号的副本。如果该文件属于已跟踪资产，则会创建检查点。",
     "openTextFilesInClustta": "在 Clustta 中打开文本文件",
     "openTextFilesInClusttaDescription": "将代码编辑器用作支持的文本文件的默认应用。",
-    "extensionInvalid": "无效"
+    "extensionInvalid": "无效",
+    "mail": "邮件",
+    "mailServer": "邮件服务器 (SMTP)",
+    "mailServerDescription": "配置用于工作室邀请和密码重置的 SMTP。未配置邮件时，仍可通过可复制的链接完成邀请与管理员重置。",
+    "mailManagedByEnv": "SMTP 设置通过服务器环境变量配置，此处为只读。",
+    "enableMailDelivery": "启用邮件发送",
+    "enableMailDeliveryDescription": "邀请用户或重置密码时自动发送邮件。",
+    "smtpHost": "SMTP 主机",
+    "smtpPreset": "服务商预设",
+    "smtpPresetCustom": "自定义 SMTP",
+    "smtpPort": "SMTP 端口",
+    "smtpTlsMode": "TLS 模式",
+    "smtpUsername": "用户名",
+    "smtpPassword": "密码",
+    "smtpPasswordPlaceholder": "留空以保留现有密码",
+    "smtpFromEmail": "发件人邮箱",
+    "smtpFromName": "发件人名称",
+    "testEmailAddress": "测试收件人邮箱",
+    "sendTestEmail": "发送测试邮件",
+    "testEmailSent": "测试邮件发送成功。",
+    "mailSaved": "邮件设置已保存。",
+    "pendingInvitations": "待处理邀请",
+    "pendingInvitationsDescription": "已受邀加入此工作室但尚未激活账户的用户。",
+    "inviteExpired": "已过期",
+    "resendInvite": "重新发送",
+    "revokeInvite": "撤销",
+    "inviteRevoked": "邀请已撤销。",
+    "inviteResent": "邀请已更新并复制链接。",
+    "addProvider": "添加提供方",
+    "addTag": "添加标签",
+    "applyIgnoreTemplateMessage": "这会将模板的忽略模式合并到您当前的列表中。重复条目将被跳过。",
+    "applyIgnoreTemplateTitle": "应用“{name}”模板？",
+    "applyTemplate": "应用模板",
+    "archiveProject": "归档项目",
+    "archivedProjects": "已归档",
+    "authentication": "身份验证",
+    "clearAll": "全部清除",
+    "clearIgnoreListMessage": "这将从您的忽略列表中移除所有项目。",
+    "clearIgnoreListTitle": "清空忽略列表？",
+    "clientId": "客户端 ID",
+    "clientSecret": "客户端密钥",
+    "columns": "分栏",
+    "confirmDeleteProvider": "删除此提供方配置？关联了身份的提供方必须改为停用。",
+    "cornerStyle": "边角",
+    "cornerStyleDescription": "在圆角与直角界面边角之间切换。",
+    "cornerStyles": {
+      "rounded": "圆角",
+      "square": "直角"
+    },
+    "defaultProvider": "默认提供方",
+    "deleteIgnorePresetMessage": "这将永久移除此已保存的忽略列表预设。",
+    "deleteIgnorePresetTitle": "删除“{name}”？",
+    "deleteIgnorePresetTooltip": "删除预设",
+    "deleteProject": "删除项目",
+    "deleteTagMessage": "这将永久删除该标签，并将其从 {count} 个资产中移除。 | 这将永久删除该标签，并将其从 {count} 个资产中移除。",
+    "deleteTagTitle": "删除“{name}”？",
+    "editProvider": "编辑提供方",
+    "ignoreListDescriptionMid": "（用于文件类型）或",
+    "ignoreListDescriptionPost": "（用于目录）。",
+    "ignoreListDescriptionPre": "添加到此处的项目将被排除在项目扫描之外。请使用如下模式：",
+    "issuerUrl": "颁发者 URL (Issuer URL)",
+    "keepExistingSecret": "留空以保留现有密钥",
+    "localPasswordLogin": "邮箱与密码登录",
+    "localPasswordLoginDescription": "允许拥有本地密码的用户登录。",
+    "localRegistration": "本地账户注册",
+    "localRegistrationDescription": "允许用户使用邮箱和密码创建账户。",
+    "multipleProvidersAvailable": "您的企业 SSO 功能允许启用多个提供方。",
+    "noOidcProviders": "尚未配置 OIDC 提供方。",
+    "noProjectsMatch": "没有与您的搜索匹配的项目。",
+    "noTags": "您没有标签",
+    "oidcProviders": "OIDC 提供方",
+    "oidcScopes": "权限范围 (Scopes)",
+    "oneProviderLimit": "社区版工作室可启用一个提供方。启用多个提供方需要企业 SSO。",
+    "projects": "项目",
+    "providerConnectionSuccessful": "提供方发现成功。",
+    "providerName": "提供方名称",
+    "providerSlug": "提供方标识 (Slug)",
+    "provisioningInvitationOnly": "仅限邀请",
+    "provisioningJustInTime": "即时配置 (Just in time)",
+    "provisioningMode": "账户配置方式",
+    "saveAsPreset": "另存为预设",
+    "searchProjects": "搜索项目",
+    "selectProvider": "选择提供方",
+    "selectTemplate": "选择预设",
+    "testConnection": "测试连接",
+    "textSizes": {
+      "default": "默认",
+      "large": "大",
+      "small": "小"
+    },
+    "themes": {
+      "blush": "腮红",
+      "classic-dark": "经典深色",
+      "classic-light": "经典浅色",
+      "dark": "深色",
+      "forest": "森林",
+      "light": "浅色",
+      "midnight": "午夜",
+      "paper": "纸张",
+      "system": "跟随系统"
+    },
+    "unarchiveProject": "取消归档项目"
   },
   "modals": {
     "advanced": "高级",
@@ -1207,12 +1323,20 @@
         "projecttypeset": "project type set | project type sets",
         "animationproduction": "animation production | animation productions",
         "workflow": "workflow | workflows",
-        "accesschange": "access change | access changes"
+        "accesschange": "access change | access changes",
+        "script": "脚本 | 脚本"
       },
       "viewArguments": "查看原始参数",
       "queueHint": "此操作之后还有 {remaining} 个操作在等待。",
       "alwaysAllow": "始终允许破坏性操作而不询问"
-    }
+    },
+    "createdInviteLinks": "邀请链接",
+    "copyInviteLink": "复制链接",
+    "inviteEmailed": "邀请邮件已发送",
+    "inviteLinkReady": "复制此邀请链接并分享给用户",
+    "addTag": "添加标签",
+    "editTag": "编辑标签",
+    "sendToIntegration": "发送到 {name}"
   },
   "menus": {
     "copyAsset": "复制资产",
@@ -1310,7 +1434,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "columnsView": "分栏视图",
+    "imageViewer": "图片查看器"
   },
   "panes": {
     "attachFile": "附加文件",
@@ -1448,7 +1574,8 @@
     "addTag": "添加标签",
     "stopAgent": "停止",
     "projectUpdatedByAgent": "项目已由智能体更新",
-    "agentModel": "智能体模型"
+    "agentModel": "智能体模型",
+    "resolution": "分辨率"
   },
   "blocks": {
     "dragIntoOtherApp": "拖入其他应用程序",
@@ -1503,7 +1630,9 @@
     "altKeyMoveToRoot": "按 ALT 移动到项目根目录。释放或按 ESC 取消。",
     "releaseToMoveToRootShort": "释放以移动到项目根目录。",
     "itemsSelected": "{count} 个项目 -",
-    "unpinProject": "取消置顶项目"
+    "unpinProject": "取消置顶项目",
+    "modifiedItems": "已修改项目",
+    "untrackedItems": "未跟踪项目"
   },
   "eula": {
     "title": "Clustta 最终用户许可协议"
@@ -1713,7 +1842,8 @@
       "bridgeRunning": "桥接运行中",
       "bridgeDisconnected": "桥接已断开",
       "clickToStartBridge": "点击启动桥接",
-      "clickToStopBridge": "点击停止桥接"
+      "clickToStopBridge": "点击停止桥接",
+      "clickToUpdateTo": "点击更新至 {version}"
     },
     "itemSelector": {
       "noMatchingItems": "未找到匹配的 {type}",
@@ -1741,7 +1871,9 @@
       "addToProject": "添加到项目",
       "errorRemovingCollaborator": "移除协作者时出错",
       "errorAddingCollaborator": "添加协作者时出错",
-      "errorUpdatingRole": "更新角色时出错"
+      "errorUpdatingRole": "更新角色时出错",
+      "resetPassword": "重置密码",
+      "errorResettingPassword": "重置密码出错"
     },
     "checkpointItem": {
       "close": "关闭",
@@ -2015,7 +2147,9 @@
       "latest": "最新",
       "noMessage": "无消息",
       "unableToUpdateDependencyVersion": "无法更新依赖项版本",
-      "searchVersionsPlaceholder": "开始输入..."
+      "searchVersionsPlaceholder": "开始输入...",
+      "assetCount": "{count} 个资产",
+      "collectionContents": "集合内容"
     },
     "detailsPane": {
       "collections": "集合",
@@ -2230,6 +2364,14 @@
     },
     "ignoreListBox": {
       "remove": "移除"
+    },
+    "tagForm": {
+      "merge": "合并标签",
+      "mergeMessage": "所有带有“{source}”标签的资产将改用“{target}”。“{source}”标签将被删除。",
+      "mergeTitle": "合并标签？",
+      "mergeWarning": "已存在同名标签。继续操作将合并它们。",
+      "nameAlreadyExists": "已存在同名标签。",
+      "namePlaceholder": "标签名称"
     }
   },
   "auth": {
@@ -2287,7 +2429,11 @@
       "salesSubmitFailed": "提交失败，请重试。",
       "salesSuccessTitle": "感谢您的联系！",
       "salesSuccessDescription": "我们的团队将尽快与您联系。",
-      "getStartedPersonal": "使用个人账户开始"
+      "getStartedPersonal": "使用个人账户开始",
+      "acceptInviteTitle": "接受工作室邀请",
+      "inviteTokenPlaceholder": "粘贴邀请链接或邀请码",
+      "loadInviteButton": "使用邀请继续",
+      "inviteAccountCreated": "已接受 {url} 的邀请。您现在可以登录。"
     },
     "login": {
       "title": "登录到 Clustta",
@@ -2329,7 +2475,9 @@
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
       "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio"
+      "signUpToStudio": "Sign up to this studio",
+      "forgotStudioPassword": "忘记密码？",
+      "haveStudioInvite": "已有邀请链接或邀请码？"
     },
     "signUp": {
       "title": "注册 Clustta",
@@ -2380,7 +2528,16 @@
       "passwordResetSent": "密码重置已发送",
       "checkEmailForInstructions": "请检查您的电子邮箱获取密码重置说明。",
       "errorTitle": "错误",
-      "resetFailed": "发送密码重置邮件失败。请重试。"
+      "resetFailed": "发送密码重置邮件失败。请重试。",
+      "tokenModeSubheader": "输入您的重置链接或重置码并设置新密码。",
+      "tokenPlaceholder": "粘贴重置链接或重置码",
+      "newPasswordPlaceholder": "新密码",
+      "confirmNewPasswordPlaceholder": "确认新密码",
+      "completeResetButton": "更新密码",
+      "haveResetToken": "已有重置链接或重置码？",
+      "requestNewResetLink": "改用邮箱请求重置链接",
+      "passwordResetCompleted": "密码已更新",
+      "passwordResetCompletedMessage": "您的密码已更新，现在可以登录。"
     },
     "verifyEmail": {
       "title": "验证您的账户",
@@ -2479,5 +2636,50 @@
   "info": {
     "presetWillOverwrite": "具有此名称的预设已存在，将被覆盖",
     "ignorePresetBuiltInCollision": "此名称为内置模板保留，请选择其他名称。"
+  },
+  "activity": {
+    "cancel": "取消",
+    "cancelled": "已取消",
+    "cancelling": "正在取消",
+    "clearFinished": "清除已完成",
+    "closePanel": "关闭面板",
+    "completed": "已完成",
+    "details": "请求的资产详情",
+    "dismiss": "忽略",
+    "downloadedTooltip": "已下载 {size}",
+    "failed": "失败",
+    "filterPlaceholder": "筛选活动...",
+    "maximizePanel": "最大化面板",
+    "noActivity": "暂无活动",
+    "noMatches": "没有匹配的活动",
+    "pending": "等待中",
+    "queued": "排队中",
+    "rebuildingTooltip": "正在重建：{percent}%",
+    "requestedAssets": "请求的资产 [{count}]",
+    "restorePanel": "恢复面板高度",
+    "running": "运行中",
+    "savedTooltip": "已保存 {size}",
+    "title": "活动",
+    "transferTooltip": "已保存 {saved}，已下载 {downloaded}"
+  },
+  "agentChanges": {
+    "createNotice": "在磁盘上创建文件并在编辑器中打开。不会运行该文件，也不会创建检查点。",
+    "created": "已创建",
+    "diffFor": "对 {name} 的更改",
+    "editNotice": "应用更改会将更新后的编辑器缓冲区保存到磁盘，包括现有的未保存编辑。不会运行脚本或创建检查点。",
+    "editedFiles": "已更改 1 个文件 | 已更改 {count} 个文件",
+    "formatOnly": "仅更改了换行符或末尾换行。",
+    "largeDiff": "大型重写：完整显示更改的区域。",
+    "proposedFiles": "1 个建议文件 | {count} 个建议文件",
+    "reviewTitle": "审查脚本更改",
+    "unchangedLines": "{count} 行未更改",
+    "undo": "撤销",
+    "undone": "已撤销"
+  },
+  "columns": {
+    "empty": "此位置没有项目",
+    "loadFailed": "无法加载此位置",
+    "results": "结果",
+    "retry": "重试"
   }
 }

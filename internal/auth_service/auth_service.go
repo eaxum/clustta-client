@@ -1062,3 +1062,188 @@ func SubmitDiagnostics(email, description, os, arch, clusttaVersion, logContents
 
 	return nil
 }
+
+// StudioInviteDetails represents public metadata for a studio invitation token.
+type StudioInviteDetails struct {
+	ID                string `json:"id"`
+	Email             string `json:"email"`
+	RoleName          string `json:"role_name"`
+	StudioName        string `json:"studio_name"`
+	ExpiresAt         int64  `json:"expires_at"`
+	LocalLoginEnabled bool   `json:"local_login_enabled"`
+}
+
+func parseAuthError(body []byte, statusCode int) error {
+	var errPayload struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &errPayload) == nil {
+		if errPayload.Error != "" {
+			return errors.New(errPayload.Error)
+		}
+		if errPayload.Message != "" {
+			return errors.New(errPayload.Message)
+		}
+	}
+	trimmed := strings.TrimSpace(string(body))
+	if trimmed == "" {
+		return fmt.Errorf("request failed with status code %d", statusCode)
+	}
+	return errors.New(trimmed)
+}
+
+func extractTokenInput(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if parsed, err := url.Parse(trimmed); err == nil && parsed.Scheme != "" {
+		if token := strings.TrimSpace(parsed.Query().Get("token")); token != "" {
+			return token
+		}
+	}
+	return trimmed
+}
+
+// GetStudioInvite validates a private studio invitation token and returns invite details.
+func GetStudioInvite(studioURL, rawToken string) (StudioInviteDetails, error) {
+	host := strings.TrimRight(strings.TrimSpace(studioURL), "/")
+	if host == "" {
+		return StudioInviteDetails{}, fmt.Errorf("studio URL is required")
+	}
+	token := extractTokenInput(rawToken)
+	if token == "" {
+		return StudioInviteDetails{}, fmt.Errorf("invitation token is required")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, host+"/auth/invite/"+url.PathEscape(token), nil)
+	if err != nil {
+		return StudioInviteDetails{}, err
+	}
+	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
+
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return StudioInviteDetails{}, err
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return StudioInviteDetails{}, parseAuthError(body, resp.StatusCode)
+	}
+
+	var details StudioInviteDetails
+	if err := json.Unmarshal(body, &details); err != nil {
+		return StudioInviteDetails{}, err
+	}
+	return details, nil
+}
+
+// AcceptStudioInvite completes local account signup for an invited private studio user.
+func AcceptStudioInvite(studioURL, rawToken, firstName, lastName, username, password, confirmPassword string) (User, error) {
+	host := strings.TrimRight(strings.TrimSpace(studioURL), "/")
+	if host == "" {
+		return User{}, fmt.Errorf("studio URL is required")
+	}
+	payload := map[string]string{
+		"token":            extractTokenInput(rawToken),
+		"first_name":       strings.TrimSpace(firstName),
+		"last_name":        strings.TrimSpace(lastName),
+		"username":         strings.TrimSpace(username),
+		"password":         password,
+		"confirm_password": confirmPassword,
+	}
+	jsonData, err := json.Marshal(payload)
+	if err != nil {
+		return User{}, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, host+"/auth/invite/accept", bytes.NewReader(jsonData))
+	if err != nil {
+		return User{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
+
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return User{}, err
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+		return User{}, parseAuthError(body, resp.StatusCode)
+	}
+
+	var user User
+	if err := json.Unmarshal(body, &user); err != nil {
+		return User{}, err
+	}
+	return user, nil
+}
+
+// RequestStudioPasswordReset triggers a self-service password reset email on a private studio.
+func RequestStudioPasswordReset(studioURL, email string) error {
+	host := strings.TrimRight(strings.TrimSpace(studioURL), "/")
+	if host == "" {
+		return fmt.Errorf("studio URL is required")
+	}
+	jsonData, err := json.Marshal(map[string]string{"email": strings.TrimSpace(email)})
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, host+"/auth/forgot-password", bytes.NewReader(jsonData))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
+
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return parseAuthError(body, resp.StatusCode)
+	}
+	return nil
+}
+
+// CompleteStudioPasswordReset resets a local studio account password with a reset token or URL.
+func CompleteStudioPasswordReset(studioURL, rawToken, newPassword, confirmPassword string) error {
+	host := strings.TrimRight(strings.TrimSpace(studioURL), "/")
+	if host == "" {
+		return fmt.Errorf("studio URL is required")
+	}
+	jsonData, err := json.Marshal(map[string]string{
+		"token":            extractTokenInput(rawToken),
+		"new_password":     newPassword,
+		"confirm_password": confirmPassword,
+	})
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, host+"/auth/reset-password", bytes.NewReader(jsonData))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
+
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return parseAuthError(body, resp.StatusCode)
+	}
+	return nil
+}

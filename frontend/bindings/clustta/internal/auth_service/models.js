@@ -6,6 +6,72 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+/**
+ * StudioInviteDetails represents public metadata for a studio invitation token.
+ */
+export class StudioInviteDetails {
+    /**
+     * Creates a new StudioInviteDetails instance.
+     * @param {Partial<StudioInviteDetails>} [$$source = {}] - The source object to create the StudioInviteDetails.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("email" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["email"] = "";
+        }
+        if (!("role_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["role_name"] = "";
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (!("expires_at" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["expires_at"] = 0;
+        }
+        if (!("local_login_enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["local_login_enabled"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioInviteDetails instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioInviteDetails}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StudioInviteDetails(/** @type {Partial<StudioInviteDetails>} */($$parsedSource));
+    }
+}
+
 export class Token {
     /**
      * Creates a new Token instance.
