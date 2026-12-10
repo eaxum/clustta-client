@@ -1,0 +1,168 @@
+package migrations
+
+import (
+	"testing"
+
+	"github.com/jmoiron/sqlx"
+	_ "github.com/mattn/go-sqlite3"
+)
+
+func openV2_4TestTx(t *testing.T) *sqlx.Tx {
+	t.Helper()
+	db := sqlx.MustOpen("sqlite3", ":memory:")
+	t.Cleanup(func() { db.Close() })
+	db.MustExec(`
+		CREATE TABLE asset_checkpoint (
+			id TEXT PRIMARY KEY,
+			created_at DATETIME NOT NULL,
+			asset_id TEXT NOT NULL,
+			trashed BOOLEAN DEFAULT 0 NOT NULL
+		);
+	`)
+	tx := db.MustBegin()
+	t.Cleanup(func() { tx.Rollback() })
+	return tx
+}
+
+func checkpointVersions(t *testing.T, tx *sqlx.Tx) map[string]int64 {
+	t.Helper()
+	rows := []struct {
+		Id            string `db:"id"`
+		VersionNumber int64  `db:"version_number"`
+	}{}
+	if err := tx.Select(&rows, "SELECT id, version_number FROM asset_checkpoint"); err != nil {
+		t.Fatal(err)
+	}
+	versions := map[string]int64{}
+	for _, row := range rows {
+		versions[row.Id] = row.VersionNumber
+	}
+	return versions
+}
+
+func TestMigrateV2_4AddsColumnAndIndex(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	var columnCount int
+	if err := tx.Get(&columnCount,
+		"SELECT COUNT(*) FROM pragma_table_info('asset_checkpoint') WHERE name = 'version_number'"); err != nil {
+		t.Fatal(err)
+	}
+	if columnCount != 1 {
+		t.Fatal("version_number column missing")
+	}
+
+	var indexCount int
+	if err := tx.Get(&indexCount,
+		"SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'idx_asset_checkpoint_version'"); err != nil {
+		t.Fatal(err)
+	}
+	if indexCount != 1 {
+		t.Fatal("idx_asset_checkpoint_version index missing")
+	}
+}
+
+func TestMigrateV2_4BackfillsByCreationOrder(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	tx.MustExec(`
+		INSERT INTO asset_checkpoint (id, created_at, asset_id, trashed) VALUES
+			('a-third', 300, 'asset-1', 0),
+			('a-first', 100, 'asset-1', 0),
+			('a-second', 200, 'asset-1', 1),
+			('b-first', 100, 'asset-2', 0),
+			('b-second', 200, 'asset-2', 0);
+	`)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	versions := checkpointVersions(t, tx)
+	expected := map[string]int64{
+		"a-first": 1, "a-second": 2, "a-third": 3,
+		"b-first": 1, "b-second": 2,
+	}
+	for id, want := range expected {
+		if versions[id] != want {
+			t.Fatalf("expected %s to have version %d, got %d", id, want, versions[id])
+		}
+	}
+}
+
+func TestMigrateV2_4BackfillsMixedCreatedAtTypes(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	tx.MustExec(`
+		INSERT INTO asset_checkpoint (id, created_at, asset_id, trashed) VALUES
+			('epoch-row', 1000, 'asset-1', 0),
+			('text-row', '1970-01-01T00:20:00Z', 'asset-1', 0);
+	`)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	versions := checkpointVersions(t, tx)
+	if versions["epoch-row"] != 1 || versions["text-row"] != 2 {
+		t.Fatalf("unexpected versions: %v", versions)
+	}
+}
+
+func TestMigrateV2_4ContinuesAfterExistingMaximum(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	tx.MustExec(`ALTER TABLE asset_checkpoint ADD COLUMN version_number INTEGER DEFAULT 0 NOT NULL;`)
+	tx.MustExec(`
+		INSERT INTO asset_checkpoint (id, created_at, asset_id, trashed, version_number) VALUES
+			('numbered', 100, 'asset-1', 0, 5),
+			('unnumbered', 200, 'asset-1', 0, 0);
+	`)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	versions := checkpointVersions(t, tx)
+	if versions["numbered"] != 5 {
+		t.Fatalf("existing number was changed: %v", versions)
+	}
+	if versions["unnumbered"] != 6 {
+		t.Fatalf("expected backfill to continue at 6, got %d", versions["unnumbered"])
+	}
+}
+
+func TestMigrateV2_4SecondRunIsNoOp(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	tx.MustExec(`
+		INSERT INTO asset_checkpoint (id, created_at, asset_id, trashed) VALUES
+			('a-first', 100, 'asset-1', 0),
+			('a-second', 200, 'asset-1', 0);
+	`)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+	before := checkpointVersions(t, tx)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+	after := checkpointVersions(t, tx)
+	for id, want := range before {
+		if after[id] != want {
+			t.Fatalf("second run changed %s from %d to %d", id, want, after[id])
+		}
+	}
+}
+
+func TestMigrateV2_4TiebreaksById(t *testing.T) {
+	tx := openV2_4TestTx(t)
+	tx.MustExec(`
+		INSERT INTO asset_checkpoint (id, created_at, asset_id, trashed) VALUES
+			('zzz', 100, 'asset-1', 0),
+			('aaa', 100, 'asset-1', 0);
+	`)
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+	versions := checkpointVersions(t, tx)
+	if versions["aaa"] != 1 || versions["zzz"] != 2 {
+		t.Fatalf("id tiebreak not applied: %v", versions)
+	}
+}

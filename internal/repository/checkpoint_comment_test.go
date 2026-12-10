@@ -31,7 +31,7 @@ func openCheckpointCommentTestTx(t *testing.T) *sqlx.Tx {
 
 func TestResolveCheckpointCommentKeepsExplicitComment(t *testing.T) {
 	tx := openCheckpointCommentTestTx(t)
-	comment, err := resolveCheckpointComment(tx, "asset-id", "  lighting update  ")
+	comment, err := resolveCheckpointComment(tx, "asset-id", "  lighting update  ", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestResolveCheckpointCommentKeepsExplicitComment(t *testing.T) {
 
 func TestResolveCheckpointCommentStartsAtVersionOne(t *testing.T) {
 	tx := openCheckpointCommentTestTx(t)
-	comment, err := resolveCheckpointComment(tx, "asset-id", "")
+	comment, err := resolveCheckpointComment(tx, "asset-id", "", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,16 +51,9 @@ func TestResolveCheckpointCommentStartsAtVersionOne(t *testing.T) {
 	}
 }
 
-func TestResolveCheckpointCommentUsesHistoricalCount(t *testing.T) {
+func TestResolveCheckpointCommentUsesVersionNumber(t *testing.T) {
 	tx := openCheckpointCommentTestTx(t)
-	if _, err := tx.Exec(`INSERT INTO asset_checkpoint(id, asset_id, trashed) VALUES
-		('first', 'asset-id', 0),
-		('second', 'asset-id', 1),
-		('other', 'other-asset', 0)`); err != nil {
-		t.Fatal(err)
-	}
-
-	comment, err := resolveCheckpointComment(tx, "asset-id", "   ")
+	comment, err := resolveCheckpointComment(tx, "asset-id", "   ", 3)
 	if err != nil {
 		t.Fatal(err)
 	}

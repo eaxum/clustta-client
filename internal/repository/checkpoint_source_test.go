@@ -84,16 +84,16 @@ func TestCheckpointSourceSyncAndProtobuf(t *testing.T) {
 	if roundTrip[0].SourceCheckpointId == nil || *roundTrip[0].SourceCheckpointId != sourceId {
 		t.Fatal("protobuf lost source")
 	}
-	if err := SaveCheckpoints(tx, roundTrip); err != nil {
+	if err := SaveCheckpoints(tx, roundTrip, false); err != nil {
 		t.Fatal(err)
 	}
 	checkpoint.MTime = 3
 	checkpoint.Comment = "Corrected"
 	checkpoint.SourceCheckpointId = nil
-	if err := SaveCheckpoints(tx, []models.Checkpoint{checkpoint}); err != nil {
+	if err := SaveCheckpoints(tx, []models.Checkpoint{checkpoint}, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveCheckpoints(tx, roundTrip); err != nil {
+	if err := SaveCheckpoints(tx, roundTrip, false); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := GetCheckpoint(tx, checkpoint.Id)
@@ -149,7 +149,7 @@ func TestCheckpointSourceSyncReversesLinksInOneBatch(t *testing.T) {
 	a.SourceCheckpointId = nil
 	b.MTime = a.MTime
 	b.SourceCheckpointId = &a.Id
-	if err := SaveCheckpoints(tx, []models.Checkpoint{b, a}); err != nil {
+	if err := SaveCheckpoints(tx, []models.Checkpoint{b, a}, false); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -291,6 +291,7 @@ func ToPbCheckpoints(checkpoints []models.Checkpoint) []*repositorypb.Checkpoint
 			Trashed:            c.Trashed,
 			Synced:             c.Synced,
 			GroupId:            c.GroupId,
+			VersionNumber:      c.VersionNumber,
 		}
 	}
 	return pb
@@ -835,6 +836,7 @@ func FromPbCheckpoint(pb *repositorypb.Checkpoint) models.Checkpoint {
 		Trashed:            pb.Trashed,
 		Synced:             pb.Synced,
 		GroupId:            pb.GroupId,
+		VersionNumber:      pb.VersionNumber,
 	}
 }
 
