@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "Découverte du fournisseur réussie.",
     "providerName": "Nom du fournisseur",
     "providerSlug": "Slug du fournisseur",
+    "oidcCallbackUrl": "URL de rappel",
+    "oidcCallbackUrlHint": "Enregistrez cette URI de redirection auprès de votre fournisseur d'identité.",
     "provisioningInvitationOnly": "Sur invitation uniquement",
     "provisioningJustInTime": "Juste à temps (JIT)",
     "provisioningMode": "Provisionnement des comptes",

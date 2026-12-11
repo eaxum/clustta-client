@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "プロバイダーの検出に成功しました。",
     "providerName": "プロバイダー名",
     "providerSlug": "プロバイダースラッグ",
+    "oidcCallbackUrl": "コールバック URL",
+    "oidcCallbackUrlHint": "このリダイレクト URI を ID プロバイダーに登録してください。",
     "provisioningInvitationOnly": "招待のみ",
     "provisioningJustInTime": "ジャストインタイム",
     "provisioningMode": "アカウントプロビジョニング",

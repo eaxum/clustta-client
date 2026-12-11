@@ -727,12 +727,19 @@ const handleStudioRegister = async () => {
 // Normalizes the studio URL by ensuring it has a protocol and no trailing slash.
 const normalizeStudioUrl = (url) => {
   if (!url) return '';
-  let normalized = url.trim();
-  normalized = normalized.replace(/\/+$/, '');
+  let normalized = url.trim().replace(/\/+$/, '');
   if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
     normalized = 'https://' + normalized;
   }
-  return normalized;
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.hostname === '0.0.0.0' || parsed.hostname === '[::]' || parsed.hostname === '::') {
+      parsed.hostname = '127.0.0.1';
+    }
+    return parsed.toString().replace(/\/+$/, '');
+  } catch {
+    return normalized;
+  }
 };
 
 // Opens the privacy policy page in the browser.

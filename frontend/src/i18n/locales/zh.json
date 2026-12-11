@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "提供方发现成功。",
     "providerName": "提供方名称",
     "providerSlug": "提供方标识 (Slug)",
+    "oidcCallbackUrl": "回调 URL",
+    "oidcCallbackUrlHint": "请在您的身份提供方中注册此重定向 URI。",
     "provisioningInvitationOnly": "仅限邀请",
     "provisioningJustInTime": "即时配置 (Just in time)",
     "provisioningMode": "账户配置方式",

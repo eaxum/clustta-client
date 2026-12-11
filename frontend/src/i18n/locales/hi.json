@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "प्रदाता खोज सफल रही।",
     "providerName": "प्रदाता का नाम",
     "providerSlug": "प्रदाता स्लग",
+    "oidcCallbackUrl": "कॉलबैक URL",
+    "oidcCallbackUrlHint": "इस रीडायरेक्ट URI को अपने पहचान प्रदाता में पंजीकृत करें।",
     "provisioningInvitationOnly": "केवल आमंत्रण द्वारा",
     "provisioningJustInTime": "जस्ट इन टाइम",
     "provisioningMode": "खाता प्रोविज़निंग",

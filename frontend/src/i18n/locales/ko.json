@@ -997,6 +997,8 @@
     "providerConnectionSuccessful": "공급자 검색에 성공했습니다.",
     "providerName": "공급자 이름",
     "providerSlug": "공급자 슬러그",
+    "oidcCallbackUrl": "콜백 URL",
+    "oidcCallbackUrlHint": "이 리디렉션 URI를 ID 공급자에 등록하세요.",
     "provisioningInvitationOnly": "초대 전용",
     "provisioningJustInTime": "Just-In-Time",
     "provisioningMode": "계정 프로비저닝",

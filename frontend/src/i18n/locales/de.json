@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "Anbietererkennung erfolgreich.",
     "providerName": "Anbietername",
     "providerSlug": "Anbieter-Slug",
+    "oidcCallbackUrl": "Callback-URL",
+    "oidcCallbackUrlHint": "Registrieren Sie diese Weiterleitungs-URI bei Ihrem Identitätsanbieter.",
     "provisioningInvitationOnly": "Nur auf Einladung",
     "provisioningJustInTime": "Just-in-time",
     "provisioningMode": "Kontobereitstellung",

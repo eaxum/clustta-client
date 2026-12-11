@@ -2,7 +2,7 @@
   <div class="form-group" :class="{ 'form-group-vertical': labelTop }">
     <label v-if="label" class="form-label">{{ label }}</label>
     <div class="form-input-wrapper">
-      <div class="form-input-container">
+      <div class="form-input-container" :class="{ 'is-readonly': readonly }">
         <input ref="inputRef" :type="inputType" :value="modelValue" @input="handleInput" :disabled="disabled"
           :readonly="readonly"
           :placeholder="placeholder" class="form-input" :class="{ 'has-icon': showValidation || isSecret }" />
@@ -207,6 +207,16 @@ onMounted(() => {
 
 .form-input:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.form-input:read-only {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.form-input-container.is-readonly {
+  background-color: var(--surface-2);
   cursor: not-allowed;
 }
 

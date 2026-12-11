@@ -384,11 +384,34 @@ func LoginWithHost(username string, password string, authHost string, authMode A
 	return token, nil
 }
 
+// normalizeBrowserAuthHost rewrites unspecified bind hosts like 0.0.0.0 or [::] to 127.0.0.1 for browser redirects.
+func normalizeBrowserAuthHost(authHost string) string {
+	trimmed := strings.TrimRight(strings.TrimSpace(authHost), "/")
+	if trimmed == "" {
+		return ""
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Host == "" {
+		return trimmed
+	}
+	hostname := parsed.Hostname()
+	if hostname == "0.0.0.0" || hostname == "::" {
+		port := parsed.Port()
+		if port != "" {
+			parsed.Host = net.JoinHostPort("127.0.0.1", port)
+		} else {
+			parsed.Host = "127.0.0.1"
+		}
+	}
+	return strings.TrimRight(parsed.String(), "/")
+}
+
 // LoginWithSSO initiates SSO login by opening the system browser and waiting for the callback.
 func LoginWithSSO(authHost string, provider string, authMode AuthMode, studioId string) (Token, error) {
 	if authHost == "" {
 		authHost = DefaultAuthHost
 	}
+	authHost = normalizeBrowserAuthHost(authHost)
 	if provider == "" {
 		provider = "google"
 	}

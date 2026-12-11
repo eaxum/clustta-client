@@ -10,6 +10,26 @@
 
           <FormInput v-model="form.display_name" :label="$t('settings.providerName')" labelTop />
           <FormInput v-model="form.slug" :label="$t('settings.providerSlug')" labelTop />
+          <div class="input-section">
+            <label class="input-label">{{ $t('settings.oidcCallbackUrl') }}</label>
+            <div class="callback-url-row">
+              <div class="callback-url-input">
+                <FormInput :modelValue="callbackURL" readonly />
+              </div>
+              <ActionButton
+                class="callback-copy-btn"
+                v-tooltip="copiedCallbackURL ? $t('common.copied') : $t('common.copy')"
+                :ariaLabel="copiedCallbackURL ? $t('common.copied') : $t('common.copy')"
+                :icon="getAppIcon(copiedCallbackURL ? 'circle-check' : 'copy')"
+                :showLabel="false"
+                :useGo="copiedCallbackURL"
+                :useOutline="true"
+                :isInactive="!callbackURL"
+                :buttonFunction="copyCallbackURL"
+              />
+            </div>
+            <InputAlert :show="true" :message="$t('settings.oidcCallbackUrlHint')" type="info" />
+          </div>
           <FormInput v-model="form.issuer_url" :label="$t('settings.issuerUrl')" placeholder="https://id.example.com" labelTop />
           <FormInput v-model="form.client_id" :label="$t('settings.clientId')" labelTop />
           <FormInput v-model="form.client_secret" :label="$t('settings.clientSecret')" :placeholder="clientSecretPlaceholder" isSecret labelTop />
@@ -35,12 +55,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
+import InputAlert from '@/instances/common/components/InputAlert.vue';
+import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import FormInput from '@/instances/desktop/components/FormInput.vue';
 import { StudioService } from '@/services';
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -70,6 +92,8 @@ const error = ref('');
 const successMessage = ref('');
 const isSaving = ref(false);
 const isTesting = ref(false);
+const copiedCallbackURL = ref(false);
+let copyResetTimer = null;
 const modalContainer = ref(null);
 const studioURL = ref('');
 
@@ -79,6 +103,13 @@ const provisioningOptions = computed(() => [
 ]);
 
 const title = computed(() => form.id ? t('settings.editProvider') : t('settings.addProvider'));
+const callbackURL = computed(() => {
+  if (!studioURL.value) return '';
+  const base = studioURL.value.replace(/\/+$/, '');
+  const slug = form.slug.trim().toLowerCase();
+  const pathSlug = slug ? encodeURIComponent(slug) : '<provider-slug>';
+  return `${base}/auth/sso/${pathSlug}/callback`;
+});
 const clientSecretPlaceholder = computed(() => form.has_client_secret ? t('settings.keepExistingSecret') : '');
 const isBusy = computed(() => isSaving.value || isTesting.value);
 const canSubmit = computed(() => {
@@ -97,6 +128,20 @@ const getAppIcon = (name) => iconStore.getAppIcon(name);
 const closeModal = () => {
   if (isBusy.value) return;
   modals.closeAuthenticationProviderModal();
+};
+
+const copyCallbackURL = async () => {
+  if (!callbackURL.value) return;
+  try {
+    await navigator.clipboard.writeText(callbackURL.value);
+    copiedCallbackURL.value = true;
+    if (copyResetTimer) clearTimeout(copyResetTimer);
+    copyResetTimer = setTimeout(() => {
+      copiedCallbackURL.value = false;
+    }, 2000);
+  } catch (copyError) {
+    error.value = copyError.message || t('notifications.failedToCopy');
+  }
 };
 
 const setProvisioningMode = (mode) => {
@@ -155,6 +200,10 @@ onMounted(async () => {
     error.value = resolveError.message || String(resolveError);
   }
 });
+
+onBeforeUnmount(() => {
+  if (copyResetTimer) clearTimeout(copyResetTimer);
+});
 </script>
 
 <style scoped>
@@ -177,7 +226,8 @@ onMounted(async () => {
   justify-content: flex-start;
   width: 800px;
   min-width: 500px;
-  max-width: calc(100vw - 2rem);
+  max-width: 500px;
+  /* max-width: calc(100vw - 2rem); */
   max-height: 80vh;
 }
 
@@ -234,6 +284,21 @@ onMounted(async () => {
   color: var(--text);
   font-size: 14px;
   font-weight: 500;
+}
+
+.callback-url-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.callback-url-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.callback-copy-btn {
+  flex-shrink: 0;
 }
 
 .status-banner {

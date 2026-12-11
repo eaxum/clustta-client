@@ -995,6 +995,8 @@
     "providerConnectionSuccessful": "Обнаружение провайдера выполнено успешно.",
     "providerName": "Имя провайдера",
     "providerSlug": "Идентификатор (slug) провайдера",
+    "oidcCallbackUrl": "Callback URL",
+    "oidcCallbackUrlHint": "Зарегистрируйте этот URI перенаправления у вашего провайдера идентификации.",
     "provisioningInvitationOnly": "Только по приглашению",
     "provisioningJustInTime": "Just in time",
     "provisioningMode": "Подготовка учетных записей",

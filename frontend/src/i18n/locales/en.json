@@ -806,6 +806,8 @@
     "confirmDeleteProvider": "Delete this provider configuration? Providers with linked identities must be disabled instead.",
     "providerName": "Provider name",
     "providerSlug": "Provider slug",
+    "oidcCallbackUrl": "Callback URL",
+    "oidcCallbackUrlHint": "Register this redirect URI in your identity provider.",
     "issuerUrl": "Issuer URL",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
