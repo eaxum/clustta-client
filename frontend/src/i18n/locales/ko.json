@@ -973,7 +973,7 @@
     "cornerStyleDescription": "둥근 인터페이스 모서리와 각진 모서리 사이를 전환합니다.",
     "cornerStyles": {
       "rounded": "둥글게",
-      "square": "각지게"
+      "square": "각짐"
     },
     "defaultProvider": "기본 공급자",
     "deleteProject": "프로젝트 삭제",
@@ -1018,7 +1018,11 @@
       "light": "라이트",
       "midnight": "미드나이트",
       "paper": "페이퍼",
-      "system": "시스템"
+      "system": "시스템",
+      "amethyst": "자수정",
+      "crimson": "크림슨",
+      "espresso": "에스프레소",
+      "sky": "스카이"
     },
     "unarchiveProject": "프로젝트 보관 해제"
   },

@@ -1018,7 +1018,11 @@
       "light": "Hell",
       "midnight": "Mitternacht",
       "paper": "Papier",
-      "system": "System"
+      "system": "System",
+      "amethyst": "Amethyst",
+      "crimson": "Karmesin",
+      "espresso": "Espresso",
+      "sky": "Himmel"
     },
     "unarchiveProject": "Projekt aus dem Archiv holen"
   },

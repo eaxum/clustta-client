@@ -1,10 +1,49 @@
 <template>
   <div class="settings-component-root user-settings-page">
     <div class="settings-component-container">
-      <SettingsCard :title="$t('settings.appearance')" :items="appearanceItems">
+      <SettingsCard
+        :title="$t('settings.appearance')"
+        :items="appearanceItems"
+        @item-click="handleAppearanceItemClick"
+      >
         <template #action="{ item }">
+          <div v-if="item.id === 'theme'" class="theme-toggle-indicator">
+            <span class="theme-current-name">{{ $t(`settings.themes.${themeStore.theme}`) }}</span>
+            <img
+              class="small-icons theme-chevron"
+              :class="{ 'theme-chevron-expanded': themeExpanded }"
+              :src="getAppIcon('chevron-down')"
+              alt=""
+              aria-hidden="true"
+            >
+          </div>
           <DropDownBox
-            v-if="item.id === 'icon-scheme'"
+            v-else-if="item.id === 'text-size'"
+            :items="textSizeOptions"
+            :onSelect="selectTextSize"
+            :selectedItem="String(settingsStore.interfaceTextSize)"
+            :placeHolder="$t('settings.textSizes.small')"
+            :prioritizeSelected="false"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'interface-font'"
+            :items="INTERFACE_FONTS"
+            :onSelect="selectInterfaceFont"
+            :selectedItem="settingsStore.interfaceFont"
+            :placeHolder="'Sora'"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'corner-style'"
+            :items="cornerStyleOptions"
+            :onSelect="selectCornerStyle"
+            :selectedItem="themeStore.cornerStyle"
+            :prioritizeSelected="false"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'icon-scheme'"
             :items="iconSchemeOptions"
             :onSelect="selectIconType"
             :selectedItem="iconStore.selectedIconType"
@@ -22,97 +61,29 @@
         </template>
 
         <template #item-footer="{ item }">
-          <div v-if="item.id === 'theme'" class="appearance-footer">
-            <div
-              class="theme-grid"
-              role="radiogroup"
-              :aria-label="$t('settings.theme')"
-            >
-              <ThemePreviewCard
-                v-for="themeId in themeStore.availableThemes"
-                :key="themeId"
-                :themeId="themeId"
-                :label="$t(`settings.themes.${themeId}`)"
-                :selected="themeStore.theme === themeId"
-                @select="selectTheme"
-              />
-            </div>
-          </div>
-
-          <div v-else-if="item.id === 'text-size'" class="appearance-footer">
-            <div
-              class="option-card-grid option-card-grid-three"
-              role="radiogroup"
-              :aria-label="$t('settings.textSize')"
-            >
-              <button
-                v-for="option in textSizeOptions"
-                :key="option.size"
-                type="button"
-                class="option-card"
-                :class="{ 'option-card-selected': settingsStore.interfaceTextSize === option.size }"
-                role="radio"
-                :aria-checked="settingsStore.interfaceTextSize === option.size"
-                v-tooltip="`${option.size} px`"
-                @click="selectTextSize(option.size)"
-              >
-                <span
-                  class="option-card-sample"
-                  :style="{ fontSize: `${option.previewPx}px` }"
-                >Aa</span>
-                <span class="option-card-label">{{ $t(`settings.textSizes.${option.labelKey}`) }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div v-else-if="item.id === 'interface-font'" class="appearance-footer">
-            <div
-              class="option-card-grid option-card-grid-four"
-              role="radiogroup"
-              :aria-label="$t('settings.interfaceFont')"
-            >
-              <button
-                v-for="font in INTERFACE_FONTS"
-                :key="font.id"
-                type="button"
-                class="option-card"
-                :class="{ 'option-card-selected': settingsStore.interfaceFont === font.id }"
-                role="radio"
-                :aria-checked="settingsStore.interfaceFont === font.id"
-                @click="selectInterfaceFont(font.id)"
-              >
-                <span
-                  class="option-card-sample option-card-sample-font"
-                  :style="{ fontFamily: font.fontFamily }"
-                >Aa</span>
-                <span class="option-card-label">{{ font.name }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div v-else-if="item.id === 'corner-style'" class="appearance-footer">
-            <div
-              class="option-card-grid option-card-grid-two"
-              role="radiogroup"
-              :aria-label="$t('settings.cornerStyle')"
-            >
-              <button
-                v-for="style in CORNER_STYLE_OPTIONS"
-                :key="style.id"
-                type="button"
-                class="option-card"
-                :class="{ 'option-card-selected': themeStore.cornerStyle === style.id }"
-                role="radio"
-                :aria-checked="themeStore.cornerStyle === style.id"
-                @click="selectCornerStyle(style.id)"
-              >
-                <span
-                  class="corner-glyph"
-                  :style="{ borderRadius: style.previewRadius }"
-                  aria-hidden="true"
-                ></span>
-                <span class="option-card-label">{{ $t(`settings.cornerStyles.${style.id}`) }}</span>
-              </button>
+          <div
+            v-if="item.id === 'theme'"
+            class="theme-collapse"
+            :class="{ 'theme-collapse-expanded': themeExpanded }"
+            :inert="!themeExpanded"
+          >
+            <div class="theme-collapse-inner">
+              <div class="appearance-footer">
+                <div
+                  class="theme-grid"
+                  role="radiogroup"
+                  :aria-label="$t('settings.theme')"
+                >
+                  <ThemePreviewCard
+                    v-for="themeId in themeStore.availableThemes"
+                    :key="themeId"
+                    :themeId="themeId"
+                    :label="$t(`settings.themes.${themeId}`)"
+                    :selected="themeStore.theme === themeId"
+                    @select="selectTheme"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </template>
@@ -154,7 +125,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -169,28 +140,20 @@ import { useThemeStore } from '@/stores/theme';
 const MINIMUM_INTERFACE_TEXT_SIZE = 13;
 const MEDIUM_INTERFACE_TEXT_SIZE = 14;
 const MAXIMUM_INTERFACE_TEXT_SIZE = 15;
-const PREVIEW_TEXT_SIZE_SMALL = 16;
-const PREVIEW_TEXT_SIZE_DEFAULT = 20;
-const PREVIEW_TEXT_SIZE_LARGE = 24;
 
 const TEXT_SIZE_OPTIONS = [
-  { size: MINIMUM_INTERFACE_TEXT_SIZE, labelKey: 'small', previewPx: PREVIEW_TEXT_SIZE_SMALL },
-  { size: MEDIUM_INTERFACE_TEXT_SIZE, labelKey: 'default', previewPx: PREVIEW_TEXT_SIZE_DEFAULT },
-  { size: MAXIMUM_INTERFACE_TEXT_SIZE, labelKey: 'large', previewPx: PREVIEW_TEXT_SIZE_LARGE },
+  { size: MINIMUM_INTERFACE_TEXT_SIZE, labelKey: 'small' },
+  { size: MEDIUM_INTERFACE_TEXT_SIZE, labelKey: 'default' },
+  { size: MAXIMUM_INTERFACE_TEXT_SIZE, labelKey: 'large' },
 ];
 
 const CODE_EDITOR_TAB_SIZES = [2, 4, 8];
 const CODE_EDITOR_FONT_SIZES = [12, 13, 14, 16, 18, 20];
 const INTERFACE_FONTS = [
-  { id: 'sora', name: 'Sora', fontFamily: "'Sora', sans-serif" },
-  { id: 'inter', name: 'Inter', fontFamily: "'Inter', sans-serif" },
-  { id: 'jetbrains-mono', name: 'JetBrains Mono', fontFamily: "'JetBrains Mono', monospace" },
-  { id: 'sour-gummy', name: 'Sour Gummy', fontFamily: "'Sour Gummy', sans-serif" },
-];
-
-const CORNER_STYLE_OPTIONS = [
-  { id: 'rounded', previewRadius: '10px' },
-  { id: 'square', previewRadius: '0px' },
+  { id: 'sora', name: 'Sora', selectionValue: 'sora' },
+  { id: 'inter', name: 'Inter', selectionValue: 'inter' },
+  { id: 'jetbrains-mono', name: 'JetBrains Mono', selectionValue: 'jetbrains-mono' },
+  { id: 'sour-gummy', name: 'Sour Gummy', selectionValue: 'sour-gummy' },
 ];
 
 const iconStore = useIconStore();
@@ -202,7 +165,19 @@ const { t, currentLanguage, languageNames, setLocale, getLocaleCode } = useLocal
 const availableLanguages = computed(() => Object.values(languageNames));
 const currentLanguageName = computed(() => currentLanguage.value);
 const codeEditorPreferences = computed(() => settingsStore.codeEditorPreferences);
-const textSizeOptions = TEXT_SIZE_OPTIONS;
+const themeExpanded = ref(false);
+
+const textSizeOptions = computed(() => TEXT_SIZE_OPTIONS.map((option) => ({
+  id: String(option.size),
+  name: t(`settings.textSizes.${option.labelKey}`),
+  selectionValue: String(option.size),
+})));
+
+const cornerStyleOptions = computed(() => themeStore.availableCornerStyles.map((style) => ({
+  id: style,
+  name: t(`settings.cornerStyles.${style}`),
+  selectionValue: style,
+})));
 
 const iconSchemeOptions = computed(() => iconStore.iconTypes.map((iconType) => ({
   id: iconType,
@@ -232,6 +207,8 @@ const appearanceItems = computed(() => [
     icon: themeIcon.value,
     label: t('settings.theme'),
     description: t('settings.themeDescription'),
+    clickable: true,
+    expanded: themeExpanded.value,
   },
   {
     id: 'text-size',
@@ -310,6 +287,11 @@ const selectLanguage = async (languageName) => {
 
 const selectTheme = (themeId) => themeStore.setTheme(themeId);
 const selectCornerStyle = (style) => themeStore.setCornerStyle(style);
+const handleAppearanceItemClick = (item) => {
+  if (item.id === 'theme') {
+    themeExpanded.value = !themeExpanded.value;
+  }
+};
 
 const selectInterfaceFont = async (font) => {
   try {
@@ -342,110 +324,55 @@ onMounted(() => settingsStore.initializeCodeEditorPreferences());
 </script>
 
 <style scoped>
+.theme-toggle-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-size: var(--font-size-compact);
+}
+
+.theme-current-name {
+  line-height: 1.2;
+}
+
+.theme-chevron {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  transition: transform var(--motion-duration-standard) ease;
+}
+
+.theme-chevron-expanded {
+  transform: rotate(180deg);
+}
+
+.theme-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--motion-duration-layout) var(--motion-easing-layout),
+    opacity var(--motion-duration-standard) ease;
+}
+
+.theme-collapse-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.theme-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .appearance-footer {
   padding: 0.25rem 1rem 1rem;
 }
 
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 188px));
-  gap: 0.85rem 0.75rem;
-}
-
-.option-card-grid {
-  display: grid;
-  gap: 0.65rem;
-}
-
-.option-card-grid-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.option-card-grid-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.option-card-grid-four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.option-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 76px;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--normal-radius);
-  border: 1.5px solid var(--border);
-  background-color: var(--surface-2);
-  color: var(--text);
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color var(--motion-duration-fast) ease,
-    background-color var(--motion-duration-fast) ease;
-}
-
-.option-card:hover {
-  border-color: var(--border-strong);
-  background-color: var(--surface-3);
-}
-
-.option-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.option-card-selected,
-.option-card-selected:hover {
-  border-color: var(--accent);
-  background-color: var(--selected-soft);
-}
-
-.option-card-sample {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text);
-}
-
-.option-card-sample-font {
-  font-size: 22px;
-}
-
-.option-card-label {
-  font-size: var(--font-size-compact);
-  font-weight: 400;
-  color: var(--text-muted);
-  line-height: 1.25;
-}
-
-.option-card-selected .option-card-label {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.corner-glyph {
-  display: block;
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--text);
-  background-color: var(--surface-1);
-  box-sizing: border-box;
-}
-
-.option-card-selected .corner-glyph {
-  border-color: var(--accent);
-}
-
-@media (max-width: 680px) {
-  .option-card-grid-four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fill, minmax(112px, 132px));
+  gap: 0.75rem 0.6rem;
 }
 
 @media (max-width: 480px) {

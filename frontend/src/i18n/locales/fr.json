@@ -962,10 +962,10 @@
     "columns": "Colonnes",
     "confirmDeleteProvider": "Supprimer cette configuration de fournisseur ? Les fournisseurs liés à des identités doivent plutôt être désactivés.",
     "cornerStyle": "Angles",
-    "cornerStyleDescription": "Basculer entre des bords d'interface arrondis et carrés.",
+    "cornerStyleDescription": "Basculer entre des bords d’interface arrondis et nets.",
     "cornerStyles": {
       "rounded": "Arrondis",
-      "square": "Carrés"
+      "square": "Net"
     },
     "defaultProvider": "Fournisseur par défaut",
     "deleteIgnorePresetMessage": "Cela supprimera définitivement ce préréglage de liste d'exclusion enregistré.",
@@ -1018,7 +1018,11 @@
       "light": "Clair",
       "midnight": "Minuit",
       "paper": "Papier",
-      "system": "Système"
+      "system": "Système",
+      "amethyst": "Améthyste",
+      "crimson": "Cramoisi",
+      "espresso": "Espresso",
+      "sky": "Ciel"
     },
     "unarchiveProject": "Désarchiver le projet"
   },

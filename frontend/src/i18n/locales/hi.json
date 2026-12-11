@@ -962,10 +962,10 @@
     "columns": "कॉलम",
     "confirmDeleteProvider": "यह प्रदाता कॉन्फ़िगरेशन हटाएं? लिंक की गई पहचान वाले प्रदाताओं को इसके बजाय अक्षम किया जाना चाहिए।",
     "cornerStyle": "किनारे",
-    "cornerStyleDescription": "गोल और चौकोर इंटरफ़ेस किनारों के बीच स्विच करें।",
+    "cornerStyleDescription": "गोल और तीखे इंटरफ़ेस किनारों के बीच स्विच करें।",
     "cornerStyles": {
       "rounded": "गोल",
-      "square": "चौकोर"
+      "square": "तीखे"
     },
     "defaultProvider": "डिफ़ॉल्ट प्रदाता",
     "deleteIgnorePresetMessage": "यह इस सहेजे गए इग्नोर सूची प्रीसेट को स्थायी रूप से हटा देगा।",
@@ -1018,7 +1018,11 @@
       "light": "लाइट",
       "midnight": "मिडनाइट",
       "paper": "पेपर",
-      "system": "सिस्टम"
+      "system": "सिस्टम",
+      "amethyst": "एमेथिस्ट",
+      "crimson": "क्रिमसन",
+      "espresso": "एस्प्रेसो",
+      "sky": "आसमानी"
     },
     "unarchiveProject": "प्रोजेक्ट अनआर्काइव करें"
   },

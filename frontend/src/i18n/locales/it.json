@@ -962,10 +962,10 @@
     "columns": "Colonne",
     "confirmDeleteProvider": "Eliminare questa configurazione del provider? I provider con identità collegate devono invece essere disattivati.",
     "cornerStyle": "Bordi",
-    "cornerStyleDescription": "Passa tra bordi dell'interfaccia arrotondati e squadrati.",
+    "cornerStyleDescription": "Passa tra bordi dell’interfaccia arrotondati e netti.",
     "cornerStyles": {
       "rounded": "Arrotondati",
-      "square": "Squadrati"
+      "square": "Netti"
     },
     "defaultProvider": "Provider predefinito",
     "deleteIgnorePresetMessage": "Questo rimuoverà permanentemente questo preset salvato della lista di esclusione.",
@@ -1018,7 +1018,11 @@
       "light": "Chiaro",
       "midnight": "Mezzanotte",
       "paper": "Carta",
-      "system": "Sistema"
+      "system": "Sistema",
+      "amethyst": "Ametista",
+      "crimson": "Cremisi",
+      "espresso": "Espresso",
+      "sky": "Cielo"
     },
     "unarchiveProject": "Rimuovi dall'archivio"
   },

@@ -15,7 +15,16 @@
       class="settings-section-card-content settings-card-content"
     >
       <template v-for="(item, index) in items" :key="item.id">
-        <div class="settings-card-item">
+        <div
+          class="settings-card-item"
+          :class="{ 'settings-card-item-clickable': item.clickable }"
+          :role="item.clickable ? 'button' : undefined"
+          :tabindex="item.clickable ? 0 : undefined"
+          :aria-expanded="item.clickable ? Boolean(item.expanded) : undefined"
+          @click="item.clickable && $emit('item-click', item)"
+          @keydown.enter.prevent="item.clickable && $emit('item-click', item)"
+          @keydown.space.prevent="item.clickable && $emit('item-click', item)"
+        >
           <div v-if="item.icon" class="settings-card-icon">
             <slot name="icon" :item="item">
               <img
@@ -73,6 +82,8 @@ defineProps({
     required: true,
   },
 });
+
+defineEmits(['item-click']);
 </script>
 
 <style scoped>
@@ -107,6 +118,21 @@ defineProps({
   padding: .45rem 1rem;
   color: var(--text);
   box-sizing: border-box;
+}
+
+.settings-card-item-clickable {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--motion-duration-fast) ease;
+}
+
+.settings-card-item-clickable:hover {
+  background-color: var(--hover);
+}
+
+.settings-card-item-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .settings-card-icon {

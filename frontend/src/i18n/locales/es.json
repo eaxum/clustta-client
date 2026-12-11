@@ -962,10 +962,10 @@
     "columns": "Columnas",
     "confirmDeleteProvider": "¿Eliminar esta configuración de proveedor? Los proveedores con identidades vinculadas deben desactivarse en su lugar.",
     "cornerStyle": "Bordes",
-    "cornerStyleDescription": "Cambia entre bordes redondeados y cuadrados en la interfaz.",
+    "cornerStyleDescription": "Cambia entre bordes redondeados y rectos en la interfaz.",
     "cornerStyles": {
       "rounded": "Redondeados",
-      "square": "Cuadrados"
+      "square": "Recto"
     },
     "defaultProvider": "Proveedor predeterminado",
     "deleteIgnorePresetMessage": "Esto eliminará permanentemente este preajuste guardado de lista de exclusión.",
@@ -1018,7 +1018,11 @@
       "light": "Claro",
       "midnight": "Medianoche",
       "paper": "Papel",
-      "system": "Sistema"
+      "system": "Sistema",
+      "amethyst": "Amatista",
+      "crimson": "Carmesí",
+      "espresso": "Espresso",
+      "sky": "Cielo"
     },
     "unarchiveProject": "Desarchivar proyecto"
   },

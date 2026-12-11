@@ -313,7 +313,7 @@ const themePalette = computed(() => buildPalette(props.themeId));
 }
 
 .theme-mock-line {
-  width: 66%;
+  width:78%;
   height: 4.5px;
   border-radius: var(--tiny-radius);
   background-color: var(--text-muted);
@@ -321,14 +321,14 @@ const themePalette = computed(() => buildPalette(props.themeId));
 }
 
 .theme-mock-line-short {
-  width: 48%;
+  width: 78%;
 }
 
 .theme-mock-pill {
   display: flex;
   align-items: center;
   gap: 5px;
-  width: 62%;
+  width: 100%;
   padding: 4px 7px;
   border-radius: var(--tiny-radius);
   background-color: var(--selected-soft);

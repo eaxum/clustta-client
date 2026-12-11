@@ -1018,7 +1018,11 @@
       "light": "浅色",
       "midnight": "午夜",
       "paper": "纸张",
-      "system": "跟随系统"
+      "system": "跟随系统",
+      "amethyst": "紫水晶",
+      "crimson": "深红",
+      "espresso": "浓缩咖啡",
+      "sky": "晴空"
     },
     "unarchiveProject": "取消归档项目"
   },

@@ -962,10 +962,10 @@
     "columns": "カラム",
     "confirmDeleteProvider": "このプロバイダー設定を削除しますか？リンクされた ID があるプロバイダーは、代わりに無効化する必要があります。",
     "cornerStyle": "角の形状",
-    "cornerStyleDescription": "UI の角を丸くするか四角にするかを切り替えます。",
+    "cornerStyleDescription": "UI の丸角とシャープな角を切り替えます。",
     "cornerStyles": {
       "rounded": "丸角",
-      "square": "直角"
+      "square": "シャープ"
     },
     "defaultProvider": "デフォルトプロバイダー",
     "deleteIgnorePresetMessage": "保存された除外リストのプリセットを完全に削除します。",
@@ -1018,7 +1018,11 @@
       "light": "ライト",
       "midnight": "ミッドナイト",
       "paper": "ペーパー",
-      "system": "システム"
+      "system": "システム",
+      "amethyst": "アメジスト",
+      "crimson": "クリムゾン",
+      "espresso": "エスプレッソ",
+      "sky": "スカイ"
     },
     "unarchiveProject": "プロジェクトのアーカイブを解除"
   },

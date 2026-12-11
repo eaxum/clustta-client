@@ -716,6 +716,10 @@
       "blush": "Blush",
       "paper": "Paper",
       "forest": "Forest",
+      "amethyst": "Amethyst",
+      "crimson": "Crimson",
+      "espresso": "Espresso",
+      "sky": "Sky",
       "classic-light": "Classic Light",
       "classic-dark": "Classic Dark"
     },
@@ -736,10 +740,10 @@
     "interfaceFont": "Interface font",
     "interfaceFontDescription": "Choose the font used throughout the interface.",
     "cornerStyle": "Edges",
-    "cornerStyleDescription": "Switch between rounded and square interface edges.",
+    "cornerStyleDescription": "Switch between rounded and sharp interface edges.",
     "cornerStyles": {
       "rounded": "Rounded",
-      "square": "Square"
+      "square": "Sharp"
     },
     "tints": {
       "default": "Blackberry",
