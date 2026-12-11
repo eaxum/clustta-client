@@ -52,9 +52,9 @@ const formatValue = (value) => Array.isArray(value) ? value.join(', ') : String(
 <style scoped>
 .data-table {
   width: 100%;
+  box-sizing: border-box;
   overflow: hidden;
-  outline: var(--transparent-line);
-  outline-offset: -1px;
+  border: 1px solid var(--border);
   border-radius: var(--large-radius);
 }
 
@@ -62,8 +62,6 @@ const formatValue = (value) => Array.isArray(value) ? value.join(', ') : String(
   width: 100%;
   max-height: var(--table-max-height);
   overflow: auto;
-  scrollbar-color: var(--surface-5) transparent;
-  scrollbar-width: thin;
 }
 
 table {
@@ -88,24 +86,30 @@ th {
   top: 0;
   z-index: 1;
   background-color: var(--bg);
-  color: var(--surface-5);
+  color: var(--text);
   font-size: .75rem;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 td {
-  border-top: 1px solid var(--surface-3);
+  border-top: 1px solid var(--border);
   font-size: .875rem;
 }
 
 .table-scroll::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+.table-scroll::-webkit-scrollbar-track,
+.table-scroll::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .table-scroll::-webkit-scrollbar-thumb {
   border-radius: var(--small-radius);
-  background-color: var(--surface-5);
+  background-color: var(--surface-4);
 }
 </style>

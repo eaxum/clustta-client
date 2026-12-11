@@ -410,6 +410,18 @@ onMounted(() => {
   min-width: 600px;
   max-width: 900px;
   box-sizing: border-box;
+  color: var(--text);
+}
+
+.general-container :deep(.general-button.colored) {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.general-container :deep(.general-button.colored.item-inactive) {
+  background-color: var(--surface-2);
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .step-content {
@@ -480,7 +492,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -512,7 +524,7 @@ onMounted(() => {
 
 .summary-label {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .loading-state,
@@ -524,7 +536,7 @@ onMounted(() => {
   justify-content: center;
   padding: 48px;
   gap: 16px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   width: 100%;
 }
 
@@ -541,11 +553,11 @@ onMounted(() => {
 }
 
 .permission-message {
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .inline-error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .sync-preview-scroll {
@@ -595,6 +607,6 @@ onMounted(() => {
 .empty-text {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text);
 }
 </style>

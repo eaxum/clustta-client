@@ -2,7 +2,7 @@
   <div class="modal-container large-modal" v-esc="closeModal">
     <HeaderArea :title="'Asset Type Mapping'" :icon="'extension'" />
 
-    <div class="general-container">
+    <div class="general-container app-scrollbar">
       <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
         <span>Loading...</span>
@@ -24,7 +24,8 @@
         <DataTable :columns="mappingColumns" :rows="externalAssetTypes" maxHeight="300px">
           <template #cell-asset_type="{ row: assetType }">
             <div class="mapping-cell">
-                <img :src="getAssetTypeIcon(assetType.id)" alt="" class="row-icon small-icons" :class="{ 'no-filter': mappings[assetType.id] }" />
+                <img :src="mappedTemplateIcons[assetType.id] || getAppIcon('file')" alt="" class="row-icon small-icons"
+                  :class="{ 'no-filter': mappedTemplateIcons[assetType.id] }" />
                 <span class="type-name">{{ assetType.name }}</span>
             </div>
           </template>
@@ -37,7 +38,7 @@
 
         <!-- Unmapped Warning -->
         <div v-if="unmappedCount > 0" class="warning-banner">
-          <img :src="getAppIcon('alert')" alt="" class="warning-icon" />
+          <img :src="getAppIcon('alert')" alt="" class="warning-icon small-icons" />
           <span>{{ unmappedCount }} asset type{{ unmappedCount > 1 ? 's' : '' }} not mapped. Unmapped types won't create files during sync.</span>
         </div>
         
@@ -103,6 +104,10 @@ const integrationName = computed(() => {
 const templates = computed(() => {
   return templateStore.getTemplates || [];
 });
+
+const mappedTemplateIcons = computed(() => Object.fromEntries(
+  Object.entries(mappings.value).map(([assetTypeId, templateId]) => [assetTypeId, templateStore.getAssetTypeIcon(templateId)]),
+));
 
 const templateOptions = computed(() => {
   return templates.value.map(t => ({
@@ -191,16 +196,6 @@ const getAppIcon = (iconName) => {
   return iconStore.getAppIcon(iconName);
 };
 
-// Gets the icon for a asset type based on its mapped template extension.
-const getAssetTypeIcon = (assetTypeId) => {
-  const templateId = mappings.value[assetTypeId];
-  if (!templateId) return getAppIcon('file');
-  const template = templates.value.find(t => t.id === templateId);
-  if (!template?.extension) return getAppIcon('file');
-  const ext = template.extension.replace('.', '').toLowerCase();
-  return `/file-icons/${ext}.svg`;
-};
-
 // Gets the currently selected template name for a asset type.
 const getSelectedTemplateName = (assetTypeId) => {
   const templateId = mappings.value[assetTypeId];
@@ -280,22 +275,8 @@ onMounted(async () => {
   gap: 1rem;
   padding: 1rem;
   overflow-y: auto;
-  overflow: hidden;
   width: 500px;
   max-width: 500px;
-}
-
-.general-container::-webkit-scrollbar {
-  width: 4px;
-}
-
-.general-container::-webkit-scrollbar-thumb {
-  border-radius: var(--small-radius);
-  background-color: var(--surface-5);
-}
-
-.general-container::-webkit-scrollbar-track {
-  border-radius: var(--small-radius);
 }
 
 .loading-state {
@@ -373,11 +354,11 @@ onMounted(async () => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background-color: rgba(255, 193, 7, 0.1);
-  border: 1px solid var(--attention);
+  background-color: color-mix(in oklch, var(--warning) 10%, transparent);
+  border: 1px solid var(--warning);
   border-radius: var(--small-radius);
   font-size: 0.875rem;
-  color: var(--attention);
+  color: var(--text);
 }
 
 .warning-icon {

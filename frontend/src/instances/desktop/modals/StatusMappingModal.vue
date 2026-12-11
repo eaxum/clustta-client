@@ -2,7 +2,7 @@
   <div class="modal-container large-modal" v-esc="closeModal">
     <HeaderArea :title="'Status Mapping'" :icon="'clock'" />
 
-    <div class="general-container">
+    <div class="general-container app-scrollbar">
       <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
         <span>Loading...</span>
@@ -10,14 +10,14 @@
 
       <!-- No Statuses Warning -->
       <div v-else-if="localStatuses.length === 0" class="empty-state">
-        <img :src="getAppIcon('warning')" alt="" class="empty-icon" />
+        <img :src="getAppIcon('alert')" alt="" class="empty-icon large-icons" />
         <span class="empty-title">No Statuses Found</span>
         <span class="empty-description">Create statuses in your project before mapping them to the external integration.</span>
       </div>
 
       <!-- No External Statuses Warning -->
       <div v-else-if="externalStatusOptions.length === 0" class="empty-state">
-        <img :src="getAppIcon('warning')" alt="" class="empty-icon" />
+        <img :src="getAppIcon('alert')" alt="" class="empty-icon large-icons" />
         <span class="empty-title">{{ $t('integrations.noExternalStatusesTitle') }}</span>
         <span class="empty-description">{{ $t('integrations.noExternalStatusesDescription', { name: integrationName }) }}</span>
       </div>
@@ -46,7 +46,7 @@
 
         <!-- Unmapped Info -->
         <div v-if="unmappedCount > 0" class="warning-banner">
-          <img :src="getAppIcon('alert')" alt="" class="warning-icon" />
+          <img :src="getAppIcon('alert')" alt="" class="warning-icon small-icons" />
           <span>{{ unmappedCount }} status{{ unmappedCount > 1 ? 'es' : '' }} not mapped. Unmapped statuses won't be pushed on checkpoint.</span>
         </div>
       </div>
@@ -232,19 +232,6 @@ onMounted(async () => {
   max-width: 500px;
 }
 
-.general-container::-webkit-scrollbar {
-  width: 4px;
-}
-
-.general-container::-webkit-scrollbar-thumb {
-  border-radius: var(--small-radius);
-  background-color: var(--surface-5);
-}
-
-.general-container::-webkit-scrollbar-track {
-  border-radius: var(--small-radius);
-}
-
 .loading-state {
   display: flex;
   align-items: center;
@@ -276,7 +263,7 @@ onMounted(async () => {
 
 .empty-description {
   font-size: 0.875rem;
-  color: var(--surface-5);
+  color: var(--text-muted);
 }
 
 .mapping-content {
@@ -321,11 +308,11 @@ onMounted(async () => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background-color: rgba(255, 193, 7, 0.1);
-  border: 1px solid var(--attention);
+  background-color: color-mix(in oklch, var(--warning) 10%, transparent);
+  border: 1px solid var(--warning);
   border-radius: var(--small-radius);
   font-size: 0.875rem;
-  color: var(--attention);
+  color: var(--text);
 }
 
 .warning-icon {

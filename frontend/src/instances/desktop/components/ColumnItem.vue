@@ -25,11 +25,29 @@
     <template v-else>
       <div class="column-item-meta">
         <img
+          v-if="settingsStore.showTypeIcons"
           class="column-item-icon small-icons"
-          :class="{ 'no-filter': hasResolvedIcon }"
-          :src="displayIcon"
-          @error="handleIconError"
+          :src="getAppIcon(typeIcon)"
+          alt=""
         />
+        <template v-if="!isCollection && settingsStore.showFileTypeIcons">
+          <img
+            v-if="fileIcon"
+            :key="fileIcon"
+            class="column-item-icon small-icons no-filter"
+            :src="fileIcon"
+            alt=""
+            @error="failedFileIcon = $event.target.getAttribute('src')"
+          />
+          <img
+            v-else
+            :key="fileTypeIcon"
+            class="column-item-icon small-icons"
+            :src="fileTypeIcon"
+            alt=""
+            @error.once="$event.target.src = getAppIcon('file')"
+          />
+        </template>
         <span class="column-item-name" v-tooltip="tooltip">{{ displayName }}</span>
       </div>
 
@@ -64,6 +82,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { getFileTypeIcon } from '@/composables/useAssetThumbnail';
 import ExportDragHandle from '@/instances/common/components/ExportDragHandle.vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import RenameInput from '@/instances/desktop/components/RenameInput.vue';
@@ -73,6 +92,7 @@ import { useCommonStore } from '@/stores/common';
 import { useDndStore } from '@/stores/dnd';
 import { useIconStore } from '@/stores/icons';
 import { usePlatformStore } from '@/stores/platform';
+import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
 
 const props = defineProps({
@@ -89,11 +109,11 @@ const commonStore = useCommonStore();
 const dndStore = useDndStore();
 const iconStore = useIconStore();
 const platformStore = usePlatformStore();
+const settingsStore = useSettingsStore();
 const stage = useStageStore();
 const { t } = useI18n();
 const editableName = ref(props.item.name || '');
-const resolvedIcon = ref('');
-let iconLoadVersion = 0;
+const failedFileIcon = ref('');
 
 const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 const itemType = computed(() => props.item.type || props.item.item_type || '');
@@ -109,17 +129,18 @@ const fileDropTargetId = computed(() => {
 });
 const isDropTarget = computed(() => dndStore.targetItemId === props.item.id && !dndStore.targetContainerElement);
 const extension = computed(() => isCollection.value ? '' : props.item.extension || '');
-const explicitIcon = computed(() => {
-  if (isCollection.value) {
-    return getAppIcon(props.item.collection_type_icon || props.item.icon || 'folder');
+const typeIcon = computed(() => {
+  if (!isCollection.value) {
+    return itemType.value === 'untracked_asset' ? 'generic' : props.item.asset_type_icon || 'generic';
   }
-  return props.item.icon || '';
+  const icon = props.item.collection_type_icon;
+  return itemType.value === 'untracked_collection' || !icon || icon === 'generic' ? 'folder' : icon;
 });
-const fallbackIcon = computed(() => {
-  return getAppIcon(isCollection.value ? 'folder' : props.item.asset_type_icon || 'file');
+const fileIcon = computed(() => {
+  const icon = props.item.icon;
+  return icon === failedFileIcon.value ? '' : icon;
 });
-const displayIcon = computed(() => resolvedIcon.value || explicitIcon.value || fallbackIcon.value);
-const hasResolvedIcon = computed(() => !!(resolvedIcon.value || explicitIcon.value));
+const fileTypeIcon = computed(() => getAppIcon(getFileTypeIcon(props.item)));
 const tooltip = computed(() => {
   return props.item.file_path || props.item.collection_path || props.item.asset_path || props.item.name || '';
 });
@@ -179,25 +200,9 @@ const handleStateAction = () => {
   emit('stateAction', props.item);
 };
 
-const handleIconError = (event) => {
-  event.target.src = '/file-icons/default.svg';
-};
-
-const loadIcon = async () => {
-  const loadVersion = ++iconLoadVersion;
-  resolvedIcon.value = '';
-  if (explicitIcon.value || !extension.value) return;
-
-  const iconPath = await iconStore.getIcon(extension.value.toLowerCase().replace(/^\./, ''));
-  if (loadVersion === iconLoadVersion) {
-    resolvedIcon.value = iconPath || '/file-icons/default.svg';
-  }
-};
-
 watch(() => props.editing, (editing) => {
   if (editing) editableName.value = props.item.name || '';
 });
-watch(() => `${extension.value}:${explicitIcon.value}`, loadIcon, { immediate: true });
 </script>
 
 <style scoped>

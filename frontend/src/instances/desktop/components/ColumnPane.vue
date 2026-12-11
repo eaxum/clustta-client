@@ -179,8 +179,6 @@ const setItemRef = (itemId, element) => {
   gap: .35rem;
   overflow-y: auto;
   padding: .5rem 0;
-  scrollbar-color: var(--surface-4) transparent;
-  scrollbar-width: thin;
 }
 
 .column-pane-scroll :deep(.virtua-skeleton-container) {
@@ -189,6 +187,12 @@ const setItemRef = (itemId, element) => {
 
 .column-pane-scroll::-webkit-scrollbar {
   width: 6px;
+  background: transparent;
+}
+
+.column-pane-scroll::-webkit-scrollbar-track,
+.column-pane-scroll::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .column-pane-scroll::-webkit-scrollbar-thumb {

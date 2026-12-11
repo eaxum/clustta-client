@@ -58,9 +58,11 @@
             </div>
 
             <div v-if="mappingCapabilities.taskOutputs" class="task-output-section">
-              <button type="button" class="task-output-toggle" @click="toggleTaskOutputs(template.id)">
-                <img :src="getAppIcon(isTaskOutputExpanded(template.id) ? 'collapse-up' : 'collapse-down')" alt="" />
+              <button type="button" class="task-output-toggle" :aria-expanded="isTaskOutputExpanded(template.id)"
+                @click="toggleTaskOutputs(template.id)">
+                <img :src="getAppIcon('chevron-down')" alt="" class="task-output-chevron" />
                 <span>Task outputs</span>
+                <span class="task-output-divider" aria-hidden="true"></span>
                 <span class="task-output-count">{{ configuredTaskOutputCount(template) }}/{{ getTemplateTaskTypes(template).length }}</span>
               </button>
 
@@ -78,7 +80,6 @@
                     @update:modelValue="setTaskOutputEnabled(template, taskType.name, $event)"
                   />
                   <span class="task-output-name">{{ taskType.name }}</span>
-                  <span class="task-output-arrow">-&gt;</span>
                   <input
                     type="text"
                     class="task-output-input"
@@ -615,24 +616,37 @@ onMounted(async () => {
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.35rem 0;
+  padding: 0.25rem 0.5rem;
   border: 0;
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
 }
 
-.task-output-toggle img {
-  width: 14px;
-  height: 14px;
+.task-output-chevron {
+  width: 10px;
+  height: 10px;
+  opacity: .65;
+  filter: invert(calc(1 - var(--icon-invert)));
+  transform: rotate(-90deg);
+  transition: transform .15s ease;
+}
+
+.task-output-toggle[aria-expanded="true"] .task-output-chevron {
+  transform: rotate(0);
+}
+
+.task-output-divider {
+  flex: 1;
+  height: 1px;
+  background-color: var(--border);
 }
 
 .task-output-count {
-  margin-left: auto;
-  color: var(--text);
-  opacity: 0.6;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
@@ -648,20 +662,15 @@ onMounted(async () => {
 
 .task-output-row {
   display: grid;
-  grid-template-columns: 24px minmax(120px, 1fr) auto minmax(220px, 2fr);
+  grid-template-columns: 24px minmax(120px, 1fr) minmax(220px, 2fr);
   align-items: center;
   gap: 0.5rem;
 }
 
 .task-output-name,
-.task-output-arrow,
 .task-output-empty {
   color: var(--text);
   font-size: 0.75rem;
-}
-
-.task-output-arrow {
-  opacity: 0.6;
 }
 
 .task-output-input {
