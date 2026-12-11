@@ -135,21 +135,18 @@ const activePage = computed(() => {
   min-height: 100%;
 }
 
-.settings-page-content,
-.settings-page-content * {
-  scrollbar-color: var(--surface-4) transparent;
-  scrollbar-width: thin;
-}
-
 .settings-page-content::-webkit-scrollbar,
 .settings-page-content *::-webkit-scrollbar {
   width: 6px !important;
   height: 6px !important;
+  background: transparent !important;
 }
 
 .settings-page-content::-webkit-scrollbar-track,
-.settings-page-content *::-webkit-scrollbar-track {
-  background-color: transparent !important;
+.settings-page-content *::-webkit-scrollbar-track,
+.settings-page-content::-webkit-scrollbar-corner,
+.settings-page-content *::-webkit-scrollbar-corner {
+  background: transparent !important;
 }
 
 .settings-page-content::-webkit-scrollbar-thumb,

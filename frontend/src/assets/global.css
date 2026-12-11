@@ -226,6 +226,14 @@
   --font-family-interface: 'Sour Gummy', sans-serif;
 }
 
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}
+
 :root[data-corner-style="square"] {
   --tiny-radius: 0px;
   --small-radius: 0px;

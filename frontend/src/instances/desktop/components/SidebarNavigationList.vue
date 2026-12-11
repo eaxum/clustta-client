@@ -100,16 +100,16 @@ const handleNavigationKeydown = (event, pageId) => {
 	overflow-x: hidden;
 	overflow-y: auto;
 	padding: 0 .2rem .75rem 0;
-	scrollbar-color: var(--surface-4) transparent;
-	scrollbar-width: thin;
 }
 
 .sidebar-navigation-list::-webkit-scrollbar {
 	width: 6px;
+	background: transparent;
 }
 
-.sidebar-navigation-list::-webkit-scrollbar-track {
-	background-color: transparent;
+.sidebar-navigation-list::-webkit-scrollbar-track,
+.sidebar-navigation-list::-webkit-scrollbar-corner {
+	background: transparent;
 }
 
 .sidebar-navigation-list::-webkit-scrollbar-thumb {
