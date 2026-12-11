@@ -8,9 +8,9 @@
 
     <div class="sso-buttons">
       <button v-for="provider in resolvedProviders" :key="provider.slug" class="sso-button" @click="handleSSO(provider.slug)" :disabled="isLoading">
-        <img v-if="activeProvider !== provider.slug && providerLogo(provider.slug)" class="sso-icon" :class="{ 'apple-icon': provider.slug === 'apple' }" :src="providerLogo(provider.slug)" :alt="provider.display_name" />
-        <ActionButton v-else-if="activeProvider === provider.slug" :icon="getAppIcon('loading')" :isLoading="true" :showLabel="false" :noFilter="true" />
-        <ActionButton v-else :icon="getAppIcon('key')" :showLabel="false" :noFilter="true" />
+        <span v-if="activeProvider === provider.slug" class="sso-icon token-icon loading-icon" :style="iconMaskStyle('loading')" aria-hidden="true"></span>
+        <img v-else-if="providerLogo(provider.slug)" class="sso-icon" :class="{ 'apple-icon': provider.slug === 'apple' }" :src="providerLogo(provider.slug)" :alt="provider.display_name" />
+        <span v-else class="sso-icon token-icon" :style="iconMaskStyle('key')" aria-hidden="true"></span>
         <span>{{ provider.display_name }}</span>
       </button>
     </div>
@@ -21,9 +21,6 @@
 
 // imports
 import { computed, ref } from 'vue';
-
-// components
-import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 
 // services
 import { AuthService } from '@/services';
@@ -56,6 +53,7 @@ const cloudProviders = [
   { slug: 'microsoft', display_name: 'Microsoft' },
   { slug: 'apple', display_name: 'Apple' },
 ];
+const brandLogoSlugs = new Set(['google', 'microsoft', 'apple', 'discord']);
 
 // computed properties
 const resolvedProviders = computed(() => {
@@ -70,13 +68,13 @@ const resolvedProviders = computed(() => {
 
 // methods
 
-// Returns the app icon for the given icon name.
-const getAppIcon = (iconName) => {
-  return iconStore.getAppIcon(iconName);
-};
+// Masks the app icon so it is painted with the button's themed text color.
+const iconMaskStyle = (iconName) => ({
+  '--icon-url': `url(${iconStore.getAppIcon(iconName)})`,
+});
 
 const providerLogo = (slug) => {
-  if (!cloudProviders.some((provider) => provider.slug === slug)) return '';
+  if (!brandLogoSlugs.has(slug)) return '';
   return `/brand-logos/${slug}.svg`;
 };
 
@@ -167,6 +165,25 @@ const handleSSO = async (provider) => {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
+}
+
+.token-icon {
+  background-color: currentColor;
+  -webkit-mask: var(--icon-url) center / contain no-repeat;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+
+.loading-icon {
+  animation: loadingRotate .5s linear infinite;
+}
+
+@keyframes loadingRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .apple-icon {

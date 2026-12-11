@@ -1002,7 +1002,6 @@
     "provisioningMode": "계정 프로비저닝",
     "searchProjects": "프로젝트 검색",
     "selectProvider": "공급자 선택",
-    "testConnection": "연결 테스트",
     "textSizes": {
       "default": "기본값",
       "large": "크게",

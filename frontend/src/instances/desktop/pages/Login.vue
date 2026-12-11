@@ -535,7 +535,8 @@ onMounted(async () => {
   if (queryUrl) {
     studioUrl.value = queryUrl;
     connectedServerName.value = queryName || queryUrl;
-    loginMode.value = 'studio-login';
+    // Stay on the connect step until the live studio policy is fetched.
+    loginMode.value = 'studio-connect';
     await connectToServer();
   }
 })

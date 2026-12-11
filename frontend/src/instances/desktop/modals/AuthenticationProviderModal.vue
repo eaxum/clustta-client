@@ -5,7 +5,8 @@
     <div class="general-container">
       <div class="provider-modal-container">
         <div class="provider-modal-body">
-          <div v-if="error" class="error-banner">{{ error }}</div>
+          <div v-if="error" class="status-banner error-banner">{{ error }}</div>
+          <div v-else-if="successMessage" class="status-banner success-banner">{{ successMessage }}</div>
 
           <FormInput v-model="form.display_name" :label="$t('settings.providerName')" labelTop />
           <FormInput v-model="form.slug" :label="$t('settings.providerSlug')" labelTop />
@@ -26,7 +27,7 @@
       </div>
       <div class="pop-up-actions provider-modal-footer">
         <GeneralButton :label="$t('common.close')" :fullWidth="true" :buttonFunction="closeModal" :isActive="!isBusy" :colored="false" />
-        <GeneralButton v-if="form.id" :label="$t('settings.testConnection')" :fullWidth="true" :buttonFunction="testProvider" :isActive="!isBusy" :colored="false" />
+        <GeneralButton v-if="form.id" :label="$t('common.test')" :fullWidth="true" :buttonFunction="testProvider" :isActive="!isBusy" :loading="isTesting" :colored="false" />
         <GeneralButton :label="$t('common.save')" :fullWidth="true" :buttonFunction="saveProvider" :isActive="canSubmit" :loading="isSaving" />
       </div>
     </div>
@@ -66,6 +67,7 @@ const form = reactive({
   has_client_secret: false,
 });
 const error = ref('');
+const successMessage = ref('');
 const isSaving = ref(false);
 const isTesting = ref(false);
 const modalContainer = ref(null);
@@ -111,6 +113,7 @@ const saveProvider = async () => {
   if (!canSubmit.value) return;
   isSaving.value = true;
   error.value = '';
+  successMessage.value = '';
   try {
     await StudioService.SaveStudioAuthenticationProvider(studioURL.value, form);
     modals.closeAuthenticationProviderModal(true);
@@ -125,9 +128,10 @@ const testProvider = async () => {
   if (!form.id || isBusy.value) return;
   isTesting.value = true;
   error.value = '';
+  successMessage.value = '';
   try {
     await StudioService.TestStudioAuthenticationProvider(studioURL.value, form.id);
-    error.value = t('settings.providerConnectionSuccessful');
+    successMessage.value = t('settings.providerConnectionSuccessful');
   } catch (testError) {
     error.value = testError.message || String(testError);
   } finally {
@@ -232,12 +236,20 @@ onMounted(async () => {
   font-weight: 500;
 }
 
-.error-banner {
+.status-banner {
   padding: .5rem .75rem;
   border-radius: var(--small-radius);
+  font-size: .85rem;
+}
+
+.error-banner {
   background-color: rgba(255, 80, 80, .12);
   color: #ff6b6b;
-  font-size: .85rem;
+}
+
+.success-banner {
+  background-color: color-mix(in oklch, var(--success) 15%, transparent);
+  color: var(--success);
 }
 
 .provider-modal-footer {

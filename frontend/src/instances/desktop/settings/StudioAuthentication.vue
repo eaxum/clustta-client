@@ -26,11 +26,13 @@
           </template>
 
           <template #action="{ item }">
-            <div v-stop-propagation>
-              <ToggleSwitch :switchValueProp="item.provider.enabled" @click="toggleProvider(item.provider)" />
+            <div class="provider-actions">
+              <div v-stop-propagation>
+                <ToggleSwitch :switchValueProp="item.provider.enabled" @click="toggleProvider(item.provider)" />
+              </div>
+              <ActionButton :icon="getAppIcon('cog')" :ariaLabel="$t('common.configure')" v-tooltip="$t('common.configure')" :buttonFunction="() => editProvider(item.provider)" />
+              <ActionButton :icon="getAppIcon('trash')" :showLabel="false" useDanger useOutline :buttonFunction="() => deleteProvider(item.provider)" />
             </div>
-            <ActionButton :label="$t('common.configure')" :showIcon="false" :buttonFunction="() => editProvider(item.provider)" />
-            <ActionButton :icon="getAppIcon('trash')" :showLabel="false" useDanger useOutline :buttonFunction="() => deleteProvider(item.provider)" />
           </template>
 
           <div v-if="!providerItems.length && !loading" class="empty-state">
@@ -228,6 +230,12 @@ watch(
 
 .default-provider > span {
   min-width: 150px;
+}
+
+.provider-actions {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
 }
 
 .empty-state,

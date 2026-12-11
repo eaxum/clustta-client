@@ -57,20 +57,24 @@
             <div @click="disconnectServer" class="server-change-link">{{ $t('auth.login.changeServer') }}</div>
           </div>
 
-          <template v-if="studioAuthentication.local_login_enabled">
+          <template v-if="studioAuthentication.local_login_enabled && !isCheckingServer">
             <FormInput v-model="username" :placeholder="$t('placeholders.emailAddress')" needsValidation :error="emailError" :valid="isEmailValid" :showValidation="!!username" @input="validateEmail" />
 
             <FormInput v-model="password" :placeholder="$t('placeholders.password')" isSecret />
           </template>
         </div>
 
-        <div v-if="studioAuthentication.local_login_enabled" class="pop-up-actions">
+        <div v-if="isCheckingServer" class="server-check">
+          <img class="server-check-icon small-icons" :src="iconStore.getAppIcon('loading')" alt="" aria-hidden="true" />
+        </div>
+
+        <div v-if="studioAuthentication.local_login_enabled && !isCheckingServer" class="pop-up-actions">
           <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
           <GeneralButton :label="$t('common.logIn')" :fullWidth="true" @click="logUserIn(username, password)" :isActive="isLoginFormValid" :loading="isAwaitingResponse" />
         </div>
 
         <SSOLogin
-          v-if="!isAwaitingResponse"
+          v-if="!isAwaitingResponse && !isCheckingServer"
           :providers="studioAuthentication.providers"
           :authHost="studioUrl"
           authMode="studio"
@@ -134,6 +138,7 @@ const connectionError = ref('');
 const emailError = ref('');
 const error = ref('');
 const isAwaitingResponse = ref(false);
+const isCheckingServer = ref(false);
 const isConnecting = ref(false);
 const loginMode = ref('cloud');
 const password = ref('');
@@ -189,6 +194,18 @@ const closeModal = () => {
   modals.disableAllModals();
 };
 
+// Applies the studio's live identity and authentication policy.
+const applyStudioInfo = (info, url) => {
+  connectedServerName.value = info.name || url;
+  connectedStudioId.value = info.id || '';
+  studioAuthentication.value = info.capabilities?.authentication || {
+    local_login_enabled: true,
+    registration_enabled: true,
+    providers: [],
+  };
+  studioUrl.value = url;
+};
+
 // Connects to the studio server and retrieves its info.
 const connectToServer = async () => {
   if (!isStudioUrlValid.value || isConnecting.value) return;
@@ -200,14 +217,7 @@ const connectToServer = async () => {
 
   try {
     const info = await StudioService.GetStudioInfo(normalizedUrl);
-    connectedServerName.value = info.name || normalizedUrl;
-    connectedStudioId.value = info.id || '';
-    studioAuthentication.value = info.capabilities?.authentication || {
-      local_login_enabled: true,
-      registration_enabled: true,
-      providers: [],
-    };
-    studioUrl.value = normalizedUrl;
+    applyStudioInfo(info, normalizedUrl);
     loginMode.value = 'studio-login';
   } catch (err) {
     console.log(err);
@@ -229,12 +239,11 @@ const disconnectServer = () => {
 
 // Handles enter key press to submit login.
 const handleEnterKey = (event) => {
-  if (event.key === 'Enter') {
-    if (loginMode.value === 'studio-connect') {
-      connectToServer();
-    } else {
-      logUserIn(username.value, password.value);
-    }
+  if (event.key !== 'Enter' || isCheckingServer.value) return;
+  if (loginMode.value === 'studio-connect') {
+    connectToServer();
+  } else {
+    logUserIn(username.value, password.value);
   }
 };
 
@@ -364,18 +373,25 @@ const normalizeStudioUrl = (url) => {
   return normalized;
 };
 
+// The stored studio policy may be stale, so always re-check the server before showing login options.
 onMounted(async () => {
   if (!accountStore.isStudioAuth || !accountStore.authHost) return;
 
-  studioUrl.value = normalizeStudioUrl(accountStore.authHost);
-  connectedServerName.value = studioUrl.value;
+  const url = normalizeStudioUrl(accountStore.authHost);
+  studioUrl.value = url;
+  connectedServerName.value = url;
   loginMode.value = 'studio-login';
+  isCheckingServer.value = true;
 
   try {
-    const info = await StudioService.GetStudioInfo(studioUrl.value);
-    connectedServerName.value = info.name || studioUrl.value;
+    const info = await StudioService.GetStudioInfo(url);
+    applyStudioInfo(info, url);
   } catch (err) {
     console.log(err);
+    loginMode.value = 'studio-connect';
+    connectionError.value = t('auth.login.connectionFailed');
+  } finally {
+    isCheckingServer.value = false;
   }
 });
 
@@ -413,6 +429,28 @@ const validateStudioUrl = () => {
 
 <style scoped>
 @import "@/assets/desktop.css";
+
+.server-check {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 1rem 0;
+}
+
+.server-check-icon {
+  width: 24px;
+  height: 24px;
+  animation: loadingRotate .5s linear infinite;
+}
+
+@keyframes loadingRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .modal-container {
   justify-content: flex-start;
