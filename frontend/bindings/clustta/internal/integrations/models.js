@@ -123,6 +123,13 @@ export class DirectoryStructure {
              */
             this["paths"] = {};
         }
+        if (!("include_unmapped_entities" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["include_unmapped_entities"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1210,6 +1217,20 @@ export class SyncPreviewSummary {
              * @type {number}
              */
             this["ambiguous_mappings"] = 0;
+        }
+        if (!("excluded_unmapped_collections" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["excluded_unmapped_collections"] = 0;
+        }
+        if (!("excluded_unmapped_assets" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["excluded_unmapped_assets"] = 0;
         }
 
         Object.assign(this, $$source);

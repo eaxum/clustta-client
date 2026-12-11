@@ -23,7 +23,7 @@
 
 <script setup>
 // imports
-import { computed, ref, watch, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 // components
 import PreviewAsset from '@/instances/desktop/blocks/PreviewAsset.vue';
@@ -46,6 +46,7 @@ const emit = defineEmits(['toggle-expand', 'toggle-selection']);
 const childrenContainerRef = ref(null);
 const childrenHeight = ref(0);
 const previewItemRef = ref(null);
+let childrenResizeObserver = null;
 
 // computed
 // Returns the count of children.
@@ -112,16 +113,24 @@ const toggleExpand = () => {
 // Updates the children height for indent guide.
 const updateChildrenHeight = async () => {
   await nextTick();
-  if (childrenContainerRef.value) {
-    childrenHeight.value = childrenContainerRef.value.getBoundingClientRect().height;
-  }
+  childrenHeight.value = childrenContainerRef.value?.getBoundingClientRect().height || 0;
 };
 
 // watchers
-watch(() => isExpanded.value, async () => {
-  if (isExpanded.value) {
-    await updateChildrenHeight();
+watch(childrenContainerRef, (container) => {
+  childrenResizeObserver?.disconnect();
+  childrenResizeObserver = null;
+
+  if (!container) {
+    childrenHeight.value = 0;
+    return;
   }
+
+  childrenResizeObserver = new ResizeObserver(() => {
+    childrenHeight.value = container.getBoundingClientRect().height;
+  });
+  childrenResizeObserver.observe(container);
+  updateChildrenHeight();
 });
 
 watch(() => itemChildren.value, async () => {
@@ -129,6 +138,10 @@ watch(() => itemChildren.value, async () => {
     await updateChildrenHeight();
   }
 }, { deep: true });
+
+onBeforeUnmount(() => {
+  childrenResizeObserver?.disconnect();
+});
 </script>
 
 <style scoped>

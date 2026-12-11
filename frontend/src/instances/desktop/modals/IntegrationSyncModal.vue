@@ -1,6 +1,6 @@
 <template>
   <div class="modal-container large-modal" v-esc="closeModal">
-    <HeaderArea :title="`Import from ${integrationName}`" :icon="integrationIcon" />
+    <HeaderArea :title="$t('integrations.importFrom', { name: integrationName })" :icon="integrationIcon" />
 
     <div class="general-container">
       <!-- Loading State -->
@@ -44,11 +44,17 @@
           <span v-if="mappingSummary.ambiguous_mappings" class="mapping-warning">{{ $t('integrations.ambiguousCount', { count: mappingSummary.ambiguous_mappings }) }}</span>
         </div>
 
+        <div v-if="excludedCount" class="exclusion-summary">
+          <span>{{ $t('integrations.excludedWithoutTemplate', { count: excludedCount }) }}</span>
+          <ActionButton :icon="getAppIcon('cog')" :label="$t('integrations.configure')" :showLabel="true"
+            :useOutline="true" :buttonFunction="openDirectoryMapping" />
+        </div>
+
         <!-- Tree View -->
         <div class="sync-preview-scroll">
           <div v-if="syncPreviewTree.length === 0" class="empty-preview">
             <img :src="getAppIcon('check-circle')" alt="" class="empty-icon" />
-            <span class="empty-text">No items to import</span>
+            <span class="empty-text">{{ $t('integrations.noItemsToImport') }}</span>
           </div>
           <div v-else class="preview-tree-content">
             <PreviewVirtuaItem v-for="item in syncPreviewTree" :key="item.id" :item="item" 
@@ -59,7 +65,7 @@
         </div>
 
         <MissingTypesAlert v-if="selectedMissingTypes.length" :missingTypes="selectedMissingTypes"
-          :integrationName="integrationName" :expanded="showMissingTypes" @toggle="showMissingTypes = !showMissingTypes" />
+          :integrationName="integrationName" />
         <p v-if="permissionMessage" class="permission-message">{{ permissionMessage }}</p>
         <p v-if="executionError" class="inline-error">{{ executionError }}</p>
       </div>
@@ -119,7 +125,6 @@ const loadingMessage = ref('');
 const readinessState = ref(null);
 const selectedKeys = ref(new Set());
 const executionError = ref(null);
-const showMissingTypes = ref(false);
 
 const loadingSkeletonHeight = 240;
 const previewItemHeight = 48;
@@ -155,6 +160,11 @@ const selectedLinkCount = computed(() => countSelectedActions('link'));
 const selectedRepairCount = computed(() => countSelectedActions('update') + countSelectedActions('relink'));
 
 const mappingSummary = computed(() => integrationStore.syncPreview?.summary || {});
+
+const excludedCount = computed(() => {
+  return (mappingSummary.value.excluded_unmapped_collections || 0)
+    + (mappingSummary.value.excluded_unmapped_assets || 0);
+});
 
 const hasMappingNotices = computed(() => {
   return (mappingSummary.value.changed_mappings || 0)
@@ -377,6 +387,11 @@ const collapseAll = () => {
   expandedItems.value = new Set();
 };
 
+const openDirectoryMapping = () => {
+  integrationStore.requestDirectoryMapping('integrationSyncModal');
+  modals.setModalVisibility('directoryMappingModal', true);
+};
+
 // Toggles item expand state.
 const toggleExpand = (itemId) => {
   const newSet = new Set(expandedItems.value);
@@ -500,11 +515,23 @@ onMounted(() => {
   color: var(--warning);
 }
 
+.exclusion-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--small-radius);
+  background-color: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .sync-summary {
   display: flex;
   justify-content: space-around;
   padding: 16px;
-  background: var(--surface-primary);
+  background: var(--surface-2);
   border-radius: var(--small-radius);
   flex-shrink: 0;
 }
@@ -519,7 +546,7 @@ onMounted(() => {
 .summary-count {
   font-size: 24px;
   font-weight: 600;
-  color: var(--accent-primary);
+  color: var(--accent);
 }
 
 .summary-label {
@@ -566,7 +593,7 @@ onMounted(() => {
   max-height: 350px;
   overflow-y: auto;
   border-radius: var(--small-radius);
-  background: var(--surface-secondary);
+  background: var(--surface-2);
 }
 
 .sync-preview-scroll::-webkit-scrollbar {

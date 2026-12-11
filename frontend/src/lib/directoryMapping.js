@@ -75,6 +75,26 @@ export const createTemplatesFromPreset = (mappingConfig, presetId = '') => {
   }));
 };
 
+export const filterTaskTypesForDirectoryStructure = (directoryStructure, taskTypes, mappingConfig = null) => {
+  if (directoryStructure?.include_unmapped_entities === true) return taskTypes;
+
+  const configuredPaths = Object.values(directoryStructure?.paths || {});
+  const hasSavedStructure = Boolean(directoryStructure?.preset || directoryStructure?.style);
+  let templates = configuredPaths;
+  if (templates.length === 0 && !hasSavedStructure) {
+    templates = createTemplatesFromPreset(mappingConfig, '');
+  }
+  const includedEntities = new Set(templates.map(template => {
+    return String(template.entity_type || template.entityType || '').trim().toLowerCase();
+  }).filter(Boolean));
+  if (includedEntities.has(ALL_ENTITY)) return taskTypes;
+
+  return taskTypes.filter(taskType => {
+    const entityType = String(taskType?.for_entity || '').trim().toLowerCase();
+    return !entityType || entityType === TASK_ENTITY || includedEntities.has(entityType);
+  });
+};
+
 export const getMappingPlaceholders = (mappingConfig) => {
   const placeholders = Array.isArray(mappingConfig?.placeholders) ? mappingConfig.placeholders : [];
   return placeholders

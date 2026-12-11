@@ -1015,6 +1015,22 @@
     "file": "services/auth_service.go",
     "methods": [
       {
+        "name": "AcceptStudioInvite",
+        "params": [
+          "studioURL:string",
+          "token:string",
+          "firstName:string",
+          "lastName:string",
+          "username:string",
+          "password:string",
+          "confirmPassword:string"
+        ],
+        "returns": [
+          "auth_service.User",
+          "error"
+        ]
+      },
+      {
         "name": "AuthUser",
         "params": null,
         "returns": [
@@ -1050,6 +1066,18 @@
         ],
         "returns": [
           "bool",
+          "error"
+        ]
+      },
+      {
+        "name": "CompleteStudioPasswordReset",
+        "params": [
+          "studioURL:string",
+          "token:string",
+          "newPassword:string",
+          "confirmPassword:string"
+        ],
+        "returns": [
           "error"
         ]
       },
@@ -1097,6 +1125,17 @@
         ]
       },
       {
+        "name": "GetStudioInvite",
+        "params": [
+          "studioURL:string",
+          "token:string"
+        ],
+        "returns": [
+          "auth_service.StudioInviteDetails",
+          "error"
+        ]
+      },
+      {
         "name": "IsAuthenticated",
         "params": null,
         "returns": [
@@ -1141,7 +1180,9 @@
         "name": "LoginWithSSO",
         "params": [
           "authHost:string",
-          "provider:string"
+          "provider:string",
+          "authMode:string",
+          "studioId:string"
         ],
         "returns": [
           "auth_service.Token",
@@ -1186,6 +1227,16 @@
         ],
         "returns": [
           "auth_service.User",
+          "error"
+        ]
+      },
+      {
+        "name": "RequestStudioPasswordReset",
+        "params": [
+          "studioURL:string",
+          "email:string"
+        ],
+        "returns": [
           "error"
         ]
       },
@@ -2366,6 +2417,111 @@
         ],
         "returns": [
           "ExportPreview",
+          "error"
+        ]
+      }
+    ]
+  },
+  "ExtensionService": {
+    "file": "services/extension_service.go",
+    "methods": [
+      {
+        "name": "GetExtensionCatalog",
+        "params": [
+          "forceRefresh:bool"
+        ],
+        "returns": [
+          "extensions.CatalogState",
+          "error"
+        ]
+      },
+      {
+        "name": "GetExtensionHealth",
+        "params": [
+          "extensionID:string"
+        ],
+        "returns": [
+          "ExtensionHealth",
+          "error"
+        ]
+      },
+      {
+        "name": "GetExtensions",
+        "params": null,
+        "returns": [
+          "[]extensions.InstalledExtension",
+          "error"
+        ]
+      },
+      {
+        "name": "InstallExtension",
+        "params": [
+          "packagePath:string"
+        ],
+        "returns": [
+          "extensions.InstalledExtension",
+          "error"
+        ]
+      },
+      {
+        "name": "InstallExtensionFromCatalog",
+        "params": [
+          "extensionID:string",
+          "version:string"
+        ],
+        "returns": [
+          "extensions.InstalledExtension",
+          "error"
+        ]
+      },
+      {
+        "name": "SetExtensionEnabled",
+        "params": [
+          "extensionID:string",
+          "enabled:bool"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "SetExtensionVersion",
+        "params": [
+          "extensionID:string",
+          "version:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "UninstallExtension",
+        "params": [
+          "extensionID:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "UpdateExtension",
+        "params": [
+          "extensionID:string",
+          "packagePath:string"
+        ],
+        "returns": [
+          "extensions.InstalledExtension",
+          "error"
+        ]
+      },
+      {
+        "name": "UpdateExtensionFromCatalog",
+        "params": [
+          "extensionID:string",
+          "version:string"
+        ],
+        "returns": [
+          "extensions.InstalledExtension",
           "error"
         ]
       }
@@ -3774,6 +3930,39 @@
       }
     ]
   },
+  "RunnerService": {
+    "file": "services/runner_service.go",
+    "methods": [
+      {
+        "name": "CaptureScreenshot",
+        "params": [
+          "name:string"
+        ],
+        "returns": [
+          "string",
+          "error"
+        ]
+      },
+      {
+        "name": "ListRunners",
+        "params": null,
+        "returns": [
+          "[]RunnerSummary",
+          "error"
+        ]
+      },
+      {
+        "name": "LoadRunner",
+        "params": [
+          "id:string"
+        ],
+        "returns": [
+          "string",
+          "error"
+        ]
+      }
+    ]
+  },
   "SettingsService": {
     "file": "services/settings_service.go",
     "methods": [
@@ -4793,6 +4982,17 @@
         ]
       },
       {
+        "name": "AdminResetUserPassword",
+        "params": [
+          "studioURL:string",
+          "userID:string"
+        ],
+        "returns": [
+          "studio_service.StudioPasswordResetResult",
+          "error"
+        ]
+      },
+      {
         "name": "ChangeCollaboratorRole",
         "params": [
           "userId:string",
@@ -4811,6 +5011,16 @@
         ],
         "returns": [
           "bool",
+          "error"
+        ]
+      },
+      {
+        "name": "DeleteStudioAuthenticationProvider",
+        "params": [
+          "studioURL:string",
+          "providerID:string"
+        ],
+        "returns": [
           "error"
         ]
       },
@@ -4835,12 +5045,32 @@
         ]
       },
       {
+        "name": "GetStudioAuthentication",
+        "params": [
+          "studioURL:string"
+        ],
+        "returns": [
+          "studio_service.StudioAuthentication",
+          "error"
+        ]
+      },
+      {
         "name": "GetStudioInfo",
         "params": [
           "studioUrl:string"
         ],
         "returns": [
           "studio_service.StudioInfo",
+          "error"
+        ]
+      },
+      {
+        "name": "GetStudioMail",
+        "params": [
+          "studioURL:string"
+        ],
+        "returns": [
+          "studio_service.StudioMailConfig",
           "error"
         ]
       },
@@ -4875,6 +5105,16 @@
         ]
       },
       {
+        "name": "ListStudioInvitations",
+        "params": [
+          "studioURL:string"
+        ],
+        "returns": [
+          "[]studio_service.StudioInvitation",
+          "error"
+        ]
+      },
+      {
         "name": "RegisterStudio",
         "params": [
           "name:string",
@@ -4898,6 +5138,17 @@
         ]
       },
       {
+        "name": "ResendStudioInvitation",
+        "params": [
+          "studioURL:string",
+          "inviteID:string"
+        ],
+        "returns": [
+          "studio_service.StudioInvitationActionResult",
+          "error"
+        ]
+      },
+      {
         "name": "ResolveStudioUrl",
         "params": [
           "url:string",
@@ -4905,6 +5156,49 @@
         ],
         "returns": [
           "string",
+          "error"
+        ]
+      },
+      {
+        "name": "RevokeStudioInvitation",
+        "params": [
+          "studioURL:string",
+          "inviteID:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "SaveStudioAuthenticationPolicy",
+        "params": [
+          "studioURL:string",
+          "policy:studio_service.AuthenticationPolicy"
+        ],
+        "returns": [
+          "studio_service.AuthenticationPolicy",
+          "error"
+        ]
+      },
+      {
+        "name": "SaveStudioAuthenticationProvider",
+        "params": [
+          "studioURL:string",
+          "provider:studio_service.AuthenticationProviderConfig"
+        ],
+        "returns": [
+          "studio_service.AuthenticationProviderConfig",
+          "error"
+        ]
+      },
+      {
+        "name": "SaveStudioMail",
+        "params": [
+          "studioURL:string",
+          "cfg:studio_service.StudioMailConfig"
+        ],
+        "returns": [
+          "studio_service.StudioMailConfig",
           "error"
         ]
       },
@@ -4918,6 +5212,26 @@
         ],
         "returns": [
           "studio_service.StorageConversionState",
+          "error"
+        ]
+      },
+      {
+        "name": "TestStudioAuthenticationProvider",
+        "params": [
+          "studioURL:string",
+          "providerID:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "TestStudioMail",
+        "params": [
+          "studioURL:string",
+          "to:string"
+        ],
+        "returns": [
           "error"
         ]
       },

@@ -6,6 +6,7 @@ import {
   createTemplatesFromPreset,
   filterTaskTypesForTemplate,
   fillDefaultTaskOutputs,
+  filterTaskTypesForDirectoryStructure,
   getDefaultTaskOutput,
   getDirectoryTemplatePreviewValues,
   getMappingCapabilities,
@@ -51,6 +52,52 @@ test('entity-scoped task types only appear on matching templates', () => {
 
   assert.deepEqual(filterTaskTypesForTemplate(assetTemplate, taskTypes), [assetTask, genericTask]);
   assert.deepEqual(filterTaskTypesForTemplate(shotTemplate, taskTypes), [shotTask, genericTask]);
+});
+
+test('directory structure filters task types to configured entity scopes', () => {
+  const taskTypes = [
+    { name: 'Modeling', for_entity: 'asset' },
+    { name: 'Animation', for_entity: 'shot' },
+    { name: 'Review', for_entity: 'task' },
+  ];
+  const directoryStructure = {
+    paths: {
+      asset: { entity_type: 'asset', template: 'Assets/<Asset>' },
+    },
+  };
+
+  assert.deepEqual(
+    filterTaskTypesForDirectoryStructure(directoryStructure, taskTypes),
+    [taskTypes[0], taskTypes[2]]
+  );
+});
+
+test('directory structure includes every task type when unmatched entities are enabled', () => {
+  const taskTypes = [
+    { name: 'Modeling', for_entity: 'asset' },
+    { name: 'Animation', for_entity: 'shot' },
+  ];
+
+  assert.deepEqual(
+    filterTaskTypesForDirectoryStructure({ include_unmapped_entities: true }, taskTypes),
+    taskTypes
+  );
+});
+
+test('explicit empty directory structure hides entity-scoped task types', () => {
+  const taskTypes = [{ name: 'Modeling', for_entity: 'asset' }];
+  const mappingConfig = {
+    defaultPreset: 'assets',
+    presets: [{
+      id: 'assets',
+      templates: [{ id: 'asset', entityType: 'asset', template: 'Assets/<Asset>' }],
+    }],
+  };
+
+  assert.deepEqual(
+    filterTaskTypesForDirectoryStructure({ preset: 'custom', style: 'lowercase', paths: {} }, taskTypes, mappingConfig),
+    []
+  );
 });
 
 test('edit-scoped task types only appear on edit templates', () => {

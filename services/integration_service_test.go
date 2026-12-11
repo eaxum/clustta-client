@@ -70,8 +70,9 @@ func TestResolveCollectionPathUsesCategoryMetadata(t *testing.T) {
 		},
 	}
 	collection := integrations.ExternalCollection{
-		Name: "Chair",
-		Type: "Props",
+		Name:       "Chair",
+		Type:       "Props",
+		EntityType: "asset",
 		Metadata: map[string]interface{}{
 			"Category": "Furniture",
 		},
@@ -259,6 +260,107 @@ func TestWithDefaultDirectoryPathsUsesManifestDefaultPresetAndPreservesCustomPat
 	if !reflect.DeepEqual(preserved.Paths["asset"], custom.Paths["asset"]) {
 		t.Fatal("custom asset path was replaced")
 	}
+}
+
+func TestWithDefaultDirectoryPathsPreservesExplicitEmptyPaths(t *testing.T) {
+	mapping := &extensions.MappingSpec{
+		DefaultPreset: "assets",
+		Presets: []extensions.MappingPresetSpec{
+			{
+				ID: "assets",
+				Templates: []extensions.MappingTemplateSpec{
+					{ID: "asset", EntityType: "asset", Template: "Assets/<Asset>"},
+				},
+			},
+		},
+	}
+	directoryStructure := integrations.DirectoryStructure{
+		Preset: "custom",
+		Paths:  map[string]interface{}{},
+	}
+
+	got := withDefaultDirectoryPaths(directoryStructure, mapping)
+
+	if got.Paths == nil || len(got.Paths) != 0 {
+		t.Fatalf("expected explicit empty paths to remain empty, got %#v", got.Paths)
+	}
+}
+
+func TestFilterExternalCollectionsUsesConfiguredEntityScope(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Paths: map[string]interface{}{
+			"asset": map[string]interface{}{
+				"entity_type": "asset",
+				"template":    "Assets/<CollectionType>/<Asset>",
+			},
+		},
+	}
+	collections := []integrations.ExternalCollection{
+		{ID: "asset-type-character", Name: "Character", Type: "folder", EntityType: "folder"},
+		{ID: "hero", ParentID: "asset-type-character", Name: "Hero", Type: "Character", EntityType: "asset"},
+		{ID: "sequence", Name: "SQ01", Type: "sequence", EntityType: "sequence"},
+		{ID: "shot", ParentID: "sequence", Name: "SH010", Type: "shot", EntityType: "shot"},
+		{ID: "edit", Name: "Director Cut", Type: "edit", EntityType: "edit"},
+	}
+	collectionByID := make(map[string]integrations.ExternalCollection)
+	for _, collection := range collections {
+		collectionByID[collection.ID] = collection
+	}
+
+	included, excluded := filterExternalCollections(collections, collectionByID, directoryStructure)
+
+	if got := collectionIDs(included); !reflect.DeepEqual(got, []string{"asset-type-character", "hero"}) {
+		t.Fatalf("unexpected included collections: %#v", got)
+	}
+	if got := collectionIDs(excluded); !reflect.DeepEqual(got, []string{"sequence", "shot", "edit"}) {
+		t.Fatalf("unexpected excluded collections: %#v", got)
+	}
+}
+
+func TestFilterExternalCollectionsIncludesUnmappedEntities(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		IncludeUnmappedEntities: true,
+		Paths:                   map[string]interface{}{},
+	}
+	collections := []integrations.ExternalCollection{
+		{ID: "scene", Name: "Opening", Type: "scene", EntityType: "scene"},
+	}
+	collectionByID := map[string]integrations.ExternalCollection{"scene": collections[0]}
+
+	included, excluded := filterExternalCollections(collections, collectionByID, directoryStructure)
+
+	if !reflect.DeepEqual(collectionIDs(included), []string{"scene"}) || len(excluded) != 0 {
+		t.Fatalf("expected unmatched scene to be included, got included=%#v excluded=%#v", included, excluded)
+	}
+}
+
+func TestFilterExternalCollectionsSupportsAllEntityTemplate(t *testing.T) {
+	directoryStructure := integrations.DirectoryStructure{
+		Paths: map[string]interface{}{
+			"all": map[string]interface{}{
+				"entity_type": "all",
+				"template":    "External/<CollectionType>",
+			},
+		},
+	}
+	collections := []integrations.ExternalCollection{
+		{ID: "edit", Name: "Director Cut", Type: "edit", EntityType: "edit"},
+	}
+	collectionByID := map[string]integrations.ExternalCollection{"edit": collections[0]}
+
+	included, excluded := filterExternalCollections(collections, collectionByID, directoryStructure)
+
+	if !reflect.DeepEqual(collectionIDs(included), []string{"edit"}) || len(excluded) != 0 {
+		t.Fatalf("expected all template to include edit, got included=%#v excluded=%#v", included, excluded)
+	}
+}
+
+func collectionIDs(collections []integrations.ExternalCollection) []string {
+	ids := make([]string, 0, len(collections))
+	for _, collection := range collections {
+		ids = append(ids, collection.ID)
+	}
+	return ids
 }
 
 func TestResolveStairwayScenePathsWithoutKitsuHardcoding(t *testing.T) {

@@ -21,6 +21,19 @@
           </div>
         </div>
 
+        <div class="inclusion-policy">
+          <CheckBox
+            v-model="includeUnmappedEntities"
+            ariaLabel="Include entities without a path template"
+          />
+          <span class="inclusion-policy-copy">
+            <span class="inclusion-policy-label">Include entities without a path template</span>
+            <span class="inclusion-policy-description">
+              Unmapped entities use their external hierarchy. When disabled, they are excluded from imports.
+            </span>
+          </span>
+        </div>
+
         <!-- Path Templates -->
         <div class="templates-section">
           <div class="templates-header">
@@ -157,6 +170,7 @@ const notificationStore = useNotificationStore();
 let activeTemplateField = null;
 const customTemplates = ref([]);
 const expandedTaskOutputs = ref({});
+const includeUnmappedEntities = ref(false);
 const isLoading = ref(true);
 const isSaving = ref(false);
 const namingStyle = ref('lowercase');
@@ -170,6 +184,7 @@ const serializeState = () => {
   return JSON.stringify({
     preset: selectedPreset.value,
     style: namingStyle.value,
+    include_unmapped_entities: includeUnmappedEntities.value,
     templates: customTemplates.value.map(t => ({
       id: t.id,
       entity_type: t.entity_type || '',
@@ -244,7 +259,11 @@ const applyPreset = (preset) => {
 
 // Closes the modal.
 const closeModal = () => {
+  const returnTo = integrationStore.consumeDirectoryMappingReturnTo();
   desktopModals.setModalVisibility('directoryMappingModal', false);
+  if (returnTo) {
+    desktopModals.setModalVisibility(returnTo, true);
+  }
 };
 
 // Returns the app icon path.
@@ -369,6 +388,7 @@ const saveMapping = async () => {
     await integrationStore.saveDirectoryStructure({
       preset: selectedPreset.value,
       style: namingStyle.value,
+      include_unmapped_entities: includeUnmappedEntities.value,
       paths,
     });
     originalSnapshot.value = serializeState();
@@ -398,6 +418,7 @@ onMounted(async () => {
     const structure = integrationStore.typeMappings?.directory_structure;
     selectedPreset.value = structure?.preset || mappingConfig.value?.defaultPreset || 'custom';
     namingStyle.value = structure?.style || mappingConfig.value?.defaultStyle || 'lowercase';
+    includeUnmappedEntities.value = structure?.include_unmapped_entities === true;
 
     if (structure?.paths && Object.keys(structure.paths).length > 0) {
       customTemplates.value = Object.entries(structure.paths).map(([id, data]) => ({
@@ -473,6 +494,32 @@ onMounted(async () => {
 .config-label {
   font-size: 0.875rem;
   color: var(--text);
+}
+
+.inclusion-policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--large-radius);
+  background-color: var(--surface-2);
+}
+
+.inclusion-policy-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.inclusion-policy-label {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.inclusion-policy-description {
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 .templates-section,

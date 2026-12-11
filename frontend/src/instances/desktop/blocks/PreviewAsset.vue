@@ -1,7 +1,7 @@
 <template>
   <div class="preview-asset">
     <div class="asset-spacer">
-      <img v-if="fileIcon" class="small-icons" :src="fileIcon" v-tooltip="fileExtension">
+      <img v-if="fileIcon" class="small-icons no-filter" :src="fileIcon" v-tooltip="fileExtension">
     </div>
 
     <div class="preview-content">
@@ -49,12 +49,6 @@ const fileIcon = ref('');
 // Returns the file extension from the template (e.g., ".blend").
 const fileExtension = computed(() => {
   return props.asset.template_extension || null;
-});
-
-// Returns the type icon path.
-const typeIcon = computed(() => {
-  const iconName = props.asset.asset_type_icon || 'generic';
-  return iconStore.getAppIcon(iconName);
 });
 
 // Returns the capitalized external type name.
@@ -176,7 +170,7 @@ onMounted(() => {
   padding: 0.1rem 0.4rem;
   font-size: 11px;
   font-weight: 500;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   background-color: var(--surface-1);
   border-radius: var(--tiny-radius);
   text-transform: capitalize;
@@ -192,19 +186,19 @@ onMounted(() => {
 }
 
 .action-create {
-  color: #4ade80;
-  background-color: rgba(34, 197, 94, 0.15);
+  color: var(--success);
+  background-color: color-mix(in srgb, var(--success) 15%, transparent);
 }
 
 .action-link {
-  color: #60a5fa;
-  background-color: rgba(59, 130, 246, 0.15);
+  color: var(--info);
+  background-color: color-mix(in srgb, var(--info) 15%, transparent);
 }
 
 .action-update,
 .action-relink {
-  color: #fbbf24;
-  background-color: rgba(245, 158, 11, 0.15);
+  color: var(--warning);
+  background-color: color-mix(in srgb, var(--warning) 15%, transparent);
 }
 
 .action-missing,

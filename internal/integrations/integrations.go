@@ -72,8 +72,9 @@ type ExternalCollection struct {
 	ID            string                 `json:"id"`
 	ParentID      string                 `json:"parent_id,omitempty"`
 	Name          string                 `json:"name"`
-	Type          string                 `json:"type"` // "episode", "sequence", "shot", "folder", "list", "asset_type"
-	Path          string                 `json:"path"` // Full path for display
+	Type          string                 `json:"type"`        // External collection type, such as "Character" or "shot"
+	EntityType    string                 `json:"entity_type"` // Directory mapping scope, such as "asset" or "shot"
+	Path          string                 `json:"path"`        // Full path for display
 	Children      []ExternalCollection   `json:"children,omitempty"`
 	Metadata      map[string]interface{} `json:"metadata,omitempty"`
 	HasAssets     bool                   `json:"has_assets"`
@@ -190,18 +191,20 @@ type SyncPreviewSummary struct {
 	RepairableMappings  int `json:"repairable_mappings"`
 	MissingMappings     int `json:"missing_mappings"`
 	AmbiguousMappings   int `json:"ambiguous_mappings"`
+	ExcludedCollections int `json:"excluded_unmapped_collections"`
+	ExcludedAssets      int `json:"excluded_unmapped_assets"`
 }
 
 // IntegrationInfo contains metadata about an integration for UI display.
 type IntegrationInfo struct {
-	ID                string `json:"id"`
-	Name              string `json:"name"`
-	Description       string `json:"description"`
-	Icon              string `json:"icon"`
-	AuthType          string `json:"auth_type"` // "password", "oauth", "token"
-	APIURL            string `json:"api_url,omitempty"`
-	DevelopmentAPIURL string                 `json:"development_api_url,omitempty"`
-	Configured        bool                   `json:"configured"` // User has authenticated
+	ID                string                  `json:"id"`
+	Name              string                  `json:"name"`
+	Description       string                  `json:"description"`
+	Icon              string                  `json:"icon"`
+	AuthType          string                  `json:"auth_type"` // "password", "oauth", "token"
+	APIURL            string                  `json:"api_url,omitempty"`
+	DevelopmentAPIURL string                  `json:"development_api_url,omitempty"`
+	Configured        bool                    `json:"configured"` // User has authenticated
 	Mapping           *extensions.MappingSpec `json:"mapping,omitempty"`
 }
 
@@ -226,9 +229,10 @@ type SyncOptions struct {
 
 // DirectoryStructure defines path templates for synced items.
 type DirectoryStructure struct {
-	Preset string                 `json:"preset"` // "3d-animation", "custom"
-	Style  string                 `json:"style"`  // "lowercase", "uppercase", "capitalize", "kebab-case"
-	Paths  map[string]interface{} `json:"paths"`  // Template ID -> { name, icon, template }
+	Preset                  string                 `json:"preset"` // "3d-animation", "custom"
+	Style                   string                 `json:"style"`  // "lowercase", "uppercase", "capitalize", "kebab-case"
+	Paths                   map[string]interface{} `json:"paths"`  // Template ID -> { name, icon, template }
+	IncludeUnmappedEntities bool                   `json:"include_unmapped_entities"`
 }
 
 // MissingType represents an external type that doesn't exist in Clustta.

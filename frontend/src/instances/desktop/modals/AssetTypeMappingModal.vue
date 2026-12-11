@@ -70,6 +70,7 @@ import { useIconStore } from '@/stores/icons';
 import { useIntegrationStore } from '@/stores/integrations';
 import { useNotificationStore } from '@/stores/notifications';
 import { useTemplateStore } from '@/stores/template';
+import { filterTaskTypesForDirectoryStructure } from '@/lib/directoryMapping';
 
 const { t } = useI18n();
 const desktopModals = useDesktopModalStore();
@@ -91,7 +92,14 @@ const mappingColumns = computed(() => [
 
 // computed
 const externalAssetTypes = computed(() => {
-  return integrationStore.externalAssetTypes || [];
+  const assetTypes = integrationStore.externalAssetTypes || [];
+  const structure = integrationStore.typeMappings?.directory_structure;
+  return filterTaskTypesForDirectoryStructure(structure, assetTypes, mappingConfig.value);
+});
+
+const mappingConfig = computed(() => {
+  const integrationId = integrationStore.linkedIntegration?.integration_id;
+  return integrationStore.getIntegration(integrationId)?.mapping || null;
 });
 
 const integrationName = computed(() => {

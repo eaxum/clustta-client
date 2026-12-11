@@ -14,6 +14,7 @@ export const useIntegrationStore = defineStore('integrations', {
     isInitialized: false,
     activeProjectUri: null,
     authenticationRequest: null,
+    directoryMappingReturnTo: null,
     isLoading: false,
     isAuthenticating: false,
     syncPreview: null,            // Current sync preview data
@@ -274,6 +275,16 @@ export const useIntegrationStore = defineStore('integrations', {
 
     clearAuthenticationRequest() {
       this.authenticationRequest = null;
+    },
+
+    requestDirectoryMapping(returnTo = null) {
+      this.directoryMappingReturnTo = returnTo;
+    },
+
+    consumeDirectoryMappingReturnTo() {
+      const returnTo = this.directoryMappingReturnTo;
+      this.directoryMappingReturnTo = null;
+      return returnTo;
     },
 
     // Get external projects for an integration

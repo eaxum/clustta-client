@@ -1,86 +1,56 @@
 <template>
   <div v-if="hasMissingTypes" class="missing-types-alert">
     <div class="alert-icon">
-      <img :src="getAppIcon('alert')" alt="" />
+      <img class="small-icons" :src="getAppIcon('alert')" alt="" />
     </div>
 
     <div class="alert-content">
       <div class="alert-title">{{ $t('integrations.missingTypesTitle') }}</div>
-      <div class="alert-description">
-        {{ missingTypesDescription }}
+      <div class="alert-description">{{ $t('integrations.missingTypesDescription', { name: integrationName }) }}</div>
+      <div v-if="expanded" class="missing-type-pills">
+        <div v-for="typeItem in missingTypes" :key="typeItem.external_id" class="missing-type-pill">
+          <img :src="getTypeIcon(typeItem.suggested_icon)" alt="" class="small-icons type-icon"
+            @error="useFallbackTypeIcon($event, typeItem.type_category)" />
+          <span class="type-name">{{ typeItem.external_name }}</span>
+          <span class="type-category">
+            {{ typeItem.type_category === 'collection' ? $t('integrations.collectionType') : $t('integrations.assetType') }}
+          </span>
+        </div>
       </div>
     </div>
 
-    <div class="alert-actions">
-      <button v-if="showDetails" class="toggle-details" @click="emit('toggle')">
-        {{ expanded ? $t('integrations.hideDetails') : $t('integrations.showDetails') }}
-      </button>
-    </div>
-  </div>
-
-  <div v-if="expanded && hasMissingTypes" class="missing-types-list">
-    <div v-for="typeItem in missingTypes" :key="typeItem.external_id" class="missing-type-item">
-      <img :src="getTypeIcon(typeItem.suggested_icon)" alt="" class="type-icon"
-        @error="useFallbackTypeIcon($event, typeItem.type_category)" />
-      <div class="type-info">
-        <span class="type-name">{{ typeItem.external_name }}</span>
-        <span class="type-category">{{ typeItem.type_category === 'collection' ? $t('integrations.collectionType') : $t('integrations.assetType') }}</span>
-      </div>
-      <span class="type-badge">{{ typeItem.suggested_name }}</span>
-    </div>
+    <ActionButton :icon="getAppIcon(expanded ? 'chevron-up' : 'chevron-down')"
+      :ariaLabel="$t(expanded ? 'integrations.hideNewTypes' : 'integrations.showNewTypes')"
+      v-tooltip="$t(expanded ? 'integrations.hideNewTypes' : 'integrations.showNewTypes')"
+      :buttonFunction="toggleExpanded" />
   </div>
 </template>
 
 <script setup>
 // imports
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed, ref } from 'vue';
+
+// components
+import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 
 // stores
 import { useIconStore } from '@/stores/icons';
 
 const iconStore = useIconStore();
-const { t } = useI18n();
 
 // props
 const props = defineProps({
-  expanded: { type: Boolean, default: false },
   integrationName: { type: String, default: 'external system' },
   missingTypes: { type: Array, default: () => [] },
-  showDetails: { type: Boolean, default: true },
 });
 
-// emits
-const emit = defineEmits(['toggle']);
+// refs
+const expanded = ref(false);
 
 // computed
-// Count of collection types missing.
-const collectionCount = computed(() => {
-  return props.missingTypes.filter(t => t.type_category === 'collection').length;
-});
-
 // Whether there are any missing types.
 const hasMissingTypes = computed(() => {
   return props.missingTypes.length > 0;
-});
-
-// Count of asset types missing.
-const assetCount = computed(() => {
-  return props.missingTypes.filter(t => t.type_category === 'asset').length;
-});
-
-const missingTypesDescription = computed(() => {
-  if (!collectionCount.value) {
-    return t('integrations.missingAssetTypes', { count: assetCount.value, name: props.integrationName });
-  }
-  if (!assetCount.value) {
-    return t('integrations.missingCollectionTypes', { count: collectionCount.value, name: props.integrationName });
-  }
-  return t('integrations.missingBothTypes', {
-    collections: collectionCount.value,
-    assets: assetCount.value,
-    name: props.integrationName,
-  });
 });
 
 // methods
@@ -95,6 +65,10 @@ const getTypeIcon = (iconName) => {
   return `/types-icons/${encodeURIComponent(normalizedIconName)}.svg`;
 };
 
+const toggleExpanded = () => {
+  expanded.value = !expanded.value;
+};
+
 const useFallbackTypeIcon = (event, typeCategory) => {
   event.target.onerror = null;
   event.target.src = getAppIcon(typeCategory === 'collection' ? 'folder' : 'file');
@@ -104,11 +78,11 @@ const useFallbackTypeIcon = (event, typeCategory) => {
 <style scoped>
 .missing-types-alert {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--color-warning-subtle);
-  border: 1px solid var(--color-warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
   border-radius: var(--small-radius);
 }
 
@@ -119,7 +93,6 @@ const useFallbackTypeIcon = (event, typeCategory) => {
 .alert-icon img {
   width: 20px;
   height: 20px;
-  opacity: 0.8;
 }
 
 .alert-content {
@@ -132,93 +105,45 @@ const useFallbackTypeIcon = (event, typeCategory) => {
 .alert-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .alert-description {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
-.alert-actions {
-  flex-shrink: 0;
-}
-
-.toggle-details {
-  padding: 6px 12px;
-  font-size: 12px;
-  background: transparent;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--small-radius);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.toggle-details:hover {
-  background: var(--surface-secondary);
-}
-
-.missing-types-list {
+.missing-type-pills {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 8px;
-  background: var(--surface-primary);
-  border-radius: var(--small-radius);
-  max-height: 150px;
-  overflow-y: auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 
-.missing-types-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.missing-types-list::-webkit-scrollbar-thumb {
-  border-radius: var(--small-radius);
-  background-color: var(--surface-4);
-}
-
-.missing-type-item {
-  display: flex;
+.missing-type-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: var(--surface-secondary);
-  border-radius: var(--small-radius);
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--surface-3);
+  border: var(--transparent-line);
+  border-radius: var(--large-radius);
+  color: var(--text);
 }
 
 .type-icon {
-  width: 18px;
-  height: 18px;
-  opacity: 0.7;
-}
-
-.type-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  width: 16px;
+  height: 16px;
 }
 
 .type-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .type-category {
-  font-size: 11px;
-  color: var(--text-tertiary);
-}
-
-.type-badge {
-  padding: 2px 8px;
-  font-size: 11px;
-  background: var(--accent-subtle);
-  color: var(--accent-primary);
-  border-radius: var(--small-radius);
+  font-size: 10px;
+  color: var(--text-muted);
 }
 </style>

@@ -41,6 +41,15 @@ var nonHierarchyPlaceholders = map[string]struct{}{
 	"<Category>":          {},
 }
 
+var legacyHierarchyEntityTypes = map[string]struct{}{
+	"edit":     {},
+	"episode":  {},
+	"folder":   {},
+	"scene":    {},
+	"sequence": {},
+	"shot":     {},
+}
+
 // IntegrationService handles provider-neutral external integration operations.
 // Exposed to frontend via Wails bindings.
 type IntegrationService struct {
@@ -375,6 +384,30 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 		path := resolveCollectionPath(collection, collectionByID, syncOptions.DirectoryStructure)
 		collectionPaths[collection.ID] = path
 	}
+	externalCollections, excludedCollections := filterExternalCollections(
+		externalCollections,
+		collectionByID,
+		syncOptions.DirectoryStructure,
+	)
+	includedCollectionIDs := make(map[string]struct{}, len(externalCollections))
+	for _, collection := range externalCollections {
+		includedCollectionIDs[collection.ID] = struct{}{}
+	}
+	includedAssets := make([]integrations.ExternalAsset, 0, len(externalAssets))
+	excludedAssets := make([]integrations.ExternalAsset, 0)
+	for _, asset := range externalAssets {
+		parentCollection, hasParent := collectionByID[asset.ParentID]
+		parentIsMapped := hasParent && findMatchingPathConfig(
+			collectionEntityType(parentCollection),
+			syncOptions.DirectoryStructure,
+		) != nil
+		if _, included := includedCollectionIDs[asset.ParentID]; included && (parentIsMapped || syncOptions.DirectoryStructure.IncludeUnmappedEntities) {
+			includedAssets = append(includedAssets, asset)
+			continue
+		}
+		excludedAssets = append(excludedAssets, asset)
+	}
+	externalAssets = includedAssets
 	reconciliation := reconcileMappings(
 		externalCollections,
 		collectionPaths,
@@ -598,7 +631,7 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 
 	// Build summary
 	preview.Summary = integrations.SyncPreviewSummary{
-		TotalCollections:    len(externalCollections),
+		TotalCollections:    len(preview.Collections),
 		TotalAssets:         len(preview.Assets),
 		CollectionsToCreate: countCollectionActions(preview.Collections, "create"),
 		CollectionsToLink:   countCollectionActions(preview.Collections, "link"),
@@ -609,6 +642,8 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 		RepairableMappings:  countMappingStatuses(reconciliation, mappingStatusRepairable),
 		MissingMappings:     countMappingIssues(reconciliation.issues, mappingStatusMissing),
 		AmbiguousMappings:   countMappingIssues(reconciliation.issues, mappingStatusAmbiguous),
+		ExcludedCollections: countImportableCollections(excludedCollections),
+		ExcludedAssets:      len(excludedAssets),
 	}
 
 	// Generate unified PreviewItems from collections and assets
@@ -617,8 +652,52 @@ func (s *IntegrationService) GetSyncPreview(projectPath, token string) (integrat
 	return preview, nil
 }
 
+func filterExternalCollections(collections []integrations.ExternalCollection, collectionByID map[string]integrations.ExternalCollection, directoryStructure integrations.DirectoryStructure) ([]integrations.ExternalCollection, []integrations.ExternalCollection) {
+	includedIDs := make(map[string]struct{})
+	for _, collection := range collections {
+		matched := findMatchingPathConfig(collectionEntityType(collection), directoryStructure) != nil
+		if matched || directoryStructure.IncludeUnmappedEntities {
+			includedIDs[collection.ID] = struct{}{}
+		}
+	}
+
+	for collectionID := range includedIDs {
+		current, exists := collectionByID[collectionID]
+		for exists && current.ParentID != "" {
+			parent, hasParent := collectionByID[current.ParentID]
+			if !hasParent {
+				break
+			}
+			includedIDs[parent.ID] = struct{}{}
+			current = parent
+			exists = true
+		}
+	}
+
+	included := make([]integrations.ExternalCollection, 0, len(includedIDs))
+	excluded := make([]integrations.ExternalCollection, 0)
+	for _, collection := range collections {
+		if _, ok := includedIDs[collection.ID]; ok {
+			included = append(included, collection)
+			continue
+		}
+		excluded = append(excluded, collection)
+	}
+	return included, excluded
+}
+
+func countImportableCollections(collections []integrations.ExternalCollection) int {
+	count := 0
+	for _, collection := range collections {
+		if !strings.HasPrefix(collection.ID, "asset-type-") {
+			count++
+		}
+	}
+	return count
+}
+
 func withDefaultDirectoryPaths(directoryStructure integrations.DirectoryStructure, mapping *extensions.MappingSpec) integrations.DirectoryStructure {
-	if len(directoryStructure.Paths) > 0 || mapping == nil || len(mapping.Presets) == 0 {
+	if directoryStructure.Paths != nil || mapping == nil || len(mapping.Presets) == 0 {
 		return directoryStructure
 	}
 
@@ -660,7 +739,7 @@ func withDefaultDirectoryPaths(directoryStructure integrations.DirectoryStructur
 // Falls back to raw hierarchy path if no matching template is found.
 func resolveCollectionPath(collection integrations.ExternalCollection, collectionByID map[string]integrations.ExternalCollection, dirStructure integrations.DirectoryStructure) string {
 	// Find matching template based on collection type
-	template := findMatchingTemplate(collection.Type, dirStructure)
+	template := findMatchingTemplate(collectionEntityType(collection), dirStructure)
 	if template == "" {
 		// No matching template - use raw hierarchy
 		fallback := buildExternalCollectionPath(collection, collectionByID)
@@ -674,7 +753,7 @@ func resolveCollectionPath(collection integrations.ExternalCollection, collectio
 
 // resolveAssetNameFromTemplate returns the filename stem implied by the asset directory template.
 func resolveAssetNameFromTemplate(fallback string, parentCollection integrations.ExternalCollection, asset integrations.ExternalAsset, collectionByID map[string]integrations.ExternalCollection, dirStructure integrations.DirectoryStructure, templateExtension string) string {
-	template := findMatchingTemplate(parentCollection.Type, dirStructure)
+	template := findMatchingTemplate(collectionEntityType(parentCollection), dirStructure)
 	if template == "" {
 		return fallback
 	}
@@ -703,7 +782,7 @@ func resolveAssetNameFromTemplate(fallback string, parentCollection integrations
 }
 
 func resolveAssetParentPathFromTemplate(fallback string, parentCollection integrations.ExternalCollection, asset integrations.ExternalAsset, collectionByID map[string]integrations.ExternalCollection, dirStructure integrations.DirectoryStructure, templateExtension string) string {
-	template := findMatchingTemplate(parentCollection.Type, dirStructure)
+	template := findMatchingTemplate(collectionEntityType(parentCollection), dirStructure)
 	if template == "" || !hasFilenameSegment(template) {
 		return fallback
 	}
@@ -783,6 +862,14 @@ func pathConfigEntityType(data map[string]interface{}) string {
 		return ""
 	}
 	return strings.ToLower(strings.TrimSpace(entityType))
+}
+
+func collectionEntityType(collection integrations.ExternalCollection) string {
+	entityType := strings.TrimSpace(collection.EntityType)
+	if entityType != "" {
+		return strings.ToLower(entityType)
+	}
+	return strings.ToLower(strings.TrimSpace(collection.Type))
 }
 
 func placeholderForEntityType(entityType string) string {
@@ -874,13 +961,26 @@ func findMatchingPathConfig(collectionType string, dirStructure integrations.Dir
 			}
 		}
 	}
+	for _, key := range keys {
+		if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
+			if pathConfigEntityType(data) == allEntityType {
+				return data
+			}
+		}
+	}
 
 	// Step B: specificity fallback matching the collection type's own placeholder (e.g. <Episode>, <Scene>).
 	if match := findBestTemplateByPlaceholder(keys, dirStructure.Paths, placeholderForEntityType(collectionTypeLower)); match != nil {
 		return match
 	}
 
-	// Step C: generic asset fallback for non-hierarchy collection types (e.g. Character, Prop).
+	if collectionTypeLower != assetEntityType {
+		if _, hierarchyType := legacyHierarchyEntityTypes[collectionTypeLower]; hierarchyType {
+			return nil
+		}
+	}
+
+	// Step C: generic asset fallback for asset collections.
 	for _, key := range keys {
 		if data, ok := dirStructure.Paths[key].(map[string]interface{}); ok {
 			if pathConfigEntityType(data) == assetEntityType {
@@ -894,7 +994,7 @@ func findMatchingPathConfig(collectionType string, dirStructure integrations.Dir
 // resolveTemplateVariables resolves variables in a template path.
 // The template is truncated at the collection's level to avoid unresolved variables.
 func resolveTemplateVariables(template string, collection integrations.ExternalCollection, collectionByID map[string]integrations.ExternalCollection, style string) string {
-	ownPlaceholder := placeholderForEntityType(collection.Type)
+	ownPlaceholder := placeholderForEntityType(collectionEntityType(collection))
 	hasOwnPlaceholder := ownPlaceholder != "" && strings.Contains(template, ownPlaceholder)
 
 	if hasOwnPlaceholder {
@@ -907,16 +1007,14 @@ func resolveTemplateVariables(template string, collection integrations.ExternalC
 	result := template
 	hierarchy := buildCollectionHierarchy(collection, collectionByID)
 	for _, e := range hierarchy {
-		if varName := placeholderForEntityType(e.Type); varName != "" {
+		if varName := placeholderForEntityType(collectionEntityType(e)); varName != "" {
 			result = strings.ReplaceAll(result, varName, applyNamingStyle(e.Name, style))
 		}
 	}
 
-	if !hasOwnPlaceholder {
-		result = strings.ReplaceAll(result, assetDirectoryPlaceholder, applyNamingStyle(collection.Name, style))
-		result = strings.ReplaceAll(result, "<CollectionType>", applyNamingStyle(collection.Type, style))
-		result = replaceCategoryVariable(result, collection, style)
-	}
+	result = strings.ReplaceAll(result, assetDirectoryPlaceholder, applyNamingStyle(collection.Name, style))
+	result = strings.ReplaceAll(result, "<CollectionType>", applyNamingStyle(collection.Type, style))
+	result = replaceCategoryVariable(result, collection, style)
 
 	return removeUnresolvedPathSegments(result)
 }
@@ -928,7 +1026,7 @@ func resolveAssetTemplateVariables(template string, parentCollection integration
 
 	hierarchy := buildCollectionHierarchy(parentCollection, collectionByID)
 	for _, e := range hierarchy {
-		if varName := placeholderForEntityType(e.Type); varName != "" {
+		if varName := placeholderForEntityType(collectionEntityType(e)); varName != "" {
 			result = strings.ReplaceAll(result, varName, applyNamingStyle(e.Name, style))
 		}
 	}
@@ -954,7 +1052,7 @@ func resolveAssetTemplateVariables(template string, parentCollection integration
 // resolveTaskOutputName resolves the per-task output filename segment from the matching directory mapping.
 // If no explicit task output is configured, it falls back to the task/asset type.
 func resolveTaskOutputName(parentCollection integrations.ExternalCollection, asset integrations.ExternalAsset, collectionByID map[string]integrations.ExternalCollection, dirStructure integrations.DirectoryStructure, templateExtension string) string {
-	config := findMatchingPathConfig(parentCollection.Type, dirStructure)
+	config := findMatchingPathConfig(collectionEntityType(parentCollection), dirStructure)
 	if config == nil {
 		return fallbackAssetTaskType(asset)
 	}
@@ -1016,7 +1114,7 @@ func normalizeStringMap(raw interface{}) map[string]string {
 }
 
 func isTaskOutputEnabled(parentCollection integrations.ExternalCollection, asset integrations.ExternalAsset, dirStructure integrations.DirectoryStructure) bool {
-	config := findMatchingPathConfig(parentCollection.Type, dirStructure)
+	config := findMatchingPathConfig(collectionEntityType(parentCollection), dirStructure)
 	if config == nil {
 		return true
 	}
