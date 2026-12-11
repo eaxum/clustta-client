@@ -515,7 +515,7 @@ func WriteProjectData(tx *sqlx.Tx, data ProjectData, strict bool) error {
 			checkpoints = append(checkpoints, checkpoint)
 		}
 	}
-	if err = repository.SaveCheckpoints(tx, checkpoints); err != nil {
+	if err = repository.SaveCheckpoints(tx, checkpoints, strict); err != nil {
 		return err
 	}
 
@@ -1008,7 +1008,7 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 		}
 	}
 
-	if err = repository.SaveCheckpoints(tx, data.AssetCheckpoints); err != nil {
+	if err = repository.SaveCheckpoints(tx, data.AssetCheckpoints, false); err != nil {
 		return err
 	}
 

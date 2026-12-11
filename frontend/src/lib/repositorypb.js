@@ -5958,6 +5958,7 @@ export const repository = $root.repository = (() => {
          * @property {boolean|null} [synced] Checkpoint synced
          * @property {string|null} [group_id] Checkpoint group_id
          * @property {string|null} [source_checkpoint_id] Checkpoint source_checkpoint_id
+         * @property {number|Long|null} [version_number] Checkpoint version_number
          */
 
         /**
@@ -6095,6 +6096,14 @@ export const repository = $root.repository = (() => {
          */
         Checkpoint.prototype.source_checkpoint_id = null;
 
+        /**
+         * Checkpoint version_number.
+         * @member {number|Long} version_number
+         * @memberof repository.Checkpoint
+         * @instance
+         */
+        Checkpoint.prototype.version_number = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
         // OneOf field names bound to virtual getters and setters
         let $oneOfFields;
 
@@ -6163,6 +6172,8 @@ export const repository = $root.repository = (() => {
                 writer.uint32(/* id 14, wireType 2 =*/114).string(message.group_id);
             if (message.source_checkpoint_id != null && Object.hasOwnProperty.call(message, "source_checkpoint_id"))
                 writer.uint32(/* id 15, wireType 2 =*/122).string(message.source_checkpoint_id);
+            if (message.version_number != null && Object.hasOwnProperty.call(message, "version_number"))
+                writer.uint32(/* id 16, wireType 0 =*/128).int64(message.version_number);
             return writer;
         };
 
@@ -6259,6 +6270,10 @@ export const repository = $root.repository = (() => {
                         message.source_checkpoint_id = reader.string();
                         break;
                     }
+                case 16: {
+                        message.version_number = reader.int64();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7);
                     break;
@@ -6342,6 +6357,9 @@ export const repository = $root.repository = (() => {
                 if (!$util.isString(message.source_checkpoint_id))
                     return "source_checkpoint_id: string expected";
             }
+            if (message.version_number != null && message.hasOwnProperty("version_number"))
+                if (!$util.isInteger(message.version_number) && !(message.version_number && $util.isInteger(message.version_number.low) && $util.isInteger(message.version_number.high)))
+                    return "version_number: integer|Long expected";
             return null;
         };
 
@@ -6408,6 +6426,15 @@ export const repository = $root.repository = (() => {
                 message.group_id = String(object.group_id);
             if (object.source_checkpoint_id != null)
                 message.source_checkpoint_id = String(object.source_checkpoint_id);
+            if (object.version_number != null)
+                if ($util.Long)
+                    (message.version_number = $util.Long.fromValue(object.version_number)).unsigned = false;
+                else if (typeof object.version_number === "string")
+                    message.version_number = parseInt(object.version_number, 10);
+                else if (typeof object.version_number === "number")
+                    message.version_number = object.version_number;
+                else if (typeof object.version_number === "object")
+                    message.version_number = new $util.LongBits(object.version_number.low >>> 0, object.version_number.high >>> 0).toNumber();
             return message;
         };
 
@@ -6451,6 +6478,11 @@ export const repository = $root.repository = (() => {
                 object.trashed = false;
                 object.synced = false;
                 object.group_id = "";
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.version_number = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : long;
+                } else
+                    object.version_number = options.longs === String ? "0" : 0;
             }
             if (message.id != null && message.hasOwnProperty("id"))
                 object.id = message.id;
@@ -6494,6 +6526,11 @@ export const repository = $root.repository = (() => {
                 if (options.oneofs)
                     object._source_checkpoint_id = "source_checkpoint_id";
             }
+            if (message.version_number != null && message.hasOwnProperty("version_number"))
+                if (typeof message.version_number === "number")
+                    object.version_number = options.longs === String ? String(message.version_number) : message.version_number;
+                else
+                    object.version_number = options.longs === String ? $util.Long.prototype.toString.call(message.version_number) : options.longs === Number ? new $util.LongBits(message.version_number.low >>> 0, message.version_number.high >>> 0).toNumber() : message.version_number;
             return object;
         };
 

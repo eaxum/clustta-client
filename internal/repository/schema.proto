@@ -187,6 +187,7 @@ message Checkpoint {
   bool synced = 13;
   string group_id = 14;
   optional string source_checkpoint_id = 15;
+  int64 version_number = 16;
 }
 
 message Role {
