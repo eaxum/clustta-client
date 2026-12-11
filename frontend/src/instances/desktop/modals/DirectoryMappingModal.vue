@@ -3,10 +3,7 @@
     <HeaderArea :title="'Directory Mapping'" :icon="'file-path'" />
 
     <div class="general-container">
-      <!-- Loading State -->
-      <div v-if="isLoading" class="loading-state">
-        <span>Loading...</span>
-      </div>
+      <MappingModalSkeleton v-if="isLoading" directory />
 
       <div v-else class="mapping-content">
         <!-- Preset and Style Row -->
@@ -35,7 +32,7 @@
           <!-- Dynamic Templates -->
           <div v-for="template in customTemplates" :key="template.id" class="template-item">
             <div class="template-header">
-              <input type="text" class="template-name-input" v-model="template.name" placeholder="Template name" />
+              <FormInput v-model="template.name" class="template-name-input" placeholder="Template name" />
               <div class="template-entity-select">
                 <DropDownBox
                   :items="entityTypeOptions"
@@ -43,14 +40,14 @@
                   :onSelect="(val) => { template.entity_type = val; }"
                   :useFilter="false"
                   :fullWidth="true"
-                  :minHeight="28"
+                  :minHeight="32"
                   :ariaLabel="$t('integrations.entityType')"
                 />
               </div>
               <ActionButton :icon="getAppIcon('minus-circle')" v-tooltip="'Remove template'" :buttonFunction="() => removeTemplate(template.id)" />
             </div>
-            <input :ref="(el) => setTemplateInputRef(template.id, el)" type="text" class="template-input"
-              v-model="template.template" @focus="activeTemplateId = template.id"
+            <FormInput v-model="template.template" class="template-input"
+              @focusin="activeTemplateField = { id: template.id, input: $event.target }"
               placeholder="<CollectionType>/<Asset>/<AssetType><TemplateExtension>" />
             <div class="template-preview">
               <span class="preview-label">Preview:</span>
@@ -80,8 +77,7 @@
                     @update:modelValue="setTaskOutputEnabled(template, taskType.name, $event)"
                   />
                   <span class="task-output-name">{{ taskType.name }}</span>
-                  <input
-                    type="text"
+                  <FormInput
                     class="task-output-input"
                     v-model="template.task_outputs[taskType.name]"
                     :placeholder="getDefaultTaskOutput(template, taskType.name, mappingConfig)"
@@ -112,14 +108,14 @@
     <!-- Actions (outside scrollable container) -->
     <div class="pop-up-actions">
       <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
-      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="isDirty" :loading="isSaving" />
+      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="!isLoading && isDirty" :loading="isSaving" />
     </div>
   </div>
 </template>
 
 <script setup>
 // imports
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -140,8 +136,10 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import CheckBox from '@/instances/common/components/CheckBox.vue';
 import Chip from '@/instances/common/components/Chip.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
+import FormInput from '@/instances/desktop/components/FormInput.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
+import MappingModalSkeleton from '@/instances/desktop/components/MappingModalSkeleton.vue';
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -156,15 +154,14 @@ const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
 
 // refs
-const activeTemplateId = ref(null);
+let activeTemplateField = null;
 const customTemplates = ref([]);
 const expandedTaskOutputs = ref({});
-const isLoading = ref(false);
+const isLoading = ref(true);
 const isSaving = ref(false);
 const namingStyle = ref('lowercase');
 const originalSnapshot = ref('');
 const selectedPreset = ref('');
-const templateInputRefs = ref({});
 
 // computed
 
@@ -300,24 +297,22 @@ const getTemplateTaskTypes = (template) => {
 };
 
 // Inserts a placeholder at cursor position in the active input.
-const insertPlaceholder = (placeholder) => {
-  if (!activeTemplateId.value) return;
+const insertPlaceholder = async (placeholder) => {
+  if (!activeTemplateField?.input.isConnected) return;
 
-  const inputRef = templateInputRefs.value[activeTemplateId.value];
-  const template = customTemplates.value.find(t => t.id === activeTemplateId.value);
+  const { id, input } = activeTemplateField;
+  const template = customTemplates.value.find(t => t.id === id);
+  if (!template) return;
 
-  if (inputRef && template) {
-    const start = inputRef.selectionStart;
-    const end = inputRef.selectionEnd;
-    const value = template.template;
-    template.template = value.substring(0, start) + placeholder + value.substring(end);
+  const { selectionStart, selectionEnd } = input;
+  const value = template.template;
+  template.template = value.slice(0, selectionStart) + placeholder + value.slice(selectionEnd);
 
-    // Restore focus and cursor position
-    setTimeout(() => {
-      inputRef.focus();
-      inputRef.setSelectionRange(start + placeholder.length, start + placeholder.length);
-    }, 0);
-  }
+  await nextTick();
+  if (!input.isConnected) return;
+  const cursor = selectionStart + placeholder.length;
+  input.focus();
+  input.setSelectionRange(cursor, cursor);
 };
 
 // Removes a custom template.
@@ -353,15 +348,9 @@ const resolvePath = (template, values) => {
   return result;
 };
 
-// Sets the input ref for a template.
-const setTemplateInputRef = (id, el) => {
-  if (el) {
-    templateInputRefs.value[id] = el;
-  }
-};
-
 // Saves the directory mapping configuration.
 const saveMapping = async () => {
+  if (isLoading.value) return;
   isSaving.value = true;
   try {
     // Build paths object from custom templates
@@ -394,7 +383,6 @@ const saveMapping = async () => {
 
 // lifecycle hooks
 onMounted(async () => {
-  isLoading.value = true;
   try {
     await Promise.all([
       integrationStore.loadTypeMappings(),
@@ -464,14 +452,6 @@ onMounted(async () => {
   border-radius: var(--small-radius);
 }
 
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  color: var(--text);
-}
-
 .mapping-content {
   display: flex;
   flex-direction: column;
@@ -527,7 +507,9 @@ onMounted(async () => {
   gap: 0.5rem;
   padding: 0.75rem;
   background-color: var(--surface-3);
-  border-radius: var(--small-radius);
+  border-radius: var(--large-radius);
+  outline: var(--transparent-line);
+  outline-offset: -1px ;
 }
 
 .template-header {
@@ -548,23 +530,20 @@ onMounted(async () => {
 
 .template-name-input {
   flex: 1;
-  padding: 0.25rem 0.5rem;
-  background-color: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--small-radius);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 500;
 }
 
-.template-name-input:hover {
-  background-color: var(--bg);
+.template-name-input,
+.template-input,
+.task-output-input {
+  min-width: 0;
+  margin-bottom: 0;
 }
 
-.template-name-input:focus {
-  outline: none;
-  border-color: var(--border-strong);
-  background-color: var(--bg);
+.template-name-input :deep(.form-input),
+.template-input :deep(.form-input),
+.task-output-input :deep(.form-input) {
+  height: 32px;
+  padding-block: 0;
 }
 
 .template-label {
@@ -573,21 +552,9 @@ onMounted(async () => {
   color: var(--text);
 }
 
-.template-input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  background-color: var(--bg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--small-radius);
-  color: var(--text);
+.template-input :deep(.form-input),
+.task-output-input :deep(.form-input) {
   font-family: var(--font-family-monospace);
-  font-size: 0.875rem;
-  box-sizing: border-box;
-}
-
-.template-input:focus {
-  outline: none;
-  border-color: var(--border-strong);
 }
 
 .template-preview {
@@ -656,8 +623,9 @@ onMounted(async () => {
   gap: 0.35rem;
   padding: 0.5rem;
   background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--small-radius);
+  outline: var(--transparent-line);
+  outline-offset: -1px;
+  border-radius: var(--normal-radius);
 }
 
 .task-output-row {
@@ -671,27 +639,6 @@ onMounted(async () => {
 .task-output-empty {
   color: var(--text);
   font-size: 0.75rem;
-}
-
-.task-output-input {
-  min-width: 0;
-  padding: 0.35rem 0.5rem;
-  background-color: var(--surface-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--small-radius);
-  color: var(--text);
-  font-family: var(--font-family-monospace);
-  font-size: 0.75rem;
-}
-
-.task-output-input:focus {
-  outline: none;
-  border-color: var(--border-strong);
-}
-
-.task-output-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
 }
 
 .placeholders-grid {

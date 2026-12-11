@@ -3,10 +3,7 @@
     <HeaderArea :title="'Status Mapping'" :icon="'clock'" />
 
     <div class="general-container app-scrollbar">
-      <!-- Loading State -->
-      <div v-if="isLoading" class="loading-state">
-        <span>Loading...</span>
-      </div>
+      <MappingModalSkeleton v-if="isLoading" />
 
       <!-- No Statuses Warning -->
       <div v-else-if="localStatuses.length === 0" class="empty-state">
@@ -55,7 +52,7 @@
     <!-- Actions -->
     <div class="pop-up-actions">
       <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
-      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="isDirty" :loading="isSaving" />
+      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="!isLoading && isDirty" :loading="isSaving" />
     </div>
   </div>
 </template>
@@ -71,6 +68,7 @@ import DataTable from '@/instances/common/components/DataTable.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
+import MappingModalSkeleton from '@/instances/desktop/components/MappingModalSkeleton.vue';
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -85,7 +83,7 @@ const integrationStore = useIntegrationStore();
 const notificationStore = useNotificationStore();
 
 // refs
-const isLoading = ref(false);
+const isLoading = ref(true);
 const isSaving = ref(false);
 const mappings = ref({});
 const originalMappings = ref({});
@@ -176,6 +174,7 @@ const setMapping = (localStatusId, selectedName) => {
 
 // Saves the status mappings.
 const saveMapping = async () => {
+  if (isLoading.value) return;
   isSaving.value = true;
   try {
     await integrationStore.saveStatusMappings(mappings.value);
@@ -190,7 +189,6 @@ const saveMapping = async () => {
 
 // lifecycle hooks
 onMounted(async () => {
-  isLoading.value = true;
   try {
     await integrationStore.loadLinkedIntegration();
     await integrationStore.loadTypeMappings();
@@ -230,14 +228,6 @@ onMounted(async () => {
   overflow-y: auto;
   width: 500px;
   max-width: 500px;
-}
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  color: var(--text);
 }
 
 .empty-state {

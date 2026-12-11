@@ -3,10 +3,7 @@
     <HeaderArea :title="'Asset Type Mapping'" :icon="'extension'" />
 
     <div class="general-container app-scrollbar">
-      <!-- Loading State -->
-      <div v-if="isLoading" class="loading-state">
-        <span>Loading...</span>
-      </div>
+      <MappingModalSkeleton v-if="isLoading" />
 
       <!-- No Templates Warning -->
       <div v-else-if="!templates.length" class="page-state-container">
@@ -48,7 +45,7 @@
     <!-- Actions -->
     <div class="pop-up-actions">
       <GeneralButton :label="$t('common.cancel')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" />
-      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="isDirty && templates.length > 0" :loading="isSaving" />
+      <GeneralButton :label="'Save'" :fullWidth="true" :buttonFunction="saveMapping" :isActive="!isLoading && isDirty && templates.length > 0" :loading="isSaving" />
     </div>
   </div>
 </template>
@@ -65,6 +62,7 @@ import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import GeneralButton from '@/instances/common/components/GeneralButton.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
 import PageState from '@/instances/common/components/PageState.vue';
+import MappingModalSkeleton from '@/instances/desktop/components/MappingModalSkeleton.vue';
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -81,7 +79,7 @@ const notificationStore = useNotificationStore();
 const templateStore = useTemplateStore();
 
 // refs
-const isLoading = ref(false);
+const isLoading = ref(true);
 const isSaving = ref(false);
 const mappings = ref({});
 const originalMappings = ref({});
@@ -217,6 +215,7 @@ const setMapping = (assetTypeId, selectedName) => {
 
 // Saves the asset type template mappings.
 const saveMapping = async () => {
+  if (isLoading.value) return;
   isSaving.value = true;
   try {
     await integrationStore.saveAssetTypeTemplates(mappings.value);
@@ -232,7 +231,6 @@ const saveMapping = async () => {
 
 // lifecycle hooks
 onMounted(async () => {
-  isLoading.value = true;
   try {
     // Load templates
     await templateStore.reloadTemplates();
@@ -277,14 +275,6 @@ onMounted(async () => {
   overflow-y: auto;
   width: 500px;
   max-width: 500px;
-}
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  color: var(--text);
 }
 
 .empty-state {
