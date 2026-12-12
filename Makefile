@@ -86,6 +86,11 @@ ifeq ($(strip $(VERSION)),)
 endif
 	go run ./cmd/release -version "$(VERSION)" -channel "$(or $(CHANNEL),stable)"
 
+# Authorize the Clustta X app and store its refresh token in GitHub.
+.PHONY: x-oauth-setup
+x-oauth-setup:
+	go run ./cmd/x-oauth-setup
+
 
 # Build the Clustta Engine project
 .PHONY: build
