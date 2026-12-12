@@ -1,0 +1,53 @@
+name: Publish Beta Release
+run-name: Publish beta release v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Prerelease version without the v prefix
+        required: true
+        type: string
+
+concurrency:
+  group: beta-publish-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: beta-release
+    permissions:
+      contents: write
+    steps:
+      - name: Authorize release manager
+        env:
+          ACTOR: ${{ github.actor }}
+          RELEASE_MANAGERS: ${{ vars.RELEASE_MANAGERS }}
+        run: |
+          set -euo pipefail
+          managers=$(printf '%s' "$RELEASE_MANAGERS" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+          actor=$(printf '%s' "$ACTOR" | tr '[:upper:]' '[:lower:]')
+          case ",$managers," in
+            *,"$actor",*) ;;
+            *) echo "::error::$ACTOR is not authorized to publish beta releases"; exit 1 ;;
+          esac
+
+      - name: Verify and publish beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$VERSION" in
+            *-*) ;;
+            *) echo "::error::Beta versions require a prerelease suffix"; exit 1 ;;
+          esac
+          release=$(gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets)
+          test "$(jq -r '.isDraft' <<< "$release")" = true
+          test "$(jq -r '.isPrerelease' <<< "$release")" = true
+          test "$(jq '.assets | length' <<< "$release")" -gt 0
+          gh release edit "v${VERSION}" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

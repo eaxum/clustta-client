@@ -3,11 +3,12 @@
 ## Release Inputs
 
 - Version: `0.4.43`
-- Previous commit: `d4b24f792bf869e2726b55f5becb01fcd8d40ed1`
+- Previous tag: `v0.4.42`
 - New version/tag: `v0.4.43`
-- Compare range: `d4b24f792bf869e2726b55f5becb01fcd8d40ed1...HEAD`
+- Compare range: `v0.4.42...v0.4.43`
 - Release headline: `Built-in code editor, scalable dependency builds, and stronger sync`
-- Canny types: `new`, `improved`, `fixed`
+- Channel: `stable`
+- Canny types: `new, improved, fixed`
 
 ## GitHub Release
 
@@ -59,13 +60,14 @@ Roles can now be scoped project-wide across collections and assets, simplifying 
 - **Changes pane** - Aligned discard action labels between the header bar and Changes pane.
 - **Platform and packaging** - Limited the native application menu to macOS and restored Linux release history metadata.
 
-**Full Changelog**: `d4b24f792bf869e2726b55f5becb01fcd8d40ed1...HEAD`
+**Full Changelog**: `v0.4.42...v0.4.43`
+
 
 ## Canny Changelog
 
 ### Title
 
-Clustta 0.4.43 : Built-in code editor, scalable dependency builds, and stronger sync
+Clustta 0.4.43: Built-in code editor, scalable dependency builds, and stronger sync
 
 ### Types
 
@@ -77,9 +79,7 @@ Clustta 0.4.43 brings native code editing and AI-assisted script authoring into 
 
 **New: Built-in Code Editor and Script Authoring**
 
-Edit scripts and text files directly in Clustta with quick open, find and replace, checkpoint diffing, and selective line staging.
-
-The AI assistant can now propose script edits directly in the editor with inline diff previews and undo support, keeping you in control before running or checkpointing.
+Edit scripts and text files directly in Clustta with quick open, find and replace, checkpoint diffing, and selective line staging. The AI assistant can propose script edits directly in the editor with inline diff previews and undo support.
 
 **New: Selective and Scalable Dependency Build Planning**
 
@@ -91,24 +91,15 @@ Assign project-wide role scopes across collections and assets, and rely on durab
 
 **Improved: Kitsu and Bridge Workflows**
 
-- Support Kitsu edit entities, directory mapping, and mapping reconciliation for mismatched, missing, or deleted remote entities.
-- Expose Kitsu context to Blender clients and support atomic checkpoint groups via the Clustta Bridge.
+- Support Kitsu edit entities, directory mapping, and mapping reconciliation.
+- Expose Kitsu context to Blender clients and support atomic checkpoint groups.
 - Negotiate compatible project API versions automatically.
-
-**Improved: Smaller UX Polish**
-
-- Confirm menu actions inline without extra modal prompts.
-- Collapse advanced batch checkpoint options by default.
-- View new empty-state illustrations in collaborator lists and cleaner project grid loading skeletons.
 
 **Fixed**
 
-- **Checkpoints** - Actionable error messages when a file cannot be replaced because it is in use or read-only.
-- **Trash** - Enforced permission scope checks before restoring trashed items.
-- **Integrations** - Cleared deleted entity mappings and restored provider icons in asset details.
-- **Navigation** - Synced asset and parent context when navigating from dependencies or timeline items.
-- **Accounts and Studio** - Reloaded typography on user switch and displayed projects before selecting a studio.
-- **Project sync** - Checked for cancellation right after opening a project.
+- Clearer checkpoint replacement errors.
+- Permission checks before restoring trash.
+- Reliable integration mapping, navigation context, account settings, and project sync.
 
 ## Apple App Store
 
@@ -149,3 +140,24 @@ Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and str
 - Manage project-wide role scopes and sync trash state durably across devices.
 - Support Kitsu edit entities, directory mapping, mapping reconciliation, and atomic bridge checkpoint groups.
 - Benefit from inline menu confirmations, clearer file replacement errors, and navigation, sync, and UI polish fixes.
+
+## Website
+
+- Changelog URL: `https://clustta.canny.io/changelog/clustta-0443-built-in-code-editor-scalable-dependency-builds-and-stronger-sync`
+- **Built-in Code Editor** - Edit scripts and text files with quick open, find and replace, checkpoint diffing, selective staging, and AI-assisted reviews. (`CodeXml`)
+- **Selective Dependency Builds** - Review large dependency trees smoothly and choose exactly which dependencies to download or include in a build. (`ListTree`)
+- **Stronger Team Sync** - Assign project-wide roles across collections and assets, with durable trash synchronization and permission checks on restore. (`ShieldCheck`)
+- **Kitsu and Bridge Workflows** - Map Kitsu edit entities and directories, reconcile remote mappings, and create atomic checkpoint groups through the Bridge. (`Workflow`)
+- **Reliability and UX Fixes** - Get clearer file replacement errors, faster inline confirmations, improved navigation context, and smoother project sync. (`Wrench`)
+
+## Discord
+
+Clustta 0.4.43 is available now.
+
+This release adds a built-in code editor, selective dependency builds, project-wide roles, durable trash sync, and stronger Kitsu and Bridge workflows.
+
+Read the full changelog: https://clustta.canny.io/changelog/clustta-0443-built-in-code-editor-scalable-dependency-builds-and-stronger-sync
+
+## X
+
+Clustta 0.4.43 is available with a built-in code editor, selective dependency builds, project-wide roles, durable trash sync, and stronger Kitsu workflows. Download: https://clustta.com/download

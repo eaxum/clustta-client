@@ -1,6 +1,6 @@
 # Clustta Release Copy Template
 
-Use this template when preparing release notes for GitHub Releases, Canny, Apple App Store, and Microsoft Store.
+Use `docs/changelogs/releases/[version].yml` as the source of truth. Generate this file with `go run ./cmd/release-copy` rather than editing it independently.
 
 Replace every value in square brackets. Keep the language user-facing, concise, and focused on what changed for the user.
 
@@ -94,6 +94,25 @@ Clustta `[0.0.00]` improves `[short release theme]`.
 
 `[One sentence summary for store metadata or social copy.]`
 
+## Flathub Release
+
+### Clustta `[0.0.00]`
+
+`[Concise AppStream-compatible release notes.]`
+
+## Website
+
+- Changelog URL: `[public Canny URL]`
+- **`[Feature title]`** - `[Feature description.]` (`[Lucide icon name]`)
+
+## Discord
+
+`[Discord announcement with the public changelog URL.]`
+
+## X
+
+`[Post of no more than 280 characters, including its public URL.]`
+
 ## Writing Checklist
 
 - Keep release notes user-facing and avoid internal implementation detail.
@@ -103,3 +122,4 @@ Clustta `[0.0.00]` improves `[short release theme]`.
 - Use active, direct wording: "Create", "View", "Choose", "Fixes", "Improves".
 - Avoid mentioning experimental, internal, or backend details unless users need to know.
 - Confirm platform-specific claims before publishing.
+- Keep Gumroad out of the release workflow until explicitly restored.

@@ -69,12 +69,22 @@ endif
 #   make release-version VERSION=0.4.36
 #   make release-version VERSION=0.4.42-beta.1
 #   make release-version VERSION=0.4.36 RELEASE_DATE=2026-07-02
+#   make release-version VERSION=0.4.36 BUILD_NUMBER=1042
 .PHONY: release-version
 release-version:
 ifeq ($(strip $(VERSION)),)
 	$(error VERSION required. Usage: make release-version VERSION=0.4.36)
 endif
-	go run ./cmd/release-version -version "$(VERSION)" $(if $(RELEASE_DATE),-date "$(RELEASE_DATE)",)
+	go run ./cmd/release-version -version "$(VERSION)" $(if $(RELEASE_DATE),-date "$(RELEASE_DATE)",) $(if $(BUILD_NUMBER),-build "$(BUILD_NUMBER)",)
+
+# Prepare release metadata or dispatch a prepared release from a clean tree.
+# Usage: make release VERSION=0.4.44 CHANNEL=stable
+.PHONY: release
+release:
+ifeq ($(strip $(VERSION)),)
+	$(error VERSION required. Usage: make release VERSION=0.4.44 CHANNEL=stable)
+endif
+	go run ./cmd/release -version "$(VERSION)" -channel "$(or $(CHANNEL),stable)"
 
 
 # Build the Clustta Engine project

@@ -1,0 +1,582 @@
+name: Build Draft Release
+run-name: Draft ${{ inputs.channel }} release v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without the v prefix
+        required: true
+        type: string
+      channel:
+        description: Release channel
+        required: true
+        type: choice
+        options:
+          - beta
+          - stable
+      commit:
+        description: Exact pushed commit to release
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authorize release manager
+        env:
+          ACTOR: ${{ github.actor }}
+          RELEASE_MANAGERS: ${{ vars.RELEASE_MANAGERS }}
+        run: |
+          set -euo pipefail
+          managers=$(printf '%s' "$RELEASE_MANAGERS" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+          actor=$(printf '%s' "$ACTOR" | tr '[:upper:]' '[:lower:]')
+          if [ -z "$managers" ]; then
+            echo "::error::Repository variable RELEASE_MANAGERS is not configured"
+            exit 1
+          fi
+          case ",$managers," in
+            *,"$actor",*) ;;
+            *)
+              echo "::error::$ACTOR is not authorized to dispatch releases"
+              exit 1
+              ;;
+          esac
+
+  verify:
+    needs: authorize
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify release input and copy
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          COMMIT: ${{ inputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          manifest="docs/changelogs/releases/${VERSION}.yml"
+          go run ./cmd/release-copy -manifest "$manifest" -output docs/changelogs/release-copy.md -check
+          grep -q "^version: ${VERSION}$" "$manifest"
+          grep -q "^channel: ${CHANNEL}$" "$manifest"
+          if [ "$CHANNEL" = "stable" ]; then
+            git fetch origin main --no-tags
+            test "$COMMIT" = "$(git rev-parse origin/main)"
+          fi
+          go test ./cmd/release-version ./internal/release
+          bash -n scripts/release/sign-macos.sh scripts/release/announce.sh
+          ruby -c scripts/release/submit-apple.rb
+          python3 -m py_compile scripts/release/generate_go_sources.py scripts/release/generate_yarn_sources.py
+          pwsh -NoProfile -Command "[void][scriptblock]::Create((Get-Content scripts/release/build-msix.ps1 -Raw)); [void][scriptblock]::Create((Get-Content scripts/release/submit-microsoft.ps1 -Raw))"
+
+  build-linux:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release-build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: eaxum/clustta-app
+          token: ${{ secrets.CLUSTTA_APP_READ_TOKEN }}
+          path: .release-deps/clustta-app
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgtk-3-dev libwebkit2gtk-4.1-dev nsis pkg-config rpm
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.32
+          corepack enable
+
+      - name: Link shared frontend package
+        run: ln -s "$GITHUB_WORKSPACE/.release-deps/clustta-app" "$GITHUB_WORKSPACE/../clustta-app"
+
+      - name: Stamp and build Linux packages
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          go run ./cmd/release-version -version "$VERSION"
+          wails3 task linux:package PRODUCTION=true
+          cp bin/clustta "bin/clustta-${VERSION}-linux-amd64"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          if-no-files-found: error
+          path: |
+            bin/clustta-${{ inputs.version }}-linux-amd64
+            bin/clustta-${{ inputs.version }}-linux-amd64.deb
+            bin/clustta-${{ inputs.version }}-linux-amd64.rpm
+
+  build-windows:
+    needs: verify
+    runs-on: windows-2025
+    environment: release-build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: eaxum/clustta-app
+          token: ${{ secrets.CLUSTTA_APP_READ_TOKEN }}
+          path: .release-deps/clustta-app
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Install Windows build tools
+        shell: pwsh
+        run: |
+          choco install mingw nsis -y --no-progress
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.32
+          corepack enable
+
+      - name: Link shared frontend package
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:GITHUB_WORKSPACE ".release-deps\clustta-app"
+          $link = Join-Path $env:GITHUB_WORKSPACE "..\clustta-app"
+          New-Item -ItemType Junction -Path $link -Target $target | Out-Null
+
+      - name: Stamp and build Windows installer
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          go run ./cmd/release-version -version $env:VERSION
+          wails3 task windows:package PRODUCTION=true
+          Copy-Item -LiteralPath "bin\clustta-amd64-installer.exe" -Destination "bin\clustta-$env:VERSION-windows-amd64-unsigned.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          if-no-files-found: error
+          path: |
+            bin/clustta.exe
+            bin/clustta-${{ inputs.version }}-windows-amd64-unsigned.exe
+
+  build-macos:
+    needs: verify
+    runs-on: macos-15-intel
+    environment: release-build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: eaxum/clustta-app
+          token: ${{ secrets.CLUSTTA_APP_READ_TOKEN }}
+          path: .release-deps/clustta-app
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Select release Xcode and install tools
+        run: |
+          set -euo pipefail
+          test -d /Applications/Xcode_16.3.app
+          sudo xcode-select -s /Applications/Xcode_16.3.app/Contents/Developer
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.32
+          corepack enable
+
+      - name: Link shared frontend package
+        run: ln -s "$GITHUB_WORKSPACE/.release-deps/clustta-app" "$GITHUB_WORKSPACE/../clustta-app"
+
+      - name: Stamp and build macOS package
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD_NUMBER_OFFSET: ${{ vars.APPLE_BUILD_NUMBER_OFFSET }}
+          BUILD_ATTEMPT_FACTOR: 100
+        run: |
+          set -euo pipefail
+          case "$BUILD_NUMBER_OFFSET" in
+            ''|*[!0-9]*)
+              echo "::error::Repository variable APPLE_BUILD_NUMBER_OFFSET must be a positive integer"
+              exit 1
+              ;;
+          esac
+          build_number=$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER * BUILD_ATTEMPT_FACTOR + GITHUB_RUN_ATTEMPT))
+          go run ./cmd/release-version -version "$VERSION" -build "$build_number"
+          sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+          wails3 task darwin:package PRODUCTION=true MACOS_SDK_PATH="$sdk_path" MAX_MACOS_SDK_VERSION=15.4
+          productbuild --component bin/clustta.app /Applications "bin/clustta-${VERSION}-mackintosh-unsigned.pkg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          if-no-files-found: error
+          path: |
+            bin/clustta.app
+            bin/clustta-${{ inputs.version }}-mackintosh-unsigned.pkg
+
+  draft-release:
+    needs:
+      - build-linux
+      - build-windows
+      - build-macos
+    runs-on: ubuntu-latest
+    environment: release-build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          go run ./cmd/release-copy \
+            -manifest "docs/changelogs/releases/${VERSION}.yml" \
+            -format github \
+            -output github-release-notes.md
+
+      - name: Create or update draft release
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          title="Clustta ${VERSION}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            is_draft=$(gh release view "$tag" --json isDraft --jq '.isDraft')
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Release $tag is already public and cannot be replaced"
+              exit 1
+            fi
+            gh release edit "$tag" --draft --title "$title" --notes-file github-release-notes.md
+          else
+            prerelease_args=()
+            if [ "$CHANNEL" = "beta" ]; then
+              prerelease_args+=(--prerelease)
+            fi
+            gh release create "$tag" --target "$COMMIT" --draft "${prerelease_args[@]}" --title "$title" --notes-file github-release-notes.md
+          fi
+          mapfile -d '' assets < <(find release-assets -maxdepth 1 -type f ! -name clustta.exe -print0)
+          gh release upload "$tag" "${assets[@]}" --clobber
+          if [ "$CHANNEL" = "stable" ]; then
+            flatpak_tag="v${VERSION}-flatpak.1"
+            if ! git ls-remote --exit-code --tags origin "refs/tags/${flatpak_tag}" >/dev/null 2>&1; then
+              git tag "$flatpak_tag" "$COMMIT"
+              git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$flatpak_tag"
+            fi
+          fi
+
+      - name: Summarize draft
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "Draft release v${VERSION} was created for review." >> "$GITHUB_STEP_SUMMARY"
+          echo "Stable releases continue to protected signing and Store submission jobs." >> "$GITHUB_STEP_SUMMARY"
+
+  sign-and-submit-windows:
+    if: inputs.channel == 'stable'
+    needs:
+      - build-windows
+      - draft-release
+    runs-on: windows-2025
+    environment: store-submission
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: downloaded
+
+      - name: Restore Windows build outputs
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item -LiteralPath "downloaded\clustta.exe" -Destination "bin\clustta.exe"
+          Copy-Item -LiteralPath "downloaded\clustta-$env:VERSION-windows-amd64-unsigned.exe" -Destination "bin\clustta-$env:VERSION-windows-amd64.exe"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign Windows executables
+        uses: azure/artifact-signing-action@v0
+        with:
+          endpoint: https://weu.codesigning.azure.net/
+          signing-account-name: eaxum
+          certificate-profile-name: clustta-certificate
+          files-folder: ${{ github.workspace }}\bin
+          files-folder-filter: exe
+          files-folder-recurse: false
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Build Microsoft Store package
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $maximumVersionPart = 65535
+          $attemptSlots = 10
+          $candidate = [int]$env:GITHUB_RUN_NUMBER * $attemptSlots + [int]$env:GITHUB_RUN_ATTEMPT
+          $buildNumber = (($candidate - 1) % $maximumVersionPart) + 1
+          .\scripts\release\build-msix.ps1 `
+            -Version $env:VERSION `
+            -BuildNumber $buildNumber `
+            -OutputPath "bin\clustta-$env:VERSION-windows-amd64.msix"
+
+      - name: Replace Windows release artifacts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release upload "v$env:VERSION" `
+            "bin\clustta-$env:VERSION-windows-amd64.exe" `
+            "bin\clustta-$env:VERSION-windows-amd64.msix" `
+            --clobber
+          gh release delete-asset "v$env:VERSION" "clustta-$env:VERSION-windows-amd64-unsigned.exe" -y
+
+      - name: Submit Microsoft Store package
+        shell: pwsh
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          MICROSOFT_STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
+          MICROSOFT_TENANT_ID: ${{ vars.MICROSOFT_TENANT_ID }}
+        run: .\scripts\release\submit-microsoft.ps1 -PackagePath "bin\clustta-${{ inputs.version }}-windows-amd64.msix"
+
+  sign-and-submit-macos:
+    if: inputs.channel == 'stable'
+    needs:
+      - build-macos
+      - draft-release
+    runs-on: macos-15-intel
+    environment: store-submission
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: downloaded
+
+      - name: Restore macOS app bundle
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          ditto downloaded/clustta.app bin/clustta.app
+
+      - name: Sign, notarize, and package macOS builds
+        env:
+          APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_P12 }}
+          APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          APPLE_DEVELOPER_ID_INSTALLER_P12: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_P12 }}
+          APPLE_DEVELOPER_ID_INSTALLER_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_PASSWORD }}
+          APPLE_DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_P12 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_INSTALLER_CERTIFICATE_P12: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_P12 }}
+          APPLE_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/release/sign-macos.sh
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Submit macOS version to App Review
+        env:
+          APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
+          BUILD_NUMBER_OFFSET: ${{ vars.APPLE_BUILD_NUMBER_OFFSET }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export APPLE_BUILD_NUMBER=$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          export APPLE_API_PRIVATE_KEY_PATH="$HOME/.private_keys/AuthKey_${APPLE_API_KEY_ID}.p8"
+          mkdir -p "$(dirname "$APPLE_API_PRIVATE_KEY_PATH")"
+          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$APPLE_API_PRIVATE_KEY_PATH"
+          go run ./cmd/release-copy \
+            -manifest "docs/changelogs/releases/${VERSION}.yml" \
+            -format apple \
+            -output "$RUNNER_TEMP/apple-release-notes.txt"
+          export APPLE_RELEASE_NOTES=$(cat "$RUNNER_TEMP/apple-release-notes.txt")
+          ruby scripts/release/submit-apple.rb
+          rm -f "$APPLE_API_PRIVATE_KEY_PATH"
+
+      - name: Replace macOS release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release upload "v${VERSION}" "bin/clustta-${VERSION}-mackintosh.pkg" --clobber
+          gh release delete-asset "v${VERSION}" "clustta-${VERSION}-mackintosh-unsigned.pkg" -y
+
+  verify-stable-artifacts:
+    if: inputs.channel == 'stable'
+    needs:
+      - sign-and-submit-windows
+      - sign-and-submit-macos
+    runs-on: ubuntu-latest
+    environment: store-submission
+    permissions:
+      contents: read
+    steps:
+      - name: Verify stable draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          assets=$(gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for asset in \
+            "clustta-${VERSION}-windows-amd64.exe" \
+            "clustta-${VERSION}-windows-amd64.msix" \
+            "clustta-${VERSION}-mackintosh.pkg"; do
+            grep -Fxq "$asset" <<< "$assets"
+          done
+          if grep -q -- '-unsigned' <<< "$assets"; then
+            echo "::error::Unsigned artifacts remain in the stable draft"
+            exit 1
+          fi
+
+  prepare-flathub:
+    if: inputs.channel == 'stable'
+    needs: verify-stable-artifacts
+    runs-on: ubuntu-latest
+    environment: store-submission
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          path: client
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: client/go.mod
+          cache: true
+
+      - name: Clone Flathub fork
+        env:
+          FLATHUB_GITHUB_TOKEN: ${{ secrets.FLATHUB_GITHUB_TOKEN }}
+        run: git clone "https://x-access-token:${FLATHUB_GITHUB_TOKEN}@github.com/eaxum/com.clustta.clustta.git" flathub
+
+      - name: Update Flathub sources
+        env:
+          COMMIT: ${{ inputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          python3 client/scripts/release/generate_go_sources.py client flathub/go-sources.json
+          python3 client/scripts/release/generate_yarn_sources.py client flathub/generated-sources.json
+          sed -i "s|tag: v[^[:space:]]*|tag: v${VERSION}-flatpak.1|" flathub/com.clustta.clustta.yml
+          sed -i "s|commit: [^[:space:]]*|commit: ${COMMIT}|" flathub/com.clustta.clustta.yml
+
+      - name: Push Flathub update and open pull request
+        env:
+          FLATHUB_GITHUB_TOKEN: ${{ secrets.FLATHUB_GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          branch="release-${VERSION}"
+          cd flathub
+          git config user.name "Clustta Release Automation"
+          git config user.email "release-bot@clustta.com"
+          git checkout -B "$branch"
+          git add com.clustta.clustta.yml go-sources.json generated-sources.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Clustta to ${VERSION}"
+          fi
+          git push --force-with-lease origin "$branch"
+          GH_TOKEN="$FLATHUB_GITHUB_TOKEN" gh pr create \
+            --repo flathub/com.clustta.clustta \
+            --head "eaxum:${branch}" \
+            --base master \
+            --title "Update Clustta to ${VERSION}" \
+            --body "Updates Clustta to v${VERSION}-flatpak.1." || \
+            GH_TOKEN="$FLATHUB_GITHUB_TOKEN" gh pr view \
+              --repo flathub/com.clustta.clustta \
+              "eaxum:${branch}"

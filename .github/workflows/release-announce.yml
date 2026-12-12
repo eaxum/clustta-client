@@ -1,0 +1,82 @@
+name: Release Announcements
+run-name: Announce stable release v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without the v prefix
+        required: true
+        type: string
+
+concurrency:
+  group: announce-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authorize release manager
+        env:
+          ACTOR: ${{ github.actor }}
+          RELEASE_MANAGERS: ${{ vars.RELEASE_MANAGERS }}
+        run: |
+          set -euo pipefail
+          managers=$(printf '%s' "$RELEASE_MANAGERS" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+          actor=$(printf '%s' "$ACTOR" | tr '[:upper:]' '[:lower:]')
+          case ",$managers," in
+            *,"$actor",*) ;;
+            *) echo "::error::$ACTOR is not authorized to announce releases"; exit 1 ;;
+          esac
+
+  announce:
+    needs: authorize
+    runs-on: ubuntu-latest
+    environment: release-announcements
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ inputs.version }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify public release and deployed website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          WEBSITE_HEALTH_URL: https://clustta.com
+        run: |
+          set -euo pipefail
+          test "$(gh release view "v${VERSION}" --json isDraft --jq '.isDraft')" = false
+          curl --fail --location --retry 5 --retry-delay 10 "$WEBSITE_HEALTH_URL" >/dev/null
+          curl --fail --location --retry 5 --retry-delay 10 "${WEBSITE_HEALTH_URL}/download" | grep -q "v${VERSION}"
+
+      - name: Render announcement copy
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          go run ./cmd/release-copy \
+            -manifest "docs/changelogs/releases/${VERSION}.yml" \
+            -format json \
+            -output announcement.json
+
+      - name: Publish retry-safe announcements
+        env:
+          CANNY_API_KEY: ${{ secrets.CANNY_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          X_CLIENT_ID: ${{ vars.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_SECRET_ROTATION_TOKEN: ${{ secrets.X_SECRET_ROTATION_TOKEN }}
+        run: bash scripts/release/announce.sh

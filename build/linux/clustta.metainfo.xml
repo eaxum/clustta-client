@@ -54,6 +54,17 @@
   <releases>
     <release version="0.4.43" date="2026-12-01">
       <description>
+        <p>Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and stronger team sync.</p>
+        <ul>
+          <li>Edit scripts and text files with checkpoint diffing, selective staging, and AI-assisted reviews</li>
+          <li>Choose which dependencies to download or include when building an asset</li>
+          <li>Manage project-wide roles and synchronize trash state durably across devices</li>
+          <li>Use improved Kitsu directory mapping, reconciliation, and Bridge checkpoint groups</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.4.42" date="2026-11-03">
+      <description>
         <p>Clustta 0.4.42 adds AYON integration and improves DCC workflows.</p>
         <ul>
           <li>Connect AYON, link projects, and import production folders and tasks</li>
@@ -64,7 +75,7 @@
         </ul>
       </description>
     </release>
-    <release version="0.4.43" date="2026-12-01">
+    <release version="0.4.41" date="2026-10-15">
       <description>
         <p>Clustta 0.4.41 adds column browsing and more control over your workspace.</p>
         <ul>
@@ -77,7 +88,7 @@
         </ul>
       </description>
     </release>
-    <release version="0.4.43" date="2026-12-01">
+    <release version="0.4.40" date="2026-09-21">
       <description>
         <p>Clustta 0.4.40 makes asset history and dependencies easier to understand and control.</p>
         <ul>

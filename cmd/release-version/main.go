@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/xml"
 	"flag"
 	"fmt"
 	"os"
@@ -26,6 +28,8 @@ var releaseVersionPattern = regexp.MustCompile(versionInputPattern)
 func main() {
 	versionFlag := flag.String("version", "", "release version, for example 0.4.36 or 0.4.42-beta.1")
 	dateFlag := flag.String("date", time.Now().Format("2006-01-02"), "release date in YYYY-MM-DD format")
+	buildFlag := flag.String("build", "", "macOS bundle build number, defaults to the numeric package version")
+	summaryFlag := flag.String("summary", "", "short user-facing summary for a new AppStream release entry")
 	flag.Parse()
 
 	version, packageVersion, err := parseReleaseVersion(*versionFlag)
@@ -36,13 +40,19 @@ func main() {
 		fatalf("date must look like 2026-07-02, got %q", *dateFlag)
 	}
 
-	plistVersion := macOSBundleVersion(packageVersion)
+	plistVersion := packageVersion
+	bundleBuildVersion, err := macOSBundleVersion(*buildFlag, packageVersion)
+	if err != nil {
+		fatalf("%v", err)
+	}
 	msixVersion := msixPackageVersion(packageVersion)
 	dockerVersion := version
 	flatpakReleaseTag := "v" + version
 	flatpakTag := "v" + version + "-flatpak.1"
 
 	updateConfigVersion(version)
+	updateMetainfoRelease("build/linux/clustta.metainfo.xml", version, *dateFlag, *summaryFlag)
+	updateMetainfoRelease("build/linux/flatpak/com.clustta.clustta.metainfo.xml", version, *dateFlag, *summaryFlag)
 
 	changes := []replacement{
 		{
@@ -93,7 +103,7 @@ func main() {
 		{
 			path:    "build/darwin/Info.plist",
 			pattern: `(?s)(<key>CFBundleVersion</key>\s*<string>)[^<]+(</string>)`,
-			replace: "${1}" + plistVersion + "${2}",
+			replace: "${1}" + bundleBuildVersion + "${2}",
 		},
 		{
 			path:    "build/darwin/Info.dev.plist",
@@ -103,22 +113,12 @@ func main() {
 		{
 			path:    "build/darwin/Info.dev.plist",
 			pattern: `(?s)(<key>CFBundleVersion</key>\s*<string>)[^<]+(</string>)`,
-			replace: "${1}" + plistVersion + "${2}",
+			replace: "${1}" + bundleBuildVersion + "${2}",
 		},
 		{
 			path:    "build/linux/nfpm/nfpm.yaml",
 			pattern: `(?m)^(version:\s*)"?[^"\r\n]+"?(\r?)$`,
 			replace: "${1}\"" + version + "\"${2}",
-		},
-		{
-			path:    "build/linux/clustta.metainfo.xml",
-			pattern: `(<release version=")[^"]+(" date=")[^"]+(">)`,
-			replace: "${1}" + version + "${2}" + *dateFlag + "${3}",
-		},
-		{
-			path:    "build/linux/flatpak/com.clustta.clustta.metainfo.xml",
-			pattern: `(<release version=")[^"]+(" date=")[^"]+(">)`,
-			replace: "${1}" + version + "${2}" + *dateFlag + "${3}",
 		},
 		{
 			path:    "build/linux/flatpak/com.clustta.clustta.yml",
@@ -152,7 +152,7 @@ func main() {
 	}
 
 	fmt.Printf("Stamped Clustta %s metadata for %s\n", version, *dateFlag)
-	fmt.Printf("Stamped macOS bundle version as %s\n", plistVersion)
+	fmt.Printf("Stamped macOS marketing version as %s and build as %s\n", plistVersion, bundleBuildVersion)
 	fmt.Printf("Stamped MSIX package version as %s\n", msixVersion)
 	fmt.Println("Note: Flatpak source URL/SHA still need updating after the Linux release binary exists.")
 }
@@ -186,6 +186,46 @@ func apply(change replacement) {
 	if err := os.WriteFile(change.path, []byte(output), 0o644); err != nil {
 		fatalf("write %s: %v", change.path, err)
 	}
+}
+
+func updateMetainfoRelease(path, version, date, summary string) {
+	input, err := os.ReadFile(path)
+	if err != nil {
+		fatalf("read %s: %v", path, err)
+	}
+	output, err := upsertMetainfoRelease(string(input), version, date, summary)
+	if err != nil {
+		fatalf("update %s: %v", path, err)
+	}
+	if err := os.WriteFile(path, []byte(output), 0o644); err != nil {
+		fatalf("write %s: %v", path, err)
+	}
+}
+
+func upsertMetainfoRelease(input, version, date, summary string) (string, error) {
+	releasePattern := regexp.MustCompile(`(<release version="` + regexp.QuoteMeta(version) + `" date=")[^"]+("\s*>)`)
+	if releasePattern.MatchString(input) {
+		return releasePattern.ReplaceAllString(input, "${1}"+date+"${2}"), nil
+	}
+
+	marker := "<releases>"
+	if !strings.Contains(input, marker) {
+		return "", fmt.Errorf("releases element not found")
+	}
+	if strings.TrimSpace(summary) == "" {
+		summary = fmt.Sprintf("Clustta %s release.", version)
+	}
+	var escapedSummary bytes.Buffer
+	if err := xml.EscapeText(&escapedSummary, []byte(summary)); err != nil {
+		return "", fmt.Errorf("escape AppStream summary: %w", err)
+	}
+	entry := fmt.Sprintf(`
+    <release version="%s" date="%s">
+      <description>
+        <p>%s</p>
+      </description>
+    </release>`, version, date, escapedSummary.String())
+	return strings.Replace(input, marker, marker+entry, 1), nil
 }
 
 func updateConfigVersion(version string) {
@@ -237,12 +277,15 @@ func splitLineEnding(line string) (string, string) {
 	return line, lineEnding
 }
 
-func macOSBundleVersion(version string) string {
-	parts := strings.Split(version, ".")
-	if len(parts) != 3 {
-		return version
+func macOSBundleVersion(build, packageVersion string) (string, error) {
+	value := strings.TrimSpace(build)
+	if value == "" {
+		value = packageVersion
 	}
-	return parts[0] + "." + parts[1] + "." + parts[2] + "0"
+	if !regexp.MustCompile(`^[0-9]+(?:\.[0-9]+){0,2}$`).MatchString(value) {
+		return "", fmt.Errorf("macOS build must contain one to three numeric components, got %q", value)
+	}
+	return value, nil
 }
 
 func msixPackageVersion(version string) string {
