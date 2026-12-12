@@ -1,73 +1,73 @@
-# Clustta 0.4.43 Release Copy
+# Clustta 0.4.44-beta.1 Release Copy
 
 ## Release Inputs
 
-- Version: `0.4.43`
-- Previous tag: `v0.4.42`
-- New version/tag: `v0.4.43`
-- Compare range: `v0.4.42...v0.4.43`
-- Release headline: `Built-in code editor, scalable dependency builds, and stronger sync`
-- Channel: `stable`
+- Version: `0.4.44-beta.1`
+- Previous tag: `v0.4.43`
+- New version/tag: `v0.4.44-beta.1`
+- Compare range: `v0.4.43...v0.4.44-beta.1`
+- Release headline: `Verified extensions, flexible studio access, and smoother workflows`
+- Channel: `beta`
 - Canny types: `new, improved, fixed`
 
 ## GitHub Release
 
-### Clustta 0.4.43
+### Clustta 0.4.44 Beta 1
 
-Clustta 0.4.43 introduces a built-in code editor with AI script authoring, adds selective and scalable dependency build planning, and strengthens project-wide permissions, trash synchronization, and Kitsu integration workflows.
+Clustta 0.4.44 Beta 1 introduces a verified extension catalog, more flexible studio access, richer appearance controls, and smoother integration and transfer workflows.
 
 ## New Features
 
-### Built-in Code Editor and Script Authoring
+### Browse and Install Verified Extensions
 
-Open, edit, and manage scripts and text files directly inside Clustta Desktop with a native editor workspace featuring a file explorer, quick open, find and replace, and customizable indentation, word wrap, and font size settings.
+Discover and install verified extensions directly from Clustta. Extension settings now show authentication and health information in one place, making it easier to understand when an extension is ready or needs attention.
 
-Compare files against their latest checkpoint or diff between checkpoints, and stage either the full file or only selected lines into a new checkpoint. The AI assistant now integrates directly with the code editor to propose script edits with inline diff reviews and undo support, without automatically running or checkpointing changes.
+Clustta also registers `.clx` packages with the operating system, so downloaded extension packages can be opened directly in the app.
 
-### Selective and Scalable Dependency Build Planning
+### Flexible Studio Sign-In and Invitations
 
-Review large dependency trees smoothly in a virtualized build plan and selectively choose which dependencies to download or include when building an asset.
+Studios can now configure OpenID Connect sign-in from Studio Settings. Private studios can invite collaborators by email, configure outgoing mail, and support password recovery without relying on public registration.
 
-### Project-Wide Roles and Durable Trash Sync
+Sign-in screens now show the configured provider more clearly and provide better guidance when authentication needs attention.
 
-Roles can now be scoped project-wide across collections and assets, simplifying team permission management. Trash state now synchronizes durably across project syncs, with scope checks enforced before restoring trashed items.
+### Richer Appearance Controls
+
+Personalize Clustta with visual theme preview cards, typography previews, and an edge-style control. Theme colors, scrollbars, column browsing, and integration dialogs now follow the selected appearance more consistently.
 
 ## Improvements
 
-### Kitsu and Bridge Workflows
+### More Precise Integration Imports
 
-- Kitsu integration now supports edit entities, directory mapping, and mapping reconciliation to detect ID mismatches, missing items, or deleted entities, with bulk actions to clear or relink mappings.
-- Clustta Bridge now exposes Kitsu context to Blender clients and supports atomic checkpoint groups for related assets.
-- Compatible project API versions are now negotiated automatically with the server.
+Directory mappings now determine which external collections and tasks are included during import. Preview screens make included and excluded content clearer, while mapping screens provide better loading feedback for larger projects.
 
-### Smaller UX Polish
+### Smoother Restores and Transfers
 
-- Asset, collection, project, and command menus now use inline confirmations for faster, less disruptive actions.
-- Batch checkpoint creation collapses advanced options by default, and single checkpoint source loading is smoother.
-- Added empty-state illustrations for collaborator lists in project and studio settings.
-- Improved desktop stage spacing, project overflow indicators on window resize, and row-aligned project loading skeletons.
-- Added localized strings across all supported languages for code editor, checkpoint, and integration workflows.
+Checkpoint restores and Bridge transfers now report progress through the Activity Panel. Cached checkpoint restores avoid unnecessary transfer stages, while active downloads provide clearer progress and cancellation feedback.
 
-## Bug Fixes
+### Everyday Workflow Polish
 
-- **Checkpoints** - File replacement errors during revert or update now report clear, actionable messages when a file is in use, read-only, or lacks write permissions.
-- **Trash** - Restoring items from trash now enforces permission scope checks before restoring.
-- **Integrations** - Deleted remote entity mappings are cleared properly, and integration provider icons display consistently in asset details.
-- **Navigation and context** - Navigating from dependencies or timeline items now loads the full asset and parent context, and untracked asset parents resolve reliably from the project database.
-- **Studio view** - Projects now appear before selecting a studio.
-- **Accounts** - Typography settings reload properly after switching user accounts.
-- **Project sync** - Sync now checks for cancellation immediately after opening a project.
-- **Changes pane** - Aligned discard action labels between the header bar and Changes pane.
-- **Platform and packaging** - Limited the native application menu to macOS and restored Linux release history metadata.
+- Collapse all folders in the built-in code editor with one action.
+- View a project's schema version from its details and statistics.
+- Navigate between browser items and their details more reliably.
+- See clearer loading states for extensions and integration mappings.
+- Use improved controls, confirmations, spacing, and theme-aware styling throughout the desktop app.
 
-**Full Changelog**: `v0.4.42...v0.4.43`
+## Fixes
+
+- Repaired inconsistent extension states and improved package verification feedback.
+- Made directory mapping results deterministic across repeated integration previews.
+- Fixed selection and details-pane context when navigating between browser items.
+- Improved authentication callback guidance and studio connection handling.
+- Fixed theme inconsistencies in column browsing, integration dialogs, scrollbars, and component corners.
+
+**Full Changelog**: `v0.4.43...v0.4.44-beta.1`
 
 
 ## Canny Changelog
 
 ### Title
 
-Clustta 0.4.43: Built-in code editor, scalable dependency builds, and stronger sync
+Clustta 0.4.44 Beta 1: Verified extensions, flexible studio access, and smoother workflows
 
 ### Types
 
@@ -75,89 +75,97 @@ Clustta 0.4.43: Built-in code editor, scalable dependency builds, and stronger s
 
 ### Body
 
-Clustta 0.4.43 brings native code editing and AI-assisted script authoring into the desktop workspace, alongside selective dependency builds, project-wide roles, and durable trash sync.
+Clustta 0.4.44 Beta 1 introduces a verified extension catalog, flexible studio authentication and invitations, richer appearance controls, and smoother integration and transfer workflows.
 
-**New: Built-in Code Editor and Script Authoring**
+**New: Verified Extension Catalog**
 
-Edit scripts and text files directly in Clustta with quick open, find and replace, checkpoint diffing, and selective line staging. The AI assistant can propose script edits directly in the editor with inline diff previews and undo support.
+Browse and install verified extensions directly from Clustta, review their authentication and health status, and open downloaded `.clx` packages in the app.
 
-**New: Selective and Scalable Dependency Build Planning**
+**New: Studio Sign-In, Invitations, and Recovery**
 
-Inspect large dependency trees in a virtualized build plan and choose exactly which dependencies to download or include.
+Configure OpenID Connect sign-in, invite collaborators to private studios by email, manage outgoing mail, and support password recovery.
 
-**New: Project-Wide Roles and Durable Trash Sync**
+**New: Appearance Previews**
 
-Assign project-wide role scopes across collections and assets, and rely on durable trash synchronization with permission checks on restore.
+Choose themes, typography, and edge styles using visual preview cards, with more consistent styling throughout the desktop app.
 
-**Improved: Kitsu and Bridge Workflows**
+**Improved: Imports and Transfers**
 
-- Support Kitsu edit entities, directory mapping, and mapping reconciliation.
-- Expose Kitsu context to Blender clients and support atomic checkpoint groups.
-- Negotiate compatible project API versions automatically.
+- Use directory mappings to control which external content is imported.
+- Review clearer import previews and loading states for larger mappings.
+- Follow checkpoint restores and Bridge transfers in the Activity Panel.
+- Skip unnecessary transfer work when a checkpoint is already cached.
 
 **Fixed**
 
-- Clearer checkpoint replacement errors.
-- Permission checks before restoring trash.
-- Reliable integration mapping, navigation context, account settings, and project sync.
+- More reliable extension verification and health states.
+- Deterministic directory mapping previews.
+- More reliable browser navigation and details selection.
+- Better theme consistency across dialogs, columns, scrollbars, and controls.
 
 ## Apple App Store
 
 ### What's New in This Version
 
-Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and stronger team sync.
+Clustta 0.4.44 Beta 1 adds verified extensions, flexible studio access, richer appearance controls, and smoother imports and transfers.
 
-- Edit scripts and text files in Clustta with checkpoint diffing, selective staging, and AI-assisted diff reviews.
-- Review large dependency trees in a virtualized build plan and choose which dependencies to download.
-- Manage project-wide role scopes and sync trash state durably across devices.
-- Support Kitsu edit entities, directory mapping, mapping reconciliation, and atomic bridge checkpoint groups.
-- Benefit from inline menu confirmations, clearer file replacement errors, and navigation, sync, and UI polish fixes.
+- Browse and install verified extensions directly from Clustta.
+- Open downloaded `.clx` extension packages in the app.
+- Configure studio OpenID Connect sign-in, private invitations, mail, and password recovery.
+- Preview themes and typography before applying them.
+- Control integration imports through directory mappings.
+- Follow restores and Bridge transfers in the Activity Panel, with less work for cached checkpoints.
+- Benefit from clearer loading states, more reliable navigation, and improved theme consistency.
 
 ## Microsoft Store
 
 ### Release Notes
 
-Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and stronger team sync.
+Clustta 0.4.44 Beta 1 adds verified extensions, flexible studio access, richer appearance controls, and smoother imports and transfers.
 
-- Edit scripts and text files in Clustta with checkpoint diffing, selective staging, and AI-assisted diff reviews.
-- Review large dependency trees in a virtualized build plan and choose which dependencies to download.
-- Manage project-wide role scopes and sync trash state durably across devices.
-- Support Kitsu edit entities, directory mapping, mapping reconciliation, and atomic bridge checkpoint groups.
-- Benefit from inline menu confirmations, clearer file replacement errors, and navigation, sync, and UI polish fixes.
+- Browse and install verified extensions directly from Clustta.
+- Open downloaded `.clx` extension packages in the app.
+- Configure studio OpenID Connect sign-in, private invitations, mail, and password recovery.
+- Preview themes and typography before applying them.
+- Control integration imports through directory mappings.
+- Follow restores and Bridge transfers in the Activity Panel, with less work for cached checkpoints.
+- Benefit from clearer loading states, more reliable navigation, and improved theme consistency.
 
 ## Short Store Summary
 
-Edit scripts natively with checkpoint diffing, plan selective dependency builds, and sync teams reliably with Clustta.
+Browse verified extensions, configure flexible studio access, and work with smoother imports, restores, and transfers.
 
 ## Flathub Release
 
-### Clustta 0.4.43
+### Clustta 0.4.44 Beta 1
 
-Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and stronger team sync.
+Clustta 0.4.44 Beta 1 adds verified extensions, flexible studio access, richer appearance controls, and smoother imports and transfers.
 
-- Edit scripts and text files in Clustta with checkpoint diffing, selective staging, and AI-assisted diff reviews.
-- Review large dependency trees in a virtualized build plan and choose which dependencies to download.
-- Manage project-wide role scopes and sync trash state durably across devices.
-- Support Kitsu edit entities, directory mapping, mapping reconciliation, and atomic bridge checkpoint groups.
-- Benefit from inline menu confirmations, clearer file replacement errors, and navigation, sync, and UI polish fixes.
+- Browse and install verified extensions directly from Clustta.
+- Open downloaded `.clx` extension packages in the app.
+- Configure studio OpenID Connect sign-in, private invitations, mail, and password recovery.
+- Preview themes and typography before applying them.
+- Control integration imports through directory mappings.
+- Follow restores and Bridge transfers in the Activity Panel, with less work for cached checkpoints.
+- Benefit from clearer loading states, more reliable navigation, and improved theme consistency.
 
 ## Website
 
-- Changelog URL: `https://clustta.canny.io/changelog/clustta-0443-built-in-code-editor-scalable-dependency-builds-and-stronger-sync`
-- **Built-in Code Editor** - Edit scripts and text files with quick open, find and replace, checkpoint diffing, selective staging, and AI-assisted reviews. (`CodeXml`)
-- **Selective Dependency Builds** - Review large dependency trees smoothly and choose exactly which dependencies to download or include in a build. (`ListTree`)
-- **Stronger Team Sync** - Assign project-wide roles across collections and assets, with durable trash synchronization and permission checks on restore. (`ShieldCheck`)
-- **Kitsu and Bridge Workflows** - Map Kitsu edit entities and directories, reconcile remote mappings, and create atomic checkpoint groups through the Bridge. (`Workflow`)
-- **Reliability and UX Fixes** - Get clearer file replacement errors, faster inline confirmations, improved navigation context, and smoother project sync. (`Wrench`)
+- Changelog URL: `https://clustta.canny.io/changelog/clustta-0444-beta1-verified-extensions-flexible-studio-access-and-smoother-workflows`
+- **Verified Extensions** - Browse, install, authenticate, and monitor verified extensions directly from Clustta. (`Workflow`)
+- **Flexible Studio Access** - Configure OIDC sign-in, private invitations, outgoing mail, and password recovery for your studio. (`ShieldCheck`)
+- **Appearance Previews** - Choose themes, typography, and edge styles using visual preview cards. (`Wrench`)
+- **Precise Integration Imports** - Use directory mappings to control imported content and review clearer previews for larger projects. (`ListTree`)
+- **Smoother Transfers** - Follow restores and Bridge transfers in the Activity Panel while cached checkpoints avoid unnecessary work. (`Workflow`)
 
 ## Discord
 
-Clustta 0.4.43 is available now.
+Clustta 0.4.44 Beta 1 is ready for testing.
 
-This release adds a built-in code editor, selective dependency builds, project-wide roles, durable trash sync, and stronger Kitsu and Bridge workflows.
+This beta adds a verified extension catalog, studio OIDC and private invitations, visual appearance controls, scoped integration imports, and smoother restore and transfer progress.
 
-Read the full changelog: https://clustta.canny.io/changelog/clustta-0443-built-in-code-editor-scalable-dependency-builds-and-stronger-sync
+Read the beta notes: https://clustta.canny.io/changelog/clustta-0444-beta1-verified-extensions-flexible-studio-access-and-smoother-workflows
 
 ## X
 
-Clustta 0.4.43 is available with a built-in code editor, selective dependency builds, project-wide roles, durable trash sync, and stronger Kitsu workflows. Download: https://clustta.com/download
+Clustta 0.4.44 Beta 1 adds verified extensions, flexible studio access, visual appearance controls, precise integration imports, and smoother restores and transfers. Download: https://clustta.com/download

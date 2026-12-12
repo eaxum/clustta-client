@@ -52,6 +52,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.4.44-beta.1" date="2026-12-12">
+      <description>
+        <p>Browse verified extensions, configure flexible studio access, and work with smoother imports, restores, and transfers.</p>
+      </description>
+    </release>
     <release version="0.4.43" date="2026-12-01">
       <description>
         <p>Clustta 0.4.43 adds a built-in code editor, selective dependency builds, and stronger team sync.</p>
