@@ -318,6 +318,17 @@ jobs:
           set -euo pipefail
           tag="v${VERSION}"
           title="Clustta ${VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/${tag}:refs/tags/${tag}"
+            tag_commit=$(git rev-list -n 1 "$tag")
+            if [ "$tag_commit" != "$COMMIT" ]; then
+              echo "::error::Tag $tag points to $tag_commit instead of $COMMIT"
+              exit 1
+            fi
+          else
+            git tag "$tag" "$COMMIT"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tag"
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             is_draft=$(gh release view "$tag" --json isDraft --jq '.isDraft')
             if [ "$is_draft" != "true" ]; then
