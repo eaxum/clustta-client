@@ -83,7 +83,7 @@ const useFallbackTypeIcon = (event, typeCategory) => {
   padding: 12px 16px;
   background: color-mix(in srgb, var(--warning) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-  border-radius: var(--small-radius);
+  border-radius: var(--normal-radius);
 }
 
 .alert-icon {

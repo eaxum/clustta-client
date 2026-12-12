@@ -592,7 +592,7 @@ onMounted(() => {
   flex-direction: column;
   max-height: 350px;
   overflow-y: auto;
-  border-radius: var(--small-radius);
+  border-radius: var(--large-radius);
   background: var(--surface-2);
 }
 
