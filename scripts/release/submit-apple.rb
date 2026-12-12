@@ -107,12 +107,22 @@ end
 key_id = required_environment("APPLE_API_KEY_ID")
 issuer_id = required_environment("APPLE_API_ISSUER_ID")
 app_id = required_environment("APPLE_APP_ID")
+private_key_path = required_environment("APPLE_API_PRIVATE_KEY_PATH")
+submission_mode = ENV.fetch("APPLE_SUBMISSION_MODE", "submit")
+unless %w[validate prepare submit].include?(submission_mode)
+  abort "Unsupported Apple submission mode: #{submission_mode}"
+end
+token = jwt_token(key_id, issuer_id, private_key_path)
+
+if submission_mode == "validate"
+  request(token, :get, "/v1/apps/#{app_id}")
+  puts "Validated App Store Connect access for app #{app_id}."
+  exit
+end
+
 version = required_environment("VERSION")
 build_number = required_environment("APPLE_BUILD_NUMBER")
 whats_new = required_environment("APPLE_RELEASE_NOTES")
-private_key_path = required_environment("APPLE_API_PRIVATE_KEY_PATH")
-token = jwt_token(key_id, issuer_id, private_key_path)
-
 app_store_version = find_or_create_version(token, app_id, version)
 version_id = app_store_version.fetch("id")
 update_localization(token, version_id, whats_new)
@@ -120,6 +130,11 @@ build = wait_for_build(token, app_id, build_number)
 request(token, :patch, "/v1/appStoreVersions/#{version_id}/relationships/build", {
   data: { type: "builds", id: build.fetch("id") },
 })
+if submission_mode == "prepare"
+  puts "Prepared Clustta #{version} build #{build_number} without submitting it to App Review."
+  exit
+end
+
 request(token, :post, "/v1/appStoreVersionSubmissions", {
   data: {
     type: "appStoreVersionSubmissions",

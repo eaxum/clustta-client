@@ -1,0 +1,251 @@
+name: Validate Release Integrations
+run-name: Validate release integrations for v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Prepared version without the v prefix
+        required: true
+        type: string
+      store_test:
+        description: Store validation depth
+        required: true
+        default: credentials
+        type: choice
+        options:
+          - credentials
+          - draft-upload
+      build_run_id:
+        description: Build Draft Release run ID, required for draft-upload
+        required: false
+        type: string
+
+concurrency:
+  group: release-rehearsal-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authorize release manager
+        env:
+          ACTOR: ${{ github.actor }}
+          RELEASE_MANAGERS: ${{ vars.RELEASE_MANAGERS }}
+        run: |
+          set -euo pipefail
+          managers=$(printf '%s' "$RELEASE_MANAGERS" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+          actor=$(printf '%s' "$ACTOR" | tr '[:upper:]' '[:lower:]')
+          case ",$managers," in
+            *,"$actor",*) ;;
+            *) echo "::error::$ACTOR is not authorized to validate release integrations"; exit 1 ;;
+          esac
+
+      - name: Verify rehearsal input
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          STORE_TEST: ${{ inputs.store_test }}
+        run: |
+          if [ "$STORE_TEST" = "draft-upload" ] && ! [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::A numeric Build Draft Release run ID is required for draft-upload"
+            exit 1
+          fi
+
+  microsoft:
+    needs: authorize
+    runs-on: windows-2025
+    environment: store-submission
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate Microsoft Store credentials
+        shell: pwsh
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          MICROSOFT_STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
+          MICROSOFT_TENANT_ID: ${{ vars.MICROSOFT_TENANT_ID }}
+        run: .\scripts\release\submit-microsoft.ps1 -Mode Validate
+
+      - uses: actions/download-artifact@v4
+        if: inputs.store_test == 'draft-upload'
+        with:
+          name: release-windows
+          path: downloaded
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+
+      - name: Restore Windows rehearsal outputs
+        if: inputs.store_test == 'draft-upload'
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item -LiteralPath "downloaded\clustta.exe" -Destination "bin\clustta.exe"
+          Copy-Item `
+            -LiteralPath "downloaded\clustta-$env:VERSION-windows-amd64-unsigned.exe" `
+            -Destination "bin\clustta-$env:VERSION-windows-amd64.exe"
+
+      - name: Sign Windows rehearsal outputs
+        if: inputs.store_test == 'draft-upload'
+        uses: azure/artifact-signing-action@v0
+        with:
+          endpoint: https://weu.codesigning.azure.net/
+          signing-account-name: eaxum
+          certificate-profile-name: clustta-certificate
+          files-folder: ${{ github.workspace }}\bin
+          files-folder-filter: exe
+          files-folder-recurse: false
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Build Microsoft Store rehearsal package
+        if: inputs.store_test == 'draft-upload'
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $maximumVersionPart = 65535
+          $candidate = [int]$env:GITHUB_RUN_NUMBER * 10 + [int]$env:GITHUB_RUN_ATTEMPT
+          $buildNumber = (($candidate - 1) % $maximumVersionPart) + 1
+          .\scripts\release\build-msix.ps1 `
+            -Version $env:VERSION `
+            -BuildNumber $buildNumber `
+            -OutputPath "bin\clustta-$env:VERSION-windows-amd64.msix"
+
+      - name: Upload and delete Microsoft Store draft
+        if: inputs.store_test == 'draft-upload'
+        shell: pwsh
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          MICROSOFT_STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
+          MICROSOFT_TENANT_ID: ${{ vars.MICROSOFT_TENANT_ID }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          .\scripts\release\submit-microsoft.ps1 `
+            -PackagePath "bin\clustta-$env:VERSION-windows-amd64.msix" `
+            -Mode Draft `
+            -CleanupDraft
+
+  apple:
+    needs: authorize
+    runs-on: macos-15-intel
+    environment: store-submission
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate App Store Connect credentials
+        env:
+          APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
+          APPLE_SUBMISSION_MODE: validate
+        run: |
+          set -euo pipefail
+          export APPLE_API_PRIVATE_KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$APPLE_API_PRIVATE_KEY_PATH"
+          ruby scripts/release/submit-apple.rb
+          rm -f "$APPLE_API_PRIVATE_KEY_PATH"
+
+      - uses: actions/download-artifact@v4
+        if: inputs.store_test == 'draft-upload'
+        with:
+          name: release-macos
+          path: downloaded
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+
+      - name: Restore macOS rehearsal app
+        if: inputs.store_test == 'draft-upload'
+        run: |
+          mkdir -p bin
+          ditto downloaded/clustta.app bin/clustta.app
+          chmod +x bin/clustta.app/Contents/MacOS/clustta
+
+      - name: Sign, notarize, and upload macOS rehearsal build
+        if: inputs.store_test == 'draft-upload'
+        env:
+          APP_STORE_MODE: upload
+          APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_P12 }}
+          APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          APPLE_DEVELOPER_ID_INSTALLER_P12: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_P12 }}
+          APPLE_DEVELOPER_ID_INSTALLER_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_PASSWORD }}
+          APPLE_DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_P12 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_INSTALLER_CERTIFICATE_P12: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_P12 }}
+          APPLE_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/release/sign-macos.sh
+
+      - uses: actions/setup-go@v5
+        if: inputs.store_test == 'draft-upload'
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Prepare Apple version without App Review submission
+        if: inputs.store_test == 'draft-upload'
+        env:
+          APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
+          APPLE_SUBMISSION_MODE: prepare
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export APPLE_BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' bin/clustta.app/Contents/Info.plist)
+          export APPLE_API_PRIVATE_KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+          go run ./cmd/release-copy \
+            -manifest "docs/changelogs/releases/${VERSION}.yml" \
+            -format apple \
+            -output "$RUNNER_TEMP/apple-release-notes.txt"
+          export APPLE_RELEASE_NOTES=$(cat "$RUNNER_TEMP/apple-release-notes.txt")
+          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$APPLE_API_PRIVATE_KEY_PATH"
+          ruby scripts/release/submit-apple.rb
+          rm -f "$APPLE_API_PRIVATE_KEY_PATH"
+
+  flathub:
+    needs: authorize
+    runs-on: ubuntu-latest
+    environment: store-submission
+    steps:
+      - name: Validate Flathub fork access
+        env:
+          FLATHUB_GITHUB_TOKEN: ${{ secrets.FLATHUB_GITHUB_TOKEN }}
+        run: git ls-remote "https://x-access-token:${FLATHUB_GITHUB_TOKEN}@github.com/eaxum/com.clustta.clustta.git" HEAD >/dev/null
+
+  website:
+    needs: authorize
+    runs-on: ubuntu-latest
+    environment: release-announcements
+    steps:
+      - name: Validate website repository access
+        env:
+          WEBSITE_GITHUB_TOKEN: ${{ secrets.WEBSITE_GITHUB_TOKEN }}
+        run: git ls-remote "https://x-access-token:${WEBSITE_GITHUB_TOKEN}@github.com/eaxum/clustta-website.git" HEAD >/dev/null

@@ -358,10 +358,9 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           echo "Draft release v${VERSION} was created for review." >> "$GITHUB_STEP_SUMMARY"
-          echo "Stable releases continue to protected signing and Store submission jobs." >> "$GITHUB_STEP_SUMMARY"
+          echo "All releases continue to protected signing jobs; stable releases also continue to Store submission." >> "$GITHUB_STEP_SUMMARY"
 
   sign-and-submit-windows:
-    if: inputs.channel == 'stable'
     needs:
       - build-windows
       - draft-release
@@ -409,6 +408,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Build Microsoft Store package
+        if: inputs.channel == 'stable'
         shell: pwsh
         env:
           VERSION: ${{ inputs.version }}
@@ -422,7 +422,7 @@ jobs:
             -BuildNumber $buildNumber `
             -OutputPath "bin\clustta-$env:VERSION-windows-amd64.msix"
 
-      - name: Replace Windows release artifacts
+      - name: Replace Windows release artifact
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -430,21 +430,35 @@ jobs:
         run: |
           gh release upload "v$env:VERSION" `
             "bin\clustta-$env:VERSION-windows-amd64.exe" `
+            --clobber
+          $unsignedAsset = "clustta-$env:VERSION-windows-amd64-unsigned.exe"
+          $assets = gh release view "v$env:VERSION" --json assets --jq '.assets[].name'
+          if ($assets -contains $unsignedAsset) {
+            gh release delete-asset "v$env:VERSION" $unsignedAsset -y
+          }
+
+      - name: Upload Microsoft Store package
+        if: inputs.channel == 'stable'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release upload "v$env:VERSION" `
             "bin\clustta-$env:VERSION-windows-amd64.msix" `
             --clobber
-          gh release delete-asset "v$env:VERSION" "clustta-$env:VERSION-windows-amd64-unsigned.exe" -y
 
       - name: Submit Microsoft Store package
+        if: inputs.channel == 'stable'
         shell: pwsh
         env:
           MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
           MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
           MICROSOFT_STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
           MICROSOFT_TENANT_ID: ${{ vars.MICROSOFT_TENANT_ID }}
-        run: .\scripts\release\submit-microsoft.ps1 -PackagePath "bin\clustta-${{ inputs.version }}-windows-amd64.msix"
+        run: .\scripts\release\submit-microsoft.ps1 -PackagePath "bin\clustta-${{ inputs.version }}-windows-amd64.msix" -Mode Commit
 
   sign-and-submit-macos:
-    if: inputs.channel == 'stable'
     needs:
       - build-macos
       - draft-release
@@ -467,9 +481,11 @@ jobs:
           set -euo pipefail
           mkdir -p bin
           ditto downloaded/clustta.app bin/clustta.app
+          chmod +x bin/clustta.app/Contents/MacOS/clustta
 
       - name: Sign, notarize, and package macOS builds
         env:
+          APP_STORE_MODE: ${{ inputs.channel == 'stable' && 'upload' || 'skip' }}
           APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
@@ -486,16 +502,19 @@ jobs:
         run: bash scripts/release/sign-macos.sh
 
       - uses: actions/setup-go@v5
+        if: inputs.channel == 'stable'
         with:
           go-version-file: go.mod
           cache: true
 
       - name: Submit macOS version to App Review
+        if: inputs.channel == 'stable'
         env:
           APPLE_API_ISSUER_ID: ${{ vars.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
           APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
+          APPLE_SUBMISSION_MODE: submit
           BUILD_NUMBER_OFFSET: ${{ vars.APPLE_BUILD_NUMBER_OFFSET }}
           VERSION: ${{ inputs.version }}
         run: |
@@ -519,7 +538,10 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "v${VERSION}" "bin/clustta-${VERSION}-mackintosh.pkg" --clobber
-          gh release delete-asset "v${VERSION}" "clustta-${VERSION}-mackintosh-unsigned.pkg" -y
+          unsigned_asset="clustta-${VERSION}-mackintosh-unsigned.pkg"
+          if gh release view "v${VERSION}" --json assets --jq '.assets[].name' | grep -Fxq "$unsigned_asset"; then
+            gh release delete-asset "v${VERSION}" "$unsigned_asset" -y
+          fi
 
   verify-stable-artifacts:
     if: inputs.channel == 'stable'

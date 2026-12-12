@@ -8,6 +8,14 @@ on:
         description: Version without the v prefix
         required: true
         type: string
+      mode:
+        description: Announcement mode
+        required: true
+        default: production
+        type: choice
+        options:
+          - rehearsal
+          - production
 
 concurrency:
   group: announce-${{ inputs.version }}
@@ -44,6 +52,11 @@ jobs:
         with:
           ref: v${{ inputs.version }}
 
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-automation
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -51,12 +64,18 @@ jobs:
 
       - name: Verify public release and deployed website
         env:
+          MODE: ${{ inputs.mode }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           WEBSITE_HEALTH_URL: https://clustta.com
         run: |
           set -euo pipefail
-          test "$(gh release view "v${VERSION}" --json isDraft --jq '.isDraft')" = false
+          release=$(gh release view "v${VERSION}" --json isDraft,isPrerelease)
+          test "$(jq -r '.isDraft' <<< "$release")" = false
+          if [ "$MODE" = "rehearsal" ]; then
+            exit 0
+          fi
+          test "$(jq -r '.isPrerelease' <<< "$release")" = false
           curl --fail --location --retry 5 --retry-delay 10 "$WEBSITE_HEALTH_URL" >/dev/null
           curl --fail --location --retry 5 --retry-delay 10 "${WEBSITE_HEALTH_URL}/download" | grep -q "v${VERSION}"
 
@@ -71,6 +90,8 @@ jobs:
 
       - name: Publish retry-safe announcements
         env:
+          ANNOUNCEMENT_MODE: ${{ inputs.mode }}
+          ANNOUNCEMENT_STATE_FILE: ${{ inputs.mode == 'rehearsal' && format('release-announcement-state-rehearsal-{0}.json', github.run_id) || 'release-announcement-state.json' }}
           CANNY_API_KEY: ${{ secrets.CANNY_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
           GH_TOKEN: ${{ github.token }}
@@ -79,4 +100,4 @@ jobs:
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
           X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
           X_SECRET_ROTATION_TOKEN: ${{ secrets.X_SECRET_ROTATION_TOKEN }}
-        run: bash scripts/release/announce.sh
+        run: bash .release-automation/scripts/release/announce.sh

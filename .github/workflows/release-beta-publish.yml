@@ -49,5 +49,17 @@ jobs:
           release=$(gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets)
           test "$(jq -r '.isDraft' <<< "$release")" = true
           test "$(jq -r '.isPrerelease' <<< "$release")" = true
-          test "$(jq '.assets | length' <<< "$release")" -gt 0
+          assets=$(jq -r '.assets[].name' <<< "$release")
+          for asset in \
+            "clustta-${VERSION}-windows-amd64.exe" \
+            "clustta-${VERSION}-mackintosh.pkg" \
+            "clustta-${VERSION}-linux-amd64" \
+            "clustta-${VERSION}-linux-amd64.deb" \
+            "clustta-${VERSION}-linux-amd64.rpm"; do
+            grep -Fxq "$asset" <<< "$assets"
+          done
+          if grep -q -- '-unsigned' <<< "$assets"; then
+            echo "::error::Beta release contains unsigned Windows or macOS artifacts"
+            exit 1
+          fi
           gh release edit "v${VERSION}" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

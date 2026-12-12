@@ -9,13 +9,27 @@ set -euo pipefail
 : "${X_REFRESH_TOKEN:?X_REFRESH_TOKEN is required}"
 : "${X_SECRET_ROTATION_TOKEN:?X_SECRET_ROTATION_TOKEN is required}"
 
-state_file=release-announcement-state.json
+announcement_mode=${ANNOUNCEMENT_MODE:-production}
+state_file=${ANNOUNCEMENT_STATE_FILE:-release-announcement-state.json}
+case "$announcement_mode" in
+  production)
+    announcement_prefix=""
+    ;;
+  rehearsal)
+    announcement_prefix="[RELEASE AUTOMATION TEST] "
+    ;;
+  *)
+    echo "Unsupported announcement mode: $announcement_mode" >&2
+    exit 1
+    ;;
+esac
+
 if ! gh release download "v${VERSION}" --pattern "$state_file" --clobber; then
   printf '{}\n' > "$state_file"
 fi
 
-title=$(jq -r '.canny.title' announcement.json)
-details=$(jq -r '.canny.body' announcement.json)
+title="${announcement_prefix}$(jq -r '.canny.title' announcement.json)"
+details="${announcement_prefix}$(jq -r '.canny.body' announcement.json)"
 entry_id=$(jq -r '.cannyEntryId // empty' "$state_file")
 if [ -z "$entry_id" ]; then
   entries=$(curl --fail --silent --show-error https://canny.io/api/v1/entries/list \
@@ -45,7 +59,8 @@ curl --fail --silent --show-error https://canny.io/api/v1/entries/change_status 
 jq --arg id "$entry_id" '.cannyEntryId = $id' "$state_file" > "$state_file.tmp"
 mv "$state_file.tmp" "$state_file"
 
-discord_message=$(jq -n --arg content "$(jq -r '.social.discord' announcement.json)" '{content: $content}')
+discord_content="${announcement_prefix}$(jq -r '.social.discord' announcement.json)"
+discord_message=$(jq -n --arg content "$discord_content" '{content: $content}')
 discord_message_id=$(jq -r '.discordMessageId // empty' "$state_file")
 if [ -n "$discord_message_id" ]; then
   curl --fail --silent --show-error -X PATCH \
@@ -71,7 +86,12 @@ if [ -z "$x_post_id" ]; then
     printf '%s' "$next_refresh_token" | GH_TOKEN="$X_SECRET_ROTATION_TOKEN" gh secret set \
       X_REFRESH_TOKEN --env release-announcements --repo "$GITHUB_REPOSITORY"
   fi
-  x_post=$(jq -n --arg text "$(jq -r '.social.x' announcement.json)" '{text: $text}')
+  x_text="${announcement_prefix}$(jq -r '.social.x' announcement.json)"
+  if [ "$(jq -rn --arg text "$x_text" '$text | length')" -gt 280 ]; then
+    echo "X announcement exceeds 280 characters" >&2
+    exit 1
+  fi
+  x_post=$(jq -n --arg text "$x_text" '{text: $text}')
   x_post_id=$(curl --fail --silent --show-error https://api.x.com/2/tweets \
     -H "Authorization: Bearer ${access_token}" \
     -H 'Content-Type: application/json' --data "$x_post" | jq -r '.data.id')
