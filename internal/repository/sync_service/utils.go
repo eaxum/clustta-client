@@ -74,6 +74,22 @@ func ClearLocalData(tx *sqlx.Tx) error {
 	return nil
 }
 
+// clearLocalDataKeepingCheckpointVersions drops the local project data like
+// ClearLocalDataDrop, but first carries the local checkpoint version numbers
+// into data.AssetCheckpoints (updated in place): a pre-2.4 remote sends none,
+// and renumbering would change numbers users have already seen. Checkpoints
+// without a local number are numbered after the carried ones.
+func clearLocalDataKeepingCheckpointVersions(tx *sqlx.Tx, data *ProjectData) error {
+	carriedVersions, err := repository.SnapshotCheckpointVersions(tx, "")
+	if err != nil {
+		return err
+	}
+	if err = ClearLocalDataDrop(tx); err != nil {
+		return err
+	}
+	return repository.AssignMissingCheckpointVersions(tx, data.AssetCheckpoints, carriedVersions)
+}
+
 func ClearLocalDataDrop(tx *sqlx.Tx) error {
 	// Clear the tables
 	err := dropTables(tx, ProjectTables)

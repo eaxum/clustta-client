@@ -120,7 +120,7 @@ func PullData(ctx context.Context, projectPath, remoteUrl string, userId string,
 			return err
 		}
 
-		err = ClearLocalDataDrop(tx)
+		err = clearLocalDataKeepingCheckpointVersions(tx, &data)
 		if err != nil {
 			return err
 		}

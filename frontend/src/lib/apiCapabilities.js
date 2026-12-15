@@ -2,7 +2,7 @@ export const VERSIONED_DEPENDENCIES = 'versioned_dependencies';
 export const PROJECT_PERMISSIONS = 'project_permissions';
 export const PROJECT_ROLE_SCOPE = 'project_role_scope';
 export const DURABLE_TRASH = 'durable_trash';
-export const CURRENT_PROJECT_SCHEMA = '2.3';
+export const CURRENT_PROJECT_SCHEMA = '2.4';
 
 const LEGACY_API_VERSION = '1';
 const PREVIOUS_API_VERSION = '2';

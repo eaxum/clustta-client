@@ -80,6 +80,93 @@ func NextCheckpointVersion(tx *sqlx.Tx, assetId string) (int64, error) {
 	return maxVersion + 1, nil
 }
 
+// SnapshotCheckpointVersions returns the local id -> version_number map for
+// one asset, or for all checkpoints when assetId is empty. Callers
+// take it before rows are dropped and re-inserted from a remote payload, so
+// numbers survive a rewrite from a remote that predates schema 2.4.
+func SnapshotCheckpointVersions(tx *sqlx.Tx, assetId string) (map[string]int64, error) {
+	rows := []struct {
+		Id            string `db:"id"`
+		VersionNumber int64  `db:"version_number"`
+	}{}
+	query := "SELECT id, version_number FROM asset_checkpoint WHERE version_number > 0"
+	args := []interface{}{}
+	if assetId != "" {
+		query += " AND asset_id = ?"
+		args = append(args, assetId)
+	}
+	if err := tx.Select(&rows, query, args...); err != nil {
+		return nil, err
+	}
+	versions := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		versions[row.Id] = row.VersionNumber
+	}
+	return versions, nil
+}
+
+// AssignMissingCheckpointVersions fills VersionNumber in place for incoming
+// checkpoints that carry none (payloads from pre-2.4 remotes). Numbers from
+// carried (a snapshot taken before the local rows were dropped) are restored
+// first; the remaining checkpoints are numbered per asset in (created_at, id)
+// order after the highest number already in use, either in the table or in
+// the batch, so fallback numbers never collide with carried-forward ones.
+func AssignMissingCheckpointVersions(tx *sqlx.Tx, checkpoints []models.Checkpoint, carried map[string]int64) error {
+	maxByAsset := map[string]int64{}
+	unnumbered := []int{}
+	for i := range checkpoints {
+		if checkpoints[i].VersionNumber <= 0 {
+			if version, ok := carried[checkpoints[i].Id]; ok && version > 0 {
+				checkpoints[i].VersionNumber = version
+			}
+		}
+		if checkpoints[i].VersionNumber <= 0 {
+			unnumbered = append(unnumbered, i)
+			continue
+		}
+		if checkpoints[i].VersionNumber > maxByAsset[checkpoints[i].AssetId] {
+			maxByAsset[checkpoints[i].AssetId] = checkpoints[i].VersionNumber
+		}
+	}
+	if len(unnumbered) == 0 {
+		return nil
+	}
+
+	createdAt := make(map[int]int64, len(unnumbered))
+	for _, i := range unnumbered {
+		epoch, err := utils.RFC3339ToEpoch(checkpoints[i].CreatedAt)
+		if err != nil {
+			return err
+		}
+		createdAt[i] = epoch
+	}
+	sort.SliceStable(unnumbered, func(a, b int) bool {
+		i, j := unnumbered[a], unnumbered[b]
+		if createdAt[i] != createdAt[j] {
+			return createdAt[i] < createdAt[j]
+		}
+		return checkpoints[i].Id < checkpoints[j].Id
+	})
+
+	tableMaxLoaded := map[string]bool{}
+	for _, i := range unnumbered {
+		assetId := checkpoints[i].AssetId
+		if !tableMaxLoaded[assetId] {
+			next, err := NextCheckpointVersion(tx, assetId)
+			if err != nil {
+				return err
+			}
+			if next-1 > maxByAsset[assetId] {
+				maxByAsset[assetId] = next - 1
+			}
+			tableMaxLoaded[assetId] = true
+		}
+		maxByAsset[assetId]++
+		checkpoints[i].VersionNumber = maxByAsset[assetId]
+	}
+	return nil
+}
+
 func CreateNewAssetCheckpoint(
 	tx *sqlx.Tx, assetId, message, chunkSequence, checksum string, timeModified int, fileSize int, filePath, author_id, previewId, groupId string,
 	callback func(int, int, string, string)) error {
@@ -558,7 +645,7 @@ func GetLatestCheckpointsByTime(tx *sqlx.Tx, checkpointTime int64) ([]models.Che
 		WHERE tc.created_at <= ? -- Replace with your higher Unix timestamp
 		  AND tc.trashed = 0
 	  )
-	  SELECT id, created_at, mtime, asset_id, xxhash_checksum, time_modified, file_size, chunks, comment, author_id, preview_id, trashed, synced
+	  SELECT id, created_at, mtime, asset_id, xxhash_checksum, time_modified, file_size, chunks, comment, author_id, preview_id, trashed, synced, version_number
 	  FROM latest_checkpoints WHERE rn = 1 ORDER BY latest_checkpoints.created_at DESC;`
 	err := tx.Select(&checkpoints, query, checkpointTime)
 	if err != nil && err == sql.ErrNoRows {
@@ -856,7 +943,13 @@ func SaveCheckpoints(tx *sqlx.Tx, checkpoints []models.Checkpoint, authoritative
 		}
 		ordered = append(ordered, sortableCheckpoint{checkpoint, createdAt})
 	}
+	// Numbered rows claim their numbers first, so a fallback MAX+1 for an
+	// unnumbered row can never take a number a later row in the batch carries.
 	sort.SliceStable(ordered, func(i, j int) bool {
+		iNumbered, jNumbered := ordered[i].checkpoint.VersionNumber > 0, ordered[j].checkpoint.VersionNumber > 0
+		if iNumbered != jNumbered {
+			return iNumbered
+		}
 		if ordered[i].createdAt != ordered[j].createdAt {
 			return ordered[i].createdAt < ordered[j].createdAt
 		}

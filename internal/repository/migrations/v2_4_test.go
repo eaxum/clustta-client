@@ -1,6 +1,9 @@
 package migrations
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jmoiron/sqlx"
@@ -164,5 +167,129 @@ func TestMigrateV2_4TiebreaksById(t *testing.T) {
 	versions := checkpointVersions(t, tx)
 	if versions["aaa"] != 1 || versions["zzz"] != 2 {
 		t.Fatalf("id tiebreak not applied: %v", versions)
+	}
+}
+
+func TestMigrateV2_4OrdersNumericTextCreatedAt(t *testing.T) {
+	db := sqlx.MustOpen("sqlite3", ":memory:")
+	defer db.Close()
+	// TEXT affinity keeps numeric strings as text; unixepoch() returns NULL for
+	// epoch-sized numeric strings, which would otherwise sort them first.
+	db.MustExec(`
+		CREATE TABLE asset_checkpoint (
+			id TEXT PRIMARY KEY,
+			created_at TEXT NOT NULL,
+			asset_id TEXT NOT NULL
+		);
+		INSERT INTO asset_checkpoint (id, created_at, asset_id) VALUES
+			('a-numeric-text', '1700000000', 'asset-1'),
+			('b-early-text', '2020-01-01T00:00:00Z', 'asset-1'),
+			('c-late-text', '2024-01-01T00:00:00Z', 'asset-1');
+	`)
+	tx := db.MustBegin()
+	defer tx.Rollback()
+	if err := MigrateV2_4(tx, ""); err != nil {
+		t.Fatal(err)
+	}
+	versions := checkpointVersions(t, tx)
+	if versions["b-early-text"] != 1 || versions["a-numeric-text"] != 2 || versions["c-late-text"] != 3 {
+		t.Fatalf("numeric text created_at not ordered by value: %v", versions)
+	}
+}
+
+func TestMigrateV2_4ClearsOnlySyncedSyncToken(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		synced bool
+		want   string
+	}{
+		{"synced token forces full pull", true, ""},
+		{"pending token is kept", false, "pending"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tx := openV2_4TestTx(t)
+			tx.MustExec(`CREATE TABLE config (
+				name TEXT PRIMARY KEY, value CLOB, mtime INTEGER NOT NULL, synced BOOLEAN DEFAULT 0 NOT NULL)`)
+			tx.MustExec(`INSERT INTO config (name, value, mtime, synced) VALUES ('sync_token', 'pending', 1, ?)`, tc.synced)
+			if err := MigrateV2_4(tx, ""); err != nil {
+				t.Fatal(err)
+			}
+			var token string
+			if err := tx.Get(&token, "SELECT value FROM config WHERE name = 'sync_token'"); err != nil {
+				t.Fatal(err)
+			}
+			if token != tc.want {
+				t.Fatalf("expected sync_token %q, got %q", tc.want, token)
+			}
+		})
+	}
+}
+
+// v2_3ProjectSchema derives the full 2.3 project schema from the current one:
+// 2.4 only adds asset_checkpoint.version_number and its index.
+func v2_3ProjectSchema(t *testing.T) (current, previous string) {
+	t.Helper()
+	raw, err := os.ReadFile("../schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	current = string(raw)
+	previous = current
+	for _, line := range []string{
+		"    version_number INTEGER DEFAULT 0 NOT NULL,\n",
+		"CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_version ON asset_checkpoint(asset_id, version_number);\n",
+	} {
+		if !strings.Contains(previous, line) {
+			t.Fatalf("schema.sql no longer contains %q", line)
+		}
+		previous = strings.Replace(previous, line, "", 1)
+	}
+	return current, previous
+}
+
+func TestRunMigrationsFromV2_3(t *testing.T) {
+	schema, v2_3Schema := v2_3ProjectSchema(t)
+	db := sqlx.MustOpen("sqlite3", filepath.Join(t.TempDir(), "project.clst"))
+	defer db.Close()
+	db.MustExec(v2_3Schema)
+	db.MustExec(`
+		INSERT OR REPLACE INTO config (name, value, mtime, synced) VALUES
+			('version', '2.3', 1, 1), ('sync_token', 'server-token', 1, 1);
+		INSERT INTO asset_checkpoint (
+			id, created_at, mtime, asset_id, xxhash_checksum, time_modified,
+			file_size, chunks, author_id, group_id, trashed
+		) VALUES
+			('a-second', '1970-01-01T00:20:00Z', 1, 'asset-a', 'hash', 1, 1, '', 'author', 'group', 0),
+			('a-first', 1000, 1, 'asset-a', 'hash', 1, 1, '', 'author', 'group', 1),
+			('b-first', 1000, 1, 'asset-b', 'hash', 1, 1, '', 'author', 'group', 0);
+	`)
+
+	if err := RunMigrations(db, "2.3", schema); err != nil {
+		t.Fatal(err)
+	}
+
+	var version, token string
+	if err := db.Get(&version, "SELECT value FROM config WHERE name = 'version'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Get(&token, "SELECT value FROM config WHERE name = 'sync_token'"); err != nil {
+		t.Fatal(err)
+	}
+	if version != LatestVersion || token != "" {
+		t.Fatalf("unexpected migrated config: version=%s sync_token=%q", version, token)
+	}
+	tx := db.MustBegin()
+	defer tx.Rollback()
+	versions := checkpointVersions(t, tx)
+	if versions["a-first"] != 1 || versions["a-second"] != 2 || versions["b-first"] != 1 {
+		t.Fatalf("unexpected backfill: %v", versions)
+	}
+	var indexCount int
+	if err := tx.Get(&indexCount,
+		"SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'idx_asset_checkpoint_version'"); err != nil {
+		t.Fatal(err)
+	}
+	if indexCount != 1 {
+		t.Fatal("version index missing after migration")
 	}
 }
