@@ -112,7 +112,7 @@
               {{ $t('panes.checkpointComment') }}
             </div>
             <div class="simple-text-value">
-              {{ lastCheckpoint.comment }}
+              {{ checkpointVersionedLabel(lastCheckpoint.comment, lastCheckpoint.version_number) }}
             </div>
           </div>
 
@@ -211,6 +211,7 @@ import { usePaneAssetContext } from '@/composables/usePaneItemContext';
 import { FSService, TagService } from '@/services';
 import { Browser, Clipboard } from '@wailsio/runtime';
 import utils from '@/services/utils';
+import { checkpointVersionedLabel } from '@/lib/checkpointVersion';
 import emitter from '@/lib/mitt';
 import { useAssetThumbnail, getFileTypeIcon } from '@/composables/useAssetThumbnail';
 import { navigateToBrowserItem } from '@/lib/itemNavigation';
@@ -666,7 +667,8 @@ const lastCheckpoint = computed(() => {
   
   if (latestCheckpoint.value) {
     return { 
-      comment: latestCheckpoint.value.comment, 
+      comment: latestCheckpoint.value.comment,
+      version_number: latestCheckpoint.value.version_number,
       created_at: latestCheckpoint.value.created_at 
     };
   }

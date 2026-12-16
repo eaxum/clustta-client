@@ -16,7 +16,8 @@
                     @mouseenter="trayStates.handleHover($event)" @mouseleave="trayStates.resetScroll($event)">
                     <div class="checkpoint-item-label-text checkpoint-item-message"
                         style="overflow: hidden; text-overflow: ellipsis;">
-                        {{ checkpoint.comment }}
+                        <span v-if="versionLabel" class="checkpoint-item-version">{{ versionLabel }}</span>
+                        {{ commentText }}
                     </div>
 
                 </div>
@@ -120,6 +121,7 @@ import { ref, onMounted, onBeforeUnmount, computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import utils from '@/services/utils';
 import { generateAvatar } from '@/lib/avatar';
+import { checkpointCommentText, formatCheckpointVersion } from '@/lib/checkpointVersion';
 import { canActOnAsset, canCreateCheckpointForItem } from '@/lib/permissions';
 
 // services
@@ -187,6 +189,8 @@ const checkpointFileReplaceCode = 'checkpoint_file_replace_failed';
 
 // computed properties
 const isItemExpanded = computed(() => props.expandedId === props.checkpoint.checkpoint_id);
+const versionLabel = computed(() => formatCheckpointVersion(props.checkpoint.version_number));
+const commentText = computed(() => checkpointCommentText(props.checkpoint.comment, props.checkpoint.version_number));
 const checkpointTags = computed(() => Array.isArray(props.checkpoint.tags) ? props.checkpoint.tags : []);
 const visibleCheckpointTags = computed(() => checkpointTags.value.slice(0, MAX_VISIBLE_TAGS));
 const overflowCheckpointTags = computed(() => checkpointTags.value.slice(MAX_VISIBLE_TAGS));
@@ -558,6 +562,14 @@ onBeforeUnmount(() => {
     text-overflow: ellipsis;
     font-size: 14px;
 
+}
+
+.checkpoint-item-version {
+    display: inline-block;
+    margin-right: .35rem;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
 }
 
 .large {

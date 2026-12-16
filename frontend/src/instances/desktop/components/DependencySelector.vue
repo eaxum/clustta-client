@@ -12,6 +12,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AssetService } from '@/services';
 import utils from '@/services/utils';
+import { checkpointVersionedLabel } from '@/lib/checkpointVersion';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
 import { useNotificationStore } from '@/stores/notifications';
@@ -87,7 +88,7 @@ const compactMenuOptions = computed(() => [
     const formattedDate = utils.formatDate(checkpoint.created_at, locale.value);
     return {
       id: `pinned-${checkpoint.id}`,
-      label: checkpoint.comment || t('components.dependencyGraph.noMessage'),
+      label: checkpointVersionedLabel(checkpoint.comment, checkpoint.version_number) || t('components.dependencyGraph.noMessage'),
       description: formattedDate,
       mode: 'pinned',
       selectorId: checkpoint.id,

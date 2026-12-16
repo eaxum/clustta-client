@@ -28,6 +28,7 @@ import { useI18n } from 'vue-i18n';
 import emitter from '@/lib/mitt';
 import { FSService, CheckpointService } from '@/services';
 import utils from '@/services/utils';
+import { formatCheckpointVersion } from '@/lib/checkpointVersion';
 
 // components
 import CheckpointGroup from '@/instances/desktop/components/CheckpointGroup.vue';
@@ -83,6 +84,7 @@ const updateSearch = () => {
     const { label } = getGroupKey(checkpoint.created_at, now);
     return checkpoint.comment.toLowerCase().includes(query) ||
       checkpoint.author.toLowerCase().includes(query) ||
+      formatCheckpointVersion(checkpoint.version_number).includes(query) ||
       label.toLowerCase().includes(query);
   });
 };
@@ -218,6 +220,7 @@ const refreshCheckpoints = async () => {
 
     const checkpointObj = {
       comment: checkpoint.comment,
+      version_number: checkpoint.version_number,
       author: author_fullname,
       author_id: authorId,
       created_at: checkpoint.created_at,
