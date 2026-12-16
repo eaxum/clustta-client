@@ -852,11 +852,20 @@ func writeOtherServerData(tx *sqlx.Tx, data ProjectData, carriedVersions map[str
 	if err := repository.AssignMissingCheckpointVersions(tx, checkpoints, carriedVersions); err != nil {
 		return err
 	}
-	for _, cp := range checkpoints {
+	for i, cp := range checkpoints {
 		_, err := tx.Exec(`INSERT OR IGNORE INTO asset_checkpoint (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size, comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id, version_number, synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
 			cp.Id, cp.MTime, cp.CreatedAt, cp.AssetId, cp.XXHashChecksum, cp.TimeModified, cp.FileSize, cp.Comment, cp.Chunks, cp.AuthorUID, cp.PreviewId, cp.GroupId, cp.Trashed, cp.SourceCheckpointId, cp.VersionNumber)
 		if err != nil {
 			return err
+		}
+		// Synced rows survive the discard and are skipped by the insert above;
+		// adopt the server's number for them, as SaveCheckpoints does for replicas.
+		if serverVersion := data.AssetCheckpoints[i].VersionNumber; serverVersion > 0 {
+			if _, err := tx.Exec(`
+				UPDATE asset_checkpoint SET version_number = ? WHERE id = ? AND version_number != ?
+			`, serverVersion, cp.Id, serverVersion); err != nil {
+				return err
+			}
 		}
 	}
 	for _, checkpointTag := range data.AssetCheckpointTags {

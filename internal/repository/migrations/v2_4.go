@@ -61,18 +61,5 @@ func MigrateV2_4(tx *sqlx.Tx, _ string) error {
 		nextByAsset[row.AssetId] = next + 1
 	}
 
-	// Force a full pull on the next sync so the studio's numbers replace the
-	// local backfill. Only a token that is already synced is cleared: an
-	// unsynced token marks pending local work that must still be pushed.
-	// Without config.synced a pending token cannot be told apart, so keep it;
-	// the studio rotates its token in its own 2.4 migration, which forces the
-	// full pull anyway.
-	hasSyncedColumn, err := utils.IsColumnExist(tx, "config", "synced")
-	if err != nil || !hasSyncedColumn {
-		return err
-	}
-	_, err = tx.Exec(`
-		UPDATE config SET value = '' WHERE name = 'sync_token' AND synced = 1
-	`)
-	return err
+	return nil
 }

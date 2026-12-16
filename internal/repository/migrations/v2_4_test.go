@@ -197,34 +197,6 @@ func TestMigrateV2_4OrdersNumericTextCreatedAt(t *testing.T) {
 	}
 }
 
-func TestMigrateV2_4ClearsOnlySyncedSyncToken(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		synced bool
-		want   string
-	}{
-		{"synced token forces full pull", true, ""},
-		{"pending token is kept", false, "pending"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			tx := openV2_4TestTx(t)
-			tx.MustExec(`CREATE TABLE config (
-				name TEXT PRIMARY KEY, value CLOB, mtime INTEGER NOT NULL, synced BOOLEAN DEFAULT 0 NOT NULL)`)
-			tx.MustExec(`INSERT INTO config (name, value, mtime, synced) VALUES ('sync_token', 'pending', 1, ?)`, tc.synced)
-			if err := MigrateV2_4(tx, ""); err != nil {
-				t.Fatal(err)
-			}
-			var token string
-			if err := tx.Get(&token, "SELECT value FROM config WHERE name = 'sync_token'"); err != nil {
-				t.Fatal(err)
-			}
-			if token != tc.want {
-				t.Fatalf("expected sync_token %q, got %q", tc.want, token)
-			}
-		})
-	}
-}
-
 // v2_3ProjectSchema derives the full 2.3 project schema from the current one:
 // 2.4 only adds asset_checkpoint.version_number and its index.
 func v2_3ProjectSchema(t *testing.T) (current, previous string) {
@@ -254,7 +226,7 @@ func TestRunMigrationsFromV2_3(t *testing.T) {
 	db.MustExec(v2_3Schema)
 	db.MustExec(`
 		INSERT OR REPLACE INTO config (name, value, mtime, synced) VALUES
-			('version', '2.3', 1, 1), ('sync_token', 'server-token', 1, 1);
+			('version', '2.3', 1, 1);
 		INSERT INTO asset_checkpoint (
 			id, created_at, mtime, asset_id, xxhash_checksum, time_modified,
 			file_size, chunks, author_id, group_id, trashed
@@ -268,15 +240,12 @@ func TestRunMigrationsFromV2_3(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var version, token string
+	var version string
 	if err := db.Get(&version, "SELECT value FROM config WHERE name = 'version'"); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Get(&token, "SELECT value FROM config WHERE name = 'sync_token'"); err != nil {
-		t.Fatal(err)
-	}
-	if version != LatestVersion || token != "" {
-		t.Fatalf("unexpected migrated config: version=%s sync_token=%q", version, token)
+	if version != LatestVersion {
+		t.Fatalf("unexpected migrated version: %s", version)
 	}
 	tx := db.MustBegin()
 	defer tx.Rollback()

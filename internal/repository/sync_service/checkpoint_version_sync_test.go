@@ -134,3 +134,26 @@ func TestFullPullAdoptsServerVersions(t *testing.T) {
 		t.Fatalf("server number overridden by local one: %d", data.AssetCheckpoints[0].VersionNumber)
 	}
 }
+
+func TestDiscardAllChangesAdoptsServerVersionsForSurvivingRows(t *testing.T) {
+	_, tx := openChangeLogTestDB(t)
+	insertChangeLogAsset(t, tx, "boy", "Boy")
+	// Synced rows survive DiscardAllChanges and are skipped by INSERT OR IGNORE,
+	// so their local backfill numbers must still converge to the server's.
+	insertVersionedCheckpoint(t, tx, "cp-a", "boy", 100, 2, true)
+	insertVersionedCheckpoint(t, tx, "cp-b", "boy", 200, 1, true)
+	// A synced row without a server number keeps its local one.
+	insertVersionedCheckpoint(t, tx, "cp-c", "boy", 300, 3, true)
+
+	serverA := pre24ServerCheckpoint("cp-a", "boy", 100)
+	serverA.VersionNumber = 1
+	serverB := pre24ServerCheckpoint("cp-b", "boy", 200)
+	serverB.VersionNumber = 2
+	serverData := ProjectData{
+		AssetCheckpoints: []models.Checkpoint{serverA, serverB, pre24ServerCheckpoint("cp-c", "boy", 300)},
+	}
+	if err := DiscardAllChanges(tx, serverData); err != nil {
+		t.Fatal(err)
+	}
+	assertCheckpointVersions(t, tx, map[string]int64{"cp-a": 1, "cp-b": 2, "cp-c": 3})
+}
