@@ -456,6 +456,9 @@ func (c *CheckpointService) addCheckpointWithSourceFile(
 			integrationSvc := &IntegrationService{}
 			if err := integrationSvc.PushToIntegration(projectPath, []string{checkpoints[0].AssetId}, checkpoints[0].Id, previewPath, checkpoints[0].Comment); err != nil {
 				log.Printf("integration push failed (checkpoint still created): %v", err)
+				if IsPushFailureReported(err) {
+					return // PushToIntegration already emitted integration-push-failed
+				}
 				app.Event.Emit("integration-push-failed", map[string]interface{}{
 					"error": err.Error(),
 				})

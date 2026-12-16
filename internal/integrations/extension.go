@@ -142,7 +142,7 @@ func (e *ExtensionClient) UpdateAssetStatus(token, apiURL, projectID, assetID, s
 	return e.invoke("updateAssetStatus", token, apiURL, params, nil, nil)
 }
 
-func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, checkpointID, filePath, comment, taskStatusID string, onProgress UploadProgressFunc) error {
+func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, checkpointID string, checkpointVersion int64, filePath, comment, taskStatusID string, onProgress UploadProgressFunc) error {
 	fileInfo, err := os.Stat(filePath)
 	if err != nil {
 		return err
@@ -155,6 +155,9 @@ func (e *ExtensionClient) UploadPreview(token, apiURL, projectID, assetID, check
 		"fileSize":     fileInfo.Size(),
 		"comment":      comment,
 		"taskStatusId": taskStatusID,
+	}
+	if checkpointVersion > 0 {
+		params["checkpointVersion"] = checkpointVersion
 	}
 	progress := extensions.ProgressFunc(nil)
 	if onProgress != nil {
