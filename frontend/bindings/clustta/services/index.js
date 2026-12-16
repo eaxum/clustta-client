@@ -12,6 +12,7 @@ import * as CheckpointService from "./checkpointservice.js";
 import * as ClipboardService from "./clipboardservice.js";
 import * as CollaboratorService from "./collaboratorservice.js";
 import * as CollectionService from "./collectionservice.js";
+import * as DashboardService from "./dashboardservice.js";
 import * as DependencyTypeService from "./dependencytypeservice.js";
 import * as DeploymentService from "./deploymentservice.js";
 import * as DialogService from "./dialogservice.js";
@@ -49,6 +50,7 @@ export {
     ClipboardService,
     CollaboratorService,
     CollectionService,
+    DashboardService,
     DependencyTypeService,
     DeploymentService,
     DialogService,
@@ -102,6 +104,11 @@ export {
     CollectionItems,
     CollectionStateFlags,
     Country,
+    DashboardActivityItem,
+    DashboardContributionDay,
+    DashboardContributions,
+    DashboardNotificationItem,
+    DashboardNotificationsResponse,
     DeploymentRequest,
     DeploymentResponse,
     DeploymentStatus,

@@ -1024,7 +1024,13 @@
       "espresso": "浓缩咖啡",
       "sky": "晴空"
     },
-    "unarchiveProject": "取消归档项目"
+    "unarchiveProject": "取消归档项目",
+    "startupView": "启动视图",
+    "startupViewDescription": "选择 Clustta 启动时默认打开仪表盘还是最近的工作室。",
+    "startupViewDashboard": "仪表盘",
+    "startupViewRecentStudio": "最近的工作室",
+    "startupViewUpdated": "启动视图已更新",
+    "startupViewUpdatedMessage": "Clustta 将默认打开 {view}。"
   },
   "modals": {
     "advanced": "高级",
@@ -1341,7 +1347,31 @@
     "inviteLinkReady": "复制此邀请链接并分享给用户",
     "addTag": "添加标签",
     "editTag": "编辑标签",
-    "sendToIntegration": "发送到 {name}"
+    "sendToIntegration": "发送到 {name}",
+    "userProfile": {
+      "title": "用户资料",
+      "editProfile": "编辑资料",
+      "cancelEdit": "取消编辑",
+      "openInWeb": "在网页中打开",
+      "copyProfileLink": "复制资料链接",
+      "changePhotoTooltip": "点击更换头像",
+      "availability": "接单状态",
+      "availabilityAvailable": "可接单",
+      "availabilityBusy": "忙碌",
+      "availabilityNotLooking": "暂不接单",
+      "profileVisibility": "资料可见性",
+      "public": "公开",
+      "private": "私密",
+      "bio": "简介",
+      "noBio": "暂未添加简介。",
+      "bioPlaceholder": "写一段简短介绍...",
+      "goToFullProfile": "前往完整资料",
+      "save": "保存",
+      "saving": "正在保存...",
+      "profileUpdated": "资料已更新",
+      "profileLinkCopied": "资料链接已复制",
+      "updateFailed": "无法更新资料"
+    }
   },
   "menus": {
     "copyAsset": "复制资产",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "分栏视图",
-    "imageViewer": "图片查看器"
+    "imageViewer": "图片查看器",
+    "favorite": "收藏",
+    "unfavorite": "取消收藏"
   },
   "panes": {
     "attachFile": "附加文件",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "所有项目",
       "settings": "设置",
-      "login": "登录"
+      "login": "登录",
+      "dashboard": "仪表盘",
+      "discover": "发现",
+      "studios": "工作室",
+      "projects": "项目",
+      "openStudio": "打开工作室",
+      "openProject": "打开项目"
     },
     "trashItem": {
       "restore": "恢复",
@@ -2688,5 +2726,48 @@
     "loadFailed": "无法加载此位置",
     "results": "结果",
     "retry": "重试"
+  },
+  "dashboard": {
+    "welcome": "欢迎，{name}",
+    "welcomeFallback": "回来",
+    "subtitle": "快速回到最近的文件、收藏夹和动态。",
+    "subtitleWebOnly": "管理你的 Clustta 个人资料和发现偏好。",
+    "refresh": "刷新仪表盘",
+    "notifications": "通知",
+    "markAllRead": "全部标为已读",
+    "noNotifications": "暂无通知。",
+    "recentsAndFavorites": "最近与收藏",
+    "filterAriaLabel": "筛选最近与收藏",
+    "tabAll": "全部",
+    "tabRecents": "最近",
+    "tabFavorites": "收藏",
+    "clearAllRecents": "清空最近记录",
+    "emptyAll": "最近和收藏夹中暂无内容",
+    "emptyRecents": "暂无最近文件",
+    "emptyFavorites": "暂无收藏项目",
+    "emptyAllPrompt": "你启动的文件或收藏的项目将显示在此处。",
+    "emptyFavoritesPrompt": "右键点击任意资产或集合并选择收藏即可固定到此处。",
+    "goToAsset": "定位资产",
+    "goToCollection": "定位集合",
+    "launch": "打开",
+    "unfavorite": "取消收藏",
+    "removeFromRecents": "从最近中移除",
+    "contributions": "贡献图",
+    "activity": "动态",
+    "activityEmpty": "你在各工作室与项目中的动态将显示在此处。",
+    "discoverTitle": "发现",
+    "discoverCopy": "在 Clustta 上浏览优秀的艺术家、动画师和 VFX 专家。",
+    "openDiscover": "打开发现",
+    "viewProfile": "查看资料",
+    "openProfile": "打开资料",
+    "justNow": "刚刚",
+    "minutesAgo": "{count} 分钟前",
+    "hoursAgo": "{count} 小时前",
+    "daysAgo": "{count} 天前",
+    "someone": "某位成员",
+    "workspace": "工作区",
+    "personal": "个人",
+    "unableToReveal": "无法在文件管理器中显示项目",
+    "unableToLaunch": "无法打开文件"
   }
 }

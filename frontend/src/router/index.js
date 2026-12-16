@@ -82,17 +82,20 @@ const routes = [
   {
     path: '/discover',
     name: 'discover',
-    component: () => import('@/instances/web/DiscoverPage.vue'),
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
     meta: { requiresAuth: true },
     beforeEnter: async (to, from, next) => {
       const entitlementStore = useEntitlementStore();
       if (!entitlementStore.lastFetched) {
         await entitlementStore.fetchEntitlements();
       }
+      const stage = useStageStore();
       if (entitlementStore.hasEffectiveFeature('talent_discovery')) {
+        stage.setStageVisibility('discover', true);
         next();
       } else {
-        next('/profile');
+        stage.setStageVisibility('dashboard', true);
+        next('/');
       }
     }
   },
@@ -117,8 +120,12 @@ const routes = [
   {
     path: '/profile',
     name: 'profile',
-    component: () => import('@/instances/web/ProfilePage.vue'),
-    meta: { requiresAuth: true }
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+    beforeEnter: (to, from, next) => {
+      useStageStore().setStageVisibility('account', true);
+      next();
+    }
   },
   ] : []),
   // Protected routes (main app)
@@ -127,19 +134,31 @@ const routes = [
     name: 'home',
     component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
     meta: { requiresAuth: true },
-    beforeEnter: (to, from, next) => {
-      if (isWebMode) {
-        next('/profile');
-      } else {
+    beforeEnter: async (to, from, next) => {
+      if (!isWebMode) {
         next();
+        return;
       }
+
+      const projectStore = useProjectStore();
+      if (projectStore.studios.length === 0) {
+        await projectStore.loadStudios();
+      }
+      if (projectStore.hasWebAccessibleStudios) {
+        const accessible = projectStore.webAccessibleStudios;
+        const selectedValid = accessible.some((s) => s.id === projectStore.selectedStudio?.id);
+        if (!selectedValid) {
+          await projectStore.selectStudio(accessible[0]);
+        }
+      }
+      next();
     }
   },
   // Catch-all redirect
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
-    redirect: () => isWebMode ? '/profile' : '/'
+    redirect: () => '/'
   }
 ];
 
@@ -232,7 +251,7 @@ router.beforeEach(async (to, from, next) => {
 
   // Auth pages: redirect to home if already logged in (except pages that allow authenticated users)
   if (to.meta.isAuthPage && isAuthenticated && !to.meta.allowAuthenticated && to.name !== 'forgot-password') {
-    return next(isWebMode ? '/profile' : '/');
+    return next('/');
   }
 
   // Protected routes: redirect to welcome if not authenticated

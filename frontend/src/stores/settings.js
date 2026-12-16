@@ -5,6 +5,8 @@ const DEFAULT_INTERFACE_TEXT_SIZE = 13;
 const MINIMUM_INTERFACE_TEXT_SIZE = 13;
 const MAXIMUM_INTERFACE_TEXT_SIZE = 15;
 const DEFAULT_INTERFACE_FONT = 'sora';
+const DEFAULT_STARTUP_VIEW = 'dashboard';
+const VALID_STARTUP_VIEWS = Object.freeze(['dashboard', 'recent_studio']);
 const INTERFACE_FONTS = Object.freeze([
   'sora',
   'inter',
@@ -23,6 +25,7 @@ const isValidInterfaceFont = (font) => INTERFACE_FONTS.includes(font);
 export const useSettingsStore = defineStore("settings", {
   state: () => ({
     bridgeEnabled: false,
+    startupView: DEFAULT_STARTUP_VIEW,
     interfaceFont: DEFAULT_INTERFACE_FONT,
     interfaceTextSize: DEFAULT_INTERFACE_TEXT_SIZE,
     minimizeOnClose: true,
@@ -305,6 +308,22 @@ export const useSettingsStore = defineStore("settings", {
         font_size: nextPreferences.fontSize,
       });
       this.codeEditorPreferences = nextPreferences;
+    },
+
+    async initializeStartupView() {
+      try {
+        const view = await SettingsService.GetStartupView();
+        this.startupView = VALID_STARTUP_VIEWS.includes(view) ? view : DEFAULT_STARTUP_VIEW;
+      } catch (error) {
+        console.warn('Failed to load startup view:', error);
+        this.startupView = DEFAULT_STARTUP_VIEW;
+      }
+    },
+
+    async setStartupView(view) {
+      const nextView = VALID_STARTUP_VIEWS.includes(view) ? view : DEFAULT_STARTUP_VIEW;
+      await SettingsService.SetStartupView(nextView);
+      this.startupView = nextView;
     },
 
     // Loads the show type icons state from user settings.

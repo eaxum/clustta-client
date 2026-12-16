@@ -4,7 +4,15 @@
       <SettingsCard :title="$t('settings.behaviour')" :items="behaviorItems">
         <template #action="{ item }">
           <DropDownBox
-            v-if="item.id === 'default-view'"
+            v-if="item.id === 'startup-view'"
+            :items="startupViewOptions"
+            :onSelect="selectStartupView"
+            :selectedItem="currentStartupViewLabel"
+            :useFilter="false"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'default-view'"
             :items="viewModeOptions"
             :onSelect="selectDefaultView"
             :selectedItem="currentViewLabel"
@@ -55,14 +63,18 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
 import { SettingsService } from '@/services';
 import { useCommonStore } from '@/stores/common';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 
 const commonStore = useCommonStore();
+const dashboardStore = useDashboardStore();
 const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
+const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
@@ -88,12 +100,31 @@ const defaultViewIcon = computed(() => {
   return 'list';
 });
 const viewModeOptions = computed(() => [t('settings.list'), t('settings.grid'), t('settings.columns'), t('settings.kanban')]);
+const startupViewOptions = computed(() => [
+  t('settings.startupViewDashboard'),
+  t('settings.startupViewRecentStudio'),
+]);
+const currentStartupViewLabel = computed(() => (
+  settingsStore.startupView === 'recent_studio'
+    ? t('settings.startupViewRecentStudio')
+    : t('settings.startupViewDashboard')
+));
 const motionOptions = computed(() => [
   { id: MOTION_SYSTEM, name: t('settings.motionSystem'), selectionValue: MOTION_SYSTEM },
   { id: MOTION_ON, name: t('settings.motionOn'), selectionValue: MOTION_ON },
   { id: MOTION_OFF, name: t('settings.motionOff'), selectionValue: MOTION_OFF },
 ]);
-const behaviorItems = computed(() => [
+const behaviorItems = computed(() => {
+  const items = [];
+  if (platformStore.isDesktop) {
+    items.push({
+      id: 'startup-view',
+      icon: getAppIcon('home'),
+      label: t('settings.startupView'),
+      description: t('settings.startupViewDescription'),
+    });
+  }
+  items.push(
   {
     id: 'default-view',
     icon: getAppIcon(defaultViewIcon.value),
@@ -124,7 +155,9 @@ const behaviorItems = computed(() => [
     label: t('settings.openTextFilesInClustta'),
     description: t('settings.openTextFilesInClusttaDescription'),
   },
-]);
+  );
+  return items;
+});
 const dataManagementItems = computed(() => [
   {
     id: 'clear-recents',
@@ -135,6 +168,21 @@ const dataManagementItems = computed(() => [
 ]);
 
 const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
+
+const selectStartupView = async (label) => {
+  const nextView = label === t('settings.startupViewRecentStudio') ? 'recent_studio' : 'dashboard';
+  try {
+    await settingsStore.setStartupView(nextView);
+    notificationStore.addNotification(
+      t('settings.startupViewUpdated'),
+      t('settings.startupViewUpdatedMessage', { view: label }),
+      'success',
+    );
+  } catch (error) {
+    console.error(error);
+    notificationStore.addNotification(t('common.error'), t('notifications.failedToUpdate'), 'error');
+  }
+};
 
 const selectDefaultView = async (viewLabel) => {
   const modes = new Map([
@@ -192,6 +240,7 @@ const toggleOpenTextFilesInClustta = async () => {
 
 const clearRecents = async () => {
   await SettingsService.ClearRecentProject();
+  await dashboardStore.clearRecentFiles();
   projectStore.recentProjects = [];
   notificationStore.addNotification(t('notifications.recentProjectsCleared'), t('notifications.recentProjectsCleared'), 'success');
 };

@@ -1,6 +1,6 @@
 <template>
     <div class="info-bar-wrapper" :class="{ 'info-bar-maximized': maximized }" v-stop-propagation>
-        <div v-if="activity.expanded" class="expandable-panel-container">
+        <div v-if="activity.expanded && stage.activeStage !== 'dashboard'" class="expandable-panel-container">
             <ActivityPanel :maximized="maximized" @toggle-maximize="maximized = !maximized" @restore="maximized = false" />
         </div>
         <div v-if="debugModeEnabled" class="expandable-panel-container">
@@ -9,7 +9,7 @@
 
         <div class="info-bar-root" :style="{ backgroundColor : bgColor }">
 
-        <button class="activity-toggle" :class="{ 'mini-progress': showActivityProgress }"
+        <button v-if="stage.activeStage !== 'dashboard'" class="activity-toggle" :class="{ 'mini-progress': showActivityProgress }"
           :aria-expanded="activity.expanded" :aria-label="$t('activity.title')"
           v-tooltip="showActivityProgress ? currentActivity.title : $t('activity.title')" @click="toggleActivity">
           <img :src="getAppIcon('activity')" class="small-icons" alt="" />
@@ -117,6 +117,7 @@ const emit = defineEmits(['maximize-changed']);
 watch(maximized, (value) => emit('maximize-changed', value));
 watch(() => activity.expanded || debugModeEnabled.value, (visible) => { if (!visible) maximized.value = false });
 watch(() => activity.expanded, (expanded) => { if (expanded) debugModeEnabled.value = false });
+watch(() => stage.activeStage, (nextStage) => { if (nextStage === 'dashboard') activity.expanded = false });
 const currentActivity = computed(() => activity.running[0]);
 const showActivityProgress = computed(() => !!currentActivity.value && !activity.expanded);
 const notification = ref(false);

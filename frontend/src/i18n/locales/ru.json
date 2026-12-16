@@ -1024,7 +1024,13 @@
       "espresso": "Эспрессо",
       "sky": "Небо"
     },
-    "unarchiveProject": "Разархивировать проект"
+    "unarchiveProject": "Разархивировать проект",
+    "startupView": "Стартовый экран",
+    "startupViewDescription": "Выберите, открывать ли при запуске Clustta панель или недавнюю студию.",
+    "startupViewDashboard": "Панель",
+    "startupViewRecentStudio": "Недавняя студия",
+    "startupViewUpdated": "Стартовый экран обновлён",
+    "startupViewUpdatedMessage": "Clustta будет открывать {view}."
   },
   "modals": {
     "advanced": "Дополнительно",
@@ -1341,7 +1347,31 @@
     "inviteLinkReady": "Скопируйте и передайте эту ссылку пользователю",
     "addTag": "Добавить тег",
     "editTag": "Редактировать тег",
-    "sendToIntegration": "Отправить в {name}"
+    "sendToIntegration": "Отправить в {name}",
+    "userProfile": {
+      "title": "Профиль пользователя",
+      "editProfile": "Редактировать профиль",
+      "cancelEdit": "Отменить редактирование",
+      "openInWeb": "Открыть в вебе",
+      "copyProfileLink": "Скопировать ссылку на профиль",
+      "changePhotoTooltip": "Нажмите, чтобы изменить фото профиля",
+      "availability": "Статус",
+      "availabilityAvailable": "Доступен",
+      "availabilityBusy": "Занят",
+      "availabilityNotLooking": "Не ищет",
+      "profileVisibility": "Видимость профиля",
+      "public": "Публичный",
+      "private": "Приватный",
+      "bio": "О себе",
+      "noBio": "Информация о себе пока не добавлена.",
+      "bioPlaceholder": "Напишите немного о себе...",
+      "goToFullProfile": "Перейти к полному профилю",
+      "save": "Сохранить",
+      "saving": "Сохранение...",
+      "profileUpdated": "Профиль обновлён",
+      "profileLinkCopied": "Ссылка на профиль скопирована",
+      "updateFailed": "Не удалось обновить профиль"
+    }
   },
   "menus": {
     "copyAsset": "Копировать ресурс",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "Вид столбцами",
-    "imageViewer": "Просмотрщик изображений"
+    "imageViewer": "Просмотрщик изображений",
+    "favorite": "В избранное",
+    "unfavorite": "Убрать из избранного"
   },
   "panes": {
     "attachFile": "Прикрепить файл",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "Все проекты",
       "settings": "Настройки",
-      "login": "Вход"
+      "login": "Вход",
+      "dashboard": "Панель",
+      "discover": "Обзор",
+      "studios": "Студии",
+      "projects": "Проекты",
+      "openStudio": "Открыть студию",
+      "openProject": "Открыть проект"
     },
     "trashItem": {
       "restore": "Восстановить",
@@ -2688,5 +2726,48 @@
     "loadFailed": "Не удалось загрузить это расположение",
     "results": "Результаты",
     "retry": "Повторить"
+  },
+  "dashboard": {
+    "welcome": "Добро пожаловать, {name}",
+    "welcomeFallback": "",
+    "subtitle": "Быстрый доступ к недавним файлам, избранному и активности.",
+    "subtitleWebOnly": "Управляйте профилем Clustta и настройками поиска.",
+    "refresh": "Обновить панель",
+    "notifications": "Уведомления",
+    "markAllRead": "Отметить все прочитанными",
+    "noNotifications": "Уведомлений пока нет.",
+    "recentsAndFavorites": "Недавнее и избранное",
+    "filterAriaLabel": "Фильтровать недавнее и избранное",
+    "tabAll": "Все",
+    "tabRecents": "Недавние",
+    "tabFavorites": "Избранное",
+    "clearAllRecents": "Очистить недавние",
+    "emptyAll": "В недавнем и избранном пока пусто",
+    "emptyRecents": "Недавних файлов пока нет",
+    "emptyFavorites": "В избранном пока пусто",
+    "emptyAllPrompt": "Запущенные файлы и избранные элементы появятся здесь.",
+    "emptyFavoritesPrompt": "Нажмите правой кнопкой мыши на ассет или коллекцию и выберите «В избранное».",
+    "goToAsset": "Перейти к ассету",
+    "goToCollection": "Перейти к коллекции",
+    "launch": "Открыть",
+    "unfavorite": "Убрать из избранного",
+    "removeFromRecents": "Удалить из недавних",
+    "contributions": "Вклад",
+    "activity": "Активность",
+    "activityEmpty": "Здесь будет отображаться активность по вашим студиям и проектам.",
+    "discoverTitle": "Обзор",
+    "discoverCopy": "Находите талантливых художников, аниматоров и VFX-специалистов в Clustta.",
+    "openDiscover": "Открыть обзор",
+    "viewProfile": "Открыть профиль",
+    "openProfile": "Открыть профиль",
+    "justNow": "только что",
+    "minutesAgo": "{count} мин назад",
+    "hoursAgo": "{count} ч назад",
+    "daysAgo": "{count} дн назад",
+    "someone": "Кто-то",
+    "workspace": "Рабочая область",
+    "personal": "Личная",
+    "unableToReveal": "Не удалось показать элемент",
+    "unableToLaunch": "Не удалось открыть файл"
   }
 }

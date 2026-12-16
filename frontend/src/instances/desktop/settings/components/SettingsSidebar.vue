@@ -27,6 +27,7 @@ import {
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useAccountStore } from '@/stores/accounts';
 import { useMenu } from '@/stores/menu';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
@@ -34,6 +35,7 @@ import { useStageStore } from '@/stores/stages';
 const entitlementStore = useEntitlementStore();
 const accountStore = useAccountStore();
 const menu = useMenu();
+const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const settings = useSettingsStore();
 const stage = useStageStore();
@@ -96,7 +98,20 @@ const goBack = () => {
 		stage.setStageVisibility('browser', true);
 		return;
 	}
-	stage.setStageVisibility('projects', true);
+	const target = stage.previousNonSettingsStage;
+	if (target === 'projects' && (!platformStore.isWeb || projectStore.hasWebAccessibleStudios)) {
+		stage.setStageVisibility('projects', true);
+		return;
+	}
+	if ((target === 'browser' || target === 'codeEditor') && projectStore.activeProjectCanQuery) {
+		stage.setStageVisibility(target, true);
+		return;
+	}
+	if (target === 'account' || target === 'discover' || target === 'dashboard') {
+		stage.setStageVisibility(target, true);
+		return;
+	}
+	stage.setStageVisibility('dashboard', true);
 };
 
 const selectPage = (pageId) => {

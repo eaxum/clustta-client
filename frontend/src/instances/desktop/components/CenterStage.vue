@@ -1,7 +1,12 @@
 <template>
 	<div ref="stageContainer" :class="['center-stage', { 'web-mode': platformStore.isWeb }]" @scroll="disableMenu()">
 		<ContextMenu />
-		<component v-for="stage in visibleStages" :key="stage.name" :is="stage.component" />
+		<component
+			v-for="visibleStage in visibleStages"
+			:key="visibleStage.name"
+			:is="visibleStage.component"
+			v-bind="visibleStage.name === 'discover' ? { embedded: true } : {}"
+		/>
 	</div>
 </template>
 
@@ -14,12 +19,14 @@ import { useMenu } from '@/stores/menu';
 import { useStageStore } from '@/stores/stages';
 import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
+import { useSettingsStore } from '@/stores/settings';
 
 // states/stores
 const menu = useMenu();
 const stage = useStageStore();
 const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
+const settingsStore = useSettingsStore();
 const stageContainer = ref(null);
 
 // components
@@ -33,7 +40,10 @@ import ProjectSettings from '@/instances/desktop/stages/ProjectSettings.vue'
 import StudioSettings from '@/instances/desktop/stages/StudioSettings.vue'
 import ContextMenu from '@/instances/desktop/menus/ContextMenu.vue'
 
-const CodeEditorStage = defineAsyncComponent(() => import('@/instances/desktop/stages/CodeEditorStage.vue'));
+const CodeEditorStage = import.meta.env.VITE_PLATFORM !== 'web'
+	? defineAsyncComponent(() => import('@/instances/desktop/stages/CodeEditorStage.vue'))
+	: null;
+const DiscoverPage = defineAsyncComponent(() => import('@/instances/web/DiscoverPage.vue'));
 
 const pageComponents = {
 	projects: Projects,
@@ -42,6 +52,7 @@ const pageComponents = {
 	codeEditor: CodeEditorStage,
 	trash: TrashList,
 	account: UserProfile,
+	discover: DiscoverPage,
 	settings: Settings,
 	projectSettings: ProjectSettings,
 	studioSettings: StudioSettings,
@@ -68,13 +79,15 @@ const disableMenu = () => {
 	menu.disableAllMenus();
 };
 
-onMounted(() => {
+onMounted(async () => {
+	if (stage.activeStage) return;
 	if (platformStore.isWeb) {
-		console.log('web')
-		stage.setStageVisibility('account', true);
-	} else {
-		stage.setStageVisibility('projects', true);
+		stage.setStageVisibility('dashboard', true);
+		return;
 	}
+	await settingsStore.initializeStartupView();
+	const initialStage = settingsStore.startupView === 'recent_studio' ? 'projects' : 'dashboard';
+	stage.setStageVisibility(initialStage, true);
 });
 
 

@@ -1,7 +1,7 @@
 <template>
   <div class="discover-root">
     <!-- Header -->
-    <div class="discover-header">
+    <div v-if="!embedded" class="discover-header">
       <NavigationBar />
     </div>
 
@@ -236,6 +236,13 @@ import { getToolLogo, getSkillIcon } from '@/utils/iconMappers';
 
 // Components
 import NavigationBar from '@/instances/web/components/NavigationBar.vue';
+
+defineProps({
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
+});
 import UserListCard from './components/UserListCard.vue';
 import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';

@@ -24,6 +24,17 @@ export function AddDependencyPreset(projectId, presetData) {
 }
 
 /**
+ * AddFavoriteItem adds or promotes an item in favorites.
+ * @param {settings$0.RecentFileEntry} entry
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function AddFavoriteItem(entry) {
+    return $Call.ByID(431780374, entry).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * AddIgnoreListPreset stores an ignore list preset under the given name.
  * If a preset with the same name already exists, it is overwritten.
  * @param {string} name
@@ -42,7 +53,7 @@ export function AddIgnoreListPreset(name, entries) {
  */
 export function AddProjectLocation(name, path) {
     return $Call.ByID(576088381, name, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType2($result);
     }));
 }
 
@@ -64,7 +75,7 @@ export function AddProjectWorkspace(projectId, workspaceData) {
  */
 export function AddRecentProject(studioName, projectId) {
     return $Call.ByID(762029095, studioName, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -93,7 +104,7 @@ export function CanDeleteLocation(locationID) {
  */
 export function CheckAllLocationsHealth() {
     return $Call.ByID(862862689).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType5($result);
     }));
 }
 
@@ -104,7 +115,7 @@ export function CheckAllLocationsHealth() {
  */
 export function CheckLocationHealth(locationID) {
     return $Call.ByID(2048849247, locationID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType4($result);
     }));
 }
 
@@ -114,8 +125,16 @@ export function CheckLocationHealth(locationID) {
  */
 export function CheckSystemBookmarksHealth() {
     return $Call.ByID(1023711302).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType6($result);
     }));
+}
+
+/**
+ * ClearRecentFiles removes all locally stored recent file entries.
+ * @returns {$CancellablePromise<void>}
+ */
+export function ClearRecentFiles() {
+    return $Call.ByID(3928319179);
 }
 
 /**
@@ -142,7 +161,17 @@ export function DeleteIntegrationCredential(integrationId) {
  */
 export function GetAllLocationPaths() {
     return $Call.ByID(1879856430).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType7($result);
+    }));
+}
+
+/**
+ * GetAllPinnedProjects retrieves pinned project IDs keyed by studio name.
+ * @returns {$CancellablePromise<{ [_ in string]?: string[] }>}
+ */
+export function GetAllPinnedProjects() {
+    return $Call.ByID(4049166001).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType8($result);
     }));
 }
 
@@ -160,7 +189,7 @@ export function GetBridgeEnabled() {
  */
 export function GetCodeEditorPreferences() {
     return $Call.ByID(218202808).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType9($result);
     }));
 }
 
@@ -171,7 +200,7 @@ export function GetCodeEditorPreferences() {
  */
 export function GetCodeEditorSession(projectId) {
     return $Call.ByID(2683060558, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType10($result);
     }));
 }
 
@@ -189,7 +218,7 @@ export function GetCurrentVersion() {
  */
 export function GetDefaultLocation() {
     return $Call.ByID(904599504).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType2($result);
     }));
 }
 
@@ -208,6 +237,16 @@ export function GetDefaultViewMode() {
  */
 export function GetEulaAccepted() {
     return $Call.ByID(3424798202);
+}
+
+/**
+ * GetFavoriteItems returns user-favorited assets and collections.
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function GetFavoriteItems() {
+    return $Call.ByID(3500205810).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
 }
 
 /**
@@ -236,7 +275,7 @@ export function GetIgnoreListPresets() {
  */
 export function GetIntegrationCredential(integrationId) {
     return $Call.ByID(3906565165, integrationId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
@@ -288,7 +327,7 @@ export function GetLocationUsage(locationID) {
  */
 export function GetLogContents(maxLines) {
     return $Call.ByID(244600402, maxLines).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -341,13 +380,23 @@ export function GetOverwriteDroppedFiles() {
 }
 
 /**
+ * GetPinnedProjectEntries retrieves cached pinned project metadata from user settings.
+ * @returns {$CancellablePromise<settings$0.PinnedProjectEntry[]>}
+ */
+export function GetPinnedProjectEntries() {
+    return $Call.ByID(1869937535).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType13($result);
+    }));
+}
+
+/**
  * GetPinnedProjects retrieves all pinned projects for the specified studio.
  * @param {string} studioName
  * @returns {$CancellablePromise<string[]>}
  */
 export function GetPinnedProjects(studioName) {
     return $Call.ByID(13254414, studioName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -357,7 +406,7 @@ export function GetPinnedProjects(studioName) {
  */
 export function GetPreLaunchHookSettings(projectPath) {
     return $Call.ByID(2597509702, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType14($result);
     }));
 }
 
@@ -368,7 +417,7 @@ export function GetPreLaunchHookSettings(projectPath) {
  */
 export function GetProjectDependencyPresets(projectId) {
     return $Call.ByID(3058392474, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType15($result);
     }));
 }
 
@@ -395,7 +444,7 @@ export function GetProjectLocation(projectID) {
  */
 export function GetProjectScriptSettings(projectPath) {
     return $Call.ByID(2229122081, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
+        return $$createType16($result);
     }));
 }
 
@@ -406,7 +455,18 @@ export function GetProjectScriptSettings(projectPath) {
  */
 export function GetProjectWorkspaces(projectId) {
     return $Call.ByID(2164081225, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType15($result);
+    }));
+}
+
+/**
+ * GetRecentFiles returns locally tracked recently opened files/items.
+ * @param {number} limit
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function GetRecentFiles(limit) {
+    return $Call.ByID(1016889708, limit).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
     }));
 }
 
@@ -417,7 +477,7 @@ export function GetProjectWorkspaces(projectId) {
  */
 export function GetRecentProjects(studioName) {
     return $Call.ByID(2190435435, studioName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -446,13 +506,21 @@ export function GetShowTypeIcons() {
 }
 
 /**
+ * GetStartupView retrieves the preferred startup view ("dashboard" or "recent_studio").
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetStartupView() {
+    return $Call.ByID(3117015082);
+}
+
+/**
  * GetStudios retrieves all configured studios from user settings.
  * @param {string} path
  * @returns {$CancellablePromise<settings$0.Studio[]>}
  */
 export function GetStudios(path) {
     return $Call.ByID(2852753313, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType18($result);
     }));
 }
 
@@ -545,6 +613,17 @@ export function IsShowUntrackedProjects() {
  */
 export function PinProject(studioName, projectId) {
     return $Call.ByID(2392329694, studioName, projectId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * RecordRecentFile records a launched or opened file in local recent-files history.
+ * @param {settings$0.RecentFileEntry} entry
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function RecordRecentFile(entry) {
+    return $Call.ByID(184453630, entry).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType1($result);
     }));
 }
@@ -557,6 +636,18 @@ export function PinProject(studioName, projectId) {
  */
 export function RemoveDependencyPreset(projectId, presetName) {
     return $Call.ByID(1574357336, projectId, presetName);
+}
+
+/**
+ * RemoveFavoriteItem removes an item from favorites.
+ * @param {string} id
+ * @param {string} projectId
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function RemoveFavoriteItem(id, projectId) {
+    return $Call.ByID(3167168677, id, projectId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
 }
 
 /**
@@ -585,6 +676,18 @@ export function RemoveProjectLocation(locationID) {
  */
 export function RemoveProjectWorkspace(projectId, workspaceName) {
     return $Call.ByID(2360960656, projectId, workspaceName);
+}
+
+/**
+ * RemoveRecentFile deletes a specific entry from recent files.
+ * @param {string} localPath
+ * @param {string} id
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function RemoveRecentFile(localPath, id) {
+    return $Call.ByID(2395372103, localPath, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
 }
 
 /**
@@ -759,7 +862,7 @@ export function SetOverwriteDroppedFiles(enabled) {
  */
 export function SetPreLaunchHookSettings(projectPath, settings) {
     return $Call.ByID(2914005234, projectPath, settings).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType14($result);
     }));
 }
 
@@ -779,7 +882,7 @@ export function SetProjectDirectory(dir) {
  */
 export function SetProjectEnvironmentVariables(projectPath, requestedSettings) {
     return $Call.ByID(1394128617, projectPath, requestedSettings).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType14($result);
     }));
 }
 
@@ -818,6 +921,15 @@ export function SetShowFileTypeIcons(enabled) {
  */
 export function SetShowTypeIcons(enabled) {
     return $Call.ByID(3308454819, enabled);
+}
+
+/**
+ * SetStartupView saves the preferred startup view ("dashboard" or "recent_studio").
+ * @param {string} view
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetStartupView(view) {
+    return $Call.ByID(2788968062, view);
 }
 
 /**
@@ -899,7 +1011,7 @@ export function ToggleShowUntrackedProjects() {
  */
 export function UnpinProject(studioName, projectId) {
     return $Call.ByID(3096272593, studioName, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -936,19 +1048,34 @@ export function UpdateProjectWorkspace(projectId, workspaceName, workspaceData) 
     return $Call.ByID(289485265, projectId, workspaceName, workspaceData);
 }
 
+/**
+ * UpsertPinnedProjectEntry saves or updates pinned project metadata in user settings.
+ * @param {settings$0.PinnedProjectEntry} entry
+ * @returns {$CancellablePromise<settings$0.PinnedProjectEntry[]>}
+ */
+export function UpsertPinnedProjectEntry(entry) {
+    return $Call.ByID(1969856308, entry).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType13($result);
+    }));
+}
+
 // Private type creation functions
-const $$createType0 = settings$0.ProjectLocation.createFrom;
-const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = settings$0.LocationHealth.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = settings$0.SystemBookmarksHealth.createFrom;
-const $$createType5 = $Create.Array($$createType0);
-const $$createType6 = settings$0.CodeEditorPreferences.createFrom;
-const $$createType7 = settings$0.CodeEditorSession.createFrom;
-const $$createType8 = $Create.Map($Create.Any, $$createType1);
-const $$createType9 = settings$0.IntegrationCredential.createFrom;
-const $$createType10 = repository$0.PreLaunchHookSettings.createFrom;
-const $$createType11 = $Create.Array($Create.Any);
-const $$createType12 = repository$0.ProjectScriptSettings.createFrom;
-const $$createType13 = settings$0.Studio.createFrom;
-const $$createType14 = $Create.Array($$createType13);
+const $$createType0 = settings$0.RecentFileEntry.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = settings$0.ProjectLocation.createFrom;
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = settings$0.LocationHealth.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = settings$0.SystemBookmarksHealth.createFrom;
+const $$createType7 = $Create.Array($$createType2);
+const $$createType8 = $Create.Map($Create.Any, $$createType3);
+const $$createType9 = settings$0.CodeEditorPreferences.createFrom;
+const $$createType10 = settings$0.CodeEditorSession.createFrom;
+const $$createType11 = settings$0.IntegrationCredential.createFrom;
+const $$createType12 = settings$0.PinnedProjectEntry.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = repository$0.PreLaunchHookSettings.createFrom;
+const $$createType15 = $Create.Array($Create.Any);
+const $$createType16 = repository$0.ProjectScriptSettings.createFrom;
+const $$createType17 = settings$0.Studio.createFrom;
+const $$createType18 = $Create.Array($$createType17);

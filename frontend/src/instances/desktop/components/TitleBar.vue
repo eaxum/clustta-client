@@ -9,7 +9,7 @@
         <ClusttaLogo :boldText="true" :showText="false" :colored="true" size="small" @click="displayAppInfo()" v-stop-propagation v-tooltip="$t('components.titleBar.aboutClustta')" :class="{ 'is-disabled': progressRunning }" />
       </div>
 
-      <div class="studio-tabs-parent" v-if="userStore.user && projectStore.selectedStudio && !accountStore.isOfflineMode && !studioSelectorHiddenStages.has(stage.selectedStage)"
+      <div class="studio-tabs-parent" v-if="userStore.user && projectStore.selectedStudio && !accountStore.isOfflineMode && !studioSelectorHiddenStages.has(stage.selectedStage) && (!platformStore.isWeb || projectStore.hasWebAccessibleStudios)"
       :class="{ 'is-disabled': progressRunning, 'mac-os': !isMacFullscreen && os === 'darwin' }">
         <div class="studio-selector" v-stop-propagation>
           <DropDownBox
@@ -64,7 +64,7 @@
         :tooltip="status.tooltip"
         @click="status.action"
       />
-      <PlanInfo />
+      <PlanInfo v-if="stage.selectedStage !== 'dashboard'" />
       <ClusttaLogo  :showText="false" :colored="true" size="small" @click="displayAppInfo()" v-stop-propagation v-tooltip="$t('components.titleBar.aboutClustta')" :class="{ 'is-disabled': progressRunning }" />
     </div>
 
@@ -83,7 +83,7 @@
         :tooltip="status.tooltip"
         @click="status.action"
       />
-      <PlanInfo />
+      <PlanInfo v-if="stage.selectedStage !== 'dashboard'" />
 
       <div class="titlebar-button minimize" @click="minimizeWindow">
         <img class="small-icons" :src="getAppIcon('collapse-window')" alt="Minimize">
@@ -172,8 +172,8 @@ const updateScreenWidth = () => {
 };
 
 const isAuthPage = computed(() => route.path.startsWith('/auth'));
-const restrictedTitles = ref(['projects', 'settings' ])
-const studioSelectorHiddenStages = new Set(['settings', 'projectSettings']);
+const restrictedTitles = ref(['projects', 'settings', 'dashboard' ])
+const studioSelectorHiddenStages = new Set(['settings', 'projectSettings', 'studioSettings', 'dashboard', 'account', 'discover']);
 
 const isMacFullscreen = ref(false);
 
@@ -260,7 +260,8 @@ const titleBarStatuses = computed(() => {
 
 
 const studioOptions = computed(() => {
-  return projectStore.studios
+  const sourceStudios = platformStore.isWeb ? projectStore.webAccessibleStudios : projectStore.studios;
+  return sourceStudios
     .filter((studio) => studio.id === projectStore.selectedStudio?.id || studio.url || studio.hosting_mode)
     .map((studio) => {
       if (studio.id !== projectStore.selectedStudio?.id) {
@@ -294,6 +295,12 @@ const modalsActive = computed(() => {
 });
 
 const displayAppInfo = () => {
+  if (platformStore.isWeb) {
+    menu.disableAllMenus();
+    stage.setStageVisibility('dashboard', true);
+    router.push('/');
+    return;
+  }
   modals.setModalVisibility('appInfoModal', true);
 };
 

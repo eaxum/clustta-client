@@ -165,6 +165,36 @@ type CodeEditorPreferences struct {
 	FontSize     int    `json:"font_size"`
 }
 
+const (
+	StartupViewDashboard    = "dashboard"
+	StartupViewRecentStudio = "recent_studio"
+	maxRecentFiles          = 20
+	maxFavoriteItems        = 50
+)
+
+type PinnedProjectEntry struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Icon       string `json:"icon,omitempty"`
+	URI        string `json:"uri,omitempty"`
+	StudioName string `json:"studio_name"`
+	StudioID   string `json:"studio_id,omitempty"`
+	HasRemote  bool   `json:"has_remote,omitempty"`
+}
+
+type RecentFileEntry struct {
+	ID          string `json:"id"`
+	ItemType    string `json:"item_type"`
+	StudioID    string `json:"studio_id"`
+	StudioName  string `json:"studio_name"`
+	ProjectID   string `json:"project_id"`
+	ProjectName string `json:"project_name"`
+	Name        string `json:"name"`
+	LocalPath   string `json:"local_path"`
+	RemoteURI   string `json:"remote_uri"`
+	OpenedAt    string `json:"opened_at"`
+}
+
 type Settings struct {
 	IconScheme             string                 `json:"icon_scheme"`
 	Theme                  string                 `json:"theme"`
@@ -206,8 +236,9 @@ type Settings struct {
 
 	AgentProviderModels map[string]string `json:"agent_provider_models,omitempty"`
 
-	PinnedProjects     map[string][]string              `json:"pinned_projects"`
-	RecentProjects     map[string][]string              `json:"recent_projects"`
+	PinnedProjects       map[string][]string              `json:"pinned_projects"`
+	PinnedProjectEntries []PinnedProjectEntry             `json:"pinned_project_entries,omitempty"`
+	RecentProjects       map[string][]string              `json:"recent_projects"`
 	Studios            []Studio                         `json:"studios"`
 	WorkSpaces         map[string][]interface{}         `json:"workspaces"`
 	CodeEditorSessions map[string]CodeEditorSession     `json:"code_editor_sessions,omitempty"`
@@ -216,6 +247,9 @@ type Settings struct {
 	IntegrationCreds   map[string]IntegrationCredential `json:"integration_credentials"`
 	LastStudio         string                           `json:"last_studio"`
 	CurrentVersion     string                           `json:"current_version"`
+	StartupView        string                           `json:"startup_view,omitempty"`
+	RecentFiles        []RecentFileEntry                `json:"recent_files,omitempty"`
+	FavoriteItems      []RecentFileEntry                `json:"favorite_items,omitempty"`
 }
 
 func loadUserSettings() (Settings, error) {
@@ -1320,6 +1354,239 @@ func ClearRecentProject() error {
 	return saveSettings(settings)
 }
 
+// GetStartupView returns the user's preferred initial view ("dashboard" by default).
+func GetStartupView() (string, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return StartupViewDashboard, err
+	}
+	if settings.StartupView == StartupViewRecentStudio {
+		return StartupViewRecentStudio, nil
+	}
+	return StartupViewDashboard, nil
+}
+
+// SetStartupView persists the preferred initial view ("dashboard" or "recent_studio").
+func SetStartupView(view string) error {
+	normalized := StartupViewDashboard
+	if view == StartupViewRecentStudio {
+		normalized = StartupViewRecentStudio
+	}
+	settings, err := loadUserSettings()
+	if err != nil {
+		return err
+	}
+	settings.StartupView = normalized
+	return saveSettings(settings)
+}
+
+// GetRecentFiles returns recently opened files/items capped at limit.
+func GetRecentFiles(limit int) ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+	items := settings.RecentFiles
+	if len(items) == 0 {
+		return []RecentFileEntry{}, nil
+	}
+	if limit > 0 && len(items) > limit {
+		items = items[:limit]
+	}
+	result := make([]RecentFileEntry, len(items))
+	copy(result, items)
+	return result, nil
+}
+
+// RecordRecentFile prepends an opened file or item, deduplicating by local path or id.
+func RecordRecentFile(entry RecentFileEntry) ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+
+	filtered := make([]RecentFileEntry, 0, maxRecentFiles)
+	for _, existing := range settings.RecentFiles {
+		samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
+		sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
+		if samePath || sameID {
+			continue
+		}
+		filtered = append(filtered, existing)
+	}
+
+	updated := append([]RecentFileEntry{entry}, filtered...)
+	if len(updated) > maxRecentFiles {
+		updated = updated[:maxRecentFiles]
+	}
+	settings.RecentFiles = updated
+	if err := saveSettings(settings); err != nil {
+		return []RecentFileEntry{}, err
+	}
+	return updated, nil
+}
+
+// ClearRecentFiles clears locally recorded recent files.
+func ClearRecentFiles() error {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return err
+	}
+	settings.RecentFiles = []RecentFileEntry{}
+	return saveSettings(settings)
+}
+
+// RemoveRecentFile deletes a matching entry from locally tracked recent files.
+func RemoveRecentFile(localPath string, id string) ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+	filtered := make([]RecentFileEntry, 0, len(settings.RecentFiles))
+	for _, existing := range settings.RecentFiles {
+		matchPath := localPath != "" && existing.LocalPath == localPath
+		matchID := id != "" && existing.ID == id
+		if matchPath || matchID {
+			continue
+		}
+		filtered = append(filtered, existing)
+	}
+	settings.RecentFiles = filtered
+	if err := saveSettings(settings); err != nil {
+		return []RecentFileEntry{}, err
+	}
+	return filtered, nil
+}
+
+// GetFavoriteItems returns user-favorited assets/collections.
+func GetFavoriteItems() ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+	if len(settings.FavoriteItems) == 0 {
+		return []RecentFileEntry{}, nil
+	}
+	result := make([]RecentFileEntry, len(settings.FavoriteItems))
+	copy(result, settings.FavoriteItems)
+	return result, nil
+}
+
+// AddFavoriteItem adds or promotes an asset/collection to favorites.
+func AddFavoriteItem(entry RecentFileEntry) ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+	filtered := make([]RecentFileEntry, 0, maxFavoriteItems)
+	for _, existing := range settings.FavoriteItems {
+		sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
+		samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
+		if sameID || samePath {
+			continue
+		}
+		filtered = append(filtered, existing)
+	}
+	updated := append([]RecentFileEntry{entry}, filtered...)
+	if len(updated) > maxFavoriteItems {
+		updated = updated[:maxFavoriteItems]
+	}
+	settings.FavoriteItems = updated
+	if err := saveSettings(settings); err != nil {
+		return []RecentFileEntry{}, err
+	}
+	return updated, nil
+}
+
+// RemoveFavoriteItem removes an asset/collection from favorites.
+func RemoveFavoriteItem(id string, projectId string) ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []RecentFileEntry{}, err
+	}
+	filtered := make([]RecentFileEntry, 0, len(settings.FavoriteItems))
+	for _, existing := range settings.FavoriteItems {
+		sameID := id != "" && existing.ID == id && (projectId == "" || existing.ProjectID == projectId)
+		if sameID {
+			continue
+		}
+		filtered = append(filtered, existing)
+	}
+	settings.FavoriteItems = filtered
+	if err := saveSettings(settings); err != nil {
+		return []RecentFileEntry{}, err
+	}
+	return filtered, nil
+}
+
+func GetAllPinnedProjects() (map[string][]string, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return map[string][]string{}, err
+	}
+	if settings.PinnedProjects == nil {
+		return map[string][]string{}, nil
+	}
+	return settings.PinnedProjects, nil
+}
+
+func isProjectPinnedInSettings(settings Settings, studioName string, projectID string) bool {
+	if projectID == "" || settings.PinnedProjects == nil {
+		return false
+	}
+	for _, id := range settings.PinnedProjects[studioName] {
+		if id == projectID {
+			return true
+		}
+	}
+	return false
+}
+
+func GetPinnedProjectEntries() ([]PinnedProjectEntry, error) {
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []PinnedProjectEntry{}, err
+	}
+	entries := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries))
+	for _, entry := range settings.PinnedProjectEntries {
+		if isProjectPinnedInSettings(settings, entry.StudioName, entry.ID) {
+			entries = append(entries, entry)
+		}
+	}
+	return entries, nil
+}
+
+func UpsertPinnedProjectEntry(entry PinnedProjectEntry) ([]PinnedProjectEntry, error) {
+	if entry.ID == "" {
+		return GetPinnedProjectEntries()
+	}
+	settings, err := loadUserSettings()
+	if err != nil {
+		return []PinnedProjectEntry{}, err
+	}
+	updated := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries)+1)
+	replaced := false
+	for _, existing := range settings.PinnedProjectEntries {
+		if !isProjectPinnedInSettings(settings, existing.StudioName, existing.ID) {
+			continue
+		}
+		if existing.ID == entry.ID && existing.StudioName == entry.StudioName {
+			updated = append(updated, entry)
+			replaced = true
+			continue
+		}
+		updated = append(updated, existing)
+	}
+	if !replaced && isProjectPinnedInSettings(settings, entry.StudioName, entry.ID) {
+		updated = append(updated, entry)
+	}
+	settings.PinnedProjectEntries = updated
+	if err := saveSettings(settings); err != nil {
+		return []PinnedProjectEntry{}, err
+	}
+	return updated, nil
+}
+
 func UnpinProject(studioName string, projectId string) ([]string, error) {
 	settings, err := loadUserSettings()
 	if err != nil {
@@ -1333,6 +1600,16 @@ func UnpinProject(studioName string, projectId string) ([]string, error) {
 		}
 	}
 	settings.PinnedProjects[studioName] = projects
+	if len(settings.PinnedProjectEntries) > 0 {
+		filtered := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries))
+		for _, entry := range settings.PinnedProjectEntries {
+			if entry.ID == projectId && entry.StudioName == studioName {
+				continue
+			}
+			filtered = append(filtered, entry)
+		}
+		settings.PinnedProjectEntries = filtered
+	}
 	err = saveSettings(settings)
 	if err != nil {
 		return []string{}, err

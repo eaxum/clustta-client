@@ -5,18 +5,11 @@ import { useProjectStore } from '@/stores/projects';
 import { useStageStore } from '@/stores/stages';
 import { useNotificationStore } from '@/stores/notifications';
 import { clearExportDragHighlights } from '@/lib/exportDrag';
+import { DragOutService } from '@/services';
 
 const available = ref(false);
 const dragging = ref(false);
-let servicePromise;
 let capabilityPromise;
-
-function loadService() {
-  if (!servicePromise) {
-    servicePromise = import('../../bindings/clustta/services/dragoutservice.js');
-  }
-  return servicePromise;
-}
 
 export function useExportDrag(assets, exportable) {
   const { t } = useI18n();
@@ -31,8 +24,7 @@ export function useExportDrag(assets, exportable) {
   onMounted(async () => {
     if (import.meta.env.VITE_PLATFORM === 'web' || !platform.isDesktop) return;
     try {
-      const service = await loadService();
-      capabilityPromise ??= service.Available();
+      capabilityPromise ??= DragOutService.Available();
       available.value = await capabilityPromise;
     } catch (error) {
       console.error('Native drag service unavailable:', error);
@@ -51,8 +43,7 @@ export function useExportDrag(assets, exportable) {
     };
     dragging.value = true;
     try {
-      const service = await loadService();
-      await service.StartDrag(request);
+      await DragOutService.StartDrag(request);
     } catch (error) {
       notifications.errorNotification(t('blocks.exportDragFailed'), error);
     } finally {

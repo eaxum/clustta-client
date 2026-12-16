@@ -207,6 +207,7 @@ func main() {
 			application.NewService(&services.ClipboardService{}),
 			application.NewService(&services.CollaboratorService{}),
 			application.NewService(&services.CollectionService{}),
+			application.NewService(&services.DashboardService{}),
 			application.NewService(&services.DependencyTypeService{}),
 			application.NewService(&services.DeploymentService{}),
 			application.NewService(&services.DialogService{}),

@@ -1069,7 +1069,13 @@
     "codeEditorWordWrapDescription": "Wrap long lines within the editor viewport.",
     "codeEditorFontSize": "Font size",
     "codeEditorFontSizeDescription": "Set the source editor font size.",
-    "extensionInvalid": "Invalid"
+    "extensionInvalid": "Invalid",
+    "startupView": "Startup view",
+    "startupViewDescription": "Choose whether Clustta opens to the Dashboard or your recent studio on launch.",
+    "startupViewDashboard": "Dashboard",
+    "startupViewRecentStudio": "Recent Studio",
+    "startupViewUpdated": "Startup view updated",
+    "startupViewUpdatedMessage": "Clustta will open to {view}."
   },
   "modals": {
     "advanced": "Advanced",
@@ -1386,7 +1392,31 @@
     "loadingCollectionStates": "Loading collection states",
     "modifiedAsset": "Modified asset",
     "refreshingModifiedItems": "Refreshing modified items",
-    "untrackedAsset": "Untracked asset"
+    "untrackedAsset": "Untracked asset",
+    "userProfile": {
+      "title": "User Profile",
+      "editProfile": "Edit profile",
+      "cancelEdit": "Cancel edit",
+      "openInWeb": "Open in Web",
+      "copyProfileLink": "Copy profile link",
+      "changePhotoTooltip": "Click to change profile picture",
+      "availability": "Availability",
+      "availabilityAvailable": "Available",
+      "availabilityBusy": "Busy",
+      "availabilityNotLooking": "Not looking",
+      "profileVisibility": "Profile visibility",
+      "public": "Public",
+      "private": "Private",
+      "bio": "Bio",
+      "noBio": "No bio added yet.",
+      "bioPlaceholder": "Write a short bio...",
+      "goToFullProfile": "Go to full profile",
+      "save": "Save",
+      "saving": "Saving...",
+      "profileUpdated": "Profile updated",
+      "profileLinkCopied": "Profile link copied",
+      "updateFailed": "Unable to update profile"
+    }
   },
   "menus": {
     "copyAsset": "Copy Asset",
@@ -1486,7 +1516,9 @@
       "error": "Error updating tags",
       "searchPlaceholder": "Search or add a tag",
       "addTag": "Add tag \"{name}\""
-    }
+    },
+    "favorite": "Favorite",
+    "unfavorite": "Unfavorite"
   },
   "panes": {
     "type": "Type",
@@ -2058,7 +2090,13 @@
     "sidePane": {
       "allProjects": "All Projects",
       "settings": "Settings",
-      "login": "Login"
+      "login": "Login",
+      "dashboard": "Dashboard",
+      "discover": "Discover",
+      "studios": "Studios",
+      "projects": "Projects",
+      "openStudio": "Open studio",
+      "openProject": "Open project"
     },
     "trashItem": {
       "restore": "Restore",
@@ -2688,5 +2726,48 @@
   "info": {
     "presetWillOverwrite": "A preset with this name exists and will be overwritten",
     "ignorePresetBuiltInCollision": "This name is reserved for a built-in template. Choose a different name."
+  },
+  "dashboard": {
+    "welcome": "Welcome, {name}",
+    "welcomeFallback": "back",
+    "subtitle": "Jump back into your recent files, favorites, and activity.",
+    "subtitleWebOnly": "Manage your Clustta profile and discovery preferences.",
+    "refresh": "Refresh dashboard",
+    "notifications": "Notifications",
+    "markAllRead": "Mark all read",
+    "noNotifications": "No notifications yet.",
+    "recentsAndFavorites": "Recents & Favorites",
+    "filterAriaLabel": "Filter recents and favorites",
+    "tabAll": "All",
+    "tabRecents": "Recents",
+    "tabFavorites": "Favorites",
+    "clearAllRecents": "Clear all recents",
+    "emptyAll": "Nothing in Recents or Favorites yet",
+    "emptyRecents": "No recent files yet",
+    "emptyFavorites": "No favorites yet",
+    "emptyAllPrompt": "Files you launch or items you favorite will appear here.",
+    "emptyFavoritesPrompt": "Right-click any asset or collection and choose Favorite to pin it here.",
+    "goToAsset": "Go to asset",
+    "goToCollection": "Go to collection",
+    "launch": "Launch",
+    "unfavorite": "Unfavorite",
+    "removeFromRecents": "Remove from recents",
+    "contributions": "Contributions",
+    "activity": "Activity",
+    "activityEmpty": "Activity across your studios and projects will appear here.",
+    "discoverTitle": "Discover",
+    "discoverCopy": "Browse talented artists, animators, and VFX specialists across Clustta.",
+    "openDiscover": "Open Discover",
+    "viewProfile": "View profile",
+    "openProfile": "Open profile",
+    "justNow": "just now",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago",
+    "someone": "Someone",
+    "workspace": "Workspace",
+    "personal": "Personal",
+    "unableToReveal": "Unable to reveal item",
+    "unableToLaunch": "Unable to launch file"
   }
 }

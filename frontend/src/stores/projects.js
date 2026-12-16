@@ -21,7 +21,10 @@ import { usePaneStore } from "./panes";
 import { useTrayStates } from "./TrayStates";
 import { useSettingsStore } from "./settings";
 import { useCodeEditorStore } from './codeEditor';
+import { useEntitlementStore } from "./entitlements";
 import { t } from "@/i18n";
+
+const WEB_PRIVATE_STUDIOS_FEATURE = "private_studio_web";
 
 let isProjectGridView = true;
 await SettingsService.IsProjectGridView()
@@ -157,6 +160,17 @@ export const useProjectStore = defineStore("projects", {
     },
     supportsIntegrations: (state) => {
       return state.selectedStudio?.name !== 'Personal';
+    },
+    webAccessibleStudios: (state) => {
+      const entitlementStore = useEntitlementStore();
+      return (state.studios || []).filter((studio) => {
+        if (!studio || studio.name === 'Personal' || studio.id === 'personal') return false;
+        if (studio.hosting_mode === 'cloud') return true;
+        return Boolean(studio.hosting_mode) && entitlementStore.hasEffectiveFeature(WEB_PRIVATE_STUDIOS_FEATURE);
+      });
+    },
+    hasWebAccessibleStudios() {
+      return this.webAccessibleStudios.length > 0;
     },
 
   },
@@ -534,6 +548,9 @@ export const useProjectStore = defineStore("projects", {
 
       SettingsService.GetPinnedProjects(studio.name).then((response) => {
         this.pinnedProjects = response;
+        import('./dashboard').then(({ useDashboardStore }) => {
+          useDashboardStore().syncStudioPinnedProjects(studio, this.projects, response);
+        });
       });
       SettingsService.GetRecentProjects(studio.name).then((response) => {
         this.recentProjects = response;
@@ -541,10 +558,15 @@ export const useProjectStore = defineStore("projects", {
       await ProjectService.GetStudioProjects(studioUrl, studio.name, studio.hosting_mode || '', studio.id || '')
         .then(async (response) => {
           this.projects = response;
-          const refreshed = this.projects.find(project => project.id === this.activeProject?.id && project.remote === this.activeProject?.remote);
+          const refreshed = this.projects.find(
+            project => (project.id === this.activeProject?.id && project.remote === this.activeProject?.remote)
+              || (this.activeProject?.uri && project.uri === this.activeProject.uri)
+          );
           if (refreshed && this.activeProject) {
             Object.assign(this.activeProject, refreshed);
           }
+          const { useDashboardStore } = await import('./dashboard');
+          useDashboardStore().syncStudioPinnedProjects(studio, this.projects, this.pinnedProjects);
         })
         .catch((error) => {
           console.error(error);
@@ -703,8 +725,14 @@ export const useProjectStore = defineStore("projects", {
             this.applyStudioAPI(studio, previous?.api || studio.api || managedAPI);
             return studio;
           });
-          let lastSelectedStudio = this.studios.find((item) => item.name === lastStudio)
-          this.selectedStudio = lastSelectedStudio ? lastSelectedStudio: this.studios[0] ;
+          let lastSelectedStudio = null;
+          if (import.meta.env.VITE_PLATFORM === 'web' && this.webAccessibleStudios.length > 0) {
+            lastSelectedStudio = this.webAccessibleStudios.find((item) => item.name === lastStudio);
+            this.selectedStudio = lastSelectedStudio || this.webAccessibleStudios[0];
+          } else {
+            lastSelectedStudio = this.studios.find((item) => item.name === lastStudio);
+            this.selectedStudio = lastSelectedStudio ? lastSelectedStudio : this.studios[0];
+          }
           this.studioUrl = "";
           this.studioUrlKey = "";
 

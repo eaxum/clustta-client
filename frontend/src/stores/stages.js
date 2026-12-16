@@ -13,6 +13,7 @@ import { AppService, AssetService, CollectionService, FSService } from '@/servic
 export const useStageStore = defineStore("stages", {
   state: () => ({
     stages: {
+      dashboard: false,
       projects: false,
       browser: false,
       codeEditor: false,
@@ -21,12 +22,14 @@ export const useStageStore = defineStore("stages", {
       projectSettings: false,
       studioSettings: false,
       account: false,
+      discover: false,
     },
 
     operationActive: false,
     groupItems: false,
     activeStage: null,
     selectedStage: null,
+    previousNonSettingsStage: 'dashboard',
     modalMaskVisible: false,
     showAssetCheckboxes: false,
     showCollectionCheckboxes: false,
@@ -105,6 +108,15 @@ export const useStageStore = defineStore("stages", {
     
     setStageVisibility(stageName, value) {
       if (this.stages.hasOwnProperty(stageName)) {
+        const settingsStages = ['settings', 'projectSettings', 'studioSettings'];
+        if (
+          value &&
+          this.activeStage &&
+          !settingsStages.includes(this.activeStage) &&
+          settingsStages.includes(stageName)
+        ) {
+          this.previousNonSettingsStage = this.activeStage;
+        }
         // Check if the modal is already active
         if (
           value &&

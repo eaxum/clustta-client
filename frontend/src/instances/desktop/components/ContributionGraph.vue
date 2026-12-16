@@ -1,7 +1,7 @@
 <template>
   <div class="contribution-graph">
     <div class="graph-header">
-      <span class="activity-count">{{ $t('components.contributionGraph.activitySummary', { count: totalActivity, projects: 6, studios: 2 }) }}</span>
+      <span class="activity-count">{{ $t('components.contributionGraph.activitySummary', { count: totalActivity, projects: projectsCount, studios: studiosCount }) }}</span>
     </div>
     
     <div class="graph-container">
@@ -44,8 +44,27 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+const props = defineProps({
+  days: {
+    type: Array,
+    default: () => [],
+  },
+  projectsCount: {
+    type: Number,
+    default: 0,
+  },
+  studiosCount: {
+    type: Number,
+    default: 0,
+  },
+  year: {
+    type: Number,
+    default: 0,
+  },
+});
 
 const { t } = useI18n();
 
@@ -61,48 +80,65 @@ const visibleMonths = computed(() => [
   t('components.contributionGraph.nov'), t('components.contributionGraph.dec')
 ]);
 
-// Generate contribution data for the last year
+const toDateKey = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+// Build calendar heatmap grid from provided daily contribution counts (or empty 0-count scaffold).
 const generateContributionData = () => {
+  const countsByDate = new Map();
+  for (const entry of props.days || []) {
+    if (entry?.date) {
+      countsByDate.set(entry.date, Number(entry.count) || 0);
+    }
+  }
+
   const weeksData = [];
   const today = new Date();
-  const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
-  
-  let currentDate = new Date(oneYearAgo);
+  const hasSpecificYear = props.year > 0;
+  const startDate = hasSpecificYear
+    ? new Date(props.year, 0, 1)
+    : new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+  const endDate = hasSpecificYear && props.year < today.getFullYear()
+    ? new Date(props.year, 11, 31)
+    : today;
+
+  const currentDate = new Date(startDate);
   let week = [];
   let total = 0;
-  
-  // Start from the first day of the week
+
   const dayOfWeek = currentDate.getDay();
-  const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Adjust so Monday is 0
+  const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
   currentDate.setDate(currentDate.getDate() - diff);
-  
-  while (currentDate <= today) {
-    // Random activity count (0-10) - replace with real data
-    const count = Math.floor(Math.random() * 11);
+
+  while (currentDate <= endDate) {
+    const key = toDateKey(currentDate);
+    const count = countsByDate.get(key) || 0;
     total += count;
-    
+
     week.push({
       date: new Date(currentDate),
-      count: count
+      count,
     });
-    
+
     if (week.length === 7) {
       weeksData.push(week);
       week = [];
     }
-    
+
     currentDate.setDate(currentDate.getDate() + 1);
   }
-  
-  // Add remaining days
+
   if (week.length > 0) {
-    // Fill the rest with empty days
     while (week.length < 7) {
       week.push({ date: null, count: 0 });
     }
     weeksData.push(week);
   }
-  
+
   weeks.value = weeksData;
   totalActivity.value = total;
 };
@@ -123,6 +159,8 @@ const getTooltip = (day) => {
   });
   return t('components.contributionGraph.contributionsOn', { count: day.count, date: dateStr });
 };
+
+watch(() => [props.days, props.year], generateContributionData, { deep: true });
 
 onMounted(() => {
   generateContributionData();

@@ -1024,7 +1024,13 @@
       "espresso": "エスプレッソ",
       "sky": "スカイ"
     },
-    "unarchiveProject": "プロジェクトのアーカイブを解除"
+    "unarchiveProject": "プロジェクトのアーカイブを解除",
+    "startupView": "起動時の画面",
+    "startupViewDescription": "Clustta の起動時にダッシュボードまたは最近のスタジオのどちらを開くか選択します。",
+    "startupViewDashboard": "ダッシュボード",
+    "startupViewRecentStudio": "最近のスタジオ",
+    "startupViewUpdated": "起動時の画面を更新しました",
+    "startupViewUpdatedMessage": "Clustta は次回から {view} を開きます。"
   },
   "modals": {
     "advanced": "詳細設定",
@@ -1341,7 +1347,31 @@
     "inviteEmailed": "招待メールを送信しました",
     "inviteLinkReady": "この招待リンクをコピーしてユーザーに共有してください",
     "addTag": "タグを追加",
-    "editTag": "タグを編集"
+    "editTag": "タグを編集",
+    "userProfile": {
+      "title": "ユーザープロフィール",
+      "editProfile": "プロフィールを編集",
+      "cancelEdit": "編集をキャンセル",
+      "openInWeb": "Web で開く",
+      "copyProfileLink": "プロフィールリンクをコピー",
+      "changePhotoTooltip": "クリックしてプロフィール画像を変更",
+      "availability": "稼働状況",
+      "availabilityAvailable": "対応可能",
+      "availabilityBusy": "多忙",
+      "availabilityNotLooking": "募集中ではない",
+      "profileVisibility": "プロフィールの公開設定",
+      "public": "公開",
+      "private": "非公開",
+      "bio": "自己紹介",
+      "noBio": "自己紹介はまだありません。",
+      "bioPlaceholder": "簡単な自己紹介を入力...",
+      "goToFullProfile": "完全なプロフィールへ",
+      "save": "保存",
+      "saving": "保存中...",
+      "profileUpdated": "プロフィールを更新しました",
+      "profileLinkCopied": "プロフィールリンクをコピーしました",
+      "updateFailed": "プロフィールを更新できませんでした"
+    }
   },
   "menus": {
     "copyAsset": "アセットをコピー",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "カラムビュー",
-    "imageViewer": "画像ビューアー"
+    "imageViewer": "画像ビューアー",
+    "favorite": "お気に入り",
+    "unfavorite": "お気に入り解除"
   },
   "panes": {
     "attachFile": "ファイルを添付",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "すべてのプロジェクト",
       "settings": "設定",
-      "login": "ログイン"
+      "login": "ログイン",
+      "dashboard": "ダッシュボード",
+      "discover": "見つける",
+      "studios": "スタジオ",
+      "projects": "プロジェクト",
+      "openStudio": "スタジオを開く",
+      "openProject": "プロジェクトを開く"
     },
     "trashItem": {
       "restore": "復元",
@@ -2688,5 +2726,48 @@
     "loadFailed": "この場所を読み込めませんでした",
     "results": "結果",
     "retry": "再試行"
+  },
+  "dashboard": {
+    "welcome": "ようこそ、{name}",
+    "welcomeFallback": "ゲスト",
+    "subtitle": "最近のファイル、お気に入り、アクティビティにすぐ戻れます。",
+    "subtitleWebOnly": "Clustta のプロフィールとディスカバリー設定を管理します。",
+    "refresh": "ダッシュボードを更新",
+    "notifications": "通知",
+    "markAllRead": "すべて既読にする",
+    "noNotifications": "通知はまだありません。",
+    "recentsAndFavorites": "最近とお気に入り",
+    "filterAriaLabel": "最近とお気に入りを絞り込む",
+    "tabAll": "すべて",
+    "tabRecents": "最近",
+    "tabFavorites": "お気に入り",
+    "clearAllRecents": "履歴をすべてクリア",
+    "emptyAll": "最近またはお気に入りはまだありません",
+    "emptyRecents": "最近のファイルはまだありません",
+    "emptyFavorites": "お気に入りはまだありません",
+    "emptyAllPrompt": "起動したファイルやお気に入りに追加した項目がここに表示されます。",
+    "emptyFavoritesPrompt": "アセットやコレクションを右クリックして「お気に入り」を選ぶとここに固定できます。",
+    "goToAsset": "アセットへ移動",
+    "goToCollection": "コレクションへ移動",
+    "launch": "起動",
+    "unfavorite": "お気に入り解除",
+    "removeFromRecents": "履歴から削除",
+    "contributions": "コントリビューション",
+    "activity": "アクティビティ",
+    "activityEmpty": "スタジオやプロジェクトのアクティビティがここに表示されます。",
+    "discoverTitle": "見つける",
+    "discoverCopy": "Clustta 上のアーティスト、アニメーター、VFX スペシャリストを探します。",
+    "openDiscover": "「見つける」を開く",
+    "viewProfile": "プロフィールを表示",
+    "openProfile": "プロフィールを開く",
+    "justNow": "たった今",
+    "minutesAgo": "{count}分前",
+    "hoursAgo": "{count}時間前",
+    "daysAgo": "{count}日前",
+    "someone": "メンバー",
+    "workspace": "ワークスペース",
+    "personal": "パーソナル",
+    "unableToReveal": "アイテムを表示できませんでした",
+    "unableToLaunch": "ファイルを起動できませんでした"
   }
 }

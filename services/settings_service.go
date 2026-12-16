@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -264,6 +265,21 @@ func (s *SettingsService) GetPinnedProjects(studioName string) ([]string, error)
 	return projectsId, nil
 }
 
+// GetAllPinnedProjects retrieves pinned project IDs keyed by studio name.
+func (s *SettingsService) GetAllPinnedProjects() (map[string][]string, error) {
+	return settings.GetAllPinnedProjects()
+}
+
+// GetPinnedProjectEntries retrieves cached pinned project metadata from user settings.
+func (s *SettingsService) GetPinnedProjectEntries() ([]settings.PinnedProjectEntry, error) {
+	return settings.GetPinnedProjectEntries()
+}
+
+// UpsertPinnedProjectEntry saves or updates pinned project metadata in user settings.
+func (s *SettingsService) UpsertPinnedProjectEntry(entry settings.PinnedProjectEntry) ([]settings.PinnedProjectEntry, error) {
+	return settings.UpsertPinnedProjectEntry(entry)
+}
+
 // GetRecentProjects retrieves recently accessed projects for the specified studio.
 func (s *SettingsService) GetRecentProjects(studioName string) ([]string, error) {
 	projectsId, err := settings.GetRecentProjects(studioName)
@@ -423,6 +439,57 @@ func (s *SettingsService) SetLastStudio(lastStudioName string) error {
 		return err
 	}
 	return nil
+}
+
+// GetStartupView retrieves the preferred startup view ("dashboard" or "recent_studio").
+func (s *SettingsService) GetStartupView() (string, error) {
+	return settings.GetStartupView()
+}
+
+// SetStartupView saves the preferred startup view ("dashboard" or "recent_studio").
+func (s *SettingsService) SetStartupView(view string) error {
+	return settings.SetStartupView(view)
+}
+
+// GetRecentFiles returns locally tracked recently opened files/items.
+func (s *SettingsService) GetRecentFiles(limit int) ([]settings.RecentFileEntry, error) {
+	return settings.GetRecentFiles(limit)
+}
+
+// RecordRecentFile records a launched or opened file in local recent-files history.
+func (s *SettingsService) RecordRecentFile(entry settings.RecentFileEntry) ([]settings.RecentFileEntry, error) {
+	if entry.OpenedAt == "" {
+		entry.OpenedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	return settings.RecordRecentFile(entry)
+}
+
+// ClearRecentFiles removes all locally stored recent file entries.
+func (s *SettingsService) ClearRecentFiles() error {
+	return settings.ClearRecentFiles()
+}
+
+// RemoveRecentFile deletes a specific entry from recent files.
+func (s *SettingsService) RemoveRecentFile(localPath string, id string) ([]settings.RecentFileEntry, error) {
+	return settings.RemoveRecentFile(localPath, id)
+}
+
+// GetFavoriteItems returns user-favorited assets and collections.
+func (s *SettingsService) GetFavoriteItems() ([]settings.RecentFileEntry, error) {
+	return settings.GetFavoriteItems()
+}
+
+// AddFavoriteItem adds or promotes an item in favorites.
+func (s *SettingsService) AddFavoriteItem(entry settings.RecentFileEntry) ([]settings.RecentFileEntry, error) {
+	if entry.OpenedAt == "" {
+		entry.OpenedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	return settings.AddFavoriteItem(entry)
+}
+
+// RemoveFavoriteItem removes an item from favorites.
+func (s *SettingsService) RemoveFavoriteItem(id string, projectId string) ([]settings.RecentFileEntry, error) {
+	return settings.RemoveFavoriteItem(id, projectId)
 }
 
 // GetCurrentVersion retrieves the current application version number.

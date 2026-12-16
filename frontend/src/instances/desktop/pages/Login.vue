@@ -444,7 +444,7 @@ const handleLogin = async () => {
     if (savedIntent === 'studio') {
       router.push('/auth/studio-setup');
     } else {
-      router.push(platformStore.isWeb ? '/profile' : '/');
+      router.push('/');
     }
   } catch (err) {
     console.log(err);

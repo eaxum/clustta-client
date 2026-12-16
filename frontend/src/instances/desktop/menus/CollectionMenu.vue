@@ -81,6 +81,9 @@
     <ActionButton v-if="!platformStore.isWeb" :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.freeUpSpace')" :confirmInline="true" confirmationId="collection-free-space"
       shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
 
+    <ActionButton :icon="getAppIcon('star')" :isActive="isCollectionFavorited" :showLabel="true" :fullWidth="true"
+      :label="isCollectionFavorited ? $t('menus.unfavorite') : $t('menus.favorite')" :buttonFunction="toggleFavoriteCollection" />
+
     <!-- Delete Asset -->
     <ActionButton :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')" :confirmInline="true" confirmationId="collection-delete"
       v-if="userStore.canDo('delete_collection')" shortcut="delete" :buttonFunction="deleteCollection" />
@@ -123,6 +126,7 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useWorkflowStore } from '@/stores/workflow';
 import { useCodeEditorStore } from '@/stores/codeEditor';
+import { useDashboardStore } from '@/stores/dashboard';
 
 const assetStore = useAssetStore();
 const collectionStore = useCollectionStore();
@@ -140,6 +144,7 @@ const trayStates = useTrayStates();
 const userStore = useUserStore();
 const workflowStore = useWorkflowStore();
 const codeEditor = useCodeEditorStore();
+const dashboardStore = useDashboardStore();
 const { t } = useI18n();
 const { showLabel } = useRevealLabel();
 
@@ -209,6 +214,29 @@ const hideOnFilter = computed(() => commonStore.viewSearchQuery || filtersActive
 const canCreateAsset = computed(() => canCreateAssetInCollection(collectionStore.selectedCollection));
 const canCreateCollection = computed(() => canActInCollection('create_collection', collectionStore.selectedCollection));
 const canCreateWorkflow = computed(() => canCreateAsset.value && canCreateCollection.value);
+
+const isCollectionFavorited = computed(() => (
+  dashboardStore.isFavorite(collectionStore.selectedCollection?.id, projectStore.activeProject?.id || '')
+));
+
+const toggleFavoriteCollection = async () => {
+  const item = collectionStore.selectedCollection;
+  if (!item?.id) return;
+  const project = projectStore.activeProject;
+  const studio = projectStore.selectedStudio;
+  await dashboardStore.toggleFavorite({
+    id: item.id,
+    item_type: 'collection',
+    studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),
+    studio_name: studio?.name || 'Personal',
+    project_id: project?.id || '',
+    project_name: project?.name || '',
+    name: item.name || 'Collection',
+    local_path: item.file_path || '',
+    remote_uri: project?.uri || '',
+  });
+  menu.hideContextMenu();
+};
 
 // methods
 // Opens the workflow selection modal.

@@ -537,6 +537,7 @@ function startCheckSycnTokenInterval() {
 
 onMounted(async () => {
     await platformStore.initialize();
+    await settingsStore.initializeStartupView();
     await settingsStore.initializeInterfaceFont();
     await settingsStore.initializeInterfaceTextSize();
     await settingsStore.initializeMotionPreference();

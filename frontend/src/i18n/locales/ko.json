@@ -1024,7 +1024,13 @@
       "espresso": "에스프레소",
       "sky": "스카이"
     },
-    "unarchiveProject": "프로젝트 보관 해제"
+    "unarchiveProject": "프로젝트 보관 해제",
+    "startupView": "시작 화면",
+    "startupViewDescription": "Clustta 실행 시 대시보드 또는 최근 스튜디오 중 무엇을 열지 선택합니다.",
+    "startupViewDashboard": "대시보드",
+    "startupViewRecentStudio": "최근 스튜디오",
+    "startupViewUpdated": "시작 화면이 업데이트되었습니다",
+    "startupViewUpdatedMessage": "Clustta가 {view}(으)로 열립니다."
   },
   "modals": {
     "advanced": "고급",
@@ -1341,7 +1347,31 @@
     "inviteLinkReady": "이 초대 링크를 복사하여 사용자에게 공유하세요",
     "addTag": "태그 추가",
     "editTag": "태그 편집",
-    "sendToIntegration": "{name}(으)로 보내기"
+    "sendToIntegration": "{name}(으)로 보내기",
+    "userProfile": {
+      "title": "사용자 프로필",
+      "editProfile": "프로필 편집",
+      "cancelEdit": "편집 취소",
+      "openInWeb": "웹에서 열기",
+      "copyProfileLink": "프로필 링크 복사",
+      "changePhotoTooltip": "클릭하여 프로필 사진 변경",
+      "availability": "상태",
+      "availabilityAvailable": "가능",
+      "availabilityBusy": "바쁨",
+      "availabilityNotLooking": "구직 안 함",
+      "profileVisibility": "프로필 공개 여부",
+      "public": "공개",
+      "private": "비공개",
+      "bio": "소개",
+      "noBio": "아직 소개가 없습니다.",
+      "bioPlaceholder": "간단한 소개를 입력하세요...",
+      "goToFullProfile": "전체 프로필로 이동",
+      "save": "저장",
+      "saving": "저장 중...",
+      "profileUpdated": "프로필이 업데이트되었습니다",
+      "profileLinkCopied": "프로필 링크가 복사되었습니다",
+      "updateFailed": "프로필을 업데이트할 수 없습니다"
+    }
   },
   "menus": {
     "copyAsset": "에셋 복사",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "열 보기",
-    "imageViewer": "이미지 뷰어"
+    "imageViewer": "이미지 뷰어",
+    "favorite": "즐겨찾기",
+    "unfavorite": "즐겨찾기 해제"
   },
   "panes": {
     "expandConsole": "콘솔 확장",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "모든 프로젝트",
       "settings": "설정",
-      "login": "로그인"
+      "login": "로그인",
+      "dashboard": "대시보드",
+      "discover": "탐색",
+      "studios": "스튜디오",
+      "projects": "프로젝트",
+      "openStudio": "스튜디오 열기",
+      "openProject": "프로젝트 열기"
     },
     "trashItem": {
       "restore": "복원",
@@ -2688,5 +2726,48 @@
     "loadFailed": "이 위치를 불러올 수 없습니다",
     "results": "결과",
     "retry": "다시 시도"
+  },
+  "dashboard": {
+    "welcome": "환영합니다, {name}",
+    "welcomeFallback": "님",
+    "subtitle": "최근 파일, 즐겨찾기, 활동으로 바로 돌아가세요.",
+    "subtitleWebOnly": "Clustta 프로필과 탐색 기본 설정을 관리하세요.",
+    "refresh": "대시보드 새로고침",
+    "notifications": "알림",
+    "markAllRead": "모두 읽음으로 표시",
+    "noNotifications": "아직 알림이 없습니다.",
+    "recentsAndFavorites": "최근 항목 및 즐겨찾기",
+    "filterAriaLabel": "최근 항목 및 즐겨찾기 필터",
+    "tabAll": "전체",
+    "tabRecents": "최근",
+    "tabFavorites": "즐겨찾기",
+    "clearAllRecents": "최근 항목 모두 지우기",
+    "emptyAll": "최근 항목이나 즐겨찾기가 없습니다",
+    "emptyRecents": "최근 파일이 없습니다",
+    "emptyFavorites": "즐겨찾기가 없습니다",
+    "emptyAllPrompt": "실행한 파일이나 즐겨찾기한 항목이 여기에 표시됩니다.",
+    "emptyFavoritesPrompt": "에셋이나 컬렉션을 마우스 오른쪽 버튼으로 클릭하고 즐겨찾기를 선택해 고정하세요.",
+    "goToAsset": "에셋으로 이동",
+    "goToCollection": "컬렉션으로 이동",
+    "launch": "실행",
+    "unfavorite": "즐겨찾기 해제",
+    "removeFromRecents": "최근 항목에서 제거",
+    "contributions": "기여",
+    "activity": "활동",
+    "activityEmpty": "스튜디오와 프로젝트의 활동이 여기에 표시됩니다.",
+    "discoverTitle": "탐색",
+    "discoverCopy": "Clustta에서 재능 있는 아티스트, 애니메이터, VFX 전문가를 찾아보세요.",
+    "openDiscover": "탐색 열기",
+    "viewProfile": "프로필 보기",
+    "openProfile": "프로필 열기",
+    "justNow": "방금 전",
+    "minutesAgo": "{count}분 전",
+    "hoursAgo": "{count}시간 전",
+    "daysAgo": "{count}일 전",
+    "someone": "사용자",
+    "workspace": "작업 공간",
+    "personal": "개인",
+    "unableToReveal": "항목을 표시할 수 없습니다",
+    "unableToLaunch": "파일을 실행할 수 없습니다"
   }
 }

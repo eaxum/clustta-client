@@ -403,6 +403,76 @@ export class LocationHealth {
     }
 }
 
+export class PinnedProjectEntry {
+    /**
+     * Creates a new PinnedProjectEntry instance.
+     * @param {Partial<PinnedProjectEntry>} [$$source = {}] - The source object to create the PinnedProjectEntry.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["icon"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["uri"] = undefined;
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["studio_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["has_remote"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PinnedProjectEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {PinnedProjectEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PinnedProjectEntry(/** @type {Partial<PinnedProjectEntry>} */($$parsedSource));
+    }
+}
+
 export class ProjectLocation {
     /**
      * Creates a new ProjectLocation instance.
@@ -471,6 +541,97 @@ export class ProjectLocation {
             $$parsedSource["project_ids"] = $$createField5_0($$parsedSource["project_ids"]);
         }
         return new ProjectLocation(/** @type {Partial<ProjectLocation>} */($$parsedSource));
+    }
+}
+
+export class RecentFileEntry {
+    /**
+     * Creates a new RecentFileEntry instance.
+     * @param {Partial<RecentFileEntry>} [$$source = {}] - The source object to create the RecentFileEntry.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("item_type" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["item_type"] = "";
+        }
+        if (!("studio_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_id"] = "";
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_id"] = "";
+        }
+        if (!("project_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_name"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("local_path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["local_path"] = "";
+        }
+        if (!("remote_uri" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["remote_uri"] = "";
+        }
+        if (!("opened_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["opened_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RecentFileEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RecentFileEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RecentFileEntry(/** @type {Partial<RecentFileEntry>} */($$parsedSource));
     }
 }
 

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { Events } from '@wailsio/runtime';
-import * as ActivityService from '@/../bindings/clustta/services/activityservice.js';
+import { ActivityService } from '@/services';
 import { useProjectStore } from './projects';
 import { useBrowserTreeStore } from './browserTree';
 import { applyActivitySnapshot, isActivityPending, sortActivityOperations } from '@/lib/activity';

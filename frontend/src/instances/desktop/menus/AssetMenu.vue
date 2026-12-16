@@ -76,6 +76,9 @@
     <span v-if="canDeleteAsset || !isNotOnDisk" class="menu-divider"></span>
 
     <!-- Free space -->
+    <ActionButton :icon="getAppIcon('star')" :isActive="isAssetFavorited" :showLabel="true" :fullWidth="true"
+      :label="isAssetFavorited ? $t('menus.unfavorite') : $t('menus.favorite')" :buttonFunction="toggleFavoriteAsset" />
+
     <ActionButton :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" v-if="!platformStore.isWeb && !isNotOnDisk" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="asset-free-space"
       :label="$t('common.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
 
@@ -120,6 +123,7 @@ import { useStageStore } from '@/stores/stages';
 import { useUserStore } from '@/stores/users';
 import { useStudioStore } from '@/stores/studio';
 import { useCodeEditorStore } from '@/stores/codeEditor';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useSettingsStore } from '@/stores/settings';
 
 const assetStore = useAssetStore();
@@ -136,6 +140,7 @@ const stage = useStageStore();
 const userStore = useUserStore();
 const studioStore = useStudioStore();
 const codeEditor = useCodeEditorStore();
+const dashboardStore = useDashboardStore();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
 const { showLabel } = useRevealLabel();
@@ -219,6 +224,29 @@ const isWebLinkAsset = computed(() => {
 const isRemoteProject = computed(() => {
   return projectStore.activeProject?.has_remote;
 });
+
+const isAssetFavorited = computed(() => (
+  dashboardStore.isFavorite(asset.value?.id, projectStore.activeProject?.id || '')
+));
+
+const toggleFavoriteAsset = async () => {
+  const item = asset.value;
+  if (!item?.id) return;
+  const project = projectStore.activeProject;
+  const studio = projectStore.selectedStudio;
+  await dashboardStore.toggleFavorite({
+    id: item.id,
+    item_type: 'asset',
+    studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),
+    studio_name: studio?.name || 'Personal',
+    project_id: project?.id || '',
+    project_name: project?.name || '',
+    name: item.name ? `${item.name}${item.extension || ''}` : 'Untitled',
+    local_path: item.pointer || item.file_path || '',
+    remote_uri: project?.uri || '',
+  });
+  menu.hideContextMenu();
+};
 
 // methods
 // Emits asset data updates to Browser and VirtuaItem components.

@@ -10,6 +10,7 @@ import { useProjectStore } from '@/stores/projects';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useCodeEditorStore } from '@/stores/codeEditor';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useSettingsStore } from '@/stores/settings';
 
 export const useAssetLauncher = () => {
@@ -20,6 +21,7 @@ export const useAssetLauncher = () => {
   const trayStates = useTrayStates();
   const userStore = useUserStore();
   const codeEditor = useCodeEditorStore();
+  const dashboardStore = useDashboardStore();
   const settingsStore = useSettingsStore();
   const { t } = useI18n();
 
@@ -73,14 +75,37 @@ export const useAssetLauncher = () => {
     emitter.emit('refresh-browser');
   };
 
+  const recordAssetLaunch = async (asset, localPath = '') => {
+    try {
+      const project = projectStore.activeProject;
+      const studio = projectStore.selectedStudio;
+      await dashboardStore.recordRecentFile({
+        id: asset.id || localPath,
+        item_type: 'file',
+        studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),
+        studio_name: studio?.name || 'Personal',
+        project_id: project?.id || '',
+        project_name: project?.name || '',
+        name: asset.name ? `${asset.name}${asset.extension || ''}` : (localPath.split(/[\\/]/).pop() || 'Untitled'),
+        local_path: localPath || asset.pointer || asset.file_path || '',
+        remote_uri: project?.uri || '',
+        opened_at: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.warn('Failed to track recent file launch:', error);
+    }
+  };
+
   const launchAssetFile = async (asset) => {
     const filePath = asset.pointer || asset.file_path;
     if (await FSService.Exists(filePath)) {
       if (asset.type === 'untracked_asset') {
         await FSService.LaunchFile(filePath);
+        await recordAssetLaunch(asset, filePath);
         return;
       }
       await launchProjectAsset(asset.id);
+      await recordAssetLaunch(asset, filePath);
       return;
     }
 
@@ -95,6 +120,7 @@ export const useAssetLauncher = () => {
       if (!response?.restored_asset_ids?.includes(asset.id)) return;
       browserTreeStore.markAssetsAvailable(response.restored_asset_ids);
       await launchProjectAsset(asset.id);
+      await recordAssetLaunch(asset, filePath);
     } catch (error) {
       notificationStore.errorNotification(t('notifications.errorFetchingAsset'), error);
     }

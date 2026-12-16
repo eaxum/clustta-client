@@ -10,7 +10,10 @@
 				<SidebarFrame v-if="sidebarVisible" v-show="!panelMaximized" :expanded="expandedSidebarVisible">
 					<SettingsSidebar v-if="settingsSidebarVisible" />
 					<TrashSidebar v-else-if="trashSidebarVisible" />
-					<SidePane v-else :isWideScreen="isWideScreen" />
+					<SidePane
+						v-else
+						:isWideScreen="isWideScreen"
+					/>
 				</SidebarFrame>
 				<div class="active-project">
 					<HeaderBar v-if="headerBarVisible" v-show="!panelMaximized" />
@@ -45,7 +48,7 @@ import HeaderBar from "@/instances/desktop/components/HeaderBar.vue";
 import CenterStage from "@/instances/desktop/components/CenterStage.vue";
 import FlashMessage from '@/instances/common/components/FlashMessage.vue';
 
-const DevelopmentRunnerHost = import.meta.env.DEV
+const DevelopmentRunnerHost = (import.meta.env.DEV && import.meta.env.VITE_PLATFORM !== 'web')
 	? defineAsyncComponent(() => import('@clustta/runners/DevelopmentRunnerHost.vue'))
 	: null;
 
@@ -82,21 +85,26 @@ const isDevelopment = import.meta.env.DEV;
 const isUserActivated = computed(() => userStore.user !== null);
 const isWideScreen = ref(false);
 const settingsStages = new Set(['settings', 'projectSettings', 'studioSettings']);
+const workspaceSidebarStages = new Set(['dashboard', 'projects', 'account', 'discover']);
 const settingsSidebarVisible = computed(() => settingsStages.has(stage.activeStage));
 const trashSidebarVisible = computed(() => stage.activeStage === 'trash');
-const expandedSidebarVisible = computed(() => settingsSidebarVisible.value || trashSidebarVisible.value);
+const expandedSidebarVisible = computed(() => (
+	settingsSidebarVisible.value
+	|| trashSidebarVisible.value
+	|| stage.activeStage === 'dashboard'
+));
 const sidebarVisible = computed(() => {
-	return expandedSidebarVisible.value || panes.enabledPanes.includes(stage.selectedStage);
+	return (
+		settingsSidebarVisible.value
+		|| trashSidebarVisible.value
+		|| workspaceSidebarStages.has(stage.activeStage)
+		|| panes.enabledPanes.includes(stage.selectedStage)
+	);
 });
 const headerBarVisible = computed(() => {
-	return stage.activeStage !== 'projects' && !expandedSidebarVisible.value;
+	return !workspaceSidebarStages.has(stage.activeStage) && !expandedSidebarVisible.value;
 });
-const titleBarVisible = computed(() => {
-	if (platformStore.isWeb) {
-		return stage.activeStage === 'projects';
-	}
-	return true;
-});(() => userStore.user !== null);
+const titleBarVisible = computed(() => true);
 
 // methods
 

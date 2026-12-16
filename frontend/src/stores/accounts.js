@@ -7,6 +7,7 @@ import { useThemeStore } from '@/stores/theme';
 import { useSettingsStore } from '@/stores/settings';
 import { useNotificationStore } from '@/stores/notifications';
 import { useStageStore } from '@/stores/stages';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIntegrationStore } from '@/stores/integrations';
 import { useIconStore } from '@/stores/icons';
@@ -250,7 +251,7 @@ export const useAccountStore = defineStore('accounts', {
         
         // Change stage to projects before account switch for better UX
         if (stageStore) {
-          stageStore.setStageVisibility('projects', true);
+          stageStore.setStageVisibility('dashboard', true);
         }
         
         // Switch account using the core method
@@ -295,6 +296,7 @@ export const useAccountStore = defineStore('accounts', {
             // Load projects if directory exists
             await projectStore.loadProjects();
             trayStates.refreshData();
+            await useDashboardStore().refreshAll();
           } else {
             console.log('not-exists')
             // Trigger directory onboarding if directory doesn't exist

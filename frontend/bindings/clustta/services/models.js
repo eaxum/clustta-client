@@ -1523,6 +1523,301 @@ export class Country {
     }
 }
 
+export class DashboardActivityItem {
+    /**
+     * Creates a new DashboardActivityItem instance.
+     * @param {Partial<DashboardActivityItem>} [$$source = {}] - The source object to create the DashboardActivityItem.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("type" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["type"] = "";
+        }
+        if (!("studio_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_id"] = "";
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_id"] = "";
+        }
+        if (!("project_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_name"] = "";
+        }
+        if (!("actor_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["actor_id"] = "";
+        }
+        if (!("actor_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["actor_name"] = "";
+        }
+        if (!("summary" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["summary"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardActivityItem instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardActivityItem}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DashboardActivityItem(/** @type {Partial<DashboardActivityItem>} */($$parsedSource));
+    }
+}
+
+export class DashboardContributionDay {
+    /**
+     * Creates a new DashboardContributionDay instance.
+     * @param {Partial<DashboardContributionDay>} [$$source = {}] - The source object to create the DashboardContributionDay.
+     */
+    constructor($$source = {}) {
+        if (!("date" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["date"] = "";
+        }
+        if (!("count" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardContributionDay instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardContributionDay}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DashboardContributionDay(/** @type {Partial<DashboardContributionDay>} */($$parsedSource));
+    }
+}
+
+export class DashboardContributions {
+    /**
+     * Creates a new DashboardContributions instance.
+     * @param {Partial<DashboardContributions>} [$$source = {}] - The source object to create the DashboardContributions.
+     */
+    constructor($$source = {}) {
+        if (!("year" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["year"] = 0;
+        }
+        if (!("total" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["total"] = 0;
+        }
+        if (!("projects_count" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["projects_count"] = 0;
+        }
+        if (!("studios_count" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["studios_count"] = 0;
+        }
+        if (!("days" in $$source)) {
+            /**
+             * @member
+             * @type {DashboardContributionDay[]}
+             */
+            this["days"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardContributions instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardContributions}
+     */
+    static createFrom($$source = {}) {
+        const $$createField4_0 = $$createType12;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("days" in $$parsedSource) {
+            $$parsedSource["days"] = $$createField4_0($$parsedSource["days"]);
+        }
+        return new DashboardContributions(/** @type {Partial<DashboardContributions>} */($$parsedSource));
+    }
+}
+
+export class DashboardNotificationItem {
+    /**
+     * Creates a new DashboardNotificationItem instance.
+     * @param {Partial<DashboardNotificationItem>} [$$source = {}] - The source object to create the DashboardNotificationItem.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("kind" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kind"] = "";
+        }
+        if (!("title" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["title"] = "";
+        }
+        if (!("body" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["body"] = "";
+        }
+        if (!("action_url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["action_url"] = "";
+        }
+        if (!("read_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["read_at"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardNotificationItem instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardNotificationItem}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DashboardNotificationItem(/** @type {Partial<DashboardNotificationItem>} */($$parsedSource));
+    }
+}
+
+export class DashboardNotificationsResponse {
+    /**
+     * Creates a new DashboardNotificationsResponse instance.
+     * @param {Partial<DashboardNotificationsResponse>} [$$source = {}] - The source object to create the DashboardNotificationsResponse.
+     */
+    constructor($$source = {}) {
+        if (!("items" in $$source)) {
+            /**
+             * @member
+             * @type {DashboardNotificationItem[]}
+             */
+            this["items"] = [];
+        }
+        if (!("unread_count" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["unread_count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardNotificationsResponse instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardNotificationsResponse}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        return new DashboardNotificationsResponse(/** @type {Partial<DashboardNotificationsResponse>} */($$parsedSource));
+    }
+}
+
 export class DeploymentRequest {
     /**
      * Creates a new DeploymentRequest instance.
@@ -1938,8 +2233,8 @@ export class EntitlementBundle {
      * @returns {EntitlementBundle}
      */
     static createFrom($$source = {}) {
-        const $$createField10_0 = $$createType11;
-        const $$createField11_0 = $$createType12;
+        const $$createField10_0 = $$createType15;
+        const $$createField11_0 = $$createType16;
         const $$createField12_0 = $$createType6;
         const $$createField13_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -2149,8 +2444,8 @@ export class ExportPreview {
      * @returns {ExportPreview}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType14;
-        const $$createField1_0 = $$createType16;
+        const $$createField0_0 = $$createType18;
+        const $$createField1_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("columns" in $$parsedSource) {
             $$parsedSource["columns"] = $$createField0_0($$parsedSource["columns"]);
@@ -3768,11 +4063,11 @@ export class UserProfile {
      * @returns {UserProfile}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType18;
-        const $$createField9_0 = $$createType18;
-        const $$createField25_0 = $$createType20;
-        const $$createField26_0 = $$createType22;
-        const $$createField27_0 = $$createType24;
+        const $$createField8_0 = $$createType22;
+        const $$createField9_0 = $$createType22;
+        const $$createField25_0 = $$createType24;
+        const $$createField26_0 = $$createType26;
+        const $$createField27_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("country_id" in $$parsedSource) {
             $$parsedSource["country_id"] = $$createField8_0($$parsedSource["country_id"]);
@@ -3970,17 +4265,21 @@ const $$createType7 = $Create.Array($Create.Any);
 const $$createType8 = $Create.Array($Create.Any);
 const $$createType9 = $Create.Array($Create.Any);
 const $$createType10 = $Create.Array($Create.Any);
-const $$createType11 = EntitlementLimits.createFrom;
-const $$createType12 = EntitlementUsage.createFrom;
-const $$createType13 = ExportColumn.createFrom;
+const $$createType11 = DashboardContributionDay.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = DashboardNotificationItem.createFrom;
 const $$createType14 = $Create.Array($$createType13);
-const $$createType15 = $Create.Map($Create.Any, $Create.Any);
-const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = NullString.createFrom;
-const $$createType18 = $Create.Nullable($$createType17);
-const $$createType19 = UserTool.createFrom;
+const $$createType15 = EntitlementLimits.createFrom;
+const $$createType16 = EntitlementUsage.createFrom;
+const $$createType17 = ExportColumn.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = $Create.Map($Create.Any, $Create.Any);
 const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = UserSkill.createFrom;
-const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = UserStudio.createFrom;
+const $$createType21 = NullString.createFrom;
+const $$createType22 = $Create.Nullable($$createType21);
+const $$createType23 = UserTool.createFrom;
 const $$createType24 = $Create.Array($$createType23);
+const $$createType25 = UserSkill.createFrom;
+const $$createType26 = $Create.Array($$createType25);
+const $$createType27 = UserStudio.createFrom;
+const $$createType28 = $Create.Array($$createType27);

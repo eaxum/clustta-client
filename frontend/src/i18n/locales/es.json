@@ -1024,7 +1024,13 @@
       "espresso": "Espresso",
       "sky": "Cielo"
     },
-    "unarchiveProject": "Desarchivar proyecto"
+    "unarchiveProject": "Desarchivar proyecto",
+    "startupView": "Vista inicial",
+    "startupViewDescription": "Elige si Clustta se abre en el Panel o en tu estudio reciente al iniciar.",
+    "startupViewDashboard": "Panel",
+    "startupViewRecentStudio": "Estudio reciente",
+    "startupViewUpdated": "Vista inicial actualizada",
+    "startupViewUpdatedMessage": "Clustta se abrirá en {view}."
   },
   "modals": {
     "advanced": "Avanzado",
@@ -1341,7 +1347,31 @@
     "inviteEmailed": "Correo de invitación enviado",
     "inviteLinkReady": "Copia y comparte este enlace de invitación con el usuario",
     "addTag": "Añadir etiqueta",
-    "editTag": "Editar etiqueta"
+    "editTag": "Editar etiqueta",
+    "userProfile": {
+      "title": "Perfil de usuario",
+      "editProfile": "Editar perfil",
+      "cancelEdit": "Cancelar edición",
+      "openInWeb": "Abrir en la web",
+      "copyProfileLink": "Copiar enlace del perfil",
+      "changePhotoTooltip": "Haz clic para cambiar la foto de perfil",
+      "availability": "Disponibilidad",
+      "availabilityAvailable": "Disponible",
+      "availabilityBusy": "Ocupado",
+      "availabilityNotLooking": "No busca",
+      "profileVisibility": "Visibilidad del perfil",
+      "public": "Público",
+      "private": "Privado",
+      "bio": "Biografía",
+      "noBio": "Aún no hay biografía.",
+      "bioPlaceholder": "Escribe una breve biografía...",
+      "goToFullProfile": "Ir al perfil completo",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "profileUpdated": "Perfil actualizado",
+      "profileLinkCopied": "Enlace del perfil copiado",
+      "updateFailed": "No se pudo actualizar el perfil"
+    }
   },
   "menus": {
     "copyAsset": "Copiar recurso",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "Vista en columnas",
-    "imageViewer": "Visor de imágenes"
+    "imageViewer": "Visor de imágenes",
+    "favorite": "Favorito",
+    "unfavorite": "Quitar de favoritos"
   },
   "panes": {
     "attachFile": "Adjuntar archivo",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "Todos los proyectos",
       "settings": "Configuración",
-      "login": "Iniciar sesión"
+      "login": "Iniciar sesión",
+      "dashboard": "Panel",
+      "discover": "Descubrir",
+      "studios": "Estudios",
+      "projects": "Proyectos",
+      "openStudio": "Abrir estudio",
+      "openProject": "Abrir proyecto"
     },
     "trashItem": {
       "restore": "Restaurar",
@@ -2688,5 +2726,48 @@
     "loadFailed": "No se pudo cargar esta ubicación",
     "results": "Resultados",
     "retry": "Reintentar"
+  },
+  "dashboard": {
+    "welcome": "Bienvenido, {name}",
+    "welcomeFallback": "de nuevo",
+    "subtitle": "Vuelve rápidamente a tus archivos recientes, favoritos y actividad.",
+    "subtitleWebOnly": "Administra tu perfil de Clustta y preferencias de descubrimiento.",
+    "refresh": "Actualizar panel",
+    "notifications": "Notificaciones",
+    "markAllRead": "Marcar todo como leído",
+    "noNotifications": "Aún no hay notificaciones.",
+    "recentsAndFavorites": "Recientes y favoritos",
+    "filterAriaLabel": "Filtrar recientes y favoritos",
+    "tabAll": "Todos",
+    "tabRecents": "Recientes",
+    "tabFavorites": "Favoritos",
+    "clearAllRecents": "Borrar todos los recientes",
+    "emptyAll": "Aún no hay elementos en Recientes o Favoritos",
+    "emptyRecents": "Aún no hay archivos recientes",
+    "emptyFavorites": "Aún no hay favoritos",
+    "emptyAllPrompt": "Los archivos que abras o marques como favoritos aparecerán aquí.",
+    "emptyFavoritesPrompt": "Haz clic derecho en cualquier recurso o colección y elige Favorito para fijarlo aquí.",
+    "goToAsset": "Ir al recurso",
+    "goToCollection": "Ir a la colección",
+    "launch": "Abrir",
+    "unfavorite": "Quitar de favoritos",
+    "removeFromRecents": "Quitar de recientes",
+    "contributions": "Contribuciones",
+    "activity": "Actividad",
+    "activityEmpty": "La actividad de tus estudios y proyectos aparecerá aquí.",
+    "discoverTitle": "Descubrir",
+    "discoverCopy": "Explora artistas, animadores y especialistas en VFX en Clustta.",
+    "openDiscover": "Abrir Descubrir",
+    "viewProfile": "Ver perfil",
+    "openProfile": "Abrir perfil",
+    "justNow": "justo ahora",
+    "minutesAgo": "hace {count}m",
+    "hoursAgo": "hace {count}h",
+    "daysAgo": "hace {count}d",
+    "someone": "Alguien",
+    "workspace": "Espacio de trabajo",
+    "personal": "Personal",
+    "unableToReveal": "No se pudo mostrar el elemento",
+    "unableToLaunch": "No se pudo abrir el archivo"
   }
 }

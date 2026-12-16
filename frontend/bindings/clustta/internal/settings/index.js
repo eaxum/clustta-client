@@ -9,7 +9,9 @@ export {
     CodeEditorSessionDocument,
     IntegrationCredential,
     LocationHealth,
+    PinnedProjectEntry,
     ProjectLocation,
+    RecentFileEntry,
     Studio,
     SystemBookmarksHealth
 } from "./models.js";

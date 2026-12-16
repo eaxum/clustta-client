@@ -1024,7 +1024,13 @@
       "espresso": "एस्प्रेसो",
       "sky": "आसमानी"
     },
-    "unarchiveProject": "प्रोजेक्ट अनआर्काइव करें"
+    "unarchiveProject": "प्रोजेक्ट अनआर्काइव करें",
+    "startupView": "स्टार्टअप दृश्य",
+    "startupViewDescription": "चुनें कि Clustta लॉन्च होने पर डैशबोर्ड खुले या आपका हालिया स्टूडियो।",
+    "startupViewDashboard": "डैशबोर्ड",
+    "startupViewRecentStudio": "हालिया स्टूडियो",
+    "startupViewUpdated": "स्टार्टअप दृश्य अपडेट हुआ",
+    "startupViewUpdatedMessage": "Clustta अब {view} पर खुलेगा।"
   },
   "modals": {
     "advanced": "उन्नत",
@@ -1341,7 +1347,31 @@
     "inviteLinkReady": "इस आमंत्रण लिंक को कॉपी करके उपयोगकर्ता के साथ साझा करें",
     "addTag": "टैग जोड़ें",
     "editTag": "टैग संपादित करें",
-    "sendToIntegration": "{name} पर भेजें"
+    "sendToIntegration": "{name} पर भेजें",
+    "userProfile": {
+      "title": "उपयोगकर्ता प्रोफ़ाइल",
+      "editProfile": "प्रोफ़ाइल संपादित करें",
+      "cancelEdit": "संपादन रद्द करें",
+      "openInWeb": "वेब में खोलें",
+      "copyProfileLink": "प्रोफ़ाइल लिंक कॉपी करें",
+      "changePhotoTooltip": "प्रोफ़ाइल फ़ोटो बदलने के लिए क्लिक करें",
+      "availability": "उपलब्धता",
+      "availabilityAvailable": "उपलब्ध",
+      "availabilityBusy": "व्यस्त",
+      "availabilityNotLooking": "तलाश में नहीं",
+      "profileVisibility": "प्रोफ़ाइल दृश्यता",
+      "public": "सार्वजनिक",
+      "private": "निजी",
+      "bio": "परिचय",
+      "noBio": "अभी कोई परिचय नहीं जोड़ा गया है।",
+      "bioPlaceholder": "संक्षिप्त परिचय लिखें...",
+      "goToFullProfile": "पूर्ण प्रोफ़ाइल पर जाएँ",
+      "save": "सहेजें",
+      "saving": "सहेजा जा रहा है...",
+      "profileUpdated": "प्रोफ़ाइल अपडेट हुई",
+      "profileLinkCopied": "प्रोफ़ाइल लिंक कॉपी किया गया",
+      "updateFailed": "प्रोफ़ाइल अपडेट नहीं की जा सकी"
+    }
   },
   "menus": {
     "copyAsset": "एसेट कॉपी करें",
@@ -1441,7 +1471,9 @@
       "addTag": "Add tag \"{name}\""
     },
     "columnsView": "कॉलम दृश्य",
-    "imageViewer": "छवि दर्शक"
+    "imageViewer": "छवि दर्शक",
+    "favorite": "पसंदीदा",
+    "unfavorite": "पसंदीदा से हटाएँ"
   },
   "panes": {
     "attachFile": "फाइल संलग्न करें",
@@ -2019,7 +2051,13 @@
     "sidePane": {
       "allProjects": "सभी प्रोजेक्ट",
       "settings": "सेटिंग्स",
-      "login": "लॉगिन"
+      "login": "लॉगिन",
+      "dashboard": "डैशबोर्ड",
+      "discover": "खोजें",
+      "studios": "स्टूडियो",
+      "projects": "प्रोजेक्ट्स",
+      "openStudio": "स्टूडियो खोलें",
+      "openProject": "प्रोजेक्ट खोलें"
     },
     "trashItem": {
       "restore": "पुनर्स्थापित करें",
@@ -2688,5 +2726,48 @@
     "loadFailed": "यह स्थान लोड नहीं हो सका",
     "results": "परिणाम",
     "retry": "पुनः प्रयास करें"
+  },
+  "dashboard": {
+    "welcome": "स्वागत है, {name}",
+    "welcomeFallback": "वापसी पर",
+    "subtitle": "अपनी हाल की फ़ाइलों, पसंदीदा आइटम और गतिविधि पर वापस जाएँ।",
+    "subtitleWebOnly": "अपनी Clustta प्रोफ़ाइल और डिस्कवरी प्राथमिकताएँ प्रबंधित करें।",
+    "refresh": "डैशबोर्ड रीफ़्रेश करें",
+    "notifications": "सूचनाएँ",
+    "markAllRead": "सभी को पढ़ा हुआ चिह्नित करें",
+    "noNotifications": "अभी कोई सूचना नहीं है।",
+    "recentsAndFavorites": "हालिया और पसंदीदा",
+    "filterAriaLabel": "हालिया और पसंदीदा फ़िल्टर करें",
+    "tabAll": "सभी",
+    "tabRecents": "हालिया",
+    "tabFavorites": "पसंदीदा",
+    "clearAllRecents": "सभी हालिया साफ़ करें",
+    "emptyAll": "हालिया या पसंदीदा में अभी कुछ नहीं है",
+    "emptyRecents": "अभी कोई हालिया फ़ाइल नहीं है",
+    "emptyFavorites": "अभी कोई पसंदीदा नहीं है",
+    "emptyAllPrompt": "आपके द्वारा खोली गई फ़ाइलें या पसंदीदा आइटम यहाँ दिखाई देंगे।",
+    "emptyFavoritesPrompt": "किसी एसेट या कलेक्शन पर राइट-क्लिक करें और यहाँ पिन करने के लिए पसंदीदा चुनें।",
+    "goToAsset": "एसेट पर जाएँ",
+    "goToCollection": "कलेक्शन पर जाएँ",
+    "launch": "लॉन्च करें",
+    "unfavorite": "पसंदीदा से हटाएँ",
+    "removeFromRecents": "हालिया से हटाएँ",
+    "contributions": "योगदान",
+    "activity": "गतिविधि",
+    "activityEmpty": "आपके स्टूडियो और प्रोजेक्ट की गतिविधि यहाँ दिखाई देगी।",
+    "discoverTitle": "खोजें",
+    "discoverCopy": "Clustta पर प्रतिभाशाली कलाकारों, एनिमेटरों और VFX विशेषज्ञों को देखें।",
+    "openDiscover": "खोजें खोलें",
+    "viewProfile": "प्रोफ़ाइल देखें",
+    "openProfile": "प्रोफ़ाइल खोलें",
+    "justNow": "अभी",
+    "minutesAgo": "{count} मिनट पहले",
+    "hoursAgo": "{count} घंटे पहले",
+    "daysAgo": "{count} दिन पहले",
+    "someone": "कोई व्यक्ति",
+    "workspace": "कार्यक्षेत्र",
+    "personal": "व्यक्तिगत",
+    "unableToReveal": "आइटम दिखाया नहीं जा सका",
+    "unableToLaunch": "फ़ाइल लॉन्च नहीं की जा सकी"
   }
 }
