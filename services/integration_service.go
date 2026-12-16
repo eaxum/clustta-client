@@ -2888,6 +2888,19 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 			})
 		}
 
+		// Resolve the version number of the checkpoint being previewed for this asset.
+		// A checkpoint belongs to exactly one asset, so it only applies to its own asset.
+		var checkpointVersion int64
+		if checkpointId != "" {
+			var row struct {
+				AssetId       string `db:"asset_id"`
+				VersionNumber int64  `db:"version_number"`
+			}
+			if cpErr := tx.Get(&row, "SELECT asset_id, version_number FROM asset_checkpoint WHERE id = ?", checkpointId); cpErr == nil && row.AssetId == assetId {
+				checkpointVersion = row.VersionNumber
+			}
+		}
+
 		// Upload preview if provided — includes status change in the same comment when mapped
 		statusPushedWithPreview := false
 		if previewPath != "" {
@@ -2911,6 +2924,7 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 				integrationProject.ExternalProjectId,
 				mapping.ExternalId,
 				checkpointId,
+				checkpointVersion,
 				previewPath,
 				message,
 				externalStatusId,

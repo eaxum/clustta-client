@@ -36,7 +36,8 @@ type Integration interface {
 
 	// Push operations
 	UpdateAssetStatus(token, apiUrl, projectID, assetID, status string) error
-	UploadPreview(token, apiUrl, projectID, assetID, checkpointID, filePath, comment, taskStatusId string, onProgress UploadProgressFunc) error
+	// checkpointVersion is the checkpoint's per-asset version_number; 0 means unknown and is not sent to extensions.
+	UploadPreview(token, apiUrl, projectID, assetID, checkpointID string, checkpointVersion int64, filePath, comment, taskStatusId string, onProgress UploadProgressFunc) error
 }
 
 // AuthResult contains the result of an authentication attempt.
