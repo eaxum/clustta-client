@@ -380,7 +380,10 @@ const suggestCheckpointComment = async () => {
       projectStore.activeProject.uri,
       assetStore.selectedAsset.id
     );
-    const nextVersion = (checkpoints?.length || 0) + firstCheckpointVersion;
+    const maxVersion = Math.max(0, ...(checkpoints || []).map((checkpoint) => Number(checkpoint.version_number) || 0));
+    const nextVersion = maxVersion > 0
+      ? maxVersion + 1
+      : (checkpoints?.length || 0) + firstCheckpointVersion;
     suggestedComment.value = `v${String(nextVersion).padStart(checkpointVersionWidth, '0')}`;
   } catch (error) {
     console.error('Failed to suggest checkpoint comment:', error);

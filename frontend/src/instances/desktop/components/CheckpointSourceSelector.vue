@@ -46,6 +46,7 @@ import CheckBox from '@/instances/common/components/CheckBox.vue';
 import AssetItem from '@/instances/desktop/components/AssetItem.vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import utils from '@/services/utils';
+import { checkpointVersionedLabel } from '@/lib/checkpointVersion';
 import { AssetService, CheckpointService } from '@/services';
 import { useAssetStore } from '@/stores/assets';
 import { useProjectStore } from '@/stores/projects';
@@ -104,7 +105,7 @@ const checkpointOptions = computed(() => checkpoints.value
     const formattedDate = utils.formatDate(checkpoint.created_at, locale.value);
     return {
       id: checkpoint.id,
-      name: checkpoint.comment || 'No message',
+      name: checkpointVersionedLabel(checkpoint.comment, checkpoint.version_number) || 'No message',
       selectionValue: checkpoint.id,
       formattedDate,
       searchText: `${formattedDate} ${authorName}`,
