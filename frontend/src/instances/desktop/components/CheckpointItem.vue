@@ -12,14 +12,16 @@
                 </div>
             </div>
             <div class="checkpoint-item-data">
-                <div class="checkpoint-item-meta" :class="{ 'checkpoint-item-meta-active': isItemExpanded }"
-                    @mouseenter="trayStates.handleHover($event)" @mouseleave="trayStates.resetScroll($event)">
-                    <div class="checkpoint-item-label-text checkpoint-item-message"
-                        style="overflow: hidden; text-overflow: ellipsis;">
-                        <span v-if="versionLabel" class="checkpoint-item-version">{{ versionLabel }}</span>
-                        {{ commentText }}
+                <div class="checkpoint-item-header" :class="{ 'checkpoint-item-header-active': isItemExpanded }">
+                    <span v-if="versionLabel" class="checkpoint-item-version">{{ versionLabel }}</span>
+                    <div class="checkpoint-item-meta checkpoint-item-message-scroll"
+                        :class="{ 'checkpoint-item-meta-active': isItemExpanded }"
+                        @mouseenter="trayStates.handleHover($event)" @mouseleave="trayStates.resetScroll($event)">
+                        <div class="checkpoint-item-label-text checkpoint-item-message"
+                            style="overflow: hidden; text-overflow: ellipsis;">
+                            {{ commentText }}
+                        </div>
                     </div>
-
                 </div>
                 <div class="checkpoint-item-meta">
                     <p class="checkpoint-item-label-text">{{ utils.formatDate(checkpoint.created_at, locale) }}</p>
@@ -520,8 +522,27 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     width: 100%;
+    min-width: 0;
     height: 100%;
     /* background-color: royalblue; */
+}
+
+.checkpoint-item-header {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.checkpoint-item-header-active {
+    align-items: flex-start;
+}
+
+.checkpoint-item-message-scroll {
+    flex: 1;
+    min-width: 0;
 }
 
 .checkpoint-item-meta {
@@ -565,11 +586,24 @@ onBeforeUnmount(() => {
 }
 
 .checkpoint-item-version {
-    display: inline-block;
-    margin-right: .35rem;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in oklch, var(--accent) 45%, var(--border-strong));
+    border-radius: var(--tiny-radius);
+    background-color: color-mix(in oklch, var(--accent) 10%, transparent);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
     font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+.checkpoint-item-header-active .checkpoint-item-version {
+    margin-top: 1px;
 }
 
 .large {
@@ -638,6 +672,12 @@ onBeforeUnmount(() => {
 
 .checkpoint-active .checkpoint-tag {
     border-color: color-mix(in oklch, var(--accent-fg) 65%, transparent);
+}
+
+.checkpoint-active .checkpoint-item-version {
+    background-color: color-mix(in oklch, var(--accent-fg) 10%, transparent);
+    border-color: color-mix(in oklch, var(--accent-fg) 55%, transparent);
+    color: var(--accent-fg);
 }
 
 .checkpoint-active .menu-divider {
