@@ -566,6 +566,7 @@ CREATE TABLE IF NOT EXISTS asset_checkpoint (
     preview_id TEXT DEFAULT '' NOT NULL,
     trashed BOOLEAN DEFAULT 0 NOT NULL,
     synced BOOLEAN DEFAULT 0 NOT NULL,
+    version_number INTEGER DEFAULT 0 NOT NULL,
     FOREIGN KEY (preview_id) REFERENCES preview(hash),
     FOREIGN KEY (asset_id) REFERENCES asset(id),
     FOREIGN KEY (author_id) REFERENCES user(id)
@@ -573,6 +574,7 @@ CREATE TABLE IF NOT EXISTS asset_checkpoint (
 
 CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_source ON asset_checkpoint(source_checkpoint_id);
 CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_latest ON asset_checkpoint(asset_id, trashed, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_version ON asset_checkpoint(asset_id, version_number);
 
 CREATE TRIGGER IF NOT EXISTS asset_checkpoint_source_insert BEFORE INSERT ON asset_checkpoint
 WHEN NEW.source_checkpoint_id IS NOT NULL

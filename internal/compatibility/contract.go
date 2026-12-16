@@ -15,7 +15,7 @@ const (
 	LegacyAPIVersion     = "1"
 	PreviousAPIVersion   = "2"
 	CurrentAPIVersion    = "3"
-	CurrentProjectSchema = "2.3"
+	CurrentProjectSchema = "2.4"
 	APIVersionHeader     = "Clustta-API-Version"
 	UnsupportedCode      = "api_version_unsupported"
 

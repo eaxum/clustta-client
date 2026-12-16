@@ -11,7 +11,7 @@ import (
 )
 
 // LatestVersion is the current schema version after all migrations.
-const LatestVersion = "2.3"
+const LatestVersion = "2.4"
 
 // Migration defines a single schema migration step.
 type Migration struct {
@@ -35,6 +35,7 @@ func All() []Migration {
 		{Version: "2.1", Description: "Add pending local path updates", Up: MigrateV2_1},
 		{Version: "2.2", Description: "Add versioned dependencies and project management permissions", Up: MigrateV2_2},
 		{Version: "2.3", Description: "Add project-wide scope and trash purge permissions", Up: MigrateV2_3},
+		{Version: "2.4", Description: "Add immutable per-asset checkpoint version numbers", Up: MigrateV2_4},
 	}
 }
 

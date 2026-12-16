@@ -488,8 +488,13 @@ func DiscardAssetChanges(tx *sqlx.Tx, serverData ProjectData, assetId string) er
 		discardedRelationIDs[table] = ids
 	}
 
+	carriedVersions, err := repository.SnapshotCheckpointVersions(tx, assetId)
+	if err != nil {
+		return err
+	}
+
 	// Delete local asset and related rows
-	_, err := tx.Exec("DELETE FROM asset_dependency WHERE asset_id = ? OR dependency_id = ?", assetId, assetId)
+	_, err = tx.Exec("DELETE FROM asset_dependency WHERE asset_id = ? OR dependency_id = ?", assetId, assetId)
 	if err != nil {
 		return err
 	}
@@ -531,13 +536,20 @@ func DiscardAssetChanges(tx *sqlx.Tx, serverData ProjectData, assetId string) er
 	}
 
 	// Re-insert related checkpoints from server
+	assetCheckpoints := []models.Checkpoint{}
 	for _, cp := range serverData.AssetCheckpoints {
 		if cp.AssetId == assetId {
-			_, err = tx.Exec(`INSERT OR IGNORE INTO asset_checkpoint (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size, comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id, synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
-				cp.Id, cp.MTime, cp.CreatedAt, cp.AssetId, cp.XXHashChecksum, cp.TimeModified, cp.FileSize, cp.Comment, cp.Chunks, cp.AuthorUID, cp.PreviewId, cp.GroupId, cp.Trashed, cp.SourceCheckpointId)
-			if err != nil {
-				return err
-			}
+			assetCheckpoints = append(assetCheckpoints, cp)
+		}
+	}
+	if err = repository.AssignMissingCheckpointVersions(tx, assetCheckpoints, carriedVersions); err != nil {
+		return err
+	}
+	for _, cp := range assetCheckpoints {
+		_, err = tx.Exec(`INSERT OR IGNORE INTO asset_checkpoint (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size, comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id, version_number, synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+			cp.Id, cp.MTime, cp.CreatedAt, cp.AssetId, cp.XXHashChecksum, cp.TimeModified, cp.FileSize, cp.Comment, cp.Chunks, cp.AuthorUID, cp.PreviewId, cp.GroupId, cp.Trashed, cp.SourceCheckpointId, cp.VersionNumber)
+		if err != nil {
+			return err
 		}
 	}
 
@@ -656,9 +668,15 @@ func DiscardCollectionChanges(tx *sqlx.Tx, serverData ProjectData, collectionId 
 // DiscardAllChanges resets all unsynced rows to the server state using selective replacement.
 // This is more efficient than ClearLocalDataDrop as it only touches dirty rows.
 func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
+	// Snapshot version numbers before any checkpoint row is deleted below.
+	carriedVersions, err := repository.SnapshotCheckpointVersions(tx, "")
+	if err != nil {
+		return err
+	}
+
 	// Collect all unsynced asset IDs
 	unsyncedAssetIds := []string{}
-	err := tx.Select(&unsyncedAssetIds, "SELECT id FROM asset WHERE synced = 0")
+	err = tx.Select(&unsyncedAssetIds, "SELECT id FROM asset WHERE synced = 0")
 	if err != nil && err != sql.ErrNoRows {
 		return err
 	}
@@ -727,7 +745,7 @@ func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
 
 	// Re-write all server data for other tables using WriteProjectData
 	// The assets and collections are already handled above, so we write the rest
-	err = writeOtherServerData(tx, serverData)
+	err = writeOtherServerData(tx, serverData, carriedVersions)
 	if err != nil {
 		return err
 	}
@@ -736,7 +754,8 @@ func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
 }
 
 // writeOtherServerData inserts non-asset/collection server data for tables cleared during discard.
-func writeOtherServerData(tx *sqlx.Tx, data ProjectData) error {
+// carriedVersions holds the local checkpoint version numbers from before the discard.
+func writeOtherServerData(tx *sqlx.Tx, data ProjectData, carriedVersions map[string]int64) error {
 	for _, user := range data.Users {
 		_, err := tx.Exec(`INSERT OR IGNORE INTO user (id, mtime, added_at, first_name, last_name, username, email, photo, role_id, synced) VALUES (?,?,?,?,?,?,?,?,?,1)`,
 			user.Id, user.MTime, user.AddedAt, user.FirstName, user.LastName, user.Username, user.Email, user.Photo, user.RoleId)
@@ -829,11 +848,24 @@ func writeOtherServerData(tx *sqlx.Tx, data ProjectData) error {
 			return err
 		}
 	}
-	for _, cp := range data.AssetCheckpoints {
-		_, err := tx.Exec(`INSERT OR IGNORE INTO asset_checkpoint (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size, comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id, synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
-			cp.Id, cp.MTime, cp.CreatedAt, cp.AssetId, cp.XXHashChecksum, cp.TimeModified, cp.FileSize, cp.Comment, cp.Chunks, cp.AuthorUID, cp.PreviewId, cp.GroupId, cp.Trashed, cp.SourceCheckpointId)
+	checkpoints := append([]models.Checkpoint(nil), data.AssetCheckpoints...)
+	if err := repository.AssignMissingCheckpointVersions(tx, checkpoints, carriedVersions); err != nil {
+		return err
+	}
+	for i, cp := range checkpoints {
+		_, err := tx.Exec(`INSERT OR IGNORE INTO asset_checkpoint (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size, comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id, version_number, synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+			cp.Id, cp.MTime, cp.CreatedAt, cp.AssetId, cp.XXHashChecksum, cp.TimeModified, cp.FileSize, cp.Comment, cp.Chunks, cp.AuthorUID, cp.PreviewId, cp.GroupId, cp.Trashed, cp.SourceCheckpointId, cp.VersionNumber)
 		if err != nil {
 			return err
+		}
+		// Synced rows survive the discard and are skipped by the insert above;
+		// adopt the server's number for them, as SaveCheckpoints does for replicas.
+		if serverVersion := data.AssetCheckpoints[i].VersionNumber; serverVersion > 0 {
+			if _, err := tx.Exec(`
+				UPDATE asset_checkpoint SET version_number = ? WHERE id = ? AND version_number != ?
+			`, serverVersion, cp.Id, serverVersion); err != nil {
+				return err
+			}
 		}
 	}
 	for _, checkpointTag := range data.AssetCheckpointTags {

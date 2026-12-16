@@ -359,6 +359,13 @@ export class Checkpoint {
              */
             this["mtime"] = 0;
         }
+        if (!("version_number" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["version_number"] = 0;
+        }
         if (!("created_at" in $$source)) {
             /**
              * @member
@@ -474,10 +481,10 @@ export class Checkpoint {
      * @returns {Checkpoint}
      */
     static createFrom($$source = {}) {
-        const $$createField14_0 = $Create.ByteSlice;
+        const $$createField15_0 = $Create.ByteSlice;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("preview" in $$parsedSource) {
-            $$parsedSource["preview"] = $$createField14_0($$parsedSource["preview"]);
+            $$parsedSource["preview"] = $$createField15_0($$parsedSource["preview"]);
         }
         return new Checkpoint(/** @type {Partial<Checkpoint>} */($$parsedSource));
     }

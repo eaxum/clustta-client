@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -64,6 +65,106 @@ func nextCheckpointTime(tx *sqlx.Tx, currentTime int64) (int64, error) {
 		return latestTime.Int64 + 1, nil
 	}
 	return currentTime, nil
+}
+
+// NextCheckpointVersion returns the next free per-asset version number.
+// Trashed checkpoints count as well, so numbers are never reused.
+func NextCheckpointVersion(tx *sqlx.Tx, assetId string) (int64, error) {
+	var maxVersion int64
+	err := tx.Get(&maxVersion, `
+		SELECT COALESCE(MAX(version_number), 0) FROM asset_checkpoint WHERE asset_id = ?
+	`, assetId)
+	if err != nil {
+		return 0, err
+	}
+	return maxVersion + 1, nil
+}
+
+// SnapshotCheckpointVersions returns the local id -> version_number map for
+// one asset, or for all checkpoints when assetId is empty. Callers
+// take it before rows are dropped and re-inserted from a remote payload, so
+// numbers survive a rewrite from a remote that predates schema 2.4.
+func SnapshotCheckpointVersions(tx *sqlx.Tx, assetId string) (map[string]int64, error) {
+	rows := []struct {
+		Id            string `db:"id"`
+		VersionNumber int64  `db:"version_number"`
+	}{}
+	query := "SELECT id, version_number FROM asset_checkpoint WHERE version_number > 0"
+	args := []interface{}{}
+	if assetId != "" {
+		query += " AND asset_id = ?"
+		args = append(args, assetId)
+	}
+	if err := tx.Select(&rows, query, args...); err != nil {
+		return nil, err
+	}
+	versions := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		versions[row.Id] = row.VersionNumber
+	}
+	return versions, nil
+}
+
+// AssignMissingCheckpointVersions fills VersionNumber in place for incoming
+// checkpoints that carry none (payloads from pre-2.4 remotes). Numbers from
+// carried (a snapshot taken before the local rows were dropped) are restored
+// first; the remaining checkpoints are numbered per asset in (created_at, id)
+// order after the highest number already in use, either in the table or in
+// the batch, so fallback numbers never collide with carried-forward ones.
+func AssignMissingCheckpointVersions(tx *sqlx.Tx, checkpoints []models.Checkpoint, carried map[string]int64) error {
+	maxByAsset := map[string]int64{}
+	unnumbered := []int{}
+	for i := range checkpoints {
+		if checkpoints[i].VersionNumber <= 0 {
+			if version, ok := carried[checkpoints[i].Id]; ok && version > 0 {
+				checkpoints[i].VersionNumber = version
+			}
+		}
+		if checkpoints[i].VersionNumber <= 0 {
+			unnumbered = append(unnumbered, i)
+			continue
+		}
+		if checkpoints[i].VersionNumber > maxByAsset[checkpoints[i].AssetId] {
+			maxByAsset[checkpoints[i].AssetId] = checkpoints[i].VersionNumber
+		}
+	}
+	if len(unnumbered) == 0 {
+		return nil
+	}
+
+	createdAt := make(map[int]int64, len(unnumbered))
+	for _, i := range unnumbered {
+		epoch, err := utils.RFC3339ToEpoch(checkpoints[i].CreatedAt)
+		if err != nil {
+			return err
+		}
+		createdAt[i] = epoch
+	}
+	sort.SliceStable(unnumbered, func(a, b int) bool {
+		i, j := unnumbered[a], unnumbered[b]
+		if createdAt[i] != createdAt[j] {
+			return createdAt[i] < createdAt[j]
+		}
+		return checkpoints[i].Id < checkpoints[j].Id
+	})
+
+	tableMaxLoaded := map[string]bool{}
+	for _, i := range unnumbered {
+		assetId := checkpoints[i].AssetId
+		if !tableMaxLoaded[assetId] {
+			next, err := NextCheckpointVersion(tx, assetId)
+			if err != nil {
+				return err
+			}
+			if next-1 > maxByAsset[assetId] {
+				maxByAsset[assetId] = next - 1
+			}
+			tableMaxLoaded[assetId] = true
+		}
+		maxByAsset[assetId]++
+		checkpoints[i].VersionNumber = maxByAsset[assetId]
+	}
+	return nil
 }
 
 func CreateNewAssetCheckpoint(
@@ -135,6 +236,10 @@ func CreateNewAssetCheckpoint(
 	if err != nil {
 		return err
 	}
+	versionNumber, err := NextCheckpointVersion(tx, assetId)
+	if err != nil {
+		return err
+	}
 
 	params := map[string]interface{}{
 		"created_at":      createdAt,
@@ -147,6 +252,7 @@ func CreateNewAssetCheckpoint(
 		"author_id":       author_id,
 		"preview_id":      previewId,
 		"group_id":        groupId,
+		"version_number":  versionNumber,
 	}
 	err = base_service.Create(tx, "asset_checkpoint", params)
 	if err != nil {
@@ -229,7 +335,11 @@ func CreateCheckpoint(
 		timeModified = int(fileInfo.ModTime().Unix())
 		fileSize = int(fileInfo.Size())
 	}
-	message, err = resolveCheckpointComment(tx, assetId, message)
+	versionNumber, err := NextCheckpointVersion(tx, assetId)
+	if err != nil {
+		return models.Checkpoint{}, err
+	}
+	message, err = resolveCheckpointComment(tx, assetId, message, versionNumber)
 	if err != nil {
 		return models.Checkpoint{}, err
 	}
@@ -249,6 +359,7 @@ func CreateCheckpoint(
 		"author_id":       author_id,
 		"preview_id":      previewId,
 		"group_id":        groupId,
+		"version_number":  versionNumber,
 	}
 	err = base_service.Create(tx, "asset_checkpoint", params)
 	if err != nil {
@@ -274,24 +385,24 @@ func CreateCheckpoint(
 	return checkpoint, nil
 }
 
-func resolveCheckpointComment(tx *sqlx.Tx, assetId, message string) (string, error) {
+func resolveCheckpointComment(tx *sqlx.Tx, assetId, message string, versionNumber int64) (string, error) {
 	trimmedMessage := strings.TrimSpace(message)
 	if trimmedMessage != "" {
 		return trimmedMessage, nil
 	}
 
-	checkpointCount := 0
-	if err := tx.Get(&checkpointCount, "SELECT COUNT(*) FROM asset_checkpoint WHERE asset_id = ?", assetId); err != nil {
-		return "", err
-	}
-
-	return fmt.Sprintf("v%0*d", checkpointVersionWidth, checkpointCount+1), nil
+	return fmt.Sprintf("v%0*d", checkpointVersionWidth, versionNumber), nil
 }
 
 func AddCheckpoint(
 	tx *sqlx.Tx, id string, created_at int64,
 	assetId string, xxHashChecksum string, timeModified int, fileSize int, message string,
 	chunkSequence string, author_id string, preview_id string, synced bool) error {
+
+	version, err := NextCheckpointVersion(tx, assetId)
+	if err != nil {
+		return err
+	}
 
 	params := map[string]interface{}{
 		"id":              id,
@@ -305,8 +416,9 @@ func AddCheckpoint(
 		"author_id":       author_id,
 		"preview_id":      preview_id,
 		"synced":          synced,
+		"version_number":  version,
 	}
-	err := base_service.Create(tx, "asset_checkpoint", params)
+	err = base_service.Create(tx, "asset_checkpoint", params)
 	if err != nil {
 		if sqliteErr, ok := err.(sqlite3.Error); ok {
 			if sqliteErr.Code == sqlite3.ErrConstraint {
@@ -533,7 +645,7 @@ func GetLatestCheckpointsByTime(tx *sqlx.Tx, checkpointTime int64) ([]models.Che
 		WHERE tc.created_at <= ? -- Replace with your higher Unix timestamp
 		  AND tc.trashed = 0
 	  )
-	  SELECT id, created_at, mtime, asset_id, xxhash_checksum, time_modified, file_size, chunks, comment, author_id, preview_id, trashed, synced
+	  SELECT id, created_at, mtime, asset_id, xxhash_checksum, time_modified, file_size, chunks, comment, author_id, preview_id, trashed, synced, version_number
 	  FROM latest_checkpoints WHERE rn = 1 ORDER BY latest_checkpoints.created_at DESC;`
 	err := tx.Select(&checkpoints, query, checkpointTime)
 	if err != nil && err == sql.ErrNoRows {
@@ -804,8 +916,13 @@ func UpdateCheckpoint(tx *sqlx.Tx, checkpointId, comment string, sourceId *strin
 	return err
 }
 
-// SaveCheckpoints merges checkpoint metadata without replacing newer local edits.
-func SaveCheckpoints(tx *sqlx.Tx, checkpoints []models.Checkpoint) error {
+// SaveCheckpoints upserts synced checkpoint rows. On the authoritative store
+// (authoritative=true) version_number is assigned on insert and never updated:
+// incoming rows with a missing or colliding number get the next free number
+// for their asset. On replicas (authoritative=false) the incoming
+// version_number is adopted when the payload carries one (> 0), while
+// comment/trashed/source stay mtime-gated.
+func SaveCheckpoints(tx *sqlx.Tx, checkpoints []models.Checkpoint, authoritative bool) error {
 	// Clear replaced links first so valid batch edits do not create temporary cycles.
 	for _, checkpoint := range checkpoints {
 		if _, err := tx.Exec(`UPDATE asset_checkpoint SET source_checkpoint_id = NULL
@@ -813,25 +930,83 @@ func SaveCheckpoints(tx *sqlx.Tx, checkpoints []models.Checkpoint) error {
 			return err
 		}
 	}
+
+	type sortableCheckpoint struct {
+		checkpoint models.Checkpoint
+		createdAt  int64
+	}
+	ordered := make([]sortableCheckpoint, 0, len(checkpoints))
 	for _, checkpoint := range checkpoints {
 		createdAt, err := utils.RFC3339ToEpoch(checkpoint.CreatedAt)
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(`INSERT INTO asset_checkpoint
+		ordered = append(ordered, sortableCheckpoint{checkpoint, createdAt})
+	}
+	// Numbered rows claim their numbers first, so a fallback MAX+1 for an
+	// unnumbered row can never take a number a later row in the batch carries.
+	sort.SliceStable(ordered, func(i, j int) bool {
+		iNumbered, jNumbered := ordered[i].checkpoint.VersionNumber > 0, ordered[j].checkpoint.VersionNumber > 0
+		if iNumbered != jNumbered {
+			return iNumbered
+		}
+		if ordered[i].createdAt != ordered[j].createdAt {
+			return ordered[i].createdAt < ordered[j].createdAt
+		}
+		return ordered[i].checkpoint.Id < ordered[j].checkpoint.Id
+	})
+
+	for _, entry := range ordered {
+		checkpoint := entry.checkpoint
+		versionNumber := checkpoint.VersionNumber
+		if authoritative {
+			var collisionCount int
+			if err := tx.Get(&collisionCount, `
+				SELECT COUNT(*) FROM asset_checkpoint
+				WHERE asset_id = ? AND version_number = ? AND id != ?
+			`, checkpoint.AssetId, versionNumber, checkpoint.Id); err != nil {
+				return err
+			}
+			if versionNumber <= 0 || collisionCount > 0 {
+				nextVersion, err := NextCheckpointVersion(tx, checkpoint.AssetId)
+				if err != nil {
+					return err
+				}
+				versionNumber = nextVersion
+			}
+		} else if versionNumber <= 0 {
+			// payloads from pre-2.4 remotes carry no number; assign locally on insert
+			nextVersion, err := NextCheckpointVersion(tx, checkpoint.AssetId)
+			if err != nil {
+				return err
+			}
+			versionNumber = nextVersion
+		}
+
+		_, err := tx.Exec(`INSERT INTO asset_checkpoint
             (id, mtime, created_at, asset_id, xxhash_checksum, time_modified, file_size,
-             comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             comment, chunks, author_id, preview_id, group_id, trashed, source_checkpoint_id,
+             version_number)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET comment = excluded.comment,
                 source_checkpoint_id = excluded.source_checkpoint_id,
                 trashed = excluded.trashed, mtime = excluded.mtime
             WHERE excluded.mtime > asset_checkpoint.mtime`,
-			checkpoint.Id, checkpoint.MTime, createdAt, checkpoint.AssetId,
+			checkpoint.Id, checkpoint.MTime, entry.createdAt, checkpoint.AssetId,
 			checkpoint.XXHashChecksum, checkpoint.TimeModified, checkpoint.FileSize,
 			checkpoint.Comment, checkpoint.Chunks, checkpoint.AuthorUID, checkpoint.PreviewId,
-			checkpoint.GroupId, checkpoint.Trashed, checkpoint.SourceCheckpointId)
+			checkpoint.GroupId, checkpoint.Trashed, checkpoint.SourceCheckpointId,
+			versionNumber)
 		if err != nil {
 			return err
+		}
+
+		if !authoritative && checkpoint.VersionNumber > 0 {
+			if _, err := tx.Exec(`
+				UPDATE asset_checkpoint SET version_number = ? WHERE id = ? AND version_number != ?
+			`, checkpoint.VersionNumber, checkpoint.Id, checkpoint.VersionNumber); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
