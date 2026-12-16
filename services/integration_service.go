@@ -2803,6 +2803,21 @@ func (s *IntegrationService) SaveStatusMappings(projectPath string, statusMappin
 	return tx.Commit()
 }
 
+// pushReportedError marks a PushToIntegration failure for which the
+// integration-push-failed event has already been emitted, so callers must not
+// emit it again.
+type pushReportedError struct{ err error }
+
+func (e *pushReportedError) Error() string { return e.err.Error() }
+func (e *pushReportedError) Unwrap() error { return e.err }
+
+// IsPushFailureReported reports whether err came from PushToIntegration after it
+// already emitted the integration-push-failed event.
+func IsPushFailureReported(err error) bool {
+	var reported *pushReportedError
+	return errors.As(err, &reported)
+}
+
 // PushToIntegration pushes a checkpoint's preview and status to the linked external integration.
 // Returns an error if the push fails. A nil error means the push completed (or was skipped).
 func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []string, checkpointId, previewPath, message string) error {
@@ -2851,6 +2866,7 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 
 	pushedCount := 0
 	failedCount := 0
+	var firstFailure error
 	totalAssets := len(assetIds)
 	showProgress := previewPath != ""
 	integrationName := integration.Name()
@@ -2933,6 +2949,9 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 			if err != nil {
 				log.Printf("integration push: preview upload failed for asset %s: %v", assetId, err)
 				failedCount++
+				if firstFailure == nil {
+					firstFailure = err
+				}
 				continue
 			}
 			if externalStatusId != "" {
@@ -2984,12 +3003,17 @@ func (s *IntegrationService) PushToIntegration(projectPath string, assetIds []st
 	}
 
 	if failedCount > 0 {
+		// Surface the first failure so the user sees the external system's reason.
+		detail := ""
+		if firstFailure != nil {
+			detail = ": " + firstFailure.Error()
+		}
 		app.Event.Emit("integration-push-failed", map[string]interface{}{
 			"failed":      failedCount,
 			"integration": integrationProject.IntegrationId,
-			"error":       fmt.Sprintf("%d asset(s) failed to push", failedCount),
+			"error":       fmt.Sprintf("%d asset(s) failed to push%s", failedCount, detail),
 		})
-		return fmt.Errorf("%d asset(s) failed to push to %s", failedCount, integrationProject.IntegrationId)
+		return &pushReportedError{err: fmt.Errorf("%d asset(s) failed to push to %s%s", failedCount, integrationProject.IntegrationId, detail)}
 	}
 
 	return nil

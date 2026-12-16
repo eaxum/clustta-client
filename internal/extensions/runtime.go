@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/dop251/goja"
 )
@@ -546,12 +547,35 @@ func (b *httpBroker) do(request *http.Request) (extensionHTTPResponse, error) {
 	}
 	result := extensionHTTPResponse{Status: response.StatusCode, Body: body, Header: response.Header.Clone()}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		// Only echo bodies from declared API hosts. Delegated (presigned) storage
+		// URLs can return error documents containing key ids and signatures.
+		if snippet := summarizeErrorBody(data); snippet != "" && b.isDeclaredURL(request.URL) {
+			return result, fmt.Errorf("extension HTTP request returned status %d: %s", response.StatusCode, snippet)
+		}
 		return result, fmt.Errorf("extension HTTP request returned status %d", response.StatusCode)
 	}
 	if b.isDeclaredURL(request.URL) {
 		b.rememberDelegatedURLs(body)
 	}
 	return result, nil
+}
+
+// maxErrorBodyBytes bounds how much of a non-2xx response body is echoed in an error.
+const maxErrorBodyBytes = 500
+
+// summarizeErrorBody collapses whitespace in an error response body and truncates
+// it to maxErrorBodyBytes on a rune boundary, appending an ellipsis when cut.
+func summarizeErrorBody(data []byte) string {
+	text := strings.ToValidUTF8(string(data), "\uFFFD")
+	text = strings.Join(strings.Fields(text), " ")
+	if len(text) <= maxErrorBodyBytes {
+		return text
+	}
+	cut := maxErrorBodyBytes
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut] + "…"
 }
 
 func (b *httpBroker) rememberDelegatedURLs(value any) {
