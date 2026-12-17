@@ -68,192 +68,40 @@
 </template>
 
 <script setup>
-// imports
-import { computed, onMounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
-import { resetStoreInitialization } from '@/router';
+import { onMounted, ref } from 'vue';
 import { generateAvatar } from '@/lib/avatar';
+import { useAccountActions } from '@/composables/useAccountActions';
 
-// components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 
-// services
-import { AccountService, AuthService } from "@/services";
-
-// stores
-import { useAccountStore } from '@/stores/accounts';
-import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
 import { useMenu } from '@/stores/menu';
-import { useNotificationStore } from '@/stores/notifications';
-import { useProjectStore } from '@/stores/projects';
-import { useSettingsStore } from '@/stores/settings';
-import { useStageStore } from '@/stores/stages';
-import { useThemeStore } from '@/stores/theme';
-import { useTrayStates } from '@/stores/TrayStates';
-import { useUserStore } from '@/stores/users';
 
-const { t } = useI18n();
-const accountStore = useAccountStore();
 const iconStore = useIconStore();
 const menu = useMenu();
-const modals = useDesktopModalStore();
-const notificationStore = useNotificationStore();
-const projectStore = useProjectStore();
-const router = useRouter();
-const settingsStore = useSettingsStore();
-const stage = useStageStore();
-const themeStore = useThemeStore();
-const trayStates = useTrayStates();
-const userStore = useUserStore();
 
-// refs
 const accountMenu = ref(null);
 
-// computed
-// Returns the list of additional accounts.
-const additionalAccounts = computed(() => accountStore.additionalAccounts);
+const {
+  additionalAccounts,
+  currentAccount,
+  isOfflineMode,
+  profileColor,
+  ensureAccountsLoaded,
+  addAccount,
+  openAccountSettings,
+  removeAccountFromList,
+  signInFromOffline,
+  signOutCurrentAccount,
+  switchToAccount
+} = useAccountActions({
+  onClose: () => menu.hideContextMenu()
+});
 
-// Returns the current active account.
-const currentAccount = computed(() => accountStore.currentAccount?.user || userStore.user);
+const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 
-// Checks if the app is in offline mode.
-const isOfflineMode = computed(() => accountStore.isOfflineMode);
-
-// methods
-// Opens the add account modal.
-const addAccount = () => {
-  try {
-    accountStore.isAdditionalAccount = true;
-    modals.setModalVisibility('loginModal', true);
-    menu.hideContextMenu();
-  } catch (error) {
-    notificationStore.errorNotification(t('notifications.addAccountFailed'), error);
-  }
-};
-
-// Returns the icon path for a given icon name.
-const getAppIcon = (iconName) => {
-  return iconStore.getAppIcon(iconName);
-};
-
-// Opens the account settings view.
-const openAccountSettings = () => {
-  try {
-    settingsStore.pendingTab = 'profile';
-    settingsStore.activeModalName = 'profile';
-    settingsStore.setModalVisibility('profile', true);
-    stage.setStageVisibility('settings', true);
-    menu.hideContextMenu();
-  } catch (error) {
-    notificationStore.errorNotification(t('notifications.settingsFailed'), error);
-  }
-};
-
-// Generates a profile color based on UUID.
-const profileColor = (uuid) => {
-  if (!uuid) return '#000000';
-  const parts = uuid.split('-');
-  return '#' + (parts[0] || '000000').substring(0, 6);
-};
-
-// Removes an account from the list.
-const removeAccountFromList = async (accountId) => {
-  try {
-    await accountStore.removeAccount(accountId);
-    notificationStore.addNotification(t('notifications.accountRemoved'), t('notifications.accountRemovedDesc'), "success");
-  } catch (error) {
-    console.error('Remove account error:', error);
-    notificationStore.errorNotification(t('notifications.removeFailed'), error.message || t('notifications.unableToRemoveAccount'));
-  }
-};
-
-// Signs in from offline mode.
-const signInFromOffline = async () => {
-  try {
-    const offlineUserId = 'offline-user';
-    await accountStore.removeAccount(offlineUserId);
-    
-    userStore.$reset();
-    projectStore.$reset();
-    trayStates.$reset();
-    resetStoreInitialization();
-    
-    menu.hideContextMenu();
-    router.push('/auth/login');
-  } catch (error) {
-    console.error('Sign in from offline error:', error);
-    menu.hideContextMenu();
-    router.push('/auth/login');
-  }
-};
-
-// Signs out the current account.
-const signOutCurrentAccount = async () => {
-  try {
-    const currentUserId = userStore.user?.id;
-    menu.hideContextMenu();
-    
-    if (!currentUserId) {
-      throw new Error('No active user to sign out');
-    }
-
-    await accountStore.removeAccount(currentUserId);
-    
-    userStore.$reset();
-    projectStore.$reset();
-    trayStates.$reset();
-    
-    const accountCount = await accountStore.getAccountCount();
-    
-    if (accountCount > 0) {
-      const activeAccount = accountStore.activeAccount;
-      if (activeAccount && activeAccount.user) {
-        await accountStore.switchToAccount(activeAccount.user.id);
-      }
-    } else {
-      userStore.user = null;
-      userStore.isUserAuthenticated = false;
-      notificationStore.addNotification(t('notifications.signedOut'), t('notifications.allAccountsSignedOut'), "info");
-      resetStoreInitialization();
-      router.push('/auth/login');
-    }
-    
-    menu.hideContextMenu();
-  } catch (error) {
-    console.error('Sign out error:', error);
-    notificationStore.errorNotification(t('notifications.signOutFailed'), error.message || t('notifications.unableToSignOut'));
-  }
-};
-
-// Switches to a different account.
-const switchToAccount = async (accountId) => {
-  try {
-    stage.operationActive = true;
-    
-    await accountStore.switchToAccount(accountId, {
-      userStore,
-      projectStore,
-      trayStates,
-      themeStore,
-      notificationStore,
-      stageStore: stage
-    });
-    
-    menu.hideContextMenu();
-  } catch (error) {
-    console.error('Switch account error:', error);
-  } finally {
-    stage.operationActive = false;
-  }
-};
-
-// lifecycle hooks
 onMounted(() => {
-  if (!accountStore.isLoaded) {
-    accountStore.initialize();
-  }
+  ensureAccountsLoaded();
 });
 </script>
 
@@ -430,5 +278,3 @@ onMounted(() => {
   border: none;
 }
 </style>
-
-

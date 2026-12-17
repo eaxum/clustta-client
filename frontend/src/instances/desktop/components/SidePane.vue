@@ -77,14 +77,14 @@
 			<div class="pane-options" :class="{ 'pane-options-minimized': !isDashboardExpanded, 'pane-options-expanded': isDashboardExpanded }">
 				<div class="menu-divider"></div>
 
-				<div v-stop-propagation @click="showUserAccountMenu" class="user-avatar" :class="{ 'user-avatar-expanded': isDashboardExpanded }" role="button" :aria-label="$t('settings.navigation.account')">
-					<span v-tooltip="isDashboardExpanded ? '' : userFullName" class="single-action-button">
+				<DashboardAccountSwitcher v-if="isDashboardExpanded" />
+				<div v-else v-stop-propagation @click="showUserAccountMenu" class="user-avatar" role="button" :aria-label="$t('settings.navigation.account')">
+					<span v-tooltip="userFullName" class="single-action-button">
 						<div class="profile-picture" :style="{ backgroundColor: profileColor(user?.id) }">
 							<img v-if="userStore.user?.photo" class="profile-img" :src="userStore.user.photo">
 							<img v-else class="profile-img" :src="generateAvatar(user?.id)">
 						</div>
 					</span>
-					<span v-if="isDashboardExpanded" class="avatar-label">{{ userFullName }}</span>
 				</div>
 
 				<TabButton :class="{ 'sidebar-nav-tab': isDashboardExpanded }" :icon="getAppIcon('cog')" v-tooltip="$t('components.sidePane.settings')"
@@ -142,6 +142,7 @@ const props = defineProps({
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import DashboardAccountSwitcher from '@/instances/desktop/components/DashboardAccountSwitcher.vue';
 import TabButton from '@/instances/desktop/components/TabButton.vue';
 import ProjectList from '@/instances/desktop/components/ProjectList.vue'
 
@@ -697,16 +698,6 @@ onBeforeUnmount(() => {
 	opacity: 1;
 }
 
-.avatar-label {
-	font-family: inherit;
-	font-size: var(--font-size-compact);
-	line-height: 1.3;
-	color: var(--text);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
 .chevron-container {
 	display: flex;
 	box-sizing: border-box;
@@ -748,33 +739,6 @@ onBeforeUnmount(() => {
 	width: 100%;
 	align-items: center;
 	justify-content: center;
-}
-
-.user-avatar.user-avatar-expanded {
-	aspect-ratio: auto;
-	height: auto;
-	min-height: 38px;
-	justify-content: flex-start;
-	gap: .65rem;
-	padding: .4rem .65rem;
-	border-radius: var(--normal-radius);
-	opacity: .78;
-	transition: background-color var(--motion-duration-fast) ease, opacity var(--motion-duration-fast) ease;
-}
-
-.user-avatar.user-avatar-expanded .single-action-button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	width: 24px;
-	height: 24px;
-	padding: 0;
-}
-
-.user-avatar.user-avatar-expanded:hover {
-	background-color: var(--surface-2);
-	opacity: 1;
 }
 </style>
 
