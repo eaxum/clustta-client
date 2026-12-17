@@ -1169,7 +1169,7 @@ func GetProjectInfo(projectUri string, user auth_service.User) (ProjectInfo, err
 		if !utils.FileExists(absProjectPath) {
 			return ProjectInfo{}, error_service.ErrProjectNotFound
 		}
-		db, err := utils.OpenDb(absProjectPath)
+		db, err := utils.OpenDbReadOnly(absProjectPath)
 		if err != nil {
 			return ProjectInfo{}, err
 		}
@@ -1200,8 +1200,8 @@ func GetProjectInfo(projectUri string, user auth_service.User) (ProjectInfo, err
 		if err != nil {
 			return ProjectInfo{}, err
 		}
-		projectPreview, err := GetProjectPreview(tx)
-		if err != nil && err.Error() != "no preview" {
+		previewId, err := GetProjectPreviewHash(tx)
+		if err != nil {
 			return ProjectInfo{}, err
 		}
 		icon, err := utils.GetProjectIcon(tx)
@@ -1221,7 +1221,7 @@ func GetProjectInfo(projectUri string, user auth_service.User) (ProjectInfo, err
 		return ProjectInfo{
 			Id:               projectId,
 			SyncToken:        syncToken,
-			PreviewId:        projectPreview.Hash,
+			PreviewId:        previewId,
 			Name:             projectName,
 			Icon:             icon,
 			Version:          projectVersion,
@@ -1754,6 +1754,23 @@ func SetProjectPreview(tx *sqlx.Tx, previewPath string) error {
 		return err
 	}
 	return nil
+}
+
+// GetProjectPreviewHash reads the preview hash from config without loading the preview BLOB.
+func GetProjectPreviewHash(tx *sqlx.Tx) (string, error) {
+	var previewHash string
+	err := tx.Get(&previewHash, `
+        SELECT value
+        FROM config
+        WHERE name = 'project_preview'
+    `)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", nil
+		}
+		return "", err
+	}
+	return previewHash, nil
 }
 
 func GetProjectPreview(tx *sqlx.Tx) (models.Preview, error) {

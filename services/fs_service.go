@@ -6,6 +6,7 @@ import (
 	"clustta/internal/auth_service"
 	"clustta/internal/custom_thumbnail"
 	"clustta/internal/project_index"
+	"clustta/internal/repository"
 	"clustta/internal/settings"
 	"clustta/internal/system_icon"
 	"clustta/internal/system_thumbnail"
@@ -70,7 +71,10 @@ func validatePath(path string) error {
 
 // SetProjectContext registers the working directory of the given project as an allowed path for file operations.
 func (f *FSService) SetProjectContext(projectPath string) error {
-	dbConn, err := utils.OpenDb(projectPath)
+	if err := repository.UpdateProject(projectPath); err != nil {
+		return err
+	}
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
 	if err != nil {
 		return err
 	}

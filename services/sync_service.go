@@ -708,7 +708,7 @@ func (s *SyncService) IsUnsynced(projectPath string) (bool, error) {
 		return false, error_service.ErrProjectNotFound
 	}
 
-	dbConn, err := utils.OpenDb(projectPath)
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
 	if err != nil {
 		return false, err
 	}

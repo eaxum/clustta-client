@@ -1272,3 +1272,68 @@ func LoadCheckpointData(tx *sqlx.Tx) (ProjectData, error) {
 	userData.AssetCheckpoints = assetsCheckpoints
 	return userData, nil
 }
+
+var unsyncedSyncTables = []string{
+	"asset",
+	"asset_checkpoint",
+	"asset_checkpoint_tag",
+	"asset_dependency",
+	"collection_dependency",
+	"status",
+	"dependency_type",
+	"asset_type",
+	"collection_type",
+	"collection",
+	"collection_assignee",
+	"user",
+	"role",
+	"template",
+	"workflow",
+	"workflow_link",
+	"workflow_collection",
+	"workflow_asset",
+	"tag",
+	"asset_tag",
+	"tomb",
+	"integration_project",
+	"integration_collection_mapping",
+	"integration_asset_mapping",
+}
+
+// HasUnsyncedChanges short-circuits on the first unsynced row without loading full records.
+func HasUnsyncedChanges(tx *sqlx.Tx) (bool, error) {
+	projectConfigs, err := repository.GetSyncableProjectConfigs(tx, true)
+	if err != nil {
+		return false, err
+	}
+	if len(projectConfigs) > 0 {
+		return true, nil
+	}
+
+	isProjectPreviewSynced, err := repository.IsProjectPreviewSynced(tx)
+	if err != nil {
+		return false, err
+	}
+	if !isProjectPreviewSynced {
+		previewHash, err := repository.GetProjectPreviewHash(tx)
+		if err != nil {
+			return false, err
+		}
+		if previewHash != "" {
+			return true, nil
+		}
+	}
+
+	for _, tableName := range unsyncedSyncTables {
+		var marker int
+		query := fmt.Sprintf("SELECT 1 FROM %s WHERE synced = 0 LIMIT 1", tableName)
+		err = tx.Get(&marker, query)
+		if err == nil {
+			return true, nil
+		}
+		if err != sql.ErrNoRows {
+			return false, err
+		}
+	}
+	return false, nil
+}

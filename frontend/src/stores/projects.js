@@ -49,6 +49,14 @@ await SettingsService.GetLastStudio()
 
 const studioUrlRequests = new Map();
 const studioCapabilityRequests = new Map();
+const studioUrlCache = new Map();
+const projectPreviewCache = new Map();
+const projectPreviewRequests = new Map();
+
+const previewCacheKey = (project) => [
+  project?.uri || "",
+  project?.preview_id || "",
+].join("|");
 
 const studioCacheKey = (studio) => [
   studio?.id || "",
@@ -83,6 +91,7 @@ export const useProjectStore = defineStore("projects", {
     recentProjects: [],
     studioUrl: "",
     studioUrlKey: "",
+    switchSeq: 0,
     isProjectGridView: isProjectGridView,
     showUntrackedProjects: showUntrackedProjects,
     lastStudio: lastStudio,
@@ -190,12 +199,21 @@ export const useProjectStore = defineStore("projects", {
       if (!force && this.studioUrlKey === key && this.studioUrl) {
         return this.studioUrl;
       }
+      if (!force && studioUrlCache.has(key)) {
+        const cachedUrl = studioUrlCache.get(key);
+        if (studioCacheKey(this.selectedStudio) === key) {
+          this.studioUrl = cachedUrl;
+          this.studioUrlKey = key;
+        }
+        return cachedUrl;
+      }
       if (!force && studioUrlRequests.has(key)) {
         return studioUrlRequests.get(key);
       }
 
       const request = StudioService.ResolveStudioUrl(studio.url, studio.alt_url || "")
         .then((resolvedUrl) => {
+          studioUrlCache.set(key, resolvedUrl);
           if (studioCacheKey(this.selectedStudio) === key) {
             this.studioUrl = resolvedUrl;
             this.studioUrlKey = key;
@@ -520,43 +538,60 @@ export const useProjectStore = defineStore("projects", {
         if (this.lastSelectedProjectId === removed.id) this.lastSelectedProjectId = "";
       }
     },
-    async loadProjects() {
+    async loadProjects(seq = this.switchSeq) {
       const notificationStore = useNotificationStore();
       this.projectsLoaded = false;
 
       let studio = this.selectedStudio;
+      const studioKey = studioCacheKey(studio);
       try {
         await this.resolveStudioUrl(studio);
       } catch {
-        this.studioUrl = studio.url;
-        this.studioUrlKey = studioCacheKey(studio);
+        studioUrlCache.delete(studioKey);
+        if (seq === this.switchSeq) {
+          this.studioUrl = studio.url;
+          this.studioUrlKey = studioKey;
+        }
       }
+      if (seq !== this.switchSeq) return;
 
-      try {
-        await this.ensureStudioCapabilities(studio);
-      } catch (error) {
-        console.warn("Unable to negotiate studio API capabilities:", error);
-      }
       const studioUrl = this.studioUrl;
 
+      this.ensureStudioCapabilities(studio).catch((error) => {
+        console.warn("Unable to negotiate studio API capabilities:", error);
+      });
+
       // Update studio reachability after URL resolution
-      const { useStudioStore } = await import('./studio');
-      const studioStore = useStudioStore();
-      if (studio.name !== 'Personal') {
-        studioStore.checkStudioReachability();
-      }
+      import('./studio').then(({ useStudioStore }) => {
+        if (seq !== this.switchSeq) return;
+        const studioStore = useStudioStore();
+        if (studio.name !== 'Personal') {
+          studioStore.checkStudioReachability();
+        }
+      });
 
       SettingsService.GetPinnedProjects(studio.name).then((response) => {
+        if (seq !== this.switchSeq) return;
         this.pinnedProjects = response;
         import('./dashboard').then(({ useDashboardStore }) => {
+          if (seq !== this.switchSeq) return;
           useDashboardStore().syncStudioPinnedProjects(studio, this.projects, response);
         });
       });
       SettingsService.GetRecentProjects(studio.name).then((response) => {
+        if (seq !== this.switchSeq) return;
         this.recentProjects = response;
       });
+
       await ProjectService.GetStudioProjects(studioUrl, studio.name, studio.hosting_mode || '', studio.id || '')
         .then(async (response) => {
+          if (seq !== this.switchSeq) return;
+          for (const project of response) {
+            const cachedPreview = projectPreviewCache.get(previewCacheKey(project));
+            if (cachedPreview) {
+              project.preview = cachedPreview;
+            }
+          }
           this.projects = response;
           const refreshed = this.projects.find(
             project => (project.id === this.activeProject?.id && project.remote === this.activeProject?.remote)
@@ -566,15 +601,21 @@ export const useProjectStore = defineStore("projects", {
             Object.assign(this.activeProject, refreshed);
           }
           const { useDashboardStore } = await import('./dashboard');
+          if (seq !== this.switchSeq) return;
           useDashboardStore().syncStudioPinnedProjects(studio, this.projects, this.pinnedProjects);
         })
         .catch((error) => {
+          if (seq !== this.switchSeq) return;
           console.error(error);
           notificationStore.errorNotification("Error loading projects", error);
         });
 
-      await this.refreshProjects();
-      await this.refreshProjectsPreview();
+      if (seq !== this.switchSeq) return;
+      this.projectsLoaded = true;
+
+      if (studio.name === 'Personal') {
+        this.refreshProjects({ showSkeleton: false, seq });
+      }
     },
     async reloadActiveProject() {
       if (this.activeProject) {
@@ -622,50 +663,88 @@ export const useProjectStore = defineStore("projects", {
       this.activeProject = trackedProject;
       return trackedProject;
     },
-    async refreshProjects() {
-      
+    async refreshProjects({ showSkeleton = true, seq = this.switchSeq } = {}) {
       const stage = useStageStore();
 
-      this.projectsLoaded = false;
-      
+      if (showSkeleton) {
+        this.projectsLoaded = false;
+      }
+
       // Parallelize project status checks
       await Promise.all(this.projects.map(async (project, i) => {
-        //TODO check the importance if exist for projects
+        if (seq !== this.switchSeq) return;
         if (await FSService.Exists(project.uri)) {
+          if (seq !== this.switchSeq) return;
           this.projects[i].is_downloaded = true;
           try {
             const isUnsynced = await SyncService.IsUnsynced(project.uri);
+            if (seq !== this.switchSeq) return;
             this.projects[i].is_unsynced = isUnsynced;
           } catch (error) {
             console.log(error);
-            // notificationStore.errorNotification("Error Loading Data", error)
           }
         } else {
+          if (seq !== this.switchSeq) return;
           this.projects[i].is_downloaded = false;
           this.projects[i].is_unsynced = false;
         }
       }));
-      
+
+      if (seq !== this.switchSeq) return;
+
       if (this.activeProject && stage.activeStage !== 'projects') {
         await this.refreshActiveProject();
       }
 
-      this.projectsLoaded = true;
+      if (showSkeleton && seq === this.switchSeq) {
+        this.projectsLoaded = true;
+      }
+    },
+    async loadProjectPreview(project) {
+      if (!project || !project.uri || !project.is_downloaded || project.is_tracked === false) {
+        return "";
+      }
+      const key = previewCacheKey(project);
+      if (projectPreviewCache.has(key)) {
+        const cached = projectPreviewCache.get(key);
+        project.preview = cached;
+        return cached;
+      }
+      if (projectPreviewRequests.has(key)) {
+        const pending = await projectPreviewRequests.get(key);
+        if (pending) {
+          project.preview = pending;
+        }
+        return pending;
+      }
+
+      const request = (async () => {
+        try {
+          if (!await FSService.Exists(project.uri)) {
+            return "";
+          }
+          const preview = await ProjectService.GetPreview(project.uri);
+          const dataUrl = preview ? "data:image/png;base64," + preview : "";
+          projectPreviewCache.set(key, dataUrl);
+          if (dataUrl) {
+            project.preview = dataUrl;
+          }
+          return dataUrl;
+        } catch (error) {
+          console.log(error);
+          return "";
+        } finally {
+          projectPreviewRequests.delete(key);
+        }
+      })();
+
+      projectPreviewRequests.set(key, request);
+      return request;
     },
     async refreshProjectsPreview() {
       // Parallelize preview fetching
-      await Promise.all(this.projects.map(async (project, i) => {
-        if (await FSService.Exists(project.uri)) {
-          try {
-            const preview = await ProjectService.GetPreview(project.uri);
-            if (preview) {
-              this.projects[i].preview = "data:image/png;base64," + preview;
-            }
-          } catch (error) {
-            console.log(error);
-            // notificationStore.errorNotification("Error Loading Data", error)
-          }
-        }
+      await Promise.all(this.projects.map(async (project) => {
+        await this.loadProjectPreview(project);
       }));
     },
     async refreshProjectPreview(projectId) {
@@ -673,11 +752,18 @@ export const useProjectStore = defineStore("projects", {
         return project.id === projectId;
       });
       let project = this.projects[projectIndex];
+      if (!project) return;
+      for (const cachedKey of Array.from(projectPreviewCache.keys())) {
+        if (cachedKey.startsWith(`${project.uri}|`)) {
+          projectPreviewCache.delete(cachedKey);
+        }
+      }
       if (await FSService.Exists(project.uri)) {
         await ProjectService.GetPreview(project.uri)
           .then(async (preview) => {
-            this.projects[projectIndex].preview =
-              "data:image/png;base64," + preview;
+            const dataUrl = preview ? "data:image/png;base64," + preview : "";
+            projectPreviewCache.set(previewCacheKey(project), dataUrl);
+            this.projects[projectIndex].preview = dataUrl;
           })
           .catch((error) => {
             console.log(error);
@@ -751,16 +837,20 @@ export const useProjectStore = defineStore("projects", {
     async selectStudio(studio) {
       if (this.activeProject && !await useCodeEditorStore().prepareForProjectChange()) return false;
       const commonStore = useCommonStore();
+      const seq = ++this.switchSeq;
+      const key = studioCacheKey(studio);
       this.activeProject = null;
       this.projects = [];
       this.selectedStudio = studio;
-      this.studioUrl = "";
-      this.studioUrlKey = "";
+      this.studioUrl = studioUrlCache.get(key) || "";
+      this.studioUrlKey = this.studioUrl ? key : "";
       this.clearProjectSelection();
       commonStore.resetFilters();
       commonStore.snapshotWorkspace();
-      await this.loadProjects();
-      SettingsService.SetLastStudio(studio.name);
+      await this.loadProjects(seq);
+      if (seq === this.switchSeq) {
+        SettingsService.SetLastStudio(studio.name);
+      }
       return true;
     },
     async refreshUntrackedItems() {

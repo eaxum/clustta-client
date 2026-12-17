@@ -17,10 +17,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/google/uuid"
 )
+
+const maxListingWorkers = 6
 
 func PullData(ctx context.Context, projectPath, remoteUrl string, userId string, pullChunk bool, syncOptions SyncOptions, callback func(int, int, string, string)) error {
 	user, err := auth_service.GetActiveUser()
@@ -464,101 +468,7 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			return studioProjects, err
 		}
 
-		// Process each cloud studio project and check local status
-		for i, studioProject := range studioProjects {
-			workingDir := ""
-			projectPath := filepath.Join(studioProjectsDir, studioProject.Name) + ".clst"
-			isDownloaded := utils.FileExists(projectPath)
-			projectUrl := constants.HOST + "/studio/" + studioId + "/" + studioProject.Name
-			syncToken := ""
-			projectVersion := studioProject.Version
-
-			if isDownloaded {
-				valid, err := repository.VerifyProjectIntegrity(projectPath)
-				if !valid || err != nil {
-					invalidPath := projectPath + ".invalid"
-					err := os.Rename(projectPath, invalidPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					fmt.Printf("Invalid project renamed: %s -> %s\n", projectPath, invalidPath)
-					isDownloaded = false
-				} else {
-					err := repository.UpdateProject(projectPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					dbConn, err := utils.OpenDb(projectPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					defer dbConn.Close()
-					tx, err := dbConn.Beginx()
-					if err != nil {
-						return studioProjects, err
-					}
-					defer tx.Rollback()
-
-					// Sync project preview if needed
-					isSynced, err := repository.IsProjectPreviewSynced(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-					if isSynced && studioProject.PreviewId != "" {
-						projectPreviewId := studioProject.PreviewId
-						missingPreviews, err := CalculateMissingPreviews(tx, ProjectData{
-							ProjectPreview: projectPreviewId,
-						})
-						if err != nil {
-							return studioProjects, err
-						}
-						if len(missingPreviews) > 0 {
-							err = repository.PullPreviews(tx, projectUrl, missingPreviews, func(i1, i2 int, s1, s2 string) {})
-							if err != nil {
-								return studioProjects, err
-							}
-						}
-						_, err = tx.Exec(`
-							INSERT INTO config (name, value, mtime, synced)
-							VALUES ('project_preview', $1, $2, 1)
-							ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, mtime = EXCLUDED.mtime, synced = 1
-						`, projectPreviewId, utils.GetEpochTime())
-						if err != nil {
-							return studioProjects, err
-						}
-					}
-
-					workingDir, err = utils.GetProjectWorkingDir(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					syncToken, err = utils.GetProjectSyncToken(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					projectVersion, err = utils.GetProjectVersion(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					err = tx.Commit()
-					if err != nil {
-						return studioProjects, err
-					}
-				}
-			}
-
-			studioProjects[i].HasRemote = true
-			studioProjects[i].Uri = projectPath
-			studioProjects[i].Remote = projectUrl
-			studioProjects[i].WorkingDirectory = workingDir
-			studioProjects[i].IsDownloaded = isDownloaded
-			studioProjects[i].IsTracked = true
-			studioProjects[i].SyncToken = syncToken
-			studioProjects[i].Version = projectVersion
-		}
+		enrichDownloadedRemoteProjects(studioProjects, studioProjectsDir, constants.HOST+"/studio/"+studioId)
 
 		return studioProjects, nil
 	} else {
@@ -603,104 +513,117 @@ func GetStudioProjects(user auth_service.User, url string, studioName string, ho
 			return studioProjects, err
 		}
 
-		// Process each remote project and check local status
-		for i, studioProject := range studioProjects {
-			workingDir := ""
-			projectPath := filepath.Join(studioProjectsDir, studioProject.Name) + ".clst"
-			isDownloaded := utils.FileExists(projectPath)
-			projectUrl := url + "/" + studioProject.Name
-			syncToken := ""
-			projectVersion := studioProject.Version
-
-			if isDownloaded {
-				valid, err := repository.VerifyProjectIntegrity(projectPath)
-				if !valid || err != nil {
-					invalidPath := projectPath + ".invalid"
-					err := os.Rename(projectPath, invalidPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					fmt.Printf("Invalid project renamed: %s -> %s\n", projectPath, invalidPath)
-					isDownloaded = false
-				} else {
-					err := repository.UpdateProject(projectPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					dbConn, err := utils.OpenDb(projectPath)
-					if err != nil {
-						return studioProjects, err
-					}
-					defer dbConn.Close()
-					tx, err := dbConn.Beginx()
-					if err != nil {
-						return studioProjects, err
-					}
-					defer tx.Rollback()
-
-					// Sync project preview if needed
-					isSynced, err := repository.IsProjectPreviewSynced(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-					if isSynced && studioProject.PreviewId != "" {
-						projectPreviewId := studioProject.PreviewId
-						missingPreviews, err := CalculateMissingPreviews(tx, ProjectData{
-							ProjectPreview: projectPreviewId,
-						})
-						if err != nil {
-							return studioProjects, err
-						}
-						if len(missingPreviews) > 0 {
-							err = repository.PullPreviews(tx, projectUrl, missingPreviews, func(i1, i2 int, s1, s2 string) {})
-							if err != nil {
-								return studioProjects, err
-							}
-						}
-						_, err = tx.Exec(`
-							INSERT INTO config (name, value, mtime, synced)
-							VALUES ('project_preview', $1, $2, 1)
-							ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, mtime = EXCLUDED.mtime, synced = 1
-						`, projectPreviewId, utils.GetEpochTime())
-						if err != nil {
-							return studioProjects, err
-						}
-					}
-
-					workingDir, err = utils.GetProjectWorkingDir(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					syncToken, err = utils.GetProjectSyncToken(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					projectVersion, err = utils.GetProjectVersion(tx)
-					if err != nil {
-						return studioProjects, err
-					}
-
-					err = tx.Commit()
-					if err != nil {
-						return studioProjects, err
-					}
-				}
-			}
-
-			studioProjects[i].HasRemote = true
-			studioProjects[i].Uri = projectPath
-			studioProjects[i].Remote = projectUrl
-			studioProjects[i].WorkingDirectory = workingDir
-			studioProjects[i].IsDownloaded = isDownloaded
-			studioProjects[i].IsTracked = true
-			studioProjects[i].SyncToken = syncToken
-			studioProjects[i].Version = projectVersion
-		}
+		enrichDownloadedRemoteProjects(studioProjects, studioProjectsDir, url)
 
 		return studioProjects, nil
 	}
+}
+
+type localProjectListingState struct {
+	workingDir string
+	syncToken  string
+	version    string
+	isUnsynced bool
+}
+
+func readLocalProjectListingState(projectPath string) (localProjectListingState, error) {
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+	defer dbConn.Close()
+
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+	defer tx.Rollback()
+
+	workingDir, err := utils.GetProjectWorkingDir(tx)
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+	syncToken, err := utils.GetProjectSyncToken(tx)
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+	projectVersion, err := utils.GetProjectVersion(tx)
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+	isUnsynced, err := HasUnsyncedChanges(tx)
+	if err != nil {
+		return localProjectListingState{}, err
+	}
+
+	return localProjectListingState{
+		workingDir: workingDir,
+		syncToken:  syncToken,
+		version:    projectVersion,
+		isUnsynced: isUnsynced,
+	}, nil
+}
+
+func enrichDownloadedRemoteProjects(studioProjects []repository.ProjectInfo, studioProjectsDir string, remoteBaseURL string) {
+	if len(studioProjects) == 0 {
+		return
+	}
+
+	workers := runtime.NumCPU()
+	if workers > maxListingWorkers {
+		workers = maxListingWorkers
+	}
+	if workers < 1 {
+		workers = 1
+	}
+	if workers > len(studioProjects) {
+		workers = len(studioProjects)
+	}
+
+	jobs := make(chan int, len(studioProjects))
+	for i := range studioProjects {
+		jobs <- i
+	}
+	close(jobs)
+
+	var wg sync.WaitGroup
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				projectPath := filepath.Join(studioProjectsDir, studioProjects[i].Name) + ".clst"
+				projectUrl := remoteBaseURL + "/" + studioProjects[i].Name
+				studioProjects[i].HasRemote = true
+				studioProjects[i].Uri = projectPath
+				studioProjects[i].Remote = projectUrl
+				studioProjects[i].IsTracked = true
+
+				info, statErr := os.Stat(projectPath)
+				if statErr != nil || info.IsDir() || info.Size() == 0 {
+					studioProjects[i].IsDownloaded = false
+					studioProjects[i].IsUnsynced = false
+					continue
+				}
+
+				state, err := readLocalProjectListingState(projectPath)
+				if err != nil {
+					studioProjects[i].IsDownloaded = false
+					studioProjects[i].IsUnsynced = false
+					continue
+				}
+
+				studioProjects[i].IsDownloaded = true
+				studioProjects[i].WorkingDirectory = state.workingDir
+				studioProjects[i].SyncToken = state.syncToken
+				studioProjects[i].IsUnsynced = state.isUnsynced
+				if state.version != "" {
+					studioProjects[i].Version = state.version
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 // serverProject represents a project returned by the server's /user/projects endpoint.
@@ -846,12 +769,85 @@ func GetUntrackedProjects(projectsDir string, trackedProjectNames map[string]boo
 	return untrackedProjects, nil
 }
 
+func readLocalStudioProject(projectPath, projectUrl, userId string) (repository.ProjectInfo, bool) {
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	defer dbConn.Close()
+
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	defer tx.Rollback()
+
+	if _, err := repository.GetUser(tx, userId); err != nil {
+		return repository.ProjectInfo{}, false
+	}
+
+	projectName, err := utils.GetProjectName(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	projectVersion, err := utils.GetProjectVersion(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	isClosed, err := utils.GetIsClosed(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	workingDir, err := utils.GetProjectWorkingDir(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	projectId, err := utils.GetProjectId(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	previewId, err := repository.GetProjectPreviewHash(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	icon, err := utils.GetProjectIcon(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	syncToken, err := utils.GetProjectSyncToken(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+	isUnsynced, err := HasUnsyncedChanges(tx)
+	if err != nil {
+		return repository.ProjectInfo{}, false
+	}
+
+	return repository.ProjectInfo{
+		Id:               projectId,
+		SyncToken:        syncToken,
+		PreviewId:        previewId,
+		Name:             projectName,
+		Icon:             icon,
+		Version:          projectVersion,
+		Remote:           projectUrl,
+		Uri:              projectPath,
+		WorkingDirectory: workingDir,
+		Status:           "normal",
+		HasRemote:        true,
+		IsUnsynced:       isUnsynced,
+		IsDownloaded:     true,
+		IsClosed:         isClosed,
+		IsTracked:        true,
+		IsOffline:        true,
+	}, true
+}
+
 // GetLocalStudioProjects scans the local studio projects directory for downloaded .clst files.
 // This is used as a fallback when the remote server is unreachable (offline mode).
 func GetLocalStudioProjects(studioProjectsDir, studioUrl string, user auth_service.User) ([]repository.ProjectInfo, error) {
 	localProjects := []repository.ProjectInfo{}
 
-	// Check if directory exists
 	if _, err := os.Stat(studioProjectsDir); os.IsNotExist(err) {
 		return localProjects, nil
 	}
@@ -861,76 +857,24 @@ func GetLocalStudioProjects(studioProjectsDir, studioUrl string, user auth_servi
 		return localProjects, err
 	}
 
-	extension := "clst"
+	const extension = "clst"
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), extension) {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "."+extension) {
 			continue
 		}
 
 		projectPath := filepath.Join(studioProjectsDir, entry.Name())
-
-		// Skip empty files
 		fileInfo, err := entry.Info()
 		if err != nil || fileInfo.Size() == 0 {
 			continue
 		}
 
-		// Verify project integrity
-		valid, err := repository.VerifyProjectIntegrity(projectPath)
-		if !valid || err != nil {
-			continue
-		}
-
-		// Run pending migrations before reading project data
-		err = repository.UpdateProject(projectPath)
-		if err != nil {
-			fmt.Printf("Warning: Failed to update project %s: %v\n", entry.Name(), err)
-			continue
-		}
-
-		// Check if user has access to this project
-		userInProject, err := repository.UserInProject(projectPath, user.Id)
-		if err != nil || !userInProject {
-			continue
-		}
-
-		// Get project info from local database
-		projectInfo, err := repository.GetProjectInfo(projectPath, user)
-		if err != nil {
-			fmt.Printf("Warning: Failed to get project info for %s: %v\n", entry.Name(), err)
-			continue
-		}
-
-		// Read additional info from local database
-		dbConn, err := utils.OpenDb(projectPath)
-		if err != nil {
-			continue
-		}
-
-		tx, err := dbConn.Beginx()
-		if err != nil {
-			dbConn.Close()
-			continue
-		}
-
-		workingDir, _ := utils.GetProjectWorkingDir(tx)
-		syncToken, _ := utils.GetProjectSyncToken(tx)
-
-		tx.Rollback()
-		dbConn.Close()
-
-		// Build project URL from studio URL and project name
 		projectName := strings.TrimSuffix(entry.Name(), "."+extension)
 		projectUrl := studioUrl + "/" + projectName
-
-		projectInfo.Uri = projectPath
-		projectInfo.Remote = projectUrl
-		projectInfo.WorkingDirectory = workingDir
-		projectInfo.SyncToken = syncToken
-		projectInfo.HasRemote = true
-		projectInfo.IsDownloaded = true
-		projectInfo.IsTracked = true
-		projectInfo.IsOffline = true
+		projectInfo, ok := readLocalStudioProject(projectPath, projectUrl, user.Id)
+		if !ok {
+			continue
+		}
 
 		localProjects = append(localProjects, projectInfo)
 	}

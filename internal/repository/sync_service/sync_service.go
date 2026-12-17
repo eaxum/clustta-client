@@ -1544,14 +1544,7 @@ func SyncData(workingData, remoteUrl string, user auth_service.User) error {
 }
 
 func IsUnsynced(tx *sqlx.Tx) (bool, error) {
-	data, err := LoadChangedData(tx)
-	if err != nil {
-		return false, err
-	}
-	if data.IsEmpty() {
-		return false, nil
-	}
-	return true, nil
+	return HasUnsyncedChanges(tx)
 }
 
 func FetchChunksInfo(remoteUrl string, userId string, chunks []string) ([]chunk_service.ChunkInfo, error) {

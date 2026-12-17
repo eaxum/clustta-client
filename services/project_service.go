@@ -729,7 +729,7 @@ func (p *ProjectService) GetPreview(projectPath string) (string, error) {
 		return "", error_service.ErrProjectNotFound
 	}
 
-	dbConn, err := utils.OpenDb(projectPath)
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
 	if err != nil {
 		return "", err
 	}

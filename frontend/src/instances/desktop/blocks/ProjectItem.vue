@@ -1,5 +1,5 @@
 <template>
-  <div class="project-item-root" v-right-click="openMenu" v-stop-propagation role="button" tabindex="0"
+  <div ref="rootEl" class="project-item-root" v-right-click="openMenu" v-stop-propagation role="button" tabindex="0"
     :aria-label="`${$t('common.open')} ${$t('common.project')}: ${project.name}`"
     :class="{ 'project-item-container-selected': projectStore.activeProject?.id === project.id, 'project-item-root-cards': cardView, 'project-item-marked': isMarked }"
     @click="selectProject(project, $event)" @dblclick="launchProject(project)" @keydown.enter.prevent="launchProject(project)">
@@ -133,9 +133,21 @@ const props = defineProps({
 });
 
 // refs
+const rootEl = ref(null);
+const isVisible = ref(false);
 const editableProjectName = ref(props.project.name);
 const isCreatingProject = ref(false);
 const isEditing = ref(false);
+let previewObserver = null;
+
+const maybeLoadPreview = () => {
+  if (!isVisible.value || !props.project?.is_tracked || !props.project?.is_downloaded) {
+    return;
+  }
+  if (!props.project.preview) {
+    projectStore.loadProjectPreview(props.project);
+  }
+};
 
 // computed properties
 const isProjectInFocus = computed(() => projectStore.activeProject?.id === props.project.id);
@@ -307,6 +319,13 @@ watch(() => isProjectInFocus.value, () => {
   }
 });
 
+watch(
+  () => [isVisible.value, props.project?.is_downloaded, props.project?.preview_id],
+  () => {
+    maybeLoadPreview();
+  }
+);
+
 // events
 Events.On('edit-item', async () => {
   if (operationsActive.value) return;
@@ -334,11 +353,30 @@ Events.On('delete-item', async () => {
 onMounted(() => {
   emitter.on('renameProject', menuRename);
   document.addEventListener('click', handleClickOutside);
+  if (typeof IntersectionObserver !== 'undefined' && rootEl.value) {
+    previewObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          isVisible.value = true;
+          maybeLoadPreview();
+          previewObserver?.disconnect();
+          previewObserver = null;
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    previewObserver.observe(rootEl.value);
+  } else {
+    isVisible.value = true;
+    maybeLoadPreview();
+  }
 });
 
 onBeforeUnmount(() => {
   emitter.off('renameProject', menuRename);
   document.removeEventListener('click', handleClickOutside);
+  previewObserver?.disconnect();
+  previewObserver = null;
 });
 </script>
 
