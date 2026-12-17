@@ -9,40 +9,91 @@
     <div class="cloud-modal-body">
       <div v-if="isLoadingPlans" class="cloud-loading">Loading plans...</div>
 
-      <div v-else class="plan-cards" :class="`plan-cards-${comparisonPlans.length}`">
-        <div v-for="plan in comparisonPlans" :key="plan.id" class="plan-card" :class="{ 'plan-card-current': plan.name === currentPlanName, 'plan-card-highlighted': isRecommended(plan) }">
+      <template v-else>
+        <div class="billing-toggle-row">
+          <div class="cloud-billing-tabs" role="tablist" aria-label="Billing interval">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="billingInterval === 'month'"
+              class="cloud-billing-tab"
+              :class="{ active: billingInterval === 'month' }"
+              @click="billingInterval = 'month'"
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="billingInterval === 'year'"
+              class="cloud-billing-tab"
+              :class="{ active: billingInterval === 'year' }"
+              @click="billingInterval = 'year'"
+            >
+              <span>Yearly</span>
+              <span class="billing-discount-badge">Save up to 25%</span>
+            </button>
+          </div>
+        </div>
 
-          <div class="plan-card-header">
-            <span class="plan-card-name">{{ formatPlanName(plan.name) }}</span>
+        <div class="plan-cards" :class="`plan-cards-${comparisonPlans.length}`">
+          <div v-for="plan in comparisonPlans" :key="plan.id" class="plan-card" :class="{ 'plan-card-current': isCurrentPlan(plan), 'plan-card-highlighted': isRecommended(plan) }">
             <span v-if="isRecommended(plan)" class="plan-badge">Recommended</span>
-          </div>
 
-          <div class="plan-card-price">
-            <template v-if="plan.price_cents > 0">
-              <span class="price-amount">${{ (plan.price_cents / 100) }}</span>
-              <span class="price-period">/mo</span>
-            </template>
-            <template v-else-if="plan.type === 'studio'">
-              <span class="price-amount">Custom</span>
-            </template>
-            <template v-else>
-              <span class="price-amount">Free</span>
-            </template>
-          </div>
+            <div class="plan-card-header">
+              <span class="plan-card-name">{{ formatPlanName(plan.name) }}</span>
+            </div>
 
-          <GeneralButton :class="{ 'plan-button-current': plan.name === currentPlanName }" :label="planButtonLabel(plan)" :colored="plan.name !== currentPlanName" :isActive="plan.name !== currentPlanName && !isChanging" :loading="isChanging && changingPlanId === plan.id" :fullWidth="true" :buttonFunction="() => selectPlan(plan)" />
+            <div class="plan-card-price-block">
+              <div class="plan-card-price">
+                <template v-if="plan.price_cents > 0">
+                  <span class="price-amount">${{ displayedMonthlyAmount(plan) }}</span>
+                  <span class="price-period">/mo</span>
+                  <span v-if="billingInterval === 'year' && plan.yearly_price_cents > 0" class="price-strike">${{ plan.price_cents / 100 }}</span>
+                </template>
+                <template v-else-if="plan.type === 'studio'">
+                  <span class="price-amount">Custom</span>
+                </template>
+                <template v-else>
+                  <span class="price-amount">Free</span>
+                </template>
+              </div>
+              <div class="plan-billing-subline">
+                <template v-if="plan.price_cents > 0 && billingInterval === 'year' && plan.yearly_price_cents > 0">
+                  <span>Billed ${{ plan.yearly_price_cents / 100 }}/yr</span>
+                  <span class="savings-pill">Save {{ savingsPercent(plan) }}%</span>
+                </template>
+                <template v-else-if="plan.price_cents > 0">
+                  <span>Billed monthly</span>
+                </template>
+                <template v-else-if="plan.type === 'individual'">
+                  <span>No credit card required</span>
+                </template>
+              </div>
+            </div>
 
-          <div class="plan-card-features">
-            <div class="plan-feature" v-for="feature in planCardFeatures(plan)" :key="feature.key" v-tooltip="feature.tooltip">
-              <img class="feature-icon small-icons" :src="getAppIcon(feature.icon)" alt="" aria-hidden="true" />
-              <span>
-                {{ feature.label }}
-                <StatusBadge v-if="feature.comingSoon" :text="$t('settings.comingSoon')" class="feature-coming-soon-badge" />
-              </span>
+            <GeneralButton :class="{ 'plan-button-current': isCurrentPlan(plan) }" :label="planButtonLabel(plan)" :colored="!isCurrentPlan(plan)" :isActive="!isCurrentPlan(plan) && !isChanging" :loading="isChanging && changingPlanId === plan.id" :fullWidth="true" :buttonFunction="() => selectPlan(plan)" />
+
+            <div class="plan-card-features">
+              <div class="plan-feature" v-for="feature in planCardFeatures(plan)" :key="feature.key" v-tooltip="feature.tooltip">
+                <img class="feature-icon small-icons" :src="getAppIcon(feature.icon)" alt="" aria-hidden="true" />
+                <span>
+                  {{ feature.label }}
+                  <StatusBadge v-if="feature.comingSoon" :text="$t('settings.comingSoon')" class="feature-coming-soon-badge" />
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+
+        <div v-if="storageAddonInfo" class="addon-callout">
+          <img class="feature-icon small-icons" :src="getAppIcon('drive')" alt="" aria-hidden="true" />
+          <span>
+            Need extra storage? Add <strong>+{{ formatStorage(storageAddonInfo.block_size_bytes) }}</strong> to any paid plan for
+            <strong>{{ addonPriceLabel }}</strong>.
+          </span>
+        </div>
+      </template>
 
       <section v-if="commonPlanFeatures.length" class="common-features">
         <h3 class="common-features-title">Every plan includes</h3>
@@ -99,6 +150,7 @@ const projectStore = useProjectStore();
 
 // refs
 const activeTab = ref('individual');
+const billingInterval = ref('month');
 const changingPlanId = ref(null);
 const isChanging = ref(false);
 const isLoadingPlans = ref(false);
@@ -190,6 +242,15 @@ const currentPlanName = computed(() => {
   return entitlementStore.plan;
 });
 
+// Returns the active billing interval ('month' or 'year') for the current context.
+const currentBillingInterval = computed(() => {
+  if (activeTab.value === 'studio' && isCloudStudio.value) {
+    const bundle = entitlementStore.studioEntitlements[projectStore.selectedStudio?.id];
+    return bundle?.billing_interval || 'month';
+  }
+  return entitlementStore.billingInterval || 'month';
+});
+
 // Returns plans filtered by the active tab category.
 const filteredPlans = computed(() => {
   const type = activeTab.value === 'individual' ? 'individual' : 'studio';
@@ -198,13 +259,30 @@ const filteredPlans = computed(() => {
     .sort((a, b) => a.display_order - b.display_order);
 });
 
+const isEnterprisePlanObj = (plan) => {
+  return plan?.name === 'enterprise' || plan?.name === 'studio_enterprise';
+};
+
 // Keeps enterprise as a dedicated section, matching the website pricing page.
 const comparisonPlans = computed(() => {
-  return filteredPlans.value.filter(plan => plan.name !== 'studio_enterprise');
+  return filteredPlans.value.filter(plan => !isEnterprisePlanObj(plan));
 });
 
 const enterprisePlan = computed(() => {
-  return filteredPlans.value.find(plan => plan.name === 'studio_enterprise') || null;
+  return filteredPlans.value.find(plan => isEnterprisePlanObj(plan)) || null;
+});
+
+const storageAddonInfo = computed(() => {
+  return entitlementStore.plans.find(plan => plan.storage_addon)?.storage_addon || null;
+});
+
+const addonPriceLabel = computed(() => {
+  const addon = storageAddonInfo.value;
+  if (!addon) return '';
+  if (billingInterval.value === 'year' && addon.yearly_price_cents > 0) {
+    return '$' + (addon.yearly_price_cents / 100) + '/yr';
+  }
+  return '$' + (addon.monthly_price_cents / 100) + '/mo';
 });
 
 // Returns whether the user can open the billing portal for the current context.
@@ -231,18 +309,41 @@ const formatStorage = (bytes) => {
   if (bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return Math.round(bytes / Math.pow(1024, i)) + ' ' + units[i];
+  const val = bytes / Math.pow(1024, i);
+  const formatted = i >= 4 && !Number.isInteger(val) ? Number(val.toFixed(1)) : Math.round(val);
+  return formatted + ' ' + units[i];
+};
+
+const displayedMonthlyAmount = (plan) => {
+  if (billingInterval.value === 'year' && plan.yearly_price_cents > 0) {
+    return Math.round(plan.yearly_price_cents / 100 / 12);
+  }
+  return plan.price_cents / 100;
+};
+
+const savingsPercent = (plan) => {
+  if (!plan.price_cents || !plan.yearly_price_cents) return 0;
+  const fullYear = plan.price_cents * 12;
+  return Math.round(((fullYear - plan.yearly_price_cents) / fullYear) * 100);
 };
 
 // Returns whether a plan is the recommended one.
 const isRecommended = (plan) => {
-  if (plan.type === 'individual') return plan.name === 'starter';
-  return plan.name === 'studio_cloud';
+  return plan.name === 'team';
+};
+
+const isCurrentPlan = (plan) => {
+  if (plan.name !== currentPlanName.value) return false;
+  if (!plan.price_cents) return true;
+  return currentBillingInterval.value === billingInterval.value;
 };
 
 // Returns the button label for a plan card.
 const planButtonLabel = (plan) => {
-  if (plan.name === currentPlanName.value) return 'Current Plan';
+  if (isCurrentPlan(plan)) return 'Current Plan';
+  if (plan.name === currentPlanName.value && plan.price_cents > 0) {
+    return billingInterval.value === 'year' ? 'Switch to Yearly' : 'Switch to Monthly';
+  }
   if (!plan.price_cents && plan.type === 'studio') return 'Contact Sales';
   const currentOrder = entitlementStore.plans.find(p => p.name === currentPlanName.value)?.display_order ?? 0;
   return plan.display_order > currentOrder ? 'Upgrade' : 'Downgrade';
@@ -358,7 +459,7 @@ const planCardFeatures = (plan) => {
 
 // Handles clicking a plan button to change plans.
 const selectPlan = async (plan) => {
-  if (plan.name === currentPlanName.value || isChanging.value) return;
+  if (isCurrentPlan(plan) || isChanging.value) return;
   if (!plan.price_cents && plan.type === 'studio') {
     Browser.OpenURL('https://www.clustta.com/contact');
     closeModal();
@@ -371,7 +472,7 @@ const selectPlan = async (plan) => {
 
   // Paid plans go through Stripe Checkout; free plan is a direct downgrade
   if (plan.price_cents > 0) {
-    const { checkoutUrl, subscriptionUpdated } = await entitlementStore.createCheckout(plan.id, studioId);
+    const { checkoutUrl, subscriptionUpdated } = await entitlementStore.createCheckout(plan.id, studioId, billingInterval.value);
     isChanging.value = false;
     changingPlanId.value = null;
     if (subscriptionUpdated) {
@@ -424,10 +525,11 @@ onMounted(async () => {
   }
   if (projectStore.isCloudHosted) {
     activeTab.value = 'studio';
-    entitlementStore.getStudioEntitlements(projectStore.selectedStudio.id);
+    await entitlementStore.getStudioEntitlements(projectStore.selectedStudio.id);
   } else if (entitlementStore.planType === 'studio') {
     activeTab.value = 'studio';
   }
+  billingInterval.value = currentBillingInterval.value === 'year' ? 'year' : 'month';
 });
 </script>
 
@@ -436,8 +538,8 @@ onMounted(async () => {
 
 .cloud-modal {
   max-width: 96%;
-  min-width: 600px;
-  width: 1200px;
+  min-width: 560px;
+  width: 720px;
   max-height: 86vh;
 }
 
@@ -501,9 +603,13 @@ onMounted(async () => {
 }
 
 .plan-cards-2 {
-  grid-template-columns: repeat(2, minmax(0, 280px));
-  max-width: 700px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 660px;
   margin: 0 auto;
+}
+
+.plan-cards-2 .plan-card {
+  max-width: none;
 }
 
 .plan-cards-4 {
@@ -514,7 +620,58 @@ onMounted(async () => {
   max-width: 260px;
 }
 
+.billing-toggle-row {
+  display: flex;
+  justify-content: center;
+}
+
+.cloud-billing-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background-color: var(--bg);
+  border-radius: var(--normal-radius);
+  padding: 4px;
+  outline: var(--transparent-line);
+  outline-offset: -1px;
+}
+
+.cloud-billing-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1.1rem;
+  border: none;
+  border-radius: var(--small-radius);
+  background: transparent;
+  color: var(--text);
+  opacity: 0.65;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, opacity 0.2s;
+}
+
+.cloud-billing-tab.active {
+  background-color: var(--surface-3);
+  opacity: 1;
+}
+
+.cloud-billing-tab:hover:not(.active) {
+  opacity: 0.9;
+}
+
+.billing-discount-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklch, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
 .plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -537,7 +694,7 @@ onMounted(async () => {
 }
 
 .plan-card-highlighted {
-  outline-color: var(--surface-4);
+  outline-color: var(--accent);
 }
 
 .plan-card-current {
@@ -557,18 +714,28 @@ onMounted(async () => {
 }
 
 .plan-badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
   font-size: 10px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--small-radius);
-  background-color: rgba(155, 89, 208, 0.14);
-  color: var(--grape);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.plan-card-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .plan-card-price {
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  gap: 4px;
 }
 
 .price-amount {
@@ -576,12 +743,56 @@ onMounted(async () => {
   font-size: 36px;
   font-weight: 700;
   color: var(--text);
+  line-height: 1.05;
 }
 
 .price-period {
   font-size: 16px;
   color: var(--text);
   opacity: 0.5;
+}
+
+.price-strike {
+  margin-left: 4px;
+  font-size: 15px;
+  color: var(--text);
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.plan-billing-subline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.savings-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklch, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.addon-callout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0.7rem 1rem;
+  border-radius: var(--normal-radius);
+  background-color: var(--surface-2);
+  outline: var(--transparent-line);
+  outline-offset: -1px;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0.85;
+  text-align: center;
 }
 
 .plan-card-features {
@@ -733,7 +944,8 @@ onMounted(async () => {
 }
 
 .plan-card :deep(.general-button) {
-  background-color: var(--grape);
+  background-color: var(--accent);
+  color: var(--accent-fg);
   border-radius: var(--normal-radius);
   width: 100%;
   height: 40px;
@@ -772,7 +984,7 @@ onMounted(async () => {
 }
 
 .plan-card :deep(.general-button:hover) {
-  background-color: hsl(270, 50%, 38%);
+  background-color: var(--accent-hover);
 }
 
 .plan-card :deep(.general-button.item-inactive:not(.plan-button-current)) {

@@ -37,10 +37,11 @@ export function ChangePlan(planId, studioId) {
  * CreateCheckout creates a Stripe Checkout Session and returns the checkout URL.
  * @param {string} planId
  * @param {string} studioId
+ * @param {string} billingInterval
  * @returns {$CancellablePromise<$models.CheckoutResult>}
  */
-export function CreateCheckout(planId, studioId) {
-    return $Call.ByID(2200075884, planId, studioId).then(/** @type {($result: any) => any} */(($result) => {
+export function CreateCheckout(planId, studioId, billingInterval) {
+    return $Call.ByID(2200075884, planId, studioId, billingInterval).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
     }));
 }

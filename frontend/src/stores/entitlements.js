@@ -66,6 +66,7 @@ export const useEntitlementStore = defineStore("entitlements", {
   state: () => ({
     plan: 'free',
     planType: 'individual',
+    billingInterval: 'month',
     status: 'active',
     accessStatus: 'active',
     currentPeriodEnd: null,
@@ -104,7 +105,7 @@ export const useEntitlementStore = defineStore("entitlements", {
       if (studio && studio.name !== 'Personal' && studio.id) {
         return this.studioEntitlements[studio.id] || { features: [], limits: this.limits, usage: this.usage };
       }
-      return { features: this.features, limits: this.limits, usage: this.usage };
+      return { billing_interval: this.billingInterval, features: this.features, limits: this.limits, usage: this.usage };
     },
     activeFeatures() { return this.activeBundle.features || []; },
     activeLimits() { return this.activeBundle.limits || this.limits; },
@@ -221,6 +222,7 @@ export const useEntitlementStore = defineStore("entitlements", {
       if (!bundle) return;
       this.plan = bundle.plan || 'free';
       this.planType = bundle.plan_type || 'individual';
+      this.billingInterval = bundle.billing_interval || 'month';
       this.status = bundle.status || 'active';
       this.accessStatus = bundle.access_status || 'active';
       this.currentPeriodEnd = bundle.current_period_end || null;
@@ -236,7 +238,7 @@ export const useEntitlementStore = defineStore("entitlements", {
     },
 
     // Applies a Stripe-accepted plan immediately while preserving current usage.
-    applyPlanLocally(planId, studioId = "") {
+    applyPlanLocally(planId, studioId = "", billingInterval = "month") {
       const plan = this.plans.find(candidate => candidate.id === planId);
       if (!plan) return "";
 
@@ -247,6 +249,7 @@ export const useEntitlementStore = defineStore("entitlements", {
           ...currentBundle,
           plan: plan.name,
           plan_type: plan.type,
+          billing_interval: billingInterval || currentBundle.billing_interval || 'month',
           cancel_at_period_end: false,
           limits: planLimits(plan, currentBundle.limits),
           features,
@@ -256,6 +259,7 @@ export const useEntitlementStore = defineStore("entitlements", {
 
       this.plan = plan.name;
       this.planType = plan.type;
+      this.billingInterval = billingInterval || this.billingInterval || 'month';
       this.cancelAtPeriodEnd = false;
       this.limits = planLimits(plan, this.limits);
       this.features = features;
@@ -330,6 +334,7 @@ export const useEntitlementStore = defineStore("entitlements", {
     reset() {
       this.plan = 'free';
       this.planType = 'individual';
+      this.billingInterval = 'month';
       this.status = 'active';
       this.accessStatus = 'active';
       this.currentPeriodEnd = null;
@@ -380,12 +385,12 @@ export const useEntitlementStore = defineStore("entitlements", {
     },
 
     // Creates a Stripe Checkout Session for upgrading to a paid plan.
-    async createCheckout(planId, studioId = '') {
+    async createCheckout(planId, studioId = '', billingInterval = 'month') {
       try {
-        const result = await EntitlementService.CreateCheckout(planId, studioId);
+        const result = await EntitlementService.CreateCheckout(planId, studioId, billingInterval);
         const subscriptionUpdated = result?.subscription_updated || false;
         if (subscriptionUpdated) {
-          const expectedPlan = this.applyPlanLocally(planId, studioId);
+          const expectedPlan = this.applyPlanLocally(planId, studioId, billingInterval);
           if (expectedPlan) {
             void this.reconcilePlan(expectedPlan, studioId);
           } else {

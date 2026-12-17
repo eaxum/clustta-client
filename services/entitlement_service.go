@@ -31,6 +31,7 @@ type EntitlementUsage struct {
 type EntitlementBundle struct {
 	Plan               string            `json:"plan"`
 	PlanType           string            `json:"plan_type"`
+	BillingInterval    string            `json:"billing_interval,omitempty"`
 	Status             string            `json:"status"`
 	AccessStatus       string            `json:"access_status"`
 	CurrentPeriodEnd   *int64            `json:"current_period_end,omitempty"`
@@ -115,23 +116,39 @@ func fetchEntitlements(url string) (EntitlementBundle, error) {
 	return bundle, nil
 }
 
+// PlanPriceSummary represents public billing pricing for a single interval.
+type PlanPriceSummary struct {
+	BillingInterval string `json:"billing_interval"`
+	PriceCents      int    `json:"price_cents"`
+}
+
+// StorageAddonPricing describes public storage add-on pricing across billing intervals.
+type StorageAddonPricing struct {
+	BlockSizeBytes    int64 `json:"block_size_bytes"`
+	MonthlyPriceCents int   `json:"monthly_price_cents"`
+	YearlyPriceCents  int   `json:"yearly_price_cents"`
+}
+
 // Plan represents a subscription plan from the server.
 type Plan struct {
-	Id                string   `json:"id"`
-	Name              string   `json:"name"`
-	Type              string   `json:"type"`
-	StorageBytes      int64    `json:"storage_bytes"`
-	MaxRemoteProjects int      `json:"max_remote_projects"`
-	MaxCollaborators  int      `json:"max_collaborators"`
-	AICreditsMonthly  int      `json:"ai_credits_monthly"`
-	HasSync           bool     `json:"has_sync"`
-	HasAI             bool     `json:"has_ai"`
-	HasCustomRoles    bool     `json:"has_custom_roles"`
-	HasIntegrations   bool     `json:"has_integrations"`
-	PriceCents        int      `json:"price_cents"`
-	DisplayOrder      int      `json:"display_order"`
-	IsActive          bool     `json:"is_active"`
-	FeatureKeys       []string `json:"feature_keys"`
+	Id                string               `json:"id"`
+	Name              string               `json:"name"`
+	Type              string               `json:"type"`
+	StorageBytes      int64                `json:"storage_bytes"`
+	MaxRemoteProjects int                  `json:"max_remote_projects"`
+	MaxCollaborators  int                  `json:"max_collaborators"`
+	AICreditsMonthly  int                  `json:"ai_credits_monthly"`
+	HasSync           bool                 `json:"has_sync"`
+	HasAI             bool                 `json:"has_ai"`
+	HasCustomRoles    bool                 `json:"has_custom_roles"`
+	HasIntegrations   bool                 `json:"has_integrations"`
+	PriceCents        int                  `json:"price_cents"`
+	YearlyPriceCents  int                  `json:"yearly_price_cents"`
+	Prices            []PlanPriceSummary   `json:"prices,omitempty"`
+	StorageAddon      *StorageAddonPricing `json:"storage_addon,omitempty"`
+	DisplayOrder      int                  `json:"display_order"`
+	IsActive          bool                 `json:"is_active"`
+	FeatureKeys       []string             `json:"feature_keys"`
 }
 
 // CheckoutResult describes whether Stripe Checkout is required for a plan change.
@@ -222,12 +239,15 @@ func (e *EntitlementService) ChangePlan(planId, studioId string) (EntitlementBun
 }
 
 // CreateCheckout creates a Stripe Checkout Session and returns the checkout URL.
-func (e *EntitlementService) CreateCheckout(planId, studioId string) (CheckoutResult, error) {
+func (e *EntitlementService) CreateCheckout(planId, studioId, billingInterval string) (CheckoutResult, error) {
 	url := constants.HOST + "/subscription/create-checkout"
 
 	body := map[string]string{"plan_id": planId}
 	if studioId != "" {
 		body["studio_id"] = studioId
+	}
+	if billingInterval != "" {
+		body["billing_interval"] = billingInterval
 	}
 	jsonBody, err := json.Marshal(body)
 	if err != nil {

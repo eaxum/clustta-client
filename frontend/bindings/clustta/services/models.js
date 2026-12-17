@@ -2139,6 +2139,13 @@ export class EntitlementBundle {
              */
             this["plan_type"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["billing_interval"] = undefined;
+        }
         if (!("status" in $$source)) {
             /**
              * @member
@@ -2233,22 +2240,22 @@ export class EntitlementBundle {
      * @returns {EntitlementBundle}
      */
     static createFrom($$source = {}) {
-        const $$createField10_0 = $$createType15;
-        const $$createField11_0 = $$createType16;
-        const $$createField12_0 = $$createType6;
+        const $$createField11_0 = $$createType15;
+        const $$createField12_0 = $$createType16;
         const $$createField13_0 = $$createType6;
+        const $$createField14_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("limits" in $$parsedSource) {
-            $$parsedSource["limits"] = $$createField10_0($$parsedSource["limits"]);
+            $$parsedSource["limits"] = $$createField11_0($$parsedSource["limits"]);
         }
         if ("usage" in $$parsedSource) {
-            $$parsedSource["usage"] = $$createField11_0($$parsedSource["usage"]);
+            $$parsedSource["usage"] = $$createField12_0($$parsedSource["usage"]);
         }
         if ("features" in $$parsedSource) {
-            $$parsedSource["features"] = $$createField12_0($$parsedSource["features"]);
+            $$parsedSource["features"] = $$createField13_0($$parsedSource["features"]);
         }
         if ("effective_features" in $$parsedSource) {
-            $$parsedSource["effective_features"] = $$createField13_0($$parsedSource["effective_features"]);
+            $$parsedSource["effective_features"] = $$createField14_0($$parsedSource["effective_features"]);
         }
         return new EntitlementBundle(/** @type {Partial<EntitlementBundle>} */($$parsedSource));
     }
@@ -3005,6 +3012,27 @@ export class Plan {
              */
             this["price_cents"] = 0;
         }
+        if (!("yearly_price_cents" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["yearly_price_cents"] = 0;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {PlanPriceSummary[] | undefined}
+             */
+            this["prices"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {StorageAddonPricing | null | undefined}
+             */
+            this["storage_addon"] = undefined;
+        }
         if (!("display_order" in $$source)) {
             /**
              * @member
@@ -3036,12 +3064,58 @@ export class Plan {
      * @returns {Plan}
      */
     static createFrom($$source = {}) {
-        const $$createField14_0 = $$createType6;
+        const $$createField13_0 = $$createType22;
+        const $$createField14_0 = $$createType24;
+        const $$createField17_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("prices" in $$parsedSource) {
+            $$parsedSource["prices"] = $$createField13_0($$parsedSource["prices"]);
+        }
+        if ("storage_addon" in $$parsedSource) {
+            $$parsedSource["storage_addon"] = $$createField14_0($$parsedSource["storage_addon"]);
+        }
         if ("feature_keys" in $$parsedSource) {
-            $$parsedSource["feature_keys"] = $$createField14_0($$parsedSource["feature_keys"]);
+            $$parsedSource["feature_keys"] = $$createField17_0($$parsedSource["feature_keys"]);
         }
         return new Plan(/** @type {Partial<Plan>} */($$parsedSource));
+    }
+}
+
+/**
+ * PlanPriceSummary represents public billing pricing for a single interval.
+ */
+export class PlanPriceSummary {
+    /**
+     * Creates a new PlanPriceSummary instance.
+     * @param {Partial<PlanPriceSummary>} [$$source = {}] - The source object to create the PlanPriceSummary.
+     */
+    constructor($$source = {}) {
+        if (!("billing_interval" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["billing_interval"] = "";
+        }
+        if (!("price_cents" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["price_cents"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PlanPriceSummary instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {PlanPriceSummary}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PlanPriceSummary(/** @type {Partial<PlanPriceSummary>} */($$parsedSource));
     }
 }
 
@@ -3589,6 +3663,51 @@ export class SkillData {
 }
 
 /**
+ * StorageAddonPricing describes public storage add-on pricing across billing intervals.
+ */
+export class StorageAddonPricing {
+    /**
+     * Creates a new StorageAddonPricing instance.
+     * @param {Partial<StorageAddonPricing>} [$$source = {}] - The source object to create the StorageAddonPricing.
+     */
+    constructor($$source = {}) {
+        if (!("block_size_bytes" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["block_size_bytes"] = 0;
+        }
+        if (!("monthly_price_cents" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["monthly_price_cents"] = 0;
+        }
+        if (!("yearly_price_cents" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["yearly_price_cents"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StorageAddonPricing instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StorageAddonPricing}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StorageAddonPricing(/** @type {Partial<StorageAddonPricing>} */($$parsedSource));
+    }
+}
+
+/**
  * SystemInfo contains detailed system information.
  */
 export class SystemInfo {
@@ -4063,11 +4182,11 @@ export class UserProfile {
      * @returns {UserProfile}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType22;
-        const $$createField9_0 = $$createType22;
-        const $$createField25_0 = $$createType24;
-        const $$createField26_0 = $$createType26;
-        const $$createField27_0 = $$createType28;
+        const $$createField8_0 = $$createType26;
+        const $$createField9_0 = $$createType26;
+        const $$createField25_0 = $$createType28;
+        const $$createField26_0 = $$createType30;
+        const $$createField27_0 = $$createType32;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("country_id" in $$parsedSource) {
             $$parsedSource["country_id"] = $$createField8_0($$parsedSource["country_id"]);
@@ -4275,11 +4394,15 @@ const $$createType17 = ExportColumn.createFrom;
 const $$createType18 = $Create.Array($$createType17);
 const $$createType19 = $Create.Map($Create.Any, $Create.Any);
 const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = NullString.createFrom;
-const $$createType22 = $Create.Nullable($$createType21);
-const $$createType23 = UserTool.createFrom;
-const $$createType24 = $Create.Array($$createType23);
-const $$createType25 = UserSkill.createFrom;
-const $$createType26 = $Create.Array($$createType25);
-const $$createType27 = UserStudio.createFrom;
+const $$createType21 = PlanPriceSummary.createFrom;
+const $$createType22 = $Create.Array($$createType21);
+const $$createType23 = StorageAddonPricing.createFrom;
+const $$createType24 = $Create.Nullable($$createType23);
+const $$createType25 = NullString.createFrom;
+const $$createType26 = $Create.Nullable($$createType25);
+const $$createType27 = UserTool.createFrom;
 const $$createType28 = $Create.Array($$createType27);
+const $$createType29 = UserSkill.createFrom;
+const $$createType30 = $Create.Array($$createType29);
+const $$createType31 = UserStudio.createFrom;
+const $$createType32 = $Create.Array($$createType31);

@@ -14,7 +14,31 @@
       <div v-if="isLoadingPlans" class="plan-loading">Loading plans...</div>
 
       <div v-else class="plan-select-container">
-        <div class="plan-select-label">Select a plan</div>
+        <div class="plan-select-header">
+          <div class="plan-select-label">Select a plan</div>
+          <div class="billing-toggle" role="tablist" aria-label="Billing interval">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="billingInterval === 'month'"
+              class="billing-toggle-btn"
+              :class="{ active: billingInterval === 'month' }"
+              @click="billingInterval = 'month'"
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="billingInterval === 'year'"
+              class="billing-toggle-btn"
+              :class="{ active: billingInterval === 'year' }"
+              @click="billingInterval = 'year'"
+            >
+              Yearly (Save 24%)
+            </button>
+          </div>
+        </div>
 
         <OptionCard v-for="plan in studioPlans" :key="plan.id" :title="formatPlanName(plan.name)" :description="planDescription(plan)" :selectable="true" :selected="selectedPlanId === plan.id" @select="selectedPlanId = plan.id" />
       </div>
@@ -65,6 +89,7 @@ const title = t('modals.newStudio');
 const restrictedNames = ['clustta', 'eaxum', 'pixar', 'disney', 'dreamworks'];
 
 // refs
+const billingInterval = ref('month');
 const checkingStudioNameAvailability = ref(false);
 const isAwaitingResponse = ref(false);
 const isLoadingPlans = ref(false);
@@ -168,7 +193,7 @@ const createStudioAndCheckout = async () => {
     await projectStore.loadStudios();
 
     // Redirect to Stripe Checkout for the selected plan
-    const { checkoutUrl } = await entitlementStore.createCheckout(plan.id, studioId);
+    const { checkoutUrl } = await entitlementStore.createCheckout(plan.id, studioId, billingInterval.value);
     if (checkoutUrl) {
       Browser.OpenURL(checkoutUrl);
       notificationStore.addNotification('Checkout', 'Complete your payment in the browser. Your studio will be activated once payment is confirmed.', 'success', false);
@@ -203,7 +228,11 @@ const cancel = () => {
 // Returns a short description with price for the plan card.
 const planDescription = (plan) => {
   if (!plan.price_cents) return 'Custom infrastructure - contact us for pricing';
-  const price = '$' + (plan.price_cents / 100) + '/mo';
+  let price = '$' + (plan.price_cents / 100) + '/mo';
+  if (billingInterval.value === 'year' && plan.yearly_price_cents > 0) {
+    const monthlyEq = Math.round(plan.yearly_price_cents / 100 / 12);
+    price = '$' + monthlyEq + '/mo (billed $' + (plan.yearly_price_cents / 100) + '/yr)';
+  }
   const storage = formatStorage(plan.storage_bytes) + ' storage';
   const seats = plan.max_collaborators === -1 ? 'Unlimited seats' : plan.max_collaborators + ' seats';
   return price + ' · ' + storage + ' · ' + seats;
@@ -214,7 +243,9 @@ const formatStorage = (bytes) => {
   if (bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return Math.round(bytes / Math.pow(1024, i)) + ' ' + units[i];
+  const val = bytes / Math.pow(1024, i);
+  const formatted = i >= 4 && !Number.isInteger(val) ? Number(val.toFixed(1)) : Math.round(val);
+  return formatted + ' ' + units[i];
 };
 
 // watchers
@@ -297,11 +328,45 @@ onMounted(async () => {
   width: 100%;
 }
 
+.plan-select-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .plan-select-label {
   font-size: 0.85rem;
   color: var(--text);
   opacity: 0.6;
   font-weight: 300;
+}
+
+.billing-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--small-radius);
+  background-color: var(--bg);
+  outline: var(--transparent-line);
+  outline-offset: -1px;
+}
+
+.billing-toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  opacity: 0.65;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.billing-toggle-btn.active {
+  background-color: var(--surface-3);
+  opacity: 1;
 }
 
 
