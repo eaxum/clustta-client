@@ -215,9 +215,22 @@ func loadLocalPersonalContributions(year int) (map[string]int, int) {
 		}
 		var rows []dayRow
 		queryErr := db.Select(&rows, `
-			SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS cnt
-			FROM checkpoint
-			WHERE trashed = 0 AND substr(created_at, 1, 4) = ? AND length(created_at) >= 10
+			SELECT day, COUNT(*) AS cnt
+			FROM (
+				SELECT
+					CASE
+						WHEN typeof(created_at) IN ('integer', 'real') THEN strftime('%Y-%m-%d', created_at, 'unixepoch')
+						ELSE substr(created_at, 1, 10)
+					END AS day
+				FROM asset_checkpoint
+				WHERE trashed = 0
+					AND created_at IS NOT NULL
+					AND (
+						(typeof(created_at) IN ('integer', 'real') AND created_at > 0)
+						OR length(created_at) >= 10
+					)
+			)
+			WHERE substr(day, 1, 4) = ?
 			GROUP BY day
 		`, yearPrefix)
 		_ = db.Close()
