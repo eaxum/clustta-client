@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 export const useDesktopModalStore = defineStore("desktopModals", {
   state: () => ({
     editCheckpoint: null,
+    notificationChannel: null,
     modalStates: {
       popUpModal: false,
       shareModal: false,
@@ -103,6 +104,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       assetTypeMappingModal: false,
       statusMappingModal: false,
       studioIntegrationConfigModal: false,
+      notificationChannelModal: false,
 
       // squash
       squashModal: false,
@@ -161,6 +163,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       this.modalMaskVisible = false;
       this.createCollectionParentId = "";
       this.authenticationProvider = null;
+      this.notificationChannel = null;
     },
     isAnyModalActive() {
       return Object.values(this.modalStates).some((isVisible) => isVisible);
@@ -191,6 +194,14 @@ export const useDesktopModalStore = defineStore("desktopModals", {
     closeCreateCollectionModal() {
       this.setModalVisibility("createCollectionModal", false);
       this.createCollectionParentId = "";
+    },
+    openNotificationChannelModal(channelItem) {
+      this.notificationChannel = channelItem ? { ...channelItem } : null;
+      this.setModalVisibility("notificationChannelModal", true);
+    },
+    closeNotificationChannelModal() {
+      this.setModalVisibility("notificationChannelModal", false);
+      this.notificationChannel = null;
     },
   },
 });

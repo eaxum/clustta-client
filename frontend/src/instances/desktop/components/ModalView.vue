@@ -93,6 +93,7 @@ import IntegrationAuthModal from '@/instances/desktop/modals/IntegrationAuthModa
 import IntegrationLinkModal from '@/instances/desktop/modals/IntegrationLinkModal.vue';
 import IntegrationSyncModal from '@/instances/desktop/modals/IntegrationSyncModal.vue';
 import StudioIntegrationConfigModal from '@/instances/desktop/modals/StudioIntegrationConfigModal.vue';
+import NotificationChannelModal from '@/instances/desktop/modals/NotificationChannelModal.vue';
 import SquashModal from '@/instances/desktop/modals/SquashModal.vue';
 import AssetTypeMappingModal from '@/instances/desktop/modals/AssetTypeMappingModal.vue';
 import StatusMappingModal from '@/instances/desktop/modals/StatusMappingModal.vue';
@@ -210,6 +211,7 @@ const modalComponents = {
   integrationLinkModal: IntegrationLinkModal,
   integrationSyncModal: IntegrationSyncModal,
   studioIntegrationConfigModal: StudioIntegrationConfigModal,
+  notificationChannelModal: NotificationChannelModal,
   squashModal: SquashModal,
   assetTypeMappingModal: AssetTypeMappingModal,
   statusMappingModal: StatusMappingModal,
@@ -262,11 +264,21 @@ const handleClickOutside = (event) => {
 };
 
 // lifecycle hooks
+let clickOutsideListenerTimer = null;
+
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside);
+  // Defer listener registration past the click event that mounted the modal.
+  clickOutsideListenerTimer = setTimeout(() => {
+    clickOutsideListenerTimer = null;
+    document.addEventListener('click', handleClickOutside);
+  }, 0);
 });
 
 onBeforeUnmount(() => {
+  if (clickOutsideListenerTimer !== null) {
+    clearTimeout(clickOutsideListenerTimer);
+    clickOutsideListenerTimer = null;
+  }
   document.removeEventListener('click', handleClickOutside);
 });
 </script>

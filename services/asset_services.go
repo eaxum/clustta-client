@@ -1904,7 +1904,7 @@ func (t *AssetService) ResolveDependencyBuildPlanWithActivity(projectPath, asset
 		ProjectURI:  projectPath,
 		ProjectName: projectName,
 		Kind:        "build-plan",
-		Title:       "Planning dependency build",
+		Title:       "Preparing dependencies",
 		Assets: []activity.Asset{{
 			ID:             asset.Id,
 			Name:           asset.Name,

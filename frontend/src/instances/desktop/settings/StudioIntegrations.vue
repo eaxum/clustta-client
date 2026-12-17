@@ -10,27 +10,30 @@
           </template>
 
           <template #action="{ item }">
-            <ActionButton
-              v-if="viewFor(item.id)?.configured"
-              :icon="getAppIcon('trash')"
-              :label="$t('common.delete')"
-              :showLabel="true"
-              :buttonFunction="() => onDelete(item.id)"
-              useDanger
-              useOutline
-              v-stop-propagation
-            />
-            <div v-if="viewFor(item.id)?.configured" v-stop-propagation>
-              <ToggleSwitch
-                :switchValueProp="viewFor(item.id)?.enabled"
-                @click="toggleEnabled(item.id)"
-              />
+            <div class="integration-actions">
+              <div class="integration-hover-actions" :class="{ 'always-visible': !viewFor(item.id)?.configured }">
+                <ActionButton
+                  :icon="getAppIcon('cog')"
+                  :label="$t('common.configure')"
+                  :buttonFunction="() => openIntegration(item.id)"
+                  v-stop-propagation
+                />
+                <ActionButton
+                  v-if="viewFor(item.id)?.configured"
+                  :icon="getAppIcon('trash')"
+                  :label="$t('common.delete')"
+                  :buttonFunction="() => onDelete(item.id)"
+                  useDanger
+                  v-stop-propagation
+                />
+              </div>
+              <div v-if="viewFor(item.id)?.configured" v-stop-propagation>
+                <ToggleSwitch
+                  :switchValueProp="viewFor(item.id)?.enabled"
+                  @click="toggleEnabled(item.id)"
+                />
+              </div>
             </div>
-            <ActionButton
-              :label="$t('common.configure')"
-              :showIcon="false"
-              :buttonFunction="() => openIntegration(item.id)"
-            />
           </template>
 
           <div v-if="studioIntegrationItems.length === 0" class="empty-state">
@@ -67,14 +70,46 @@ const trayStates = useTrayStates();
 const { t } = useI18n();
 
 // refs
-const SUPPORTED_STUDIO_INTEGRATIONS = ['kitsu'];
+const SUPPORTED_STUDIO_INTEGRATIONS = ['kitsu', 'discord', 'slack', 'email'];
+
+const BUILTIN_EXTENSION_DEFS = {
+  discord: {
+    id: 'discord',
+    icon: 'megaphone',
+    nameKey: 'settings.discordIntegrationName',
+    descKey: 'settings.discordIntegrationDescription',
+  },
+  slack: {
+    id: 'slack',
+    icon: 'bell',
+    nameKey: 'settings.slackIntegrationName',
+    descKey: 'settings.slackIntegrationDescription',
+  },
+  email: {
+    id: 'email',
+    icon: 'mail',
+    nameKey: 'settings.emailIntegrationName',
+    descKey: 'settings.emailIntegrationDescription',
+  },
+};
 
 // computed
 const studioId = computed(() => projectStore.selectedStudio?.id || '');
 
 const studioIntegrations = computed(() => {
   return SUPPORTED_STUDIO_INTEGRATIONS
-    .map((id) => integrationStore.getIntegration(id))
+    .map((id) => {
+      const registered = integrationStore.getIntegration(id);
+      if (registered) return registered;
+      const ext = BUILTIN_EXTENSION_DEFS[id];
+      if (!ext) return null;
+      return {
+        id: ext.id,
+        icon: ext.icon,
+        name: t(ext.nameKey),
+        description: t(ext.descKey),
+      };
+    })
     .filter((i) => !!i);
 });
 const studioIntegrationItems = computed(() => {
@@ -98,7 +133,7 @@ const statusLabel = (id) => {
   const v = viewFor(id);
   if (!v?.configured) return t('settings.statusNotConfigured');
   if (v.last_error) return t('settings.statusError');
-  return v.status === 'running' ? t('settings.statusRunning') : t('settings.statusStopped');
+  return (v.status === 'running' || v.status === 'active') ? t('settings.statusRunning') : t('settings.statusStopped');
 };
 
 // Returns the descriptive body line for an integration row.
@@ -222,5 +257,29 @@ onMounted(async () => {
   color: var(--white-half);
   font-size: .85rem;
   text-align: center;
+}
+
+.integration-actions,
+.integration-hover-actions {
+  display: flex;
+  align-items: center;
+}
+
+.integration-actions {
+  gap: .75rem;
+}
+
+.integration-hover-actions {
+  gap: .35rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration-fast) ease-in-out;
+}
+
+.integration-hover-actions.always-visible,
+:deep(.settings-card-item:hover) .integration-hover-actions,
+.integration-hover-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
 }
 </style>

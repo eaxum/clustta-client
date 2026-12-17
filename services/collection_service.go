@@ -2137,7 +2137,7 @@ func (e *CollectionService) processTrackedCollectionForOutdated(tx *sqlx.Tx, col
 // checkpoint chunks first when they are not available locally.
 // Supports cancellation and sends progress updates via application events.
 func (e *CollectionService) Fetch(projectPath, remoteUrl, collectionIds, userId string) (FetchResult, error) {
-	action, err := beginTransfer(context.Background(), projectPath, "fetch", "Fetching collections")
+	action, err := beginTransfer(context.Background(), projectPath, "fetch", "Downloading collections")
 	if err != nil {
 		return FetchResult{}, err
 	}

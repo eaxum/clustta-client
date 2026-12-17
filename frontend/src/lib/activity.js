@@ -57,9 +57,19 @@ export function progressBarTransfer(progress) {
   };
 }
 
+const PRESERVED_ACTIVITY_TITLES = new Set([
+  'Downloading with dependencies',
+  'Download with dependencies',
+  'Downloading collections',
+  'Fetching collections',
+]);
+
 export function activityDisplayName(operation) {
-  if (['Fetching assets', 'Downloading checkpoint'].includes(operation.title)) {
+  if (['Downloading assets', 'Fetching assets', 'Downloading checkpoint'].includes(operation.title)) {
     return sentenceCase(operation.assets.map((asset) => `${asset.name}${asset.extension || ''}`).join(', ') || operation.title);
+  }
+  if (PRESERVED_ACTIVITY_TITLES.has(operation.title)) {
+    return sentenceCase(operation.title);
   }
   return sentenceCase(operation.title.replace(/^(Fetching|Downloading) /, ''));
 }
@@ -135,4 +145,26 @@ export function isTransferPending(projects, projectUri, item) {
   if (item.type === 'asset') return pending.assets.has(item.id);
   if (item.type !== 'collection') return false;
   return pending.collections.has(item.id) || pending.paths.has(normalizePath(item.collection_path));
+}
+
+export function consolidateActivityActors(items) {
+  const byActor = new Map();
+  for (const item of items || []) {
+    if (!item) continue;
+    const key = item.actor_id || item.actor_name || item.id || 'unknown';
+    const existing = byActor.get(key);
+    if (existing) {
+      existing.count += 1;
+      continue;
+    }
+    byActor.set(key, {
+      key,
+      actor_id: item.actor_id || '',
+      actor_name: item.actor_name || '',
+      count: 1,
+      latestSummary: item.summary || '',
+      latestCreatedAt: item.created_at || '',
+    });
+  }
+  return Array.from(byActor.values());
 }

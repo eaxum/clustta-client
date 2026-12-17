@@ -11,6 +11,18 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
+ * ConfirmChannelVerification validates the 6-digit verification code for Discord/Slack.
+ * @param {string} channel
+ * @param {string} code
+ * @returns {$CancellablePromise<$models.NotificationChannelPref>}
+ */
+export function ConfirmChannelVerification(channel, code) {
+    return $Call.ByID(438343823, channel, code).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * GetActivity fetches recent cross-project activity items for the current user.
  * @param {number} limit
  * @param {string} studioId
@@ -18,18 +30,40 @@ import * as $models from "./models.js";
  */
 export function GetActivity(limit, studioId) {
     return $Call.ByID(703058340, limit, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
 /**
- * GetContributions fetches daily contribution counts for a given year.
+ * GetAssetSubscription returns watch/mute state for an asset.
+ * @param {string} projectId
+ * @param {string} assetId
+ * @returns {$CancellablePromise<$models.AssetSubscriptionState>}
+ */
+export function GetAssetSubscription(projectId, assetId) {
+    return $Call.ByID(2739534550, projectId, assetId).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * GetContributions fetches daily contribution counts for a given year across Cloud, reachable Private studios, and Personal .clst projects.
  * @param {number} year
  * @returns {$CancellablePromise<$models.DashboardContributions>}
  */
 export function GetContributions(year) {
     return $Call.ByID(3756490988, year).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType4($result);
+    }));
+}
+
+/**
+ * GetNotificationChannels fetches notification channel preferences for the active account.
+ * @returns {$CancellablePromise<$models.NotificationChannelPref[]>}
+ */
+export function GetNotificationChannels() {
+    return $Call.ByID(432397838).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType5($result);
     }));
 }
 
@@ -41,8 +75,17 @@ export function GetContributions(year) {
  */
 export function GetNotifications(unreadOnly, limit) {
     return $Call.ByID(468468919, unreadOnly, limit).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType6($result);
     }));
+}
+
+/**
+ * GetUserPhoto fetches a user's avatar photo as a data URI, or empty string if unset.
+ * @param {string} userId
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetUserPhoto(userId) {
+    return $Call.ByID(3933239138, userId);
 }
 
 /**
@@ -62,8 +105,50 @@ export function MarkNotificationRead(id) {
     return $Call.ByID(2968877373, id);
 }
 
+/**
+ * RequestChannelVerification sends a 6-digit Studio Bot verification DM to the user's handle.
+ * @param {string} channel
+ * @param {string} handle
+ * @param {string} studioId
+ * @returns {$CancellablePromise<void>}
+ */
+export function RequestChannelVerification(channel, handle, studioId) {
+    return $Call.ByID(2175020664, channel, handle, studioId);
+}
+
+/**
+ * SaveNotificationChannel updates a user's channel preference (handle, enabled, event mask).
+ * @param {string} channel
+ * @param {string} handle
+ * @param {boolean} enabled
+ * @param {string} eventMask
+ * @returns {$CancellablePromise<$models.NotificationChannelPref>}
+ */
+export function SaveNotificationChannel(channel, handle, enabled, eventMask) {
+    return $Call.ByID(2757219060, channel, handle, enabled, eventMask).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetAssetSubscription creates, updates, or removes an asset watch/mute override.
+ * @param {string} projectId
+ * @param {string} assetId
+ * @param {boolean} subscribed
+ * @param {boolean} muted
+ * @returns {$CancellablePromise<$models.AssetSubscriptionState>}
+ */
+export function SetAssetSubscription(projectId, assetId, subscribed, muted) {
+    return $Call.ByID(881262178, projectId, assetId, subscribed, muted).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
 // Private type creation functions
-const $$createType0 = $models.DashboardActivityItem.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $models.DashboardContributions.createFrom;
-const $$createType3 = $models.DashboardNotificationsResponse.createFrom;
+const $$createType0 = $models.NotificationChannelPref.createFrom;
+const $$createType1 = $models.DashboardActivityItem.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = $models.AssetSubscriptionState.createFrom;
+const $$createType4 = $models.DashboardContributions.createFrom;
+const $$createType5 = $Create.Array($$createType0);
+const $$createType6 = $models.DashboardNotificationsResponse.createFrom;

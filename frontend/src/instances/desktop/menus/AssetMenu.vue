@@ -75,6 +75,10 @@
 
     <span v-if="canDeleteAsset || !isNotOnDisk" class="menu-divider"></span>
 
+    <!-- Watch / Unwatch Asset -->
+    <ActionButton v-if="isRemoteProject && asset?.id" :icon="getAppIcon(isAssetWatched ? 'eye' : 'eye-cancel')" :isActive="isAssetWatched" :showLabel="true" :fullWidth="true"
+      :label="isAssetWatched ? $t('menus.unwatch') : $t('menus.watch')" :buttonFunction="toggleWatchAsset" />
+
     <!-- Free space -->
     <ActionButton :icon="getAppIcon('star')" :isActive="isAssetFavorited" :showLabel="true" :fullWidth="true"
       :label="isAssetFavorited ? $t('menus.unfavorite') : $t('menus.favorite')" :buttonFunction="toggleFavoriteAsset" />
@@ -107,7 +111,7 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import { useRevealLabel } from '@/composables/useRevealLabel';
 
 // services
-import { AssetService, CheckpointService, FSService, SyncService } from "@/services";
+import { AssetService, CheckpointService, DashboardService, FSService, SyncService } from "@/services";
 // stores
 import { useAssetStore } from '@/stores/assets';
 import { useCollectionStore } from '@/stores/collections';
@@ -148,6 +152,7 @@ const { showLabel } = useRevealLabel();
 // refs
 const popUpMenu = ref(null);
 const canOpenInCodeEditor = ref(false);
+const isAssetWatched = ref(false);
 
 // props
 const props = defineProps({
@@ -245,6 +250,39 @@ const toggleFavoriteAsset = async () => {
     local_path: item.pointer || item.file_path || '',
     remote_uri: project?.uri || '',
   });
+  menu.hideContextMenu();
+};
+
+const loadAssetWatchState = async () => {
+  const projectId = projectStore.activeProject?.id || '';
+  const assetId = asset.value?.id || '';
+  if (!isRemoteProject.value || !projectId || !assetId) {
+    isAssetWatched.value = false;
+    return;
+  }
+  try {
+    const sub = await DashboardService.GetAssetSubscription(projectId, assetId);
+    const assigned = asset.value?.assignee_id && asset.value.assignee_id === userStore.user?.id;
+    isAssetWatched.value = Boolean(sub?.subscribed || (assigned && !sub?.muted));
+  } catch {
+    isAssetWatched.value = false;
+  }
+};
+
+const toggleWatchAsset = async () => {
+  const projectId = projectStore.activeProject?.id || '';
+  const assetId = asset.value?.id || '';
+  if (!projectId || !assetId) return;
+  const nextSubscribed = !isAssetWatched.value;
+  const assigned = asset.value?.assignee_id && asset.value.assignee_id === userStore.user?.id;
+  const muted = !nextSubscribed && Boolean(assigned);
+  isAssetWatched.value = nextSubscribed;
+  try {
+    await DashboardService.SetAssetSubscription(projectId, assetId, nextSubscribed, muted);
+  } catch (error) {
+    isAssetWatched.value = !nextSubscribed;
+    notificationStore.errorNotification(t('common.error'), error);
+  }
   menu.hideContextMenu();
 };
 
@@ -613,6 +651,7 @@ const revealInExplorer = async () => {
 onMounted(async () => {
   menu.popUpMenuWidth = popUpMenu.value.getBoundingClientRect().width;
   menu.popUpMenu = popUpMenu.value;
+  loadAssetWatchState();
   const selectedAsset = assetStore.selectedAsset;
   const filePath = selectedAsset?.pointer || selectedAsset?.file_path;
   if (!filePath || !await FSService.Exists(filePath)) return;

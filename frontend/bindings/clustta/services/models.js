@@ -549,6 +549,69 @@ export class AssetStateItem {
     }
 }
 
+export class AssetSubscriptionState {
+    /**
+     * Creates a new AssetSubscriptionState instance.
+     * @param {Partial<AssetSubscriptionState>} [$$source = {}] - The source object to create the AssetSubscriptionState.
+     */
+    constructor($$source = {}) {
+        if (!("project_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_id"] = "";
+        }
+        if (!("asset_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["asset_id"] = "";
+        }
+        if (!("user_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["user_id"] = "";
+        }
+        if (!("subscribed" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["subscribed"] = false;
+        }
+        if (!("muted" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["muted"] = false;
+        }
+        if (!("created_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AssetSubscriptionState instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AssetSubscriptionState}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AssetSubscriptionState(/** @type {Partial<AssetSubscriptionState>} */($$parsedSource));
+    }
+}
+
 export class AssetsStates {
     /**
      * Creates a new AssetsStates instance.
@@ -1570,6 +1633,20 @@ export class DashboardActivityItem {
              * @type {string}
              */
             this["project_name"] = "";
+        }
+        if (!("asset_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["asset_id"] = "";
+        }
+        if (!("checkpoint_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["checkpoint_id"] = "";
         }
         if (!("actor_id" in $$source)) {
             /**
@@ -2878,6 +2955,76 @@ export class MetadataUpdateResult {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new MetadataUpdateResult(/** @type {Partial<MetadataUpdateResult>} */($$parsedSource));
+    }
+}
+
+export class NotificationChannelPref {
+    /**
+     * Creates a new NotificationChannelPref instance.
+     * @param {Partial<NotificationChannelPref>} [$$source = {}] - The source object to create the NotificationChannelPref.
+     */
+    constructor($$source = {}) {
+        if (!("user_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["user_id"] = "";
+        }
+        if (!("channel" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["channel"] = "";
+        }
+        if (!("external_handle" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["external_handle"] = "";
+        }
+        if (!("verified" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["verified"] = false;
+        }
+        if (!("enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["enabled"] = false;
+        }
+        if (!("event_mask" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["event_mask"] = "";
+        }
+        if (!("updated_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["updated_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new NotificationChannelPref instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {NotificationChannelPref}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new NotificationChannelPref(/** @type {Partial<NotificationChannelPref>} */($$parsedSource));
     }
 }
 

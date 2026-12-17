@@ -1178,7 +1178,7 @@ func (c *CheckpointService) revert(ctx context.Context, projectPath, remoteUrl s
 	if err := ctx.Err(); err != nil {
 		return FetchResult{}, err
 	}
-	action, err := beginTransfer(ctx, projectPath, "fetch", "Fetching assets")
+	action, err := beginTransfer(ctx, projectPath, "fetch", "Downloading assets")
 	if err != nil {
 		return FetchResult{}, err
 	}
@@ -1389,7 +1389,7 @@ func ExecuteDependencyBuildPlanContext(
 	if err := ctx.Err(); err != nil {
 		return models.DependencyBuildResult{}, err
 	}
-	action, err := beginTransfer(ctx, projectPath, "build", "Download with dependencies")
+	action, err := beginTransfer(ctx, projectPath, "build", "Downloading with dependencies")
 	if err != nil {
 		return models.DependencyBuildResult{}, err
 	}

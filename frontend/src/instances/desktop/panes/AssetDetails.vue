@@ -13,7 +13,7 @@
       </div>
 
       <div class="pane-parameter-section">
-        <div class="action-bar" v-if="canEditAssetDetails">
+        <div class="action-bar" v-if="canEditAssetDetails || (isRemoteProject && contextAsset?.id)">
 
           <div v-if="canUpdateAsset" class="action-bar-section">
             <ActionButton :isInactive="true" :icon="getAppIcon('file-plus')" :label="$t('panes.type')" />
@@ -34,9 +34,19 @@
               @click="toggleIsTask" :switchValueProp="!contextAsset.is_resource" />
           </div>
 
+          <div v-if="isRemoteProject && contextAsset?.id" class="action-bar-section">
+            <ActionButton
+              :icon="getAppIcon(isAssetWatched ? 'eye' : 'eye-cancel')"
+              :label="isAssetWatched ? $t('menus.unwatch') : $t('menus.watch')"
+              :showLabel="true"
+              :isActive="isAssetWatched"
+              :buttonFunction="toggleWatchAsset"
+            />
+          </div>
+
         </div>
 
-        <span v-if="canEditAssetDetails" class="menu-divider"></span>
+        <span v-if="canEditAssetDetails || (isRemoteProject && contextAsset?.id)" class="menu-divider"></span>
 
         <div class="asset-details">
           <div v-if="latestCheckpoint?.source_checkpoint_id" class="pane-parameter-detail">
@@ -233,7 +243,7 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 
 // services
-import { AssetService, CheckpointService, IntegrationService } from "@/services";
+import { AssetService, CheckpointService, DashboardService, IntegrationService } from "@/services";
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
@@ -281,6 +291,45 @@ const showTagInput = ref(false);
 const tagInputValue = ref('');
 const tagInput = ref(null);
 const isUnassigning = ref(false);
+const isAssetWatched = ref(false);
+
+const isRemoteProject = computed(() => {
+  const studio = projectStore.selectedStudio;
+  if (studio?.name && studio.name !== 'Personal') return true;
+  return Boolean(projectStore.activeProject?.has_remote);
+});
+
+const loadAssetWatchState = async () => {
+  const projectId = projectStore.activeProject?.id || '';
+  const assetId = contextAsset.value?.id || '';
+  if (!isRemoteProject.value || !projectId || !assetId) {
+    isAssetWatched.value = false;
+    return;
+  }
+  try {
+    const sub = await DashboardService.GetAssetSubscription(projectId, assetId);
+    const assigned = contextAsset.value?.assignee_id && contextAsset.value.assignee_id === userStore.user?.id;
+    isAssetWatched.value = Boolean(sub?.subscribed || (assigned && !sub?.muted));
+  } catch {
+    isAssetWatched.value = false;
+  }
+};
+
+const toggleWatchAsset = async () => {
+  const projectId = projectStore.activeProject?.id || '';
+  const assetId = contextAsset.value?.id || '';
+  if (!projectId || !assetId) return;
+  const nextSubscribed = !isAssetWatched.value;
+  const assigned = contextAsset.value?.assignee_id && contextAsset.value.assignee_id === userStore.user?.id;
+  const muted = !nextSubscribed && Boolean(assigned);
+  isAssetWatched.value = nextSubscribed;
+  try {
+    await DashboardService.SetAssetSubscription(projectId, assetId, nextSubscribed, muted);
+  } catch (error) {
+    isAssetWatched.value = !nextSubscribed;
+    notificationStore.errorNotification(t('common.error'), error);
+  }
+};
 
 // computed properties
 const assetTypeOptions = computed(() => {
@@ -799,6 +848,7 @@ const getProjectData = async () => {
   loadAssetTags();
   loadLatestCheckpoint();
   loadAssetIntegrationDetails();
+  loadAssetWatchState();
 
   if (!assetPath.value || !await FSService.Exists(assetPath.value)){
     assetSize.value = t('panes.notOnDisk')

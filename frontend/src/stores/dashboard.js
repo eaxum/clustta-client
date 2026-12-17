@@ -15,6 +15,7 @@ export const useDashboardStore = defineStore('dashboard', {
     notifications: [],
     unreadCount: 0,
     selectedYear: new Date().getUTCFullYear(),
+    streakDays: [],
     contributions: {
       year: new Date().getUTCFullYear(),
       total: 0,
@@ -231,6 +232,14 @@ export const useDashboardStore = defineStore('dashboard', {
         studios_count: result?.studios_count || 0,
         days: Array.isArray(result?.days) ? result.days : [],
       };
+      if (year === new Date().getUTCFullYear()) {
+        this.streakDays = this.contributions.days;
+      }
+    },
+
+    async fetchStreakDays() {
+      const result = await DashboardService.GetContributions(new Date().getUTCFullYear());
+      this.streakDays = Array.isArray(result?.days) ? result.days : [];
     },
 
     async fetchNotifications() {
@@ -262,13 +271,18 @@ export const useDashboardStore = defineStore('dashboard', {
     async refreshAll() {
       this.loading = true;
       try {
-        await Promise.allSettled([
+        const currentYear = new Date().getUTCFullYear();
+        const tasks = [
           this.loadRecentFiles(),
           this.loadFavoriteItems(),
           this.fetchActivity(),
           this.fetchContributions(this.selectedYear),
           this.fetchNotifications(),
-        ]);
+        ];
+        if (this.selectedYear !== currentYear) {
+          tasks.push(this.fetchStreakDays());
+        }
+        await Promise.allSettled(tasks);
         this.loaded = true;
       } finally {
         this.loading = false;

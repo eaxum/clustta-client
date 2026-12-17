@@ -6,22 +6,61 @@
 
       <div v-if="bannerError" class="error-banner">{{ bannerError }}</div>
 
-      <p class="card-help">{{ $t('settings.kitsuIntegrationHelp') }}</p>
+      <p class="card-help">{{ helpText }}</p>
 
-      <div class="input-section">
-        <FormInput v-model="form.api_url" @input="onApiUrlInput" placeholder="https://your-studio.cg-wire.com" :error="errors.api_url" :needsValidation="true" :showValidation="!!form.api_url" :valid="!errors.api_url && !!form.api_url" :labelTop="true" />
-      </div>
+      <template v-if="isKitsu">
+        <div class="input-section">
+          <FormInput v-model="form.api_url" @input="onApiUrlInput" placeholder="https://your-studio.cg-wire.com" :error="errors.api_url" :needsValidation="true" :showValidation="!!form.api_url" :valid="!errors.api_url && !!form.api_url" :labelTop="true" />
+        </div>
 
-      <div class="input-section">
-        <FormInput v-model="form.email" @input="onEmailInput" placeholder="bots@studio.com" type="email" :error="errors.email" :needsValidation="true" :showValidation="!!form.email" :valid="!errors.email && !!form.email" :labelTop="true" />
-      </div>
+        <div class="input-section">
+          <FormInput v-model="form.email" @input="onEmailInput" placeholder="bots@studio.com" type="email" :error="errors.email" :needsValidation="true" :showValidation="!!form.email" :valid="!errors.email && !!form.email" :labelTop="true" />
+        </div>
 
-      <div class="input-section">
-        <FormInput v-model="form.password" @input="clearSaveError" :placeholder="passwordPlaceholder" :isSecret="true" :labelTop="true" />
-      </div>
+        <div class="input-section">
+          <FormInput v-model="form.password" @input="clearSaveError" :placeholder="passwordPlaceholder" :isSecret="true" :labelTop="true" />
+        </div>
+      </template>
+
+      <template v-else-if="isWebhookOrBot">
+        <div class="input-section">
+          <FormInput
+            v-model="form.api_url"
+            @input="onApiUrlInput"
+            :label="$t('settings.webhookUrlLabel')"
+            :placeholder="webhookPlaceholder"
+            :error="errors.api_url"
+            :needsValidation="true"
+            :showValidation="!!form.api_url"
+            :valid="!errors.api_url && !!form.api_url"
+            :labelTop="true"
+          />
+        </div>
+
+        <div class="input-section">
+          <FormInput
+            v-model="form.password"
+            @input="clearSaveError"
+            :label="$t('settings.botTokenLabel')"
+            :placeholder="botTokenPlaceholder"
+            :isSecret="true"
+            :labelTop="true"
+          />
+        </div>
+      </template>
 
       <div class="pop-up-actions">
         <GeneralButton :label="$t('common.close')" :fullWidth="true" :buttonFunction="closeModal" :colored="false" :isActive="!isBusy" />
+
+        <GeneralButton
+          v-if="!isKitsu"
+          :label="$t('settings.testConnection')"
+          :fullWidth="true"
+          :buttonFunction="onTest"
+          :colored="false"
+          :isActive="canTest && !isBusy"
+          :loading="integrationStore.isTestingStudioConfig"
+        />
 
         <GeneralButton :label="$t('common.save')" :fullWidth="true" :buttonFunction="onSave" :isActive="canSubmit && !isBusy" :loading="integrationStore.isSavingStudioConfig" />
       </div>
@@ -61,9 +100,19 @@ const integrationId = computed(() => integrationStore.activeStudioIntegrationId 
 
 const integration = computed(() => integrationStore.getIntegration(integrationId.value));
 
-const integrationIcon = computed(() => integration.value?.icon || integrationId.value);
+const integrationIcon = computed(() => {
+  if (integration.value?.icon) return integration.value.icon;
+  if (integrationId.value === 'discord') return 'megaphone';
+  if (integrationId.value === 'slack') return 'bell';
+  if (integrationId.value === 'email') return 'mail';
+  return integrationId.value;
+});
 
 const integrationName = computed(() => integration.value?.name || integrationId.value);
+
+const isKitsu = computed(() => integrationId.value === 'kitsu');
+const isEmailExtension = computed(() => integrationId.value === 'email');
+const isWebhookOrBot = computed(() => integrationId.value === 'discord' || integrationId.value === 'slack');
 
 const studioId = computed(() => projectStore.selectedStudio?.id || '');
 
@@ -73,15 +122,43 @@ const saveError = computed(() => integrationStore.studioConfigError[integrationI
 
 const bannerError = computed(() => saveError.value || view.value?.last_error || '');
 
-const modalTitle = computed(() => t('settings.kitsuIntegration'));
+const modalTitle = computed(() => {
+  if (integrationId.value === 'discord') return t('settings.discordIntegrationTitle');
+  if (integrationId.value === 'slack') return t('settings.slackIntegrationTitle');
+  if (integrationId.value === 'email') return t('settings.emailIntegrationTitle');
+  return t('settings.kitsuIntegration');
+});
 
-const isBusy = computed(() => integrationStore.isSavingStudioConfig);
+const helpText = computed(() => {
+  if (integrationId.value === 'discord') return t('settings.discordIntegrationHelp');
+  if (integrationId.value === 'slack') return t('settings.slackIntegrationHelp');
+  if (integrationId.value === 'email') return t('settings.emailIntegrationHelp');
+  return t('settings.kitsuIntegrationHelp');
+});
 
-const hasNoErrors = computed(() => !errors.api_url && !errors.email);
+const webhookPlaceholder = computed(() => integrationId.value === 'discord'
+  ? 'https://discord.com/api/webhooks/...'
+  : 'https://hooks.slack.com/services/...');
 
-const canSubmit = computed(() => !!form.api_url && !!form.email && (!!form.password || !!view.value?.configured) && hasNoErrors.value);
+const isBusy = computed(() => integrationStore.isSavingStudioConfig || integrationStore.isTestingStudioConfig);
+
+const hasNoErrors = computed(() => !errors.api_url && (!isKitsu.value || !errors.email));
+
+const canSubmit = computed(() => {
+  if (isEmailExtension.value) return true;
+  if (isWebhookOrBot.value) {
+    return (!!form.api_url || !!form.password || !!view.value?.configured) && !errors.api_url;
+  }
+  return !!form.api_url && !!form.email && (!!form.password || !!view.value?.configured) && hasNoErrors.value;
+});
+
+const canTest = computed(() => {
+  if (isEmailExtension.value) return true;
+  return (!!form.api_url || !!form.password || !!view.value?.configured) && !errors.api_url;
+});
 
 const passwordPlaceholder = computed(() => view.value?.configured ? t('settings.serviceAccountPasswordUnchanged') : t('settings.serviceAccountPasswordPlaceholder'));
+const botTokenPlaceholder = computed(() => view.value?.configured ? t('settings.serviceAccountPasswordUnchanged') : t('settings.botTokenPlaceholder'));
 
 // methods
 // Returns the app icon path for the given icon name.
@@ -152,12 +229,26 @@ const closeModal = () => {
   integrationStore.setActiveStudioIntegration(null);
 };
 
+const buildPayload = () => {
+  const enabledForSave = view.value?.configured ? view.value.enabled : true;
+  if (isEmailExtension.value) {
+    return { api_url: 'smtp://clustta', email: 'digest', password: 'enabled', enabled: enabledForSave };
+  }
+  if (isWebhookOrBot.value) {
+    return { api_url: form.api_url, email: 'bot', password: form.password, enabled: enabledForSave };
+  }
+  return { api_url: form.api_url, email: form.email, password: form.password, enabled: enabledForSave };
+};
+
+const onTest = async () => {
+  if (!studioId.value || !canTest.value || isBusy.value) return;
+  await integrationStore.testStudioIntegrationConfig(studioId.value, integrationId.value, buildPayload());
+};
+
 // Saves the form to the server and closes the modal on success.
 const onSave = async () => {
   if (!studioId.value || !canSubmit.value || isBusy.value) return;
-  const enabledForSave = view.value?.configured ? view.value.enabled : true;
-  const payload = { api_url: form.api_url, email: form.email, password: form.password, enabled: enabledForSave };
-  const result = await integrationStore.saveStudioIntegrationConfig(studioId.value, integrationId.value, payload);
+  const result = await integrationStore.saveStudioIntegrationConfig(studioId.value, integrationId.value, buildPayload());
   if (result) {
     closeModal();
   }

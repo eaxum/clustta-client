@@ -3,11 +3,15 @@ import { sentenceCase, activityTransferSizes, activitySavedSize } from './activi
 import { formatError, isCancellationError } from './errors.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPendingTransfers, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
+import { buildPendingTransfers, consolidateActivityActors, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
 
 test('activity summaries show the requested name', () => {
   const assetDownload = { title: 'Downloading checkpoint', assets: [{ name: 'Scene', extension: '.blend' }], extra_message: 'Data saved: 127.22 MB (22.39%)' };
   assert.equal(activityDisplayName(assetDownload), 'Scene.blend');
+  assert.equal(activityDisplayName({ title: 'Downloading assets', assets: [{ name: 'Hero', extension: '.blend' }] }), 'Hero.blend');
+  assert.equal(activityDisplayName({ title: 'Downloading assets', assets: [] }), 'Downloading assets');
+  assert.equal(activityDisplayName({ title: 'Downloading with dependencies', assets: [] }), 'Downloading with dependencies');
+  assert.equal(activityDisplayName({ title: 'Downloading collections', assets: [] }), 'Downloading collections');
   assert.equal(activityDisplayName({ title: 'Fetching ajani', assets: [] }), 'Ajani');
 });
 
@@ -193,4 +197,35 @@ test('progressBarTransfer separates cached and newly downloaded progress segment
     savedPercentage: 0,
     downloadedPercentage: 0,
   });
+});
+
+test('consolidateActivityActors deduplicates repeated actors and preserves order', () => {
+  assert.deepEqual(consolidateActivityActors(null), []);
+  assert.deepEqual(consolidateActivityActors([]), []);
+
+  const items = [
+    { id: '1', actor_id: 'user-a', actor_name: 'Alice', summary: 'created checkpoint', created_at: '2026-12-17T10:05:00Z' },
+    { id: '2', actor_id: 'user-b', actor_name: 'Bob', summary: 'updated asset', created_at: '2026-12-17T10:03:00Z' },
+    { id: '3', actor_id: 'user-a', actor_name: 'Alice', summary: 'uploaded file', created_at: '2026-12-17T10:01:00Z' },
+    { id: '4', actor_id: 'user-a', actor_name: 'Alice', summary: 'joined project', created_at: '2026-12-17T10:00:00Z' },
+  ];
+
+  assert.deepEqual(consolidateActivityActors(items), [
+    {
+      key: 'user-a',
+      actor_id: 'user-a',
+      actor_name: 'Alice',
+      count: 3,
+      latestSummary: 'created checkpoint',
+      latestCreatedAt: '2026-12-17T10:05:00Z',
+    },
+    {
+      key: 'user-b',
+      actor_id: 'user-b',
+      actor_name: 'Bob',
+      count: 1,
+      latestSummary: 'updated asset',
+      latestCreatedAt: '2026-12-17T10:03:00Z',
+    },
+  ]);
 });
