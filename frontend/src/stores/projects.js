@@ -52,6 +52,8 @@ const studioCapabilityRequests = new Map();
 const studioUrlCache = new Map();
 const projectPreviewCache = new Map();
 const projectPreviewRequests = new Map();
+let pendingStudioRefresh = null;
+let studioLoadSequence = 0;
 
 const previewCacheKey = (project) => [
   project?.uri || "",
@@ -97,6 +99,7 @@ export const useProjectStore = defineStore("projects", {
     lastStudio: lastStudio,
     projects: [],
     projectsLoaded: false,
+    projectListingError: "",
     selectedStudio: null,
     studios: [],
     untrackedFiles: [],
@@ -540,20 +543,61 @@ export const useProjectStore = defineStore("projects", {
     },
     async loadProjects(seq = this.switchSeq) {
       const notificationStore = useNotificationStore();
+      const loadSequence = ++studioLoadSequence;
+      if (pendingStudioRefresh?.cancel) {
+        Promise.resolve(pendingStudioRefresh.cancel()).catch(console.warn);
+      }
+      pendingStudioRefresh = null;
       this.projectsLoaded = false;
+      this.projectListingError = "";
 
-      let studio = this.selectedStudio;
+      const studio = this.selectedStudio;
       const studioKey = studioCacheKey(studio);
+      const accountID = useUserStore().user?.id;
+      const isCurrent = () => seq === this.switchSeq && loadSequence === studioLoadSequence
+        && studioCacheKey(this.selectedStudio) === studioKey && useUserStore().user?.id === accountID;
+      const applyProjects = async (projects) => {
+        if (!isCurrent()) return;
+        for (const project of projects) {
+          const cachedPreview = projectPreviewCache.get(previewCacheKey(project));
+          if (cachedPreview) project.preview = cachedPreview;
+        }
+        this.projects = projects;
+        const refreshed = projects.find(
+          project => (project.id === this.activeProject?.id && project.remote === this.activeProject?.remote)
+            || (this.activeProject?.uri && project.uri === this.activeProject.uri)
+        );
+        if (refreshed && this.activeProject) Object.assign(this.activeProject, refreshed);
+        this.projectsLoaded = true;
+        const { useDashboardStore } = await import('./dashboard');
+        if (isCurrent()) useDashboardStore().syncStudioPinnedProjects(studio, this.projects, this.pinnedProjects);
+      };
+
+      const supportsCatalog = typeof ProjectService.GetCachedStudioProjects === 'function';
+      if (supportsCatalog) {
+        try {
+          const cached = await ProjectService.GetCachedStudioProjects(studio.id || '', studio.name);
+          if (!isCurrent()) return;
+          if (cached.available) {
+            this.projectListingError = cached.error || "";
+            await applyProjects(cached.projects);
+          }
+        } catch (error) {
+          if (!isCurrent()) return;
+          console.warn('Could not load cached studio projects:', error);
+        }
+      }
+
       try {
         await this.resolveStudioUrl(studio);
       } catch {
         studioUrlCache.delete(studioKey);
-        if (seq === this.switchSeq) {
+        if (isCurrent()) {
           this.studioUrl = studio.url;
           this.studioUrlKey = studioKey;
         }
       }
-      if (seq !== this.switchSeq) return;
+      if (!isCurrent()) return;
 
       const studioUrl = this.studioUrl;
 
@@ -563,7 +607,7 @@ export const useProjectStore = defineStore("projects", {
 
       // Update studio reachability after URL resolution
       import('./studio').then(({ useStudioStore }) => {
-        if (seq !== this.switchSeq) return;
+        if (!isCurrent()) return;
         const studioStore = useStudioStore();
         if (studio.name !== 'Personal') {
           studioStore.checkStudioReachability();
@@ -571,49 +615,41 @@ export const useProjectStore = defineStore("projects", {
       });
 
       SettingsService.GetPinnedProjects(studio.name).then((response) => {
-        if (seq !== this.switchSeq) return;
+        if (!isCurrent()) return;
         this.pinnedProjects = response;
         import('./dashboard').then(({ useDashboardStore }) => {
-          if (seq !== this.switchSeq) return;
+          if (!isCurrent()) return;
           useDashboardStore().syncStudioPinnedProjects(studio, this.projects, response);
         });
       });
       SettingsService.GetRecentProjects(studio.name).then((response) => {
-        if (seq !== this.switchSeq) return;
+        if (!isCurrent()) return;
         this.recentProjects = response;
       });
 
-      await ProjectService.GetStudioProjects(studioUrl, studio.name, studio.hosting_mode || '', studio.id || '')
-        .then(async (response) => {
-          if (seq !== this.switchSeq) return;
-          for (const project of response) {
-            const cachedPreview = projectPreviewCache.get(previewCacheKey(project));
-            if (cachedPreview) {
-              project.preview = cachedPreview;
-            }
-          }
-          this.projects = response;
-          const refreshed = this.projects.find(
-            project => (project.id === this.activeProject?.id && project.remote === this.activeProject?.remote)
-              || (this.activeProject?.uri && project.uri === this.activeProject.uri)
-          );
-          if (refreshed && this.activeProject) {
-            Object.assign(this.activeProject, refreshed);
-          }
-          const { useDashboardStore } = await import('./dashboard');
-          if (seq !== this.switchSeq) return;
-          useDashboardStore().syncStudioPinnedProjects(studio, this.projects, this.pinnedProjects);
-        })
-        .catch((error) => {
-          if (seq !== this.switchSeq) return;
-          console.error(error);
-          notificationStore.errorNotification("Error loading projects", error);
-        });
+      const args = [studioUrl, studio.name, studio.hosting_mode || '', studio.id || ''];
+      const request = supportsCatalog
+        ? ProjectService.RefreshStudioProjects(...args)
+        : ProjectService.GetStudioProjects(...args);
+      pendingStudioRefresh = request;
+      try {
+        const response = await request;
+        if (!isCurrent()) return;
+        this.projectListingError = supportsCatalog ? response.error || "" : "";
+        await applyProjects(supportsCatalog ? response.projects : response);
+      } catch (error) {
+        if (!isCurrent()) return;
+        this.projectListingError = String(error);
+        console.error(error);
+        if (!this.projectsLoaded) notificationStore.errorNotification("Error loading projects", error);
+      } finally {
+        if (pendingStudioRefresh === request) pendingStudioRefresh = null;
+      }
 
-      if (seq !== this.switchSeq) return;
+      if (!isCurrent()) return;
       this.projectsLoaded = true;
 
-      if (studio.name === 'Personal') {
+      if (!supportsCatalog && studio.name === 'Personal') {
         this.refreshProjects({ showSkeleton: false, seq });
       }
     },
@@ -665,38 +701,44 @@ export const useProjectStore = defineStore("projects", {
     },
     async refreshProjects({ showSkeleton = true, seq = this.switchSeq } = {}) {
       const stage = useStageStore();
+      const listing = this.projects;
+      const isCurrent = () => seq === this.switchSeq && this.projects === listing;
+      const supportsCatalog = typeof ProjectService.GetCachedStudioProjects === "function";
 
       if (showSkeleton) {
         this.projectsLoaded = false;
       }
 
       // Parallelize project status checks
-      await Promise.all(this.projects.map(async (project, i) => {
-        if (seq !== this.switchSeq) return;
-        if (await FSService.Exists(project.uri)) {
-          if (seq !== this.switchSeq) return;
-          this.projects[i].is_downloaded = true;
+      await Promise.all(listing.map(async (project) => {
+        if (!isCurrent()) return;
+        if (supportsCatalog && (!project.is_downloaded || !project.is_tracked)) return;
+        const exists = await FSService.Exists(project.uri);
+        if (!isCurrent()) return;
+        if (exists) {
+          if (!isCurrent()) return;
+          project.is_downloaded = true;
           try {
             const isUnsynced = await SyncService.IsUnsynced(project.uri);
-            if (seq !== this.switchSeq) return;
-            this.projects[i].is_unsynced = isUnsynced;
+            if (!isCurrent()) return;
+            project.is_unsynced = isUnsynced;
           } catch (error) {
             console.log(error);
           }
         } else {
-          if (seq !== this.switchSeq) return;
-          this.projects[i].is_downloaded = false;
-          this.projects[i].is_unsynced = false;
+          if (!isCurrent()) return;
+          project.is_downloaded = false;
+          project.is_unsynced = false;
         }
       }));
 
-      if (seq !== this.switchSeq) return;
+      if (!isCurrent()) return;
 
       if (this.activeProject && stage.activeStage !== 'projects') {
         await this.refreshActiveProject();
       }
 
-      if (showSkeleton && seq === this.switchSeq) {
+      if (showSkeleton && isCurrent()) {
         this.projectsLoaded = true;
       }
     },

@@ -405,11 +405,20 @@ func (f *FSService) DeleteFile(path string) error {
 	if err := validatePath(path); err != nil {
 		return err
 	}
+	var accountID string
+	if strings.EqualFold(filepath.Ext(path), ".clst") {
+		user, err := auth_service.GetActiveUser()
+		if err == nil {
+			accountID = user.Id
+		}
+	}
 	if err := os.Remove(path); err != nil {
 		return err
 	}
-	if err := projectindex.RemoveDatabasePath(path); err != nil {
-		log.Printf("Failed to remove deleted project from index: %v", err)
+	if accountID != "" {
+		if err := projectindex.RemoveDatabasePathForAccount(accountID, path); err != nil {
+			log.Printf("Failed to remove deleted project from index: %v", err)
+		}
 	}
 	return nil
 }

@@ -6,14 +6,33 @@ import (
 	"path/filepath"
 	"strings"
 
+	"clustta/internal/auth_service"
 	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/internal/settings"
 	"clustta/internal/utils"
 )
 
-func registerProjectInIndex(project repository.ProjectInfo, studioName string) {
-	registerProjectsInIndex([]repository.ProjectInfo{project}, studioName)
+func registerProjectInIndex(project repository.ProjectInfo, studioName, accountID string) {
+	if utils.IsValidURL(project.Uri) || strings.TrimSpace(project.WorkingDirectory) == "" {
+		return
+	}
+	entry := projectindex.Entry{
+		ProjectID: project.Id, ProjectName: project.Name, StudioName: studioName,
+		DatabasePath: project.Uri, WorkingDirectory: project.WorkingDirectory,
+	}
+	if err := projectindex.UpsertManyForAccount(accountID, []projectindex.Entry{entry}); err != nil {
+		log.Printf("Failed to update project index for %s: %v", studioName, err)
+	}
+}
+
+func registerLocalProjectPath(projectPath, studioName string, user auth_service.User) {
+	project, err := repository.GetProjectInfo(projectPath, user)
+	if err != nil {
+		log.Printf("Failed to index project %s: %v", projectPath, err)
+		return
+	}
+	registerProjectInIndex(project, studioName, user.Id)
 }
 
 func localProjectDatabasePath(projectURI, studioName string) (string, error) {
@@ -31,26 +50,4 @@ func localProjectDatabasePath(projectURI, studioName string) (string, error) {
 		projectDirectory = filepath.Join(projectDirectory, studioName)
 	}
 	return filepath.Join(projectDirectory, path.Base(projectURI)+".clst"), nil
-}
-
-func registerProjectsInIndex(projects []repository.ProjectInfo, studioName string) {
-	entries := make([]projectindex.Entry, 0, len(projects))
-	for _, project := range projects {
-		if utils.IsValidURL(project.Uri) || strings.TrimSpace(project.WorkingDirectory) == "" {
-			continue
-		}
-		entries = append(entries, projectindex.Entry{
-			ProjectID:        project.Id,
-			ProjectName:      project.Name,
-			StudioName:       studioName,
-			DatabasePath:     project.Uri,
-			WorkingDirectory: project.WorkingDirectory,
-		})
-	}
-	if len(entries) == 0 {
-		return
-	}
-	if err := projectindex.UpsertMany(entries); err != nil {
-		log.Printf("Failed to update project index for %s: %v", studioName, err)
-	}
 }

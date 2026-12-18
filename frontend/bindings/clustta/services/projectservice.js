@@ -8,6 +8,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as projectindex$0 from "../internal/project_index/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as repository$0 from "../internal/repository/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -113,6 +116,17 @@ export function DeleteRemoteProject(projectUri, studioName) {
 }
 
 /**
+ * @param {string} studioID
+ * @param {string} studioName
+ * @returns {$CancellablePromise<projectindex$0.StudioProjectsSnapshot>}
+ */
+export function GetCachedStudioProjects(studioID, studioName) {
+    return $Call.ByID(2468597824, studioID, studioName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * @param {string} projectWorkingDir
  * @param {string} directory
  * @param {string[]} ignoreList
@@ -121,7 +135,7 @@ export function DeleteRemoteProject(projectUri, studioName) {
  */
 export function GetFolderUntrackedItems(projectWorkingDir, directory, ignoreList, tracked) {
     return $Call.ByID(83768171, projectWorkingDir, directory, ignoreList, tracked).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -131,7 +145,7 @@ export function GetFolderUntrackedItems(projectWorkingDir, directory, ignoreList
  */
 export function GetIgnoreList(projectPath) {
     return $Call.ByID(880721004, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -160,7 +174,7 @@ export function GetPreview(projectPath) {
  */
 export function GetStudioProjects(url, name, hostingMode, studioId) {
     return $Call.ByID(155248386, url, name, hostingMode, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -177,7 +191,7 @@ export function GetSyncToken(projectUri) {
  */
 export function GetTemplates() {
     return $Call.ByID(2590730853).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -190,7 +204,7 @@ export function GetTemplates() {
  */
 export function InspectClusttaFile(filePath) {
     return $Call.ByID(1688002974, filePath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -239,7 +253,7 @@ export function ProjectInfo(projectPath) {
  */
 export function ProjectsInfo(projectPaths) {
     return $Call.ByID(686940384, projectPaths).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -249,6 +263,19 @@ export function ProjectsInfo(projectPaths) {
  */
 export function Purge(projectPath) {
     return $Call.ByID(2913987721, projectPath);
+}
+
+/**
+ * @param {string} url
+ * @param {string} name
+ * @param {string} hostingMode
+ * @param {string} studioID
+ * @returns {$CancellablePromise<projectindex$0.StudioProjectsSnapshot>}
+ */
+export function RefreshStudioProjects(url, name, hostingMode, studioID) {
+    return $Call.ByID(1486678945, url, name, hostingMode, studioID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
 }
 
 /**
@@ -397,7 +424,8 @@ export function ValidateProjectFile(filePath) {
 // Private type creation functions
 const $$createType0 = models$0.User.createFrom;
 const $$createType1 = repository$0.ProjectInfo.createFrom;
-const $$createType2 = $models.UntrackedItems.createFrom;
-const $$createType3 = $Create.Array($Create.Any);
-const $$createType4 = $Create.Array($$createType1);
-const $$createType5 = $models.ClusttaFileInfo.createFrom;
+const $$createType2 = projectindex$0.StudioProjectsSnapshot.createFrom;
+const $$createType3 = $models.UntrackedItems.createFrom;
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = $Create.Array($$createType1);
+const $$createType6 = $models.ClusttaFileInfo.createFrom;

@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"clustta/internal/auth_service"
-	"clustta/internal/project_index"
 )
 
 // accountResponse is the JSON shape returned for each account.
@@ -73,9 +72,7 @@ func SwitchAccount(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	invalidateStudioCache()
-	invalidateProjectCache()
-	projectindex.Reset()
+	ResetDCCCache()
 
 	jsonResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 }

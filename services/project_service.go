@@ -6,6 +6,7 @@ import (
 	"clustta/internal/constants"
 	"clustta/internal/error_service"
 	"clustta/internal/ignore"
+	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/internal/repository/models"
 	"clustta/internal/repository/sync_service"
@@ -81,7 +82,7 @@ func (p *ProjectService) createProject(projectUri, studioName, workingDir, templ
 		return projectInfo, err
 	}
 	projectInfo.WorkingDirectory = workingDir
-	registerProjectInIndex(projectInfo, studioName)
+	registerProjectInIndex(projectInfo, studioName, user.Id)
 	return projectInfo, nil
 }
 
@@ -138,6 +139,7 @@ func (p *ProjectService) MakeProjectRemote(projectPath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to remap project IDs: %w", err)
 	}
+	registerLocalProjectPath(projectPath, "Personal", user)
 
 	app := application.Get()
 	progressCallback := func(current int, total int, message string, extraMessage string) {
@@ -201,6 +203,7 @@ func (p *ProjectService) RemoveProjectFromRemote(projectPath string) error {
 	if err != nil {
 		return err
 	}
+	registerLocalProjectPath(projectPath, "Personal", user)
 
 	return nil
 }
@@ -616,12 +619,23 @@ func (p *ProjectService) GetStudioProjects(url, name, hostingMode, studioId stri
 		return []repository.ProjectInfo{}, err
 	}
 
-	projects, err := sync_service.GetStudioProjects(user, url, name, hostingMode, studioId)
+	return sync_service.GetStudioProjects(user, url, name, hostingMode, studioId)
+}
+
+func (p *ProjectService) GetCachedStudioProjects(studioID, studioName string) (projectindex.StudioProjectsSnapshot, error) {
+	user, err := auth_service.GetActiveUser()
 	if err != nil {
-		return projects, err
+		return projectindex.StudioProjectsSnapshot{}, err
 	}
-	registerProjectsInIndex(projects, name)
-	return projects, nil
+	return projectindex.ReadCachedStudioProjects(user.Id, studioID, studioName)
+}
+
+func (p *ProjectService) RefreshStudioProjects(ctx context.Context, url, name, hostingMode, studioID string) (projectindex.StudioProjectsSnapshot, error) {
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
+		return projectindex.StudioProjectsSnapshot{}, err
+	}
+	return sync_service.RefreshStudioProjects(ctx, user, url, name, hostingMode, studioID)
 }
 
 func (p *ProjectService) GetTemplates() ([]repository.ProjectInfo, error) {
@@ -768,7 +782,7 @@ func (p *ProjectService) UpdateWorkingDirectory(projectUri, studioName, newWorki
 	}
 	projectInfo, infoErr := repository.GetProjectInfo(projectPath, user)
 	if infoErr == nil {
-		registerProjectInIndex(projectInfo, studioName)
+		registerProjectInIndex(projectInfo, studioName, user.Id)
 	} else {
 		log.Printf("Failed to index updated project %s: %v", projectPath, infoErr)
 	}
@@ -780,6 +794,7 @@ func (p *ProjectService) Rename(projectUri, studioName, newName string) error {
 	if err != nil {
 		return err
 	}
+	previousPath, previousPathErr := localProjectDatabasePath(projectUri, studioName)
 	if err = repository.RenameProject(projectUri, studioName, newName, user); err != nil {
 		return err
 	}
@@ -796,9 +811,16 @@ func (p *ProjectService) Rename(projectUri, studioName, newName string) error {
 	}
 	projectInfo, infoErr := repository.GetProjectInfo(projectPath, user)
 	if infoErr == nil {
-		registerProjectInIndex(projectInfo, studioName)
+		registerProjectInIndex(projectInfo, studioName, user.Id)
 	} else {
 		log.Printf("Failed to index renamed project %s: %v", projectPath, infoErr)
+	}
+	if previousPathErr == nil {
+		if _, err := os.Stat(previousPath); os.IsNotExist(err) {
+			if err = projectindex.RemoveDatabasePathForAccount(user.Id, previousPath); err != nil {
+				log.Printf("Failed to remove previous project index path %s: %v", previousPath, err)
+			}
+		}
 	}
 	return nil
 }
@@ -980,6 +1002,7 @@ type ClusttaFileInfo struct {
 // If the file is outside Clustta's known project directories, updates the
 // working directory in the database to a sibling folder of the .clst file.
 func (p *ProjectService) InspectClusttaFile(filePath string) (ClusttaFileInfo, error) {
+	user, userErr := auth_service.GetActiveUser()
 	if !utils.FileExists(filePath) {
 		return ClusttaFileInfo{}, errors.New("file not found")
 	}
@@ -1030,6 +1053,12 @@ func (p *ProjectService) InspectClusttaFile(filePath string) (ClusttaFileInfo, e
 	if err != nil {
 		workingDir = ""
 	}
+	var member bool
+	if userErr == nil {
+		if err = tx.Get(&member, "SELECT EXISTS(SELECT 1 FROM user WHERE id = ?)", user.Id); err != nil {
+			log.Printf("Failed to check project index membership for %s: %v", absPath, err)
+		}
+	}
 
 	// If the file is outside Clustta's known project directories,
 	// update the working directory in the database to a sibling folder of the .clst file.
@@ -1057,12 +1086,14 @@ func (p *ProjectService) InspectClusttaFile(filePath string) (ClusttaFileInfo, e
 		FilePath:              absPath,
 		Valid:                 true,
 	}
-	registerProjectInIndex(repository.ProjectInfo{
-		Id:               projectId,
-		Name:             projectName,
-		Uri:              absPath,
-		WorkingDirectory: workingDir,
-	}, studioName)
+	if member {
+		registerProjectInIndex(repository.ProjectInfo{
+			Id:               projectId,
+			Name:             projectName,
+			Uri:              absPath,
+			WorkingDirectory: workingDir,
+		}, studioName, user.Id)
+	}
 	return result, nil
 }
 
@@ -1179,7 +1210,7 @@ func (p *ProjectService) UploadProject(sourceClstPath, studioName, workingDir, p
 	projectInfo.Remote = remoteProjectUrl
 	projectInfo.IsDownloaded = true
 	projectInfo.WorkingDirectory = workingDir
-	registerProjectInIndex(projectInfo, studioName)
+	registerProjectInIndex(projectInfo, studioName, user.Id)
 
 	return projectInfo, nil
 }

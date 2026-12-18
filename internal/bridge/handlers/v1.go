@@ -704,7 +704,11 @@ func externalParentEntityID(parentID, projectID string) string {
 func resolveContextProject(
 	filePath string,
 ) (projectindex.Entry, repository.ProjectInfo, string, bool, error) {
-	entry, canonicalFile, found, err := projectindex.ResolveCanonical(filePath)
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
+		return projectindex.Entry{}, repository.ProjectInfo{}, "", false, err
+	}
+	entry, canonicalFile, found, err := projectindex.ResolveCanonicalForAccount(user.Id, filePath)
 	if err != nil {
 		return projectindex.Entry{}, repository.ProjectInfo{}, "", false, err
 	}
@@ -712,18 +716,14 @@ func resolveContextProject(
 		if err = projectindex.EnsureLocalProjects(); err != nil {
 			return projectindex.Entry{}, repository.ProjectInfo{}, "", false, err
 		}
-		entry, canonicalFile, found, err = projectindex.ResolveCanonical(canonicalFile)
+		entry, canonicalFile, found, err = projectindex.ResolveCanonicalForAccount(user.Id, canonicalFile)
 		if err != nil || !found {
 			return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, found, err
 		}
 	}
 
-	user, err := auth_service.GetActiveUser()
-	if err != nil {
-		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, err
-	}
 	if _, err = os.Stat(entry.DatabasePath); os.IsNotExist(err) {
-		if removeErr := projectindex.RemoveProject(entry.ProjectID); removeErr != nil {
+		if removeErr := projectindex.RemoveDatabasePathForAccount(user.Id, entry.DatabasePath); removeErr != nil {
 			log.Printf("Failed to remove missing project index entry: %v", removeErr)
 		}
 		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, nil
@@ -732,24 +732,29 @@ func resolveContextProject(
 	if err != nil {
 		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, err
 	}
+	visible, err := projectindex.VerifyLocalProject(entry.DatabasePath, user.Id, project.Id)
+	if err != nil {
+		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, err
+	}
+	if !visible {
+		if removeErr := projectindex.RemoveDatabasePathForAccount(user.Id, entry.DatabasePath); removeErr != nil {
+			log.Printf("Failed to remove inaccessible project index entry: %v", removeErr)
+		}
+		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, nil
+	}
 	projectWorkingDirectory := canonicalPath(project.WorkingDirectory)
 	if !pathWithinCanonical(canonicalFile, projectWorkingDirectory) {
-		if removeErr := projectindex.RemoveProject(entry.ProjectID); removeErr != nil {
+		if removeErr := projectindex.RemoveDatabasePathForAccount(user.Id, entry.DatabasePath); removeErr != nil {
 			log.Printf("Failed to remove stale project index entry: %v", removeErr)
 		}
 		return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, nil
 	}
 	if project.Id != entry.ProjectID ||
 		!sameCanonicalPath(projectWorkingDirectory, entry.WorkingDirectory) {
-		if project.Id != entry.ProjectID {
-			if removeErr := projectindex.RemoveProject(entry.ProjectID); removeErr != nil {
-				log.Printf("Failed to remove replaced project index entry: %v", removeErr)
-			}
-		}
 		entry.ProjectID = project.Id
 		entry.ProjectName = project.Name
 		entry.WorkingDirectory = projectWorkingDirectory
-		if upsertErr := projectindex.Upsert(entry); upsertErr != nil {
+		if upsertErr := projectindex.UpsertManyForAccount(user.Id, []projectindex.Entry{entry}); upsertErr != nil {
 			log.Printf("Failed to repair project index entry: %v", upsertErr)
 		}
 	}

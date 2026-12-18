@@ -2,6 +2,7 @@ package services
 
 import (
 	"clustta/internal/auth_service"
+	"clustta/internal/project_index"
 	"fmt"
 )
 
@@ -80,6 +81,7 @@ func (a *AccountService) SwitchAccount(userId string) error {
 	if err != nil {
 		return fmt.Errorf("failed to switch account: %w", err)
 	}
+	projectindex.Reset()
 	return nil
 }
 
@@ -89,6 +91,7 @@ func (a *AccountService) RemoveAccount(userId string) error {
 	if err != nil {
 		return fmt.Errorf("failed to remove account: %w", err)
 	}
+	projectindex.Reset()
 	return nil
 }
 
@@ -98,6 +101,7 @@ func (a *AccountService) AddAccount(token auth_service.Token) error {
 	if err != nil {
 		return fmt.Errorf("failed to add account: %w", err)
 	}
+	projectindex.Reset()
 	return nil
 }
 

@@ -1,44 +1,40 @@
 package projectindex
 
 import (
-	"encoding/json"
+	"database/sql"
 	"errors"
 	"log"
-	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"clustta/internal/auth_service"
 	"clustta/internal/settings"
+
+	"github.com/jmoiron/sqlx"
 )
 
 const indexVersion = 1
 
 type Entry struct {
-	ProjectID        string `json:"project_id"`
-	ProjectName      string `json:"project_name"`
-	StudioName       string `json:"studio_name"`
-	DatabasePath     string `json:"database_path"`
-	WorkingDirectory string `json:"working_directory"`
-	UpdatedAt        string `json:"updated_at"`
+	ProjectID        string `json:"project_id" db:"project_id"`
+	ProjectName      string `json:"project_name" db:"project_name"`
+	StudioName       string `json:"studio_name" db:"studio_name"`
+	DatabasePath     string `json:"database_path" db:"database_path"`
+	WorkingDirectory string `json:"working_directory" db:"working_directory"`
+	UpdatedAt        string `json:"updated_at" db:"updated_at"`
 }
 
-type indexFile struct {
-	Version          int              `json:"version"`
-	BackfillComplete bool             `json:"backfill_complete"`
-	Entries          map[string]Entry `json:"entries"`
+var indexState struct {
+	sync.Mutex
+	accountID string
+	database  *sqlx.DB
 }
 
-var indexState = struct {
-	sync.RWMutex
-	accountID        string
-	backfillComplete bool
-	entries          map[string]Entry
-}{entries: map[string]Entry{}}
+var activationGeneration atomic.Uint64
 
 func Resolve(filePath string) (Entry, bool, error) {
 	entry, _, found, err := ResolveCanonical(filePath)
@@ -46,18 +42,27 @@ func Resolve(filePath string) (Entry, bool, error) {
 }
 
 func ResolveCanonical(filePath string) (Entry, string, bool, error) {
-	if err := ensureLoaded(); err != nil {
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
 		return Entry{}, "", false, err
 	}
+	return ResolveCanonicalForAccount(user.Id, filePath)
+}
+
+func ResolveCanonicalForAccount(accountID, filePath string) (Entry, string, bool, error) {
+	generation := activationGeneration.Load()
 	canonicalFile, err := canonicalPath(filePath)
 	if err != nil {
 		return Entry{}, "", false, err
 	}
-
-	indexState.RLock()
-	defer indexState.RUnlock()
-	entry, found := findEntry(indexState.entries, canonicalFile)
-	return entry, canonicalFile, found, nil
+	var entry Entry
+	var found bool
+	err = withAccountIndex(accountID, generation, func(db *sqlx.DB) error {
+		var resolveErr error
+		entry, found, resolveErr = resolveEntry(db, canonicalFile)
+		return resolveErr
+	})
+	return entry, canonicalFile, found, err
 }
 
 func Upsert(entry Entry) error {
@@ -68,248 +73,154 @@ func UpsertMany(entries []Entry) error {
 	if len(entries) == 0 {
 		return nil
 	}
-	if err := ensureLoaded(); err != nil {
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
 		return err
 	}
+	return UpsertManyForAccount(user.Id, entries)
+}
 
-	prepared := make([]Entry, 0, len(entries))
+// UpsertManyForAccount indexes source metadata for the account that read it.
+func UpsertManyForAccount(accountID string, entries []Entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	generation := activationGeneration.Load()
+	prepared := make([]indexedEntry, 0, len(entries))
 	for _, entry := range entries {
 		canonicalEntry, err := prepareEntry(entry)
 		if err != nil {
 			return err
 		}
-		prepared = append(prepared, canonicalEntry)
+		prepared = append(prepared, indexedEntry{Entry: canonicalEntry})
 	}
-	if len(prepared) == 0 {
-		return nil
-	}
-
-	indexState.Lock()
-	defer indexState.Unlock()
-	for _, entry := range prepared {
-		indexState.entries[entry.ProjectID] = entry
-	}
-	return saveLocked()
+	return withAccountIndex(accountID, generation, func(db *sqlx.DB) error {
+		return upsertEntries(db, prepared)
+	})
 }
 
 func RemoveProject(projectID string) error {
 	if strings.TrimSpace(projectID) == "" {
 		return nil
 	}
-	if err := ensureLoaded(); err != nil {
+	return withActiveIndex(func(db *sqlx.DB) error {
+		_, err := db.Exec("DELETE FROM local_projects WHERE project_id = ?", projectID)
 		return err
-	}
-	indexState.Lock()
-	defer indexState.Unlock()
-	if _, exists := indexState.entries[projectID]; !exists {
-		return nil
-	}
-	delete(indexState.entries, projectID)
-	return saveLocked()
+	})
 }
 
 func RemoveDatabasePath(databasePath string) error {
-	if err := ensureLoaded(); err != nil {
-		return err
-	}
-	canonicalDatabase, err := canonicalPath(databasePath)
-	if err != nil {
-		return err
-	}
-
-	indexState.Lock()
-	defer indexState.Unlock()
-	changed := false
-	for projectID, entry := range indexState.entries {
-		if samePath(entry.DatabasePath, canonicalDatabase) {
-			delete(indexState.entries, projectID)
-			changed = true
-		}
-	}
-	if !changed {
-		return nil
-	}
-	return saveLocked()
-}
-
-func Reset() {
-	resetDiscovery()
-	indexState.Lock()
-	indexState.accountID = ""
-	indexState.backfillComplete = false
-	indexState.entries = map[string]Entry{}
-	indexState.Unlock()
-}
-
-func isBackfillComplete() (bool, error) {
-	if err := ensureLoaded(); err != nil {
-		return false, err
-	}
-	indexState.RLock()
-	defer indexState.RUnlock()
-	return indexState.backfillComplete, nil
-}
-
-func markBackfillComplete() error {
-	if err := ensureLoaded(); err != nil {
-		return err
-	}
-	indexState.Lock()
-	defer indexState.Unlock()
-	indexState.backfillComplete = true
-	return saveLocked()
-}
-
-func ensureLoaded() error {
 	user, err := auth_service.GetActiveUser()
 	if err != nil {
 		return err
 	}
+	return RemoveDatabasePathForAccount(user.Id, databasePath)
+}
 
-	indexState.RLock()
-	loaded := indexState.accountID == user.Id
-	indexState.RUnlock()
-	if loaded {
-		return nil
+func RemoveDatabasePathForAccount(accountID, databasePath string) error {
+	canonical, err := canonicalPath(databasePath)
+	if err != nil {
+		return err
 	}
+	return withAccountIndex(accountID, activationGeneration.Load(), func(db *sqlx.DB) error {
+		_, err := db.Exec("DELETE FROM local_projects WHERE database_key = ?", pathKey(canonical))
+		return err
+	})
+}
 
+func Reset() {
+	activationGeneration.Add(1)
 	indexState.Lock()
 	defer indexState.Unlock()
-	if indexState.accountID == user.Id {
-		return nil
+	closeIndexLocked()
+}
+
+func closeIndexLocked() {
+	if indexState.database != nil {
+		if err := indexState.database.Close(); err != nil {
+			log.Printf("Failed to close project catalog: %v", err)
+		}
 	}
-	path, err := indexPath(user.Id)
+	indexState.database = nil
+	indexState.accountID = ""
+}
+
+func withActiveIndex(operation func(*sqlx.DB) error) error {
+	user, err := auth_service.GetActiveUser()
 	if err != nil {
 		return err
 	}
-	stored, err := readIndexFile(path)
+	return withAccountIndex(user.Id, activationGeneration.Load(), operation)
+}
+
+func withAccountIndex(accountID string, generation uint64, operation func(*sqlx.DB) error) error {
+	indexState.Lock()
+	defer indexState.Unlock()
+	user, err := auth_service.GetActiveUser()
 	if err != nil {
 		return err
 	}
-	indexState.accountID = user.Id
-	indexState.backfillComplete = stored.BackfillComplete
-	indexState.entries = stored.Entries
-	return nil
+	if user.Id != accountID || activationGeneration.Load() != generation {
+		return errors.New("active account changed during project indexing")
+	}
+	if indexState.database == nil || indexState.accountID != accountID {
+		closeIndexLocked()
+		root, err := settings.GetRoamingPath()
+		if err != nil {
+			return err
+		}
+		database, err := openCatalog(filepath.Join(root, "Clustta"), accountID)
+		if err != nil {
+			return err
+		}
+		indexState.database = database
+		indexState.accountID = accountID
+	}
+	if activationGeneration.Load() != generation {
+		return errors.New("active account changed during project indexing")
+	}
+	return operation(indexState.database)
 }
 
 func prepareEntry(entry Entry) (Entry, error) {
-	if strings.TrimSpace(entry.ProjectID) == "" ||
-		strings.TrimSpace(entry.DatabasePath) == "" ||
-		strings.TrimSpace(entry.WorkingDirectory) == "" {
+	if strings.TrimSpace(entry.ProjectID) == "" || strings.TrimSpace(entry.DatabasePath) == "" {
 		return Entry{}, errors.New("project index entry is incomplete")
 	}
 	databasePath, err := canonicalPath(entry.DatabasePath)
 	if err != nil {
 		return Entry{}, err
 	}
-	workingDirectory, err := canonicalPath(entry.WorkingDirectory)
-	if err != nil {
-		return Entry{}, err
+	workingDirectory := ""
+	if strings.TrimSpace(entry.WorkingDirectory) != "" {
+		workingDirectory, err = canonicalPath(entry.WorkingDirectory)
+		if err != nil {
+			return Entry{}, err
+		}
 	}
 	entry.DatabasePath = databasePath
 	entry.WorkingDirectory = workingDirectory
-	entry.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	entry.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	return entry, nil
 }
 
-func sortedEntries(entries map[string]Entry) []Entry {
-	result := make([]Entry, 0, len(entries))
-	for _, entry := range entries {
-		result = append(result, entry)
-	}
-	sort.Slice(result, func(first, second int) bool {
-		return len(result[first].WorkingDirectory) > len(result[second].WorkingDirectory)
-	})
-	return result
-}
-
-func findEntry(entries map[string]Entry, canonicalFile string) (Entry, bool) {
-	for _, entry := range sortedEntries(entries) {
-		if pathWithin(canonicalFile, entry.WorkingDirectory) {
-			return entry, true
+func resolveEntry(db *sqlx.DB, canonicalFile string) (Entry, bool, error) {
+	ancestors := []string{}
+	for directory := canonicalFile; ; directory = filepath.Dir(directory) {
+		ancestors = append(ancestors, pathKey(directory))
+		if filepath.Dir(directory) == directory {
+			break
 		}
 	}
-	return Entry{}, false
-}
-
-func saveLocked() error {
-	path, err := indexPath(indexState.accountID)
+	query, args, err := sqlx.In("SELECT project_id, project_name, studio_name, database_path, working_directory, updated_at FROM local_projects WHERE working_directory_key IN (?) ORDER BY length(working_directory_key) DESC, updated_at DESC, database_key LIMIT 1", ancestors)
 	if err != nil {
-		return err
+		return Entry{}, false, err
 	}
-	return writeIndexFile(path, indexFile{
-		Version:          indexVersion,
-		BackfillComplete: indexState.backfillComplete,
-		Entries:          indexState.entries,
-	})
-}
-
-func indexPath(accountID string) (string, error) {
-	roamingPath, err := settings.GetRoamingPath()
-	if err != nil {
-		return "", err
+	var entry Entry
+	err = db.Get(&entry, query, args...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Entry{}, false, nil
 	}
-	return filepath.Join(
-		roamingPath,
-		"Clustta",
-		"project-indexes",
-		accountID+".json",
-	), nil
-}
-
-func readIndexFile(path string) (indexFile, error) {
-	stored := indexFile{Version: indexVersion, Entries: map[string]Entry{}}
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return stored, nil
-	}
-	if err != nil {
-		return stored, err
-	}
-	if err = json.Unmarshal(data, &stored); err != nil {
-		log.Printf("Ignoring invalid project index %s: %v", path, err)
-		return indexFile{Version: indexVersion, Entries: map[string]Entry{}}, nil
-	}
-	if stored.Version != indexVersion {
-		log.Printf("Ignoring unsupported project index version %d", stored.Version)
-		return indexFile{Version: indexVersion, Entries: map[string]Entry{}}, nil
-	}
-	if stored.Entries == nil {
-		stored.Entries = map[string]Entry{}
-	}
-	return stored, nil
-}
-
-func writeIndexFile(path string, index indexFile) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	data, err := json.MarshalIndent(index, "", "  ")
-	if err != nil {
-		return err
-	}
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".project-index-*.tmp")
-	if err != nil {
-		return err
-	}
-	temporaryPath := temporary.Name()
-	defer os.Remove(temporaryPath)
-	if err = temporary.Chmod(0o600); err != nil {
-		temporary.Close()
-		return err
-	}
-	if _, err = temporary.Write(data); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err = temporary.Sync(); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err = temporary.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temporaryPath, path)
+	return entry, err == nil, err
 }
 
 func canonicalPath(path string) (string, error) {
@@ -324,17 +235,9 @@ func canonicalPath(path string) (string, error) {
 	return absolute, nil
 }
 
-func pathWithin(path string, root string) bool {
-	relative, err := filepath.Rel(root, path)
-	if err != nil {
-		return false
-	}
-	return relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
-}
-
-func samePath(first string, second string) bool {
+func pathKey(path string) string {
 	if runtime.GOOS == "windows" {
-		return strings.EqualFold(first, second)
+		return strings.ToLower(path)
 	}
-	return first == second
+	return path
 }

@@ -6,6 +6,7 @@ import (
 	"clustta/internal/server/models"
 	"clustta/internal/studio_service"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -14,6 +15,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/zalando/go-keyring"
@@ -22,9 +25,16 @@ import (
 var (
 	activeProjectWorkingDir   string
 	activeProjectWorkingDirMu sync.RWMutex
+	settingsFileMu            sync.Mutex
 )
 
 const directoryPermissions os.FileMode = 0o755
+
+const (
+	settingsReplaceAttempts = 8
+	settingsReplaceDelay    = 15 * time.Millisecond
+	windowsSharingViolation = syscall.Errno(32)
+)
 
 func prepareDirectory(path string) error {
 	if strings.TrimSpace(path) == "" {
@@ -239,20 +249,23 @@ type Settings struct {
 	PinnedProjects       map[string][]string              `json:"pinned_projects"`
 	PinnedProjectEntries []PinnedProjectEntry             `json:"pinned_project_entries,omitempty"`
 	RecentProjects       map[string][]string              `json:"recent_projects"`
-	Studios            []Studio                         `json:"studios"`
-	WorkSpaces         map[string][]interface{}         `json:"workspaces"`
-	CodeEditorSessions map[string]CodeEditorSession     `json:"code_editor_sessions,omitempty"`
-	DependencyPresets  map[string][]interface{}         `json:"dependency_presets"`
-	IgnoreListPresets  map[string][]string              `json:"ignore_list_presets"`
-	IntegrationCreds   map[string]IntegrationCredential `json:"integration_credentials"`
-	LastStudio         string                           `json:"last_studio"`
-	CurrentVersion     string                           `json:"current_version"`
-	StartupView        string                           `json:"startup_view,omitempty"`
-	RecentFiles        []RecentFileEntry                `json:"recent_files,omitempty"`
-	FavoriteItems      []RecentFileEntry                `json:"favorite_items,omitempty"`
+	Studios              []Studio                         `json:"studios"`
+	WorkSpaces           map[string][]interface{}         `json:"workspaces"`
+	CodeEditorSessions   map[string]CodeEditorSession     `json:"code_editor_sessions,omitempty"`
+	DependencyPresets    map[string][]interface{}         `json:"dependency_presets"`
+	IgnoreListPresets    map[string][]string              `json:"ignore_list_presets"`
+	IntegrationCreds     map[string]IntegrationCredential `json:"integration_credentials"`
+	LastStudio           string                           `json:"last_studio"`
+	CurrentVersion       string                           `json:"current_version"`
+	StartupView          string                           `json:"startup_view,omitempty"`
+	RecentFiles          []RecentFileEntry                `json:"recent_files,omitempty"`
+	FavoriteItems        []RecentFileEntry                `json:"favorite_items,omitempty"`
 }
 
 func loadUserSettings() (Settings, error) {
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
+
 	settings := Settings{}
 	settingsFile, err := GetUserSettingsPath()
 	if err != nil {
@@ -266,7 +279,7 @@ func loadUserSettings() (Settings, error) {
 
 	_, err = os.Stat(settingsFile)
 	if os.IsNotExist(err) {
-		err = saveSettings(Settings{})
+		err = saveSettingsFile(settingsFile, Settings{})
 		if err != nil {
 			return settings, err
 		}
@@ -291,7 +304,7 @@ func loadUserSettings() (Settings, error) {
 	settingsChanged := migrateViewModes(&settings, legacySettings.UseGrid)
 	settingsChanged = migrateLocationIDsToUUID(&settings) || settingsChanged
 	if settingsChanged {
-		if saveErr := saveSettings(settings); saveErr != nil {
+		if saveErr := saveSettingsFile(settingsFile, settings); saveErr != nil {
 			log.Printf("Failed to persist settings migration: %v", saveErr)
 		}
 	}
@@ -385,15 +398,53 @@ func migrateLocationIDsToUUID(settings *Settings) bool {
 }
 
 func saveSettings(settings Settings) error {
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
+
 	settingsFile, err := GetUserSettingsPath()
 	if err != nil {
 		return err
 	}
+	return saveSettingsFile(settingsFile, settings)
+}
+
+func saveSettingsFile(settingsFile string, settings Settings) error {
 	data, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(settingsFile, data, 0644)
+	temporary, err := os.CreateTemp(filepath.Dir(settingsFile), ".settings-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temporary.Name())
+	if _, err = temporary.Write(data); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err = temporary.Sync(); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err = temporary.Close(); err != nil {
+		return err
+	}
+	return replaceSettingsFile(temporary.Name(), settingsFile)
+}
+
+func replaceSettingsFile(source, destination string) error {
+	var err error
+	for attempt := 0; attempt < settingsReplaceAttempts; attempt++ {
+		err = os.Rename(source, destination)
+		if err == nil || runtime.GOOS != "windows" ||
+			(!os.IsPermission(err) && !errors.Is(err, windowsSharingViolation)) {
+			return err
+		}
+		if attempt+1 < settingsReplaceAttempts {
+			time.Sleep(settingsReplaceDelay)
+		}
+	}
+	return err
 }
 
 func GetUserDirectory() (string, error) {
@@ -1626,117 +1677,54 @@ func AddStudio(studio Studio) error {
 	return saveSettings(settings)
 }
 
-func GetStudios() ([]Studio, error) {
+func GetCachedStudios() ([]Studio, error) {
 	settings, err := loadUserSettings()
-	if err != nil {
-		return []Studio{}, err
-	}
+	return settings.Studios, err
+}
 
+func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 	projectsPath, err := GetProjectDirectory()
 	if err != nil {
-		return settings.Studios, err
+		return nil, err
 	}
-	personal := Studio{
-		Name:   "Personal",
-		Url:    projectsPath,
-		AltUrl: "",
+	personal := Studio{Name: "Personal", Url: projectsPath}
+	if account.IsOffline() {
+		return []Studio{personal}, nil
+	}
+	if account.IsStudioAuth() {
+		studio := Studio{Id: account.StudioId, Name: "Private Studio", Url: account.AuthHost, Active: true, HostingMode: "private"}
+		info, err := studio_service.GetStudioInfo(account.AuthHost)
+		if err != nil {
+			return []Studio{studio}, err
+		}
+		studio.Id = info.Id
+		if info.Name != "" {
+			studio.Name = info.Name
+		}
+		studio.Url = info.Url
+		studio.AltUrl = info.AltUrl
+		studio.ProjectSchema = info.ProjectSchema
+		studio.API = info.API
+		studio.Capabilities = info.Capabilities
+		return []Studio{studio}, nil
 	}
 
-	// Handle based on auth mode
-	authMode := auth_service.GetActiveAuthMode()
-
-	switch authMode {
-	case auth_service.AuthModeOffline:
-		// Offline mode: only Personal studio, no network calls
-		settings.Studios = []Studio{personal}
-		err = saveSettings(settings)
-		if err != nil {
-			return settings.Studios, err
-		}
-		return settings.Studios, nil
-
-	case auth_service.AuthModeStudio:
-		// Studio mode: only the private server studio (no Personal)
-		accountToken, err := auth_service.GetActiveAccountToken()
-		if err != nil {
-			return []Studio{}, fmt.Errorf("failed to get account token: %w", err)
-		}
-
-		// Fetch studio info from the private server
-		studioInfo, err := studio_service.GetStudioInfo(accountToken.AuthHost)
-		if err != nil {
-			// If we can't get studio info, use fallback with auth host
-			privateStudio := Studio{
-				Id:          accountToken.StudioId,
-				Name:        "Private Studio",
-				Url:         accountToken.AuthHost,
-				AltUrl:      "",
-				Active:      true,
-				HostingMode: "private",
-			}
-			settings.Studios = []Studio{privateStudio}
-		} else {
-			privateStudio := Studio{
-				Id:            studioInfo.Id,
-				Name:          studioInfo.Name,
-				Url:           studioInfo.Url,
-				AltUrl:        studioInfo.AltUrl,
-				Active:        true,
-				HostingMode:   "private",
-				ProjectSchema: studioInfo.ProjectSchema,
-				API:           studioInfo.API,
-				Capabilities:  studioInfo.Capabilities,
-			}
-			// If name is empty, use a default
-			if privateStudio.Name == "" {
-				privateStudio.Name = "Private Studio"
-			}
-			settings.Studios = []Studio{privateStudio}
-		}
-
-		err = saveSettings(settings)
-		if err != nil {
-			return settings.Studios, err
-		}
-		return settings.Studios, nil
-
-	default: // AuthModeGlobal
-		// Global mode: fetch studios from api.clustta.com (existing behavior)
-		if len(settings.Studios) == 0 {
-			settings.Studios = append(settings.Studios, personal)
-		}
-
-		userStudios, err := studio_service.GetUserStudios()
-		if err != nil {
-			return settings.Studios, nil
-		}
-
-		settings.Studios = []Studio{personal}
-
-		for _, userStudio := range userStudios {
-			studioUsers, err := studio_service.GetStudioUsers(userStudio.Id)
-			if err != nil {
-				return settings.Studios, nil
-			}
-			studio := Studio{
-				Id:          userStudio.Id,
-				Name:        userStudio.Name,
-				Url:         userStudio.URL,
-				AltUrl:      userStudio.AltURL,
-				Active:      flexBool(userStudio.Active),
-				HostingMode: userStudio.HostingMode,
-				API:         userStudio.API,
-				Users:       studioUsers,
-			}
-			settings.Studios = append(settings.Studios, studio)
-		}
-
-		err = saveSettings(settings)
-		if err != nil {
-			return settings.Studios, err
-		}
-		return settings.Studios, nil
+	studios := []Studio{personal}
+	discovered, err := studio_service.GetUserStudios()
+	if err != nil {
+		return studios, err
 	}
+	for _, studio := range discovered {
+		studioUsers, err := studio_service.GetStudioUsers(studio.Id)
+		if err != nil {
+			log.Printf("Unable to refresh studio collaborators for %s: %v", studio.Id, err)
+		}
+		studios = append(studios, Studio{
+			Id: studio.Id, Name: studio.Name, Url: studio.URL, AltUrl: studio.AltURL,
+			Active: flexBool(studio.Active), HostingMode: studio.HostingMode, API: studio.API, Users: studioUsers,
+		})
+	}
+	return studios, nil
 }
 
 func GetProjectWorkspaces(projectId string) ([]interface{}, error) {

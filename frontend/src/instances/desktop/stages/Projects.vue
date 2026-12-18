@@ -17,8 +17,8 @@
 					:ariaLabel="$t('stages.importProject')" v-tooltip="$t('stages.importProject')" :buttonFunction="importProject" />
 				<ActionButton v-else :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"  :icon="getAppIcon('data-download')" 
 					:ariaLabel="$t('stages.uploadProject')" v-tooltip="studioInactive ? $t('notifications.studioInactive') : $t('stages.uploadProject')" :buttonFunction="uploadProject" />
-				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon('refresh')" 
-					v-tooltip="{ text: $t('common.refresh'), shortcut: 'refresh' }" :buttonFunction="refresh" />
+				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon(projectStore.projectListingError ? 'cloud-error' : 'refresh')"
+					v-tooltip="{ text: projectStore.projectListingError || $t('common.refresh'), shortcut: 'refresh' }" :buttonFunction="refresh" />
 			</div>
 			<div class="action-bar" v-if="projects.length && projectStore.projectsLoaded || projectStore.projectSearchQuery">
 				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t('stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded" @input="updateSearch" @clear="clearSearch" />

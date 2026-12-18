@@ -2,21 +2,9 @@ package handlers
 
 import (
 	"net/http"
-	"sync"
-	"time"
 
-	"clustta/internal/auth_service"
+	"clustta/internal/project_index"
 	"clustta/internal/settings"
-)
-
-const studioCacheTTL = 5 * time.Minute
-
-var (
-	studioCacheMu        sync.RWMutex
-	studioCacheRefreshMu sync.Mutex
-	studioCacheKey       string
-	studioCacheExpiresAt time.Time
-	studioCacheItems     []settings.Studio
 )
 
 // studioResponse is the JSON shape returned for each studio.
@@ -50,52 +38,7 @@ func studiosToResponse(studios []settings.Studio) []studioResponse {
 }
 
 func listStudiosCached(force bool) ([]settings.Studio, error) {
-	user, err := auth_service.GetActiveUser()
-	if err != nil {
-		return nil, err
-	}
-	key := user.Id
-	if !force {
-		if studios, ok := readStudioCache(key); ok {
-			return studios, nil
-		}
-	}
-
-	studioCacheRefreshMu.Lock()
-	defer studioCacheRefreshMu.Unlock()
-	if !force {
-		if studios, ok := readStudioCache(key); ok {
-			return studios, nil
-		}
-	}
-
-	studios, err := settings.GetStudios()
-	if err != nil {
-		return nil, err
-	}
-	studioCacheMu.Lock()
-	studioCacheKey = key
-	studioCacheItems = append([]settings.Studio(nil), studios...)
-	studioCacheExpiresAt = time.Now().Add(studioCacheTTL)
-	studioCacheMu.Unlock()
-	return append([]settings.Studio(nil), studios...), nil
-}
-
-func readStudioCache(key string) ([]settings.Studio, bool) {
-	studioCacheMu.RLock()
-	defer studioCacheMu.RUnlock()
-	if studioCacheKey != key || time.Now().After(studioCacheExpiresAt) {
-		return nil, false
-	}
-	return append([]settings.Studio(nil), studioCacheItems...), true
-}
-
-func invalidateStudioCache() {
-	studioCacheMu.Lock()
-	studioCacheKey = ""
-	studioCacheItems = nil
-	studioCacheExpiresAt = time.Time{}
-	studioCacheMu.Unlock()
+	return projectindex.ListStudios(force)
 }
 
 // GetActiveStudio returns the last selected studio name.

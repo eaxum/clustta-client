@@ -238,7 +238,7 @@ func (s *SyncService) CloneProject(projectUri, studioName, workingDir string, sy
 	}
 	projectInfo, infoErr := repository.GetProjectInfo(projectPath, user)
 	if infoErr == nil {
-		registerProjectInIndex(projectInfo, studioName)
+		registerProjectInIndex(projectInfo, studioName, user.Id)
 	} else {
 		log.Printf("Failed to index cloned project %s: %v", projectPath, infoErr)
 	}

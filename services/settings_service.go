@@ -2,6 +2,7 @@ package services
 
 import (
 	"clustta/internal/agent"
+	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/internal/settings"
 	"clustta/internal/utils"
@@ -183,7 +184,7 @@ func ConfigureBridgeLifecycle(start, stop func()) {
 
 // GetStudios retrieves all configured studios from user settings.
 func (s *SettingsService) GetStudios(path string) ([]settings.Studio, error) {
-	studios, err := settings.GetStudios()
+	studios, err := projectindex.ListStudios(true)
 	if err != nil {
 		return studios, err
 	}

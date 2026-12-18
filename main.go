@@ -4,6 +4,7 @@ import (
 	"clustta/internal/bridge"
 	"clustta/internal/extensions"
 	"clustta/internal/integrations"
+	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/internal/settings"
 	"clustta/services"
@@ -143,6 +144,7 @@ func main() {
 	if err == nil && bridgeEnabled {
 		bridge.Start()
 	}
+	defer projectindex.Reset()
 	defer bridge.Stop()
 
 	var singleInstanceOpt *application.SingleInstanceOptions = nil

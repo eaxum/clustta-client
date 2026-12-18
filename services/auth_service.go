@@ -5,6 +5,7 @@ import (
 
 	"clustta/internal/auth_service"
 	"clustta/internal/error_service"
+	"clustta/internal/project_index"
 	"clustta/internal/settings"
 )
 
@@ -27,6 +28,7 @@ func (a *AuthService) Login(username, password string) (auth_service.Token, erro
 	if err != nil {
 		return token, err
 	}
+	projectindex.Reset()
 	return token, nil
 }
 
@@ -42,13 +44,18 @@ func (a *AuthService) LoginWithHost(username, password, authHost string, authMod
 	if err != nil {
 		return token, err
 	}
+	projectindex.Reset()
 	return token, nil
 }
 
 // EnableOfflineMode sets up offline mode without authentication.
 // Creates a local-only pseudo-account.
 func (a *AuthService) EnableOfflineMode() error {
-	return auth_service.EnableOfflineMode()
+	if err := auth_service.EnableOfflineMode(); err != nil {
+		return err
+	}
+	projectindex.Reset()
+	return nil
 }
 
 // LoginWithSSO initiates SSO login by opening the system browser.
@@ -62,6 +69,7 @@ func (a *AuthService) LoginWithSSO(authHost string, provider string, authMode st
 	if err != nil {
 		return token, err
 	}
+	projectindex.Reset()
 	return token, nil
 }
 
@@ -125,6 +133,7 @@ func (a *AuthService) Logout(username, password string) error {
 	if err != nil {
 		return err
 	}
+	projectindex.Reset()
 	return nil
 }
 

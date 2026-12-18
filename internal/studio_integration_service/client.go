@@ -8,7 +8,7 @@ import (
 	"bytes"
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
-	"clustta/internal/settings"
+	"clustta/internal/project_index"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -21,7 +21,7 @@ import (
 // all other studios (cloud, unknown) fall back to `constants.HOST/studio-integration/...`.
 func resolveBaseURL(studioId string) string {
 	if studioId != "" {
-		if studios, err := settings.GetStudios(); err == nil {
+		if studios, err := projectindex.ListStudios(false); err == nil {
 			for _, s := range studios {
 				if s.Id == studioId && s.HostingMode == "private" {
 					return strings.TrimRight(s.Url, "/") + "/studio/integrations"

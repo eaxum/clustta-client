@@ -48,12 +48,13 @@ local `.clst` database paths. Resolution selects the most specific containing
 working directory without fetching Studio project catalogs or relying on the
 Studio currently displayed in Clustta Desktop.
 
-The index is loaded into memory when the Bridge starts and persisted under the
-Clustta application-data `project-indexes` directory. Successful project create,
-download, upload, open, working-directory update, and local removal operations
-update it. Existing installations are backfilled from local Personal and shared
-Studio `.clst` files without contacting remote Studios. Account switches replace
-the in-memory index.
+The account's `catalog.sqlite` in the Clustta application-data account directory
+backs project resolution and Studio/project listing for both Desktop and Bridge.
+Legacy JSON index entries are imported once and local Personal and shared Studio
+metadata is inspected using read-only project connections. Project operations
+update the catalog, and background discovery reconciles changes to source files.
+Account switches release the previous catalog handle. The legacy JSON remains
+available for migration recovery.
 
 After selecting a project, the Bridge validates the indexed database metadata
 and performs a direct project-relative asset lookup. Special linked or pending

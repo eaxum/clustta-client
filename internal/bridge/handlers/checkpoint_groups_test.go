@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"clustta/internal/auth_service"
+	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/services"
 
@@ -43,6 +44,11 @@ func TestCheckpointGroupHTTPWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	directory := t.TempDir()
+	configDirectory := filepath.Join(directory, "config")
+	t.Setenv("APPDATA", configDirectory)
+	t.Setenv("XDG_CONFIG_HOME", configDirectory)
+	t.Setenv("HOME", configDirectory)
+	t.Cleanup(projectindex.Reset)
 	projectPath := filepath.Join(directory, "test.clst")
 	root := filepath.Join(directory, "workspace")
 	if err := os.MkdirAll(root, 0o700); err != nil {
@@ -57,13 +63,14 @@ func TestCheckpointGroupHTTPWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err = db.Exec(`
-		INSERT INTO role (id, mtime, name, create_collection, create_asset, create_checkpoint, synced)
-		VALUES ('role', 1, 'admin', 1, 1, 1, 1);
+		INSERT INTO role (id, mtime, name, create_collection, create_asset, create_checkpoint, project_wide_scope, synced)
+		VALUES ('role', 1, 'admin', 1, 1, 1, 1, 1);
 		INSERT INTO user (id, mtime, added_at, first_name, last_name, username, email, role_id, synced)
 		VALUES ('offline-user', 1, 1, 'Offline', 'User', 'offline', 'offline@local', 'role', 1);
 		INSERT INTO collection_type (id, mtime, name, icon, synced) VALUES ('collection', 1, 'generic', 'folder', 1);
 		INSERT INTO asset_type (id, mtime, name, icon, synced) VALUES ('asset', 1, 'generic', 'file', 1);
 		INSERT INTO status (id, mtime, name, short_name, color, synced) VALUES ('todo', 1, 'todo', 'todo', '#ffffff', 1);
+		INSERT INTO config (name, value, mtime, synced) VALUES ('project_id', 'group-project', 1, 1);
 		INSERT INTO config (name, value, mtime, synced) VALUES ('working_dir', ?, 1, 1);
 	`, root); err != nil {
 		t.Fatal(err)
@@ -71,14 +78,27 @@ func TestCheckpointGroupHTTPWorkflow(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(root, "test.uasset"), []byte("unreal test content"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	projectCacheMu.Lock()
-	projectCacheItems[auth_service.OfflineUserID+"\x00group-test"] = projectCacheEntry{expiresAt: time.Now().Add(time.Minute), projects: []repository.ProjectInfo{{Id: "group-project", Uri: projectPath, WorkingDirectory: root}}}
-	projectCacheMu.Unlock()
-	t.Cleanup(invalidateProjectCache)
+	refresh, previous, err := projectindex.BeginStudioRefresh(auth_service.OfflineUserID, "", "Personal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	canonical, fingerprint, err := projectindex.LocalFingerprint(projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = projectindex.FinishStudioRefresh(refresh, projectindex.StudioRefreshResult{
+		RemoteSuccess: true, LocalSuccess: true, LocalRoot: directory, PreviousLocal: previous,
+		Local: []projectindex.LocalListing{{DatabasePath: canonical, Fingerprint: fingerprint, Project: repository.ProjectInfo{
+			Id: "group-project", Name: "Test", Uri: projectPath, WorkingDirectory: root, IsDownloaded: true, IsTracked: true,
+		}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	call := func(handler http.HandlerFunc, body []byte, key string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/v1/projects/group-project/checkpoint-groups", bytes.NewReader(body))
 		r.SetPathValue("projectId", "group-project")
-		r.Header.Set("X-Clustta-Studio", "group-test")
+		r.Header.Set("X-Clustta-Studio", "Personal")
 		if key != "" {
 			r.Header.Set("Idempotency-Key", key)
 		}

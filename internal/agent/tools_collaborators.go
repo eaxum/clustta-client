@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
+	"clustta/internal/project_index"
 	"clustta/internal/projecthttp"
-	"clustta/internal/settings"
 	"clustta/internal/studio_service"
 	"clustta/internal/utils"
 	"encoding/json"
@@ -259,7 +259,7 @@ func execRemoveProjectCollaborator(projectPath string, args map[string]interface
 // execListStudios returns the locally configured studios (id, name, url, hosting_mode).
 // Use this to discover the studio_id required by the studio collaborator tools.
 func execListStudios() ToolResult {
-	studios, err := settings.GetStudios()
+	studios, err := projectindex.ListStudios(false)
 	if err != nil {
 		return ToolResult{Success: false, Error: err.Error()}
 	}
