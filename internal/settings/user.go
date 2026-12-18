@@ -15,26 +15,18 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
-	"time"
 
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 	"github.com/zalando/go-keyring"
 )
 
 var (
 	activeProjectWorkingDir   string
 	activeProjectWorkingDirMu sync.RWMutex
-	settingsFileMu            sync.Mutex
 )
 
 const directoryPermissions os.FileMode = 0o755
-
-const (
-	settingsReplaceAttempts = 8
-	settingsReplaceDelay    = 15 * time.Millisecond
-	windowsSharingViolation = syscall.Errno(32)
-)
 
 func prepareDirectory(path string) error {
 	if strings.TrimSpace(path) == "" {
@@ -262,56 +254,6 @@ type Settings struct {
 	FavoriteItems        []RecentFileEntry                `json:"favorite_items,omitempty"`
 }
 
-func loadUserSettings() (Settings, error) {
-	settingsFileMu.Lock()
-	defer settingsFileMu.Unlock()
-
-	settings := Settings{}
-	settingsFile, err := GetUserSettingsPath()
-	if err != nil {
-		return settings, err
-	}
-
-	err = os.MkdirAll(filepath.Dir(settingsFile), os.ModePerm)
-	if err != nil {
-		return settings, err
-	}
-
-	_, err = os.Stat(settingsFile)
-	if os.IsNotExist(err) {
-		err = saveSettingsFile(settingsFile, Settings{})
-		if err != nil {
-			return settings, err
-		}
-	}
-
-	file, err := os.ReadFile(settingsFile)
-	if err != nil {
-		return settings, err
-	}
-	err = json.Unmarshal(file, &settings)
-	if err != nil {
-		return settings, err
-	}
-
-	legacySettings := struct {
-		UseGrid *bool `json:"use_grid"`
-	}{}
-	if err = json.Unmarshal(file, &legacySettings); err != nil {
-		return settings, err
-	}
-
-	settingsChanged := migrateViewModes(&settings, legacySettings.UseGrid)
-	settingsChanged = migrateLocationIDsToUUID(&settings) || settingsChanged
-	if settingsChanged {
-		if saveErr := saveSettingsFile(settingsFile, settings); saveErr != nil {
-			log.Printf("Failed to persist settings migration: %v", saveErr)
-		}
-	}
-
-	return settings, nil
-}
-
 const (
 	viewModeColumns = "columns"
 	viewModeGrid    = "grid"
@@ -397,56 +339,6 @@ func migrateLocationIDsToUUID(settings *Settings) bool {
 	return changed
 }
 
-func saveSettings(settings Settings) error {
-	settingsFileMu.Lock()
-	defer settingsFileMu.Unlock()
-
-	settingsFile, err := GetUserSettingsPath()
-	if err != nil {
-		return err
-	}
-	return saveSettingsFile(settingsFile, settings)
-}
-
-func saveSettingsFile(settingsFile string, settings Settings) error {
-	data, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		return err
-	}
-	temporary, err := os.CreateTemp(filepath.Dir(settingsFile), ".settings-*.tmp")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(temporary.Name())
-	if _, err = temporary.Write(data); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err = temporary.Sync(); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err = temporary.Close(); err != nil {
-		return err
-	}
-	return replaceSettingsFile(temporary.Name(), settingsFile)
-}
-
-func replaceSettingsFile(source, destination string) error {
-	var err error
-	for attempt := 0; attempt < settingsReplaceAttempts; attempt++ {
-		err = os.Rename(source, destination)
-		if err == nil || runtime.GOOS != "windows" ||
-			(!os.IsPermission(err) && !errors.Is(err, windowsSharingViolation)) {
-			return err
-		}
-		if attempt+1 < settingsReplaceAttempts {
-			time.Sleep(settingsReplaceDelay)
-		}
-	}
-	return err
-}
-
 func GetUserDirectory() (string, error) {
 	currentUser, err := user.Current()
 	if err != nil {
@@ -489,7 +381,7 @@ func GetUsername() (string, error) {
 }
 
 func GetEulaAccepted() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyEulaAccepted)
 	if err != nil {
 		return false, err
 	}
@@ -497,16 +389,14 @@ func GetEulaAccepted() (bool, error) {
 }
 
 func SetEulaAccepted(eulaAccepted bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.EulaAccepted = eulaAccepted
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyEulaAccepted}, func(settings *Settings) error {
+		settings.EulaAccepted = eulaAccepted
+		return nil
+	})
 }
 
 func GetCurrentVersion() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyCurrentVersion)
 	if err != nil {
 		return "", err
 	}
@@ -514,16 +404,14 @@ func GetCurrentVersion() (string, error) {
 }
 
 func SetCurrentVersion(versionNumber string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.CurrentVersion = versionNumber
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyCurrentVersion}, func(settings *Settings) error {
+		settings.CurrentVersion = versionNumber
+		return nil
+	})
 }
 
 func GetLastStudio() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyLastStudio)
 	if err != nil {
 		return "", err
 	}
@@ -531,25 +419,21 @@ func GetLastStudio() (string, error) {
 }
 
 func SetLastStudio(name string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.LastStudio = name
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyLastStudio}, func(settings *Settings) error {
+		settings.LastStudio = name
+		return nil
+	})
 }
 
 func ClearLastStudio() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.LastStudio = ""
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyLastStudio}, func(settings *Settings) error {
+		settings.LastStudio = ""
+		return nil
+	})
 }
 
 func GetIconScheme() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyIconScheme)
 	if err != nil {
 		return "", err
 	}
@@ -560,16 +444,14 @@ func GetIconScheme() (string, error) {
 }
 
 func SetIconScheme(iconScheme string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.IconScheme = iconScheme
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyIconScheme}, func(settings *Settings) error {
+		settings.IconScheme = iconScheme
+		return nil
+	})
 }
 
 func GetTheme() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyTheme)
 	if err != nil {
 		return "", err
 	}
@@ -580,17 +462,15 @@ func GetTheme() (string, error) {
 }
 
 func SetTheme(theme string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.Theme = theme
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyTheme}, func(settings *Settings) error {
+		settings.Theme = theme
+		return nil
+	})
 }
 
 // GetThemeTint returns the current theme tint name, defaulting to "neutral".
 func GetThemeTint() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyThemeTint)
 	if err != nil {
 		return "", err
 	}
@@ -602,17 +482,15 @@ func GetThemeTint() (string, error) {
 
 // SetThemeTint persists the chosen theme tint.
 func SetThemeTint(tint string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.ThemeTint = tint
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyThemeTint}, func(settings *Settings) error {
+		settings.ThemeTint = tint
+		return nil
+	})
 }
 
 // GetInterfaceFont returns the selected interface font.
 func GetInterfaceFont() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyInterfaceFont)
 	if err != nil {
 		return defaultInterfaceFont, err
 	}
@@ -627,12 +505,10 @@ func SetInterfaceFont(font string) error {
 	if !isValidInterfaceFont(font) {
 		return fmt.Errorf("unsupported interface font %q", font)
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.InterfaceFont = font
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyInterfaceFont}, func(settings *Settings) error {
+		settings.InterfaceFont = font
+		return nil
+	})
 }
 
 func isValidInterfaceFont(font string) bool {
@@ -644,7 +520,7 @@ func isValidInterfaceFont(font string) bool {
 
 // GetInterfaceTextSize returns the interface text size in pixels.
 func GetInterfaceTextSize() (int, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyInterfaceTextSize)
 	if err != nil {
 		return defaultInterfaceTextSize, err
 	}
@@ -659,12 +535,10 @@ func SetInterfaceTextSize(size int) error {
 	if !isValidInterfaceTextSize(size) {
 		return fmt.Errorf("interface text size must be between %d and %d pixels", minimumInterfaceTextSize, maximumInterfaceTextSize)
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.InterfaceTextSize = size
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyInterfaceTextSize}, func(settings *Settings) error {
+		settings.InterfaceTextSize = size
+		return nil
+	})
 }
 
 func isValidInterfaceTextSize(size int) bool {
@@ -673,7 +547,7 @@ func isValidInterfaceTextSize(size int) bool {
 
 // GetLanguage returns the user's language preference or defaults to "en".
 func GetLanguage() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyLanguage)
 	if err != nil {
 		return "", err
 	}
@@ -685,18 +559,16 @@ func GetLanguage() (string, error) {
 
 // SetLanguage updates the user's language preference.
 func SetLanguage(language string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.Language = language
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyLanguage}, func(settings *Settings) error {
+		settings.Language = language
+		return nil
+	})
 }
 
 // GetDefaultViewMode retrieves the default view mode setting.
 // Returns "list", "grid", "kanban", or "columns".
 func GetDefaultViewMode() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyDefaultViewMode)
 	if err != nil {
 		return viewModeList, err
 	}
@@ -708,18 +580,16 @@ func SetDefaultViewMode(viewMode string) error {
 	if normalizeViewMode(viewMode) != viewMode {
 		return fmt.Errorf("invalid view mode %q", viewMode)
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.DefaultViewMode = viewMode
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyDefaultViewMode}, func(settings *Settings) error {
+		settings.DefaultViewMode = viewMode
+		return nil
+	})
 }
 
 // GetUntrackedVisibility returns whether untracked items are visible in the browser.
 // Defaults to true if not set.
 func GetUntrackedVisibility() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyUntrackedVisibility)
 	if err != nil {
 		return true, err
 	}
@@ -731,18 +601,16 @@ func GetUntrackedVisibility() (bool, error) {
 
 // SetUntrackedVisibility sets whether untracked items are visible in the browser.
 func SetUntrackedVisibility(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.UntrackedVisibility = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyUntrackedVisibility}, func(settings *Settings) error {
+		settings.UntrackedVisibility = &enabled
+		return nil
+	})
 }
 
 // GetSyncAfterCheckpoint returns whether auto-sync after checkpoint is enabled.
 // Defaults to false if not set.
 func GetSyncAfterCheckpoint() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keySyncAfterCheckpoint)
 	if err != nil {
 		return false, err
 	}
@@ -751,18 +619,16 @@ func GetSyncAfterCheckpoint() (bool, error) {
 
 // SetSyncAfterCheckpoint sets the auto-sync after checkpoint preference.
 func SetSyncAfterCheckpoint(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.SyncAfterCheckpoint = enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keySyncAfterCheckpoint}, func(settings *Settings) error {
+		settings.SyncAfterCheckpoint = enabled
+		return nil
+	})
 }
 
 // GetUseUpdateSync returns whether the experimental non-destructive update
 // sync is enabled. Defaults to false.
 func GetUseUpdateSync() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyUseUpdateSync)
 	if err != nil {
 		return false, err
 	}
@@ -772,18 +638,16 @@ func GetUseUpdateSync() (bool, error) {
 // SetUseUpdateSync sets whether the experimental non-destructive update sync
 // is enabled in place of the destructive pull during polling.
 func SetUseUpdateSync(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.UseUpdateSync = enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyUseUpdateSync}, func(settings *Settings) error {
+		settings.UseUpdateSync = enabled
+		return nil
+	})
 }
 
 // GetMetadataOnlyStorage returns whether downloaded and uploaded chunks are discarded.
 // Defaults to false.
 func GetMetadataOnlyStorage() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyMetadataOnlyStorage)
 	if err != nil {
 		return false, err
 	}
@@ -792,18 +656,16 @@ func GetMetadataOnlyStorage() (bool, error) {
 
 // SetMetadataOnlyStorage sets whether downloaded and uploaded chunks are discarded.
 func SetMetadataOnlyStorage(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.MetadataOnlyStorage = enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyMetadataOnlyStorage}, func(settings *Settings) error {
+		settings.MetadataOnlyStorage = enabled
+		return nil
+	})
 }
 
 // GetOverwriteDroppedFiles returns whether OS file drops overwrite matching files.
 // Defaults to true to preserve the current experimental drop behavior.
 func GetOverwriteDroppedFiles() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyOverwriteDroppedFiles)
 	if err != nil {
 		return true, err
 	}
@@ -815,18 +677,16 @@ func GetOverwriteDroppedFiles() (bool, error) {
 
 // SetOverwriteDroppedFiles sets whether OS file drops overwrite matching files.
 func SetOverwriteDroppedFiles(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.OverwriteDroppedFiles = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyOverwriteDroppedFiles}, func(settings *Settings) error {
+		settings.OverwriteDroppedFiles = &enabled
+		return nil
+	})
 }
 
 // GetMinimizeOnClose returns whether the app should minimize to tray on close.
 // Defaults to true if not explicitly set.
 func GetMinimizeOnClose() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyMinimizeOnClose)
 	if err != nil {
 		return true, err
 	}
@@ -838,17 +698,15 @@ func GetMinimizeOnClose() (bool, error) {
 
 // SetMinimizeOnClose sets the minimize-to-tray on close preference.
 func SetMinimizeOnClose(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.MinimizeOnClose = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyMinimizeOnClose}, func(settings *Settings) error {
+		settings.MinimizeOnClose = &enabled
+		return nil
+	})
 }
 
 // GetMotionPreference returns the user's interface motion preference.
 func GetMotionPreference() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyMotionPreference)
 	if err != nil {
 		return motionPreferenceSystem, err
 	}
@@ -863,12 +721,10 @@ func SetMotionPreference(preference string) error {
 	if !isValidMotionPreference(preference) {
 		return fmt.Errorf("invalid motion preference: %s", preference)
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.MotionPreference = preference
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyMotionPreference}, func(settings *Settings) error {
+		settings.MotionPreference = preference
+		return nil
+	})
 }
 
 func isValidMotionPreference(preference string) bool {
@@ -883,7 +739,7 @@ func isValidMotionPreference(preference string) bool {
 // GetBridgeEnabled returns whether the bridge HTTP server is enabled.
 // Defaults to false if not set.
 func GetBridgeEnabled() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyBridgeEnabled)
 	if err != nil {
 		return false, err
 	}
@@ -892,18 +748,16 @@ func GetBridgeEnabled() (bool, error) {
 
 // SetBridgeEnabled sets the bridge HTTP server enabled preference.
 func SetBridgeEnabled(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.BridgeEnabled = enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyBridgeEnabled}, func(settings *Settings) error {
+		settings.BridgeEnabled = enabled
+		return nil
+	})
 }
 
 // GetAgentAutoApproveDestructive returns whether the agent should skip approval
 // prompts for destructive tool calls. Defaults to false.
 func GetAgentAutoApproveDestructive() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyAgentAutoApproveDestructive)
 	if err != nil {
 		return false, err
 	}
@@ -912,18 +766,16 @@ func GetAgentAutoApproveDestructive() (bool, error) {
 
 // SetAgentAutoApproveDestructive sets the auto-approve preference for the agent.
 func SetAgentAutoApproveDestructive(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.AgentAutoApproveDestructive = enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyAgentAutoApproveDestructive}, func(settings *Settings) error {
+		settings.AgentAutoApproveDestructive = enabled
+		return nil
+	})
 }
 
 // GetAgentModel returns the user-selected model for the given provider.
 // Returns empty string if no override is set (caller should fall back to provider default).
 func GetAgentModel(provider string) (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyAgentProviderModels)
 	if err != nil {
 		return "", err
 	}
@@ -939,25 +791,23 @@ func SetAgentModel(provider, model string) error {
 	if provider == "" {
 		return fmt.Errorf("provider cannot be empty")
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.AgentProviderModels == nil {
-		settings.AgentProviderModels = map[string]string{}
-	}
-	if model == "" {
-		delete(settings.AgentProviderModels, provider)
-	} else {
-		settings.AgentProviderModels[provider] = model
-	}
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyAgentProviderModels}, func(settings *Settings) error {
+		if settings.AgentProviderModels == nil {
+			settings.AgentProviderModels = map[string]string{}
+		}
+		if model == "" {
+			delete(settings.AgentProviderModels, provider)
+		} else {
+			settings.AgentProviderModels[provider] = model
+		}
+		return nil
+	})
 }
 
 // GetShowTypeIcons returns whether type icons are shown in the browser.
 // Defaults to true if not set.
 func GetShowTypeIcons() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyShowTypeIcons)
 	if err != nil {
 		return true, err
 	}
@@ -969,18 +819,16 @@ func GetShowTypeIcons() (bool, error) {
 
 // SetShowTypeIcons sets the show type icons preference.
 func SetShowTypeIcons(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.ShowTypeIcons = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyShowTypeIcons}, func(settings *Settings) error {
+		settings.ShowTypeIcons = &enabled
+		return nil
+	})
 }
 
 // GetShowFileTypeIcons returns whether file type icons are shown in the browser.
 // Defaults to true if not set.
 func GetShowFileTypeIcons() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyShowFileTypeIcons)
 	if err != nil {
 		return true, err
 	}
@@ -992,17 +840,15 @@ func GetShowFileTypeIcons() (bool, error) {
 
 // SetShowFileTypeIcons sets the show file type icons preference.
 func SetShowFileTypeIcons(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.ShowFileTypeIcons = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyShowFileTypeIcons}, func(settings *Settings) error {
+		settings.ShowFileTypeIcons = &enabled
+		return nil
+	})
 }
 
 // GetOpenTextFilesInClustta returns whether text files open in Clustta by default.
 func GetOpenTextFilesInClustta() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyOpenTextFilesInClustta)
 	if err != nil {
 		return false, err
 	}
@@ -1014,17 +860,15 @@ func GetOpenTextFilesInClustta() (bool, error) {
 
 // SetOpenTextFilesInClustta sets the default text-file launch behavior.
 func SetOpenTextFilesInClustta(enabled bool) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.OpenTextFilesInClustta = &enabled
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyOpenTextFilesInClustta}, func(settings *Settings) error {
+		settings.OpenTextFilesInClustta = &enabled
+		return nil
+	})
 }
 
 // GetCodeEditorPreferences returns persisted source editor preferences.
 func GetCodeEditorPreferences() (CodeEditorPreferences, error) {
-	userSettings, err := loadUserSettings()
+	userSettings, err := loadUserSettings(keyCodeEditorPreferences)
 	if err != nil {
 		return CodeEditorPreferences{}, err
 	}
@@ -1056,12 +900,10 @@ func SetCodeEditorPreferences(preferences CodeEditorPreferences) error {
 	if preferences.FontSize < 10 || preferences.FontSize > 32 {
 		return fmt.Errorf("code editor font size must be between 10 and 32")
 	}
-	userSettings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	userSettings.CodeEditorPreferences = &preferences
-	return saveSettings(userSettings)
+	return updateUserSettings([]string{keyCodeEditorPreferences}, func(userSettings *Settings) error {
+		userSettings.CodeEditorPreferences = &preferences
+		return nil
+	})
 }
 
 func contains(s, substr string) bool {
@@ -1079,7 +921,7 @@ func containsMiddle(s, substr string) bool {
 
 // InitializeBookmarks should be called at app startup to resolve all stored bookmarks
 func InitializeBookmarks() error {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectsDirBookmark, keySharedProjectsDirBookmark, keyWorkingDirBookmark, keyProjectLocations)
 	if err != nil {
 		return fmt.Errorf("failed to load settings: %w", err)
 	}
@@ -1131,6 +973,15 @@ func InitializeBookmarks() error {
 		}
 	}
 
+	for _, location := range settings.ProjectLocations {
+		if len(location.Bookmark) == 0 || IsBookmarkStale(location.Bookmark) {
+			continue
+		}
+		if _, err := ResolveBookmark(location.Bookmark); err != nil {
+			errors = append(errors, fmt.Errorf("project location %s bookmark resolution failed: %w", location.Name, err))
+		}
+	}
+
 	if len(errors) > 0 {
 		return fmt.Errorf("bookmark initialization had %d errors: %v", len(errors), errors)
 	}
@@ -1139,7 +990,7 @@ func InitializeBookmarks() error {
 }
 
 func GetProjectDirectory() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectsDir, keyProjectsDirBookmark)
 	if err != nil {
 		return "", err
 	}
@@ -1161,22 +1012,19 @@ func GetProjectDirectory() (string, error) {
 }
 
 func SetProjectDirectory(dir string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	bookmarkData, err := prepareDirectoryBookmark(dir)
-	if err != nil {
-		return err
-	}
-	settings.ProjectsDirBookmark = bookmarkData
-	settings.ProjectsDir = dir
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyProjectsDir, keyProjectsDirBookmark}, func(settings *Settings) error {
+		bookmarkData, err := prepareDirectoryBookmark(dir)
+		if err != nil {
+			return err
+		}
+		settings.ProjectsDirBookmark = bookmarkData
+		settings.ProjectsDir = dir
+		return nil
+	})
 }
 
 func GetSharedProjectDirectory() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keySharedProjectsDir, keySharedProjectsDirBookmark)
 	if err != nil {
 		return "", err
 	}
@@ -1198,19 +1046,16 @@ func GetSharedProjectDirectory() (string, error) {
 }
 
 func SetSharedProjectDirectory(dir string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
+	return updateUserSettings([]string{keySharedProjectsDir, keySharedProjectsDirBookmark}, func(settings *Settings) error {
+		bookmarkData, err := prepareDirectoryBookmark(dir)
+		if err != nil {
+			return err
+		}
+		settings.SharedProjectsDirBookmark = bookmarkData
+		settings.SharedProjectsDir = dir
 
-	bookmarkData, err := prepareDirectoryBookmark(dir)
-	if err != nil {
-		return err
-	}
-	settings.SharedProjectsDirBookmark = bookmarkData
-	settings.SharedProjectsDir = dir
-
-	return saveSettings(settings)
+		return nil
+	})
 }
 
 // GetWorkingDirectory returns the default location path (for backward compatibility)
@@ -1219,7 +1064,7 @@ func GetWorkingDirectory() (string, error) {
 	defaultLoc, err := GetDefaultLocation()
 	if err != nil {
 		// Fallback to old behavior if no locations configured
-		settings, err := loadUserSettings()
+		settings, err := loadUserSettings(keyWorkingDir, keyWorkingDirBookmark)
 		if err != nil {
 			return "", err
 		}
@@ -1243,38 +1088,31 @@ func GetWorkingDirectory() (string, error) {
 // SetWorkingDirectory is deprecated but kept for compatibility during migration
 // Deprecated: Use AddProjectLocation() and SetDefaultLocation() instead
 func SetWorkingDirectory(dir string) error {
-	// This now adds/updates the default location
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	if len(settings.ProjectLocations) == 0 {
-		// No locations yet, create first one
-		_, err := AddProjectLocation("Default", dir)
-		return err
-	}
-
-	// Update default location
-	defaultLoc, err := GetDefaultLocation()
-	if err != nil {
-		return err
-	}
-
-	return UpdateProjectLocation(defaultLoc.ID, defaultLoc.Name, dir)
+	return updateUserSettings([]string{keyDefaultLocationID, keyProjectLocations}, func(settings *Settings) error {
+		if len(settings.ProjectLocations) == 0 {
+			_, err := addProjectLocation(settings, "Default", dir)
+			return err
+		}
+		location := settings.ProjectLocations[0]
+		for _, candidate := range settings.ProjectLocations {
+			if candidate.IsDefault {
+				location = candidate
+				break
+			}
+		}
+		return updateProjectLocation(settings, location.ID, location.Name, dir)
+	})
 }
 
 func ToggleProjectGridView() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.ProjectGridView = !settings.ProjectGridView
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyProjectGridView}, func(settings *Settings) error {
+		settings.ProjectGridView = !settings.ProjectGridView
+		return nil
+	})
 }
 
 func IsProjectGridView() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectGridView)
 	if err != nil {
 		return true, err
 	}
@@ -1282,16 +1120,14 @@ func IsProjectGridView() (bool, error) {
 }
 
 func ToggleShowUntrackedProjects() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.ShowUntrackedProjects = !settings.ShowUntrackedProjects
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyShowUntrackedProjects}, func(settings *Settings) error {
+		settings.ShowUntrackedProjects = !settings.ShowUntrackedProjects
+		return nil
+	})
 }
 
 func IsShowUntrackedProjects() (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyShowUntrackedProjects)
 	if err != nil {
 		return true, err
 	}
@@ -1299,7 +1135,7 @@ func IsShowUntrackedProjects() (bool, error) {
 }
 
 func GetPinnedProjects(studioName string) ([]string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyPinnedProjects)
 	if err != nil {
 		return []string{}, err
 	}
@@ -1311,28 +1147,21 @@ func GetPinnedProjects(studioName string) ([]string, error) {
 }
 
 func PinProject(studioName string, projectId string) ([]string, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []string{}, err
-	}
+	return updateUserSettingsValue([]string{keyPinnedProjects}, []string{}, func(settings *Settings) ([]string, error) {
+		if settings.PinnedProjects == nil {
+			settings.PinnedProjects = make(map[string][]string)
+		}
 
-	if settings.PinnedProjects == nil {
-		settings.PinnedProjects = make(map[string][]string)
-	}
-
-	if _, exists := settings.PinnedProjects[studioName]; !exists {
-		settings.PinnedProjects[studioName] = []string{}
-	}
-	settings.PinnedProjects[studioName] = append(settings.PinnedProjects[studioName], projectId)
-	err = saveSettings(settings)
-	if err != nil {
-		return []string{}, err
-	}
-	return settings.PinnedProjects[studioName], err
+		if _, exists := settings.PinnedProjects[studioName]; !exists {
+			settings.PinnedProjects[studioName] = []string{}
+		}
+		settings.PinnedProjects[studioName] = append(settings.PinnedProjects[studioName], projectId)
+		return settings.PinnedProjects[studioName], nil
+	})
 }
 
 func GetRecentProjects(studioName string) ([]string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyRecentProjects)
 	if err != nil {
 		return []string{}, err
 	}
@@ -1344,70 +1173,59 @@ func GetRecentProjects(studioName string) ([]string, error) {
 }
 
 func AddRecentProject(studioName, projectId string) ([]string, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []string{}, err
-	}
-
-	// Initialize the map if it doesn't exist
-	if settings.RecentProjects == nil {
-		settings.RecentProjects = make(map[string][]string)
-	}
-
-	// Initialize the studio's project list if it doesn't exist
-	if _, exists := settings.RecentProjects[studioName]; !exists {
-		settings.RecentProjects[studioName] = []string{}
-	}
-
-	recentProjects := settings.RecentProjects[studioName]
-
-	// Check if the project already exists in the list
-	foundIndex := -1
-	for i, id := range recentProjects {
-		if id == projectId {
-			foundIndex = i
-			break
+	return updateUserSettingsValue([]string{keyRecentProjects}, []string{}, func(settings *Settings) ([]string, error) {
+		// Initialize the map if it doesn't exist
+		if settings.RecentProjects == nil {
+			settings.RecentProjects = make(map[string][]string)
 		}
-	}
 
-	// If project exists, remove it from its current position
-	if foundIndex != -1 {
-		recentProjects = append(recentProjects[:foundIndex], recentProjects[foundIndex+1:]...)
-	}
+		// Initialize the studio's project list if it doesn't exist
+		if _, exists := settings.RecentProjects[studioName]; !exists {
+			settings.RecentProjects[studioName] = []string{}
+		}
 
-	// Add the project to the top of the list
-	recentProjects = append([]string{projectId}, recentProjects...)
+		recentProjects := settings.RecentProjects[studioName]
 
-	// Optional: Limit the size of the recent projects list (e.g., to 10 items)
-	const maxRecentProjects = 10
-	if len(recentProjects) > maxRecentProjects {
-		recentProjects = recentProjects[:maxRecentProjects]
-	}
+		// Check if the project already exists in the list
+		foundIndex := -1
+		for i, id := range recentProjects {
+			if id == projectId {
+				foundIndex = i
+				break
+			}
+		}
 
-	// Update the settings
-	settings.RecentProjects[studioName] = recentProjects
+		// If project exists, remove it from its current position
+		if foundIndex != -1 {
+			recentProjects = append(recentProjects[:foundIndex], recentProjects[foundIndex+1:]...)
+		}
 
-	// Save settings
-	err = saveSettings(settings)
-	if err != nil {
-		return []string{}, err
-	}
+		// Add the project to the top of the list
+		recentProjects = append([]string{projectId}, recentProjects...)
 
-	return settings.RecentProjects[studioName], nil
+		// Optional: Limit the size of the recent projects list (e.g., to 10 items)
+		const maxRecentProjects = 10
+		if len(recentProjects) > maxRecentProjects {
+			recentProjects = recentProjects[:maxRecentProjects]
+		}
+
+		// Update the settings
+		settings.RecentProjects[studioName] = recentProjects
+
+		return settings.RecentProjects[studioName], nil
+	})
 }
 
 func ClearRecentProject() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.RecentProjects = make(map[string][]string)
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyRecentProjects}, func(settings *Settings) error {
+		settings.RecentProjects = make(map[string][]string)
+		return nil
+	})
 }
 
 // GetStartupView returns the user's preferred initial view ("dashboard" by default).
 func GetStartupView() (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyStartupView)
 	if err != nil {
 		return StartupViewDashboard, err
 	}
@@ -1423,17 +1241,15 @@ func SetStartupView(view string) error {
 	if view == StartupViewRecentStudio {
 		normalized = StartupViewRecentStudio
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.StartupView = normalized
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyStartupView}, func(settings *Settings) error {
+		settings.StartupView = normalized
+		return nil
+	})
 }
 
 // GetRecentFiles returns recently opened files/items capped at limit.
 func GetRecentFiles(limit int) ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyRecentFiles)
 	if err != nil {
 		return []RecentFileEntry{}, err
 	}
@@ -1451,67 +1267,54 @@ func GetRecentFiles(limit int) ([]RecentFileEntry, error) {
 
 // RecordRecentFile prepends an opened file or item, deduplicating by local path or id.
 func RecordRecentFile(entry RecentFileEntry) ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []RecentFileEntry{}, err
-	}
-
-	filtered := make([]RecentFileEntry, 0, maxRecentFiles)
-	for _, existing := range settings.RecentFiles {
-		samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
-		sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
-		if samePath || sameID {
-			continue
+	return updateUserSettingsValue([]string{keyRecentFiles}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, maxRecentFiles)
+		for _, existing := range settings.RecentFiles {
+			samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
+			sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
+			if samePath || sameID {
+				continue
+			}
+			filtered = append(filtered, existing)
 		}
-		filtered = append(filtered, existing)
-	}
 
-	updated := append([]RecentFileEntry{entry}, filtered...)
-	if len(updated) > maxRecentFiles {
-		updated = updated[:maxRecentFiles]
-	}
-	settings.RecentFiles = updated
-	if err := saveSettings(settings); err != nil {
-		return []RecentFileEntry{}, err
-	}
-	return updated, nil
+		updated := append([]RecentFileEntry{entry}, filtered...)
+		if len(updated) > maxRecentFiles {
+			updated = updated[:maxRecentFiles]
+		}
+		settings.RecentFiles = updated
+		return updated, nil
+	})
 }
 
 // ClearRecentFiles clears locally recorded recent files.
 func ClearRecentFiles() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.RecentFiles = []RecentFileEntry{}
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyRecentFiles}, func(settings *Settings) error {
+		settings.RecentFiles = []RecentFileEntry{}
+		return nil
+	})
 }
 
 // RemoveRecentFile deletes a matching entry from locally tracked recent files.
 func RemoveRecentFile(localPath string, id string) ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []RecentFileEntry{}, err
-	}
-	filtered := make([]RecentFileEntry, 0, len(settings.RecentFiles))
-	for _, existing := range settings.RecentFiles {
-		matchPath := localPath != "" && existing.LocalPath == localPath
-		matchID := id != "" && existing.ID == id
-		if matchPath || matchID {
-			continue
+	return updateUserSettingsValue([]string{keyRecentFiles}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, len(settings.RecentFiles))
+		for _, existing := range settings.RecentFiles {
+			matchPath := localPath != "" && existing.LocalPath == localPath
+			matchID := id != "" && existing.ID == id
+			if matchPath || matchID {
+				continue
+			}
+			filtered = append(filtered, existing)
 		}
-		filtered = append(filtered, existing)
-	}
-	settings.RecentFiles = filtered
-	if err := saveSettings(settings); err != nil {
-		return []RecentFileEntry{}, err
-	}
-	return filtered, nil
+		settings.RecentFiles = filtered
+		return filtered, nil
+	})
 }
 
 // GetFavoriteItems returns user-favorited assets/collections.
 func GetFavoriteItems() ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyFavoriteItems)
 	if err != nil {
 		return []RecentFileEntry{}, err
 	}
@@ -1525,53 +1328,43 @@ func GetFavoriteItems() ([]RecentFileEntry, error) {
 
 // AddFavoriteItem adds or promotes an asset/collection to favorites.
 func AddFavoriteItem(entry RecentFileEntry) ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []RecentFileEntry{}, err
-	}
-	filtered := make([]RecentFileEntry, 0, maxFavoriteItems)
-	for _, existing := range settings.FavoriteItems {
-		sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
-		samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
-		if sameID || samePath {
-			continue
+	return updateUserSettingsValue([]string{keyFavoriteItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, maxFavoriteItems)
+		for _, existing := range settings.FavoriteItems {
+			sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
+			samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
+			if sameID || samePath {
+				continue
+			}
+			filtered = append(filtered, existing)
 		}
-		filtered = append(filtered, existing)
-	}
-	updated := append([]RecentFileEntry{entry}, filtered...)
-	if len(updated) > maxFavoriteItems {
-		updated = updated[:maxFavoriteItems]
-	}
-	settings.FavoriteItems = updated
-	if err := saveSettings(settings); err != nil {
-		return []RecentFileEntry{}, err
-	}
-	return updated, nil
+		updated := append([]RecentFileEntry{entry}, filtered...)
+		if len(updated) > maxFavoriteItems {
+			updated = updated[:maxFavoriteItems]
+		}
+		settings.FavoriteItems = updated
+		return updated, nil
+	})
 }
 
 // RemoveFavoriteItem removes an asset/collection from favorites.
 func RemoveFavoriteItem(id string, projectId string) ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []RecentFileEntry{}, err
-	}
-	filtered := make([]RecentFileEntry, 0, len(settings.FavoriteItems))
-	for _, existing := range settings.FavoriteItems {
-		sameID := id != "" && existing.ID == id && (projectId == "" || existing.ProjectID == projectId)
-		if sameID {
-			continue
+	return updateUserSettingsValue([]string{keyFavoriteItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, len(settings.FavoriteItems))
+		for _, existing := range settings.FavoriteItems {
+			sameID := id != "" && existing.ID == id && (projectId == "" || existing.ProjectID == projectId)
+			if sameID {
+				continue
+			}
+			filtered = append(filtered, existing)
 		}
-		filtered = append(filtered, existing)
-	}
-	settings.FavoriteItems = filtered
-	if err := saveSettings(settings); err != nil {
-		return []RecentFileEntry{}, err
-	}
-	return filtered, nil
+		settings.FavoriteItems = filtered
+		return filtered, nil
+	})
 }
 
 func GetAllPinnedProjects() (map[string][]string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyPinnedProjects)
 	if err != nil {
 		return map[string][]string{}, err
 	}
@@ -1594,7 +1387,7 @@ func isProjectPinnedInSettings(settings Settings, studioName string, projectID s
 }
 
 func GetPinnedProjectEntries() ([]PinnedProjectEntry, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyPinnedProjectEntries, keyPinnedProjects)
 	if err != nil {
 		return []PinnedProjectEntry{}, err
 	}
@@ -1611,74 +1404,64 @@ func UpsertPinnedProjectEntry(entry PinnedProjectEntry) ([]PinnedProjectEntry, e
 	if entry.ID == "" {
 		return GetPinnedProjectEntries()
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []PinnedProjectEntry{}, err
-	}
-	updated := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries)+1)
-	replaced := false
-	for _, existing := range settings.PinnedProjectEntries {
-		if !isProjectPinnedInSettings(settings, existing.StudioName, existing.ID) {
-			continue
+	return updateUserSettingsValue([]string{keyPinnedProjectEntries, keyPinnedProjects}, []PinnedProjectEntry{}, func(settings *Settings) ([]PinnedProjectEntry, error) {
+		updated := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries)+1)
+		replaced := false
+		for _, existing := range settings.PinnedProjectEntries {
+			if !isProjectPinnedInSettings(*settings, existing.StudioName, existing.ID) {
+				continue
+			}
+			if existing.ID == entry.ID && existing.StudioName == entry.StudioName {
+				updated = append(updated, entry)
+				replaced = true
+				continue
+			}
+			updated = append(updated, existing)
 		}
-		if existing.ID == entry.ID && existing.StudioName == entry.StudioName {
+		if !replaced && isProjectPinnedInSettings(*settings, entry.StudioName, entry.ID) {
 			updated = append(updated, entry)
-			replaced = true
-			continue
 		}
-		updated = append(updated, existing)
-	}
-	if !replaced && isProjectPinnedInSettings(settings, entry.StudioName, entry.ID) {
-		updated = append(updated, entry)
-	}
-	settings.PinnedProjectEntries = updated
-	if err := saveSettings(settings); err != nil {
-		return []PinnedProjectEntry{}, err
-	}
-	return updated, nil
+		settings.PinnedProjectEntries = updated
+		return updated, nil
+	})
 }
 
 func UnpinProject(studioName string, projectId string) ([]string, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return []string{}, err
-	}
-	projects := settings.PinnedProjects[studioName]
-	for i, project := range projects {
-		if project == projectId {
-			projects = append(projects[:i], projects[i+1:]...)
-			break
+	return updateUserSettingsValue([]string{keyPinnedProjectEntries, keyPinnedProjects}, []string{}, func(settings *Settings) ([]string, error) {
+		if settings.PinnedProjects == nil {
+			return []string{}, nil
 		}
-	}
-	settings.PinnedProjects[studioName] = projects
-	if len(settings.PinnedProjectEntries) > 0 {
-		filtered := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries))
-		for _, entry := range settings.PinnedProjectEntries {
-			if entry.ID == projectId && entry.StudioName == studioName {
-				continue
+		projects := settings.PinnedProjects[studioName]
+		for i, project := range projects {
+			if project == projectId {
+				projects = append(projects[:i], projects[i+1:]...)
+				break
 			}
-			filtered = append(filtered, entry)
 		}
-		settings.PinnedProjectEntries = filtered
-	}
-	err = saveSettings(settings)
-	if err != nil {
-		return []string{}, err
-	}
-	return settings.PinnedProjects[studioName], err
+		settings.PinnedProjects[studioName] = projects
+		if len(settings.PinnedProjectEntries) > 0 {
+			filtered := make([]PinnedProjectEntry, 0, len(settings.PinnedProjectEntries))
+			for _, entry := range settings.PinnedProjectEntries {
+				if entry.ID == projectId && entry.StudioName == studioName {
+					continue
+				}
+				filtered = append(filtered, entry)
+			}
+			settings.PinnedProjectEntries = filtered
+		}
+		return settings.PinnedProjects[studioName], nil
+	})
 }
 
 func AddStudio(studio Studio) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	settings.Studios = append(settings.Studios, studio)
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyStudios}, func(settings *Settings) error {
+		settings.Studios = append(settings.Studios, studio)
+		return nil
+	})
 }
 
 func GetCachedStudios() ([]Studio, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyStudios)
 	return settings.Studios, err
 }
 
@@ -1728,7 +1511,7 @@ func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 }
 
 func GetProjectWorkspaces(projectId string) ([]interface{}, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyWorkSpaces)
 	if err != nil {
 		return []interface{}{}, err
 	}
@@ -1772,7 +1555,7 @@ func GetProjectWorkspaces(projectId string) ([]interface{}, error) {
 
 // GetCodeEditorSession returns the saved editor session for a project.
 func GetCodeEditorSession(projectId string) (CodeEditorSession, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyCodeEditorSessions)
 	if err != nil {
 		return CodeEditorSession{}, err
 	}
@@ -1784,79 +1567,69 @@ func GetCodeEditorSession(projectId string) (CodeEditorSession, error) {
 
 // SetCodeEditorSession saves the editor session for a project.
 func SetCodeEditorSession(projectId string, session CodeEditorSession) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.CodeEditorSessions == nil {
-		settings.CodeEditorSessions = make(map[string]CodeEditorSession)
-	}
-	settings.CodeEditorSessions[projectId] = session
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyCodeEditorSessions}, func(settings *Settings) error {
+		if settings.CodeEditorSessions == nil {
+			settings.CodeEditorSessions = make(map[string]CodeEditorSession)
+		}
+		settings.CodeEditorSessions[projectId] = session
+		return nil
+	})
 }
 
 func AddProjectWorkspace(projectId string, workspaceData interface{}) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
+	return updateUserSettings([]string{keyWorkSpaces}, func(settings *Settings) error {
+		// check if settings.WorkSpaces is nil
+		if settings.WorkSpaces == nil {
+			settings.WorkSpaces = make(map[string][]interface{})
+		}
 
-	// check if settings.WorkSpaces is nil
-	if settings.WorkSpaces == nil {
-		settings.WorkSpaces = make(map[string][]interface{})
-	}
+		if _, exists := settings.WorkSpaces[projectId]; !exists {
+			settings.WorkSpaces[projectId] = []interface{}{}
+		}
 
-	if _, exists := settings.WorkSpaces[projectId]; !exists {
-		settings.WorkSpaces[projectId] = []interface{}{}
-	}
-
-	projectWorkspaces := settings.WorkSpaces[projectId]
-	projectWorkspaces = append(projectWorkspaces, workspaceData)
-	settings.WorkSpaces[projectId] = projectWorkspaces
-	return saveSettings(settings)
+		projectWorkspaces := settings.WorkSpaces[projectId]
+		projectWorkspaces = append(projectWorkspaces, workspaceData)
+		settings.WorkSpaces[projectId] = projectWorkspaces
+		return nil
+	})
 }
 
 func RemoveProjectWorkspace(projectId string, workspaceName string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	projectWorkspaces := settings.WorkSpaces[projectId]
-	for i, workspace := range projectWorkspaces {
-		if workspaceName == workspace.(map[string]interface{})["name"] {
-			projectWorkspaces = append(projectWorkspaces[:i], projectWorkspaces[i+1:]...)
-			break
+	return updateUserSettings([]string{keyWorkSpaces}, func(settings *Settings) error {
+		projectWorkspaces := settings.WorkSpaces[projectId]
+		for i, workspace := range projectWorkspaces {
+			if workspaceName == workspace.(map[string]interface{})["name"] {
+				projectWorkspaces = append(projectWorkspaces[:i], projectWorkspaces[i+1:]...)
+				break
+			}
 		}
-	}
-	settings.WorkSpaces[projectId] = projectWorkspaces
-	return saveSettings(settings)
+		settings.WorkSpaces[projectId] = projectWorkspaces
+		return nil
+	})
 }
 
 // UpdateProjectWorkspace replaces an existing workspace configuration by name.
 func UpdateProjectWorkspace(projectId string, workspaceName string, workspaceData interface{}) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	if settings.WorkSpaces == nil {
-		return fmt.Errorf("no workspaces found for project %s", projectId)
-	}
-
-	projectWorkspaces, exists := settings.WorkSpaces[projectId]
-	if !exists {
-		return fmt.Errorf("no workspaces found for project %s", projectId)
-	}
-
-	for i, workspace := range projectWorkspaces {
-		if workspaceName == workspace.(map[string]interface{})["name"] {
-			projectWorkspaces[i] = workspaceData
-			settings.WorkSpaces[projectId] = projectWorkspaces
-			return saveSettings(settings)
+	return updateUserSettings([]string{keyWorkSpaces}, func(settings *Settings) error {
+		if settings.WorkSpaces == nil {
+			return fmt.Errorf("no workspaces found for project %s", projectId)
 		}
-	}
 
-	return fmt.Errorf("workspace %s not found in project %s", workspaceName, projectId)
+		projectWorkspaces, exists := settings.WorkSpaces[projectId]
+		if !exists {
+			return fmt.Errorf("no workspaces found for project %s", projectId)
+		}
+
+		for i, workspace := range projectWorkspaces {
+			if workspaceName == workspace.(map[string]interface{})["name"] {
+				projectWorkspaces[i] = workspaceData
+				settings.WorkSpaces[projectId] = projectWorkspaces
+				return nil
+			}
+		}
+
+		return fmt.Errorf("workspace %s not found in project %s", workspaceName, projectId)
+	})
 }
 
 // ========== Integration Credentials Management ==========
@@ -1872,122 +1645,142 @@ type integrationKeyringPayload struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-// loadIntegrationSecrets reads access/refresh tokens for an integration from
-// the OS keyring. Returns empty values (no error) if nothing is stored.
-func loadIntegrationSecrets(integrationId string) (string, string, error) {
-	raw, err := keyring.Get(integrationKeyringService, integrationId)
-	if err != nil {
-		// keyring.ErrNotFound is the typical case for "never stored".
+func integrationSecretKey(accountID, integrationID string) string {
+	return accountID + "/" + integrationID
+}
+
+func loadIntegrationSecrets(key string) (string, string, error) {
+	raw, err := keyring.Get(integrationKeyringService, key)
+	if errors.Is(err, keyring.ErrNotFound) {
 		return "", "", nil
 	}
+	if err != nil {
+		return "", "", err
+	}
 	var payload integrationKeyringPayload
-	if jsonErr := json.Unmarshal([]byte(raw), &payload); jsonErr != nil {
-		return "", "", jsonErr
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		return "", "", err
 	}
 	return payload.AccessToken, payload.RefreshToken, nil
 }
 
-// storeIntegrationSecrets writes access/refresh tokens to the OS keyring.
-// If both are empty, the entry is removed.
-func storeIntegrationSecrets(integrationId, accessToken, refreshToken string) error {
+func storeIntegrationSecrets(key, accessToken, refreshToken string) error {
 	if accessToken == "" && refreshToken == "" {
-		_ = keyring.Delete(integrationKeyringService, integrationId)
-		return nil
+		err := keyring.Delete(integrationKeyringService, key)
+		if errors.Is(err, keyring.ErrNotFound) {
+			return nil
+		}
+		return err
 	}
 	payload, err := json.Marshal(integrationKeyringPayload{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
+		AccessToken: accessToken, RefreshToken: refreshToken,
 	})
 	if err != nil {
 		return err
 	}
-	return keyring.Set(integrationKeyringService, integrationId, string(payload))
+	return keyring.Set(integrationKeyringService, key, string(payload))
 }
 
-// GetIntegrationCredential retrieves integration credentials for an integration.
-// Credentials are stored per user per integration (not per project).
-// Secrets (access/refresh tokens) live in the OS keyring; the rest of the
-// metadata lives in settings.json. This function rejoins the two halves.
-func GetIntegrationCredential(integrationId string) (IntegrationCredential, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return IntegrationCredential{}, err
-	}
-
-	cred, exists := IntegrationCredential{}, false
-	if settings.IntegrationCreds != nil {
-		cred, exists = settings.IntegrationCreds[integrationId]
-	}
-	if !exists {
-		// Some integrations (e.g. agent ollama provider) only store the provider
-		// name in ApiUrl with no token. Surface "not found" only if we genuinely
-		// have nothing in either location.
-		access, refresh, _ := loadIntegrationSecrets(integrationId)
-		if access == "" && refresh == "" {
-			return IntegrationCredential{}, fmt.Errorf("no credentials found for %s", integrationId)
+func migrateIntegrationCredentials(accountID string, credentials map[string]IntegrationCredential) error {
+	for id, cred := range credentials {
+		key := integrationSecretKey(accountID, id)
+		access, refresh, err := loadIntegrationSecrets(key)
+		if err != nil {
+			return err
 		}
+		if access == "" && refresh == "" {
+			// Older clients used unscoped keyring entries; import only credentials belonging to this account.
+			access, refresh, err = loadIntegrationSecrets(id)
+			if err != nil {
+				return err
+			}
+			if access == "" {
+				access = cred.AccessToken
+			}
+			if refresh == "" {
+				refresh = cred.RefreshToken
+			}
+			if access != "" || refresh != "" {
+				if err = storeIntegrationSecrets(key, access, refresh); err != nil {
+					return err
+				}
+				savedAccess, savedRefresh, err := loadIntegrationSecrets(key)
+				if err != nil {
+					return err
+				}
+				if savedAccess != access || savedRefresh != refresh {
+					return fmt.Errorf("integration keyring migration verification failed")
+				}
+			}
+		}
+		cred.AccessToken = ""
+		cred.RefreshToken = ""
+		credentials[id] = cred
+	}
+	return nil
+}
+
+// GetIntegrationCredential joins account metadata with secrets from the OS keyring.
+func GetIntegrationCredential(integrationId string) (IntegrationCredential, error) {
+	var cred IntegrationCredential
+	err := withUserSettingsDB(func(db *sqlx.DB, accountID string) error {
+		settings, err := readSettings(db, []string{keyIntegrationCreds})
+		if err != nil {
+			return err
+		}
+		stored, exists := settings.IntegrationCreds[integrationId]
+		access, refresh, err := loadIntegrationSecrets(integrationSecretKey(accountID, integrationId))
+		if err != nil {
+			return err
+		}
+		if !exists && access == "" && refresh == "" {
+			return fmt.Errorf("no credentials found for %s", integrationId)
+		}
+		cred = stored
 		cred.IntegrationId = integrationId
 		cred.AccessToken = access
 		cred.RefreshToken = refresh
-		return cred, nil
-	}
-
-	// Hydrate secrets from keyring. Fall back to whatever is in settings (legacy
-	// installs may still have the token stored in JSON until next SaveIntegrationCredential).
-	access, refresh, _ := loadIntegrationSecrets(integrationId)
-	if access != "" {
-		cred.AccessToken = access
-	}
-	if refresh != "" {
-		cred.RefreshToken = refresh
-	}
-	return cred, nil
-}
-
-// SaveIntegrationCredential saves or updates integration credentials.
-// Secrets go to the OS keyring; the rest of the metadata is persisted in
-// settings.json with the secret fields blanked out.
-func SaveIntegrationCredential(cred IntegrationCredential) error {
-	if err := storeIntegrationSecrets(cred.IntegrationId, cred.AccessToken, cred.RefreshToken); err != nil {
-		return fmt.Errorf("failed to store integration secrets in keyring: %w", err)
-	}
-
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.IntegrationCreds == nil {
-		settings.IntegrationCreds = make(map[string]IntegrationCredential)
-	}
-
-	stored := cred
-	stored.AccessToken = ""
-	stored.RefreshToken = ""
-	settings.IntegrationCreds[cred.IntegrationId] = stored
-	return saveSettings(settings)
-}
-
-// DeleteIntegrationCredential deletes integration credentials for an integration.
-// Removes both the keyring entry and the settings.json metadata.
-func DeleteIntegrationCredential(integrationId string) error {
-	_ = keyring.Delete(integrationKeyringService, integrationId)
-
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.IntegrationCreds == nil {
 		return nil
-	}
-	delete(settings.IntegrationCreds, integrationId)
-	return saveSettings(settings)
+	})
+	return cred, err
+}
+
+// SaveIntegrationCredential stores secrets in the OS keyring and metadata in SQLite.
+func SaveIntegrationCredential(cred IntegrationCredential) error {
+	return withUserSettingsDB(func(db *sqlx.DB, accountID string) error {
+		return updateSettings(db, []string{keyIntegrationCreds}, func(settings *Settings) error {
+			if err := storeIntegrationSecrets(integrationSecretKey(accountID, cred.IntegrationId), cred.AccessToken, cred.RefreshToken); err != nil {
+				return fmt.Errorf("failed to store integration secrets in keyring: %w", err)
+			}
+			if settings.IntegrationCreds == nil {
+				settings.IntegrationCreds = make(map[string]IntegrationCredential)
+			}
+			cred.AccessToken = ""
+			cred.RefreshToken = ""
+			settings.IntegrationCreds[cred.IntegrationId] = cred
+			return nil
+		})
+	})
+}
+
+// DeleteIntegrationCredential removes account credentials and keyring secrets.
+func DeleteIntegrationCredential(integrationId string) error {
+	return withUserSettingsDB(func(db *sqlx.DB, accountID string) error {
+		return updateSettings(db, []string{keyIntegrationCreds}, func(settings *Settings) error {
+			if err := storeIntegrationSecrets(integrationSecretKey(accountID, integrationId), "", ""); err != nil {
+				return err
+			}
+			delete(settings.IntegrationCreds, integrationId)
+			return nil
+		})
+	})
 }
 
 // ========== Dependency Preset Management ==========
 
 // GetProjectDependencyPresets retrieves all dependency presets for a project.
 func GetProjectDependencyPresets(projectId string) ([]interface{}, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyDependencyPresets)
 	if err != nil {
 		return []interface{}{}, err
 	}
@@ -2002,67 +1795,60 @@ func GetProjectDependencyPresets(projectId string) ([]interface{}, error) {
 // AddDependencyPreset adds a dependency preset to a project.
 // If a preset with the same name exists, it will be overwritten.
 func AddDependencyPreset(projectId string, presetData interface{}) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	if settings.DependencyPresets == nil {
-		settings.DependencyPresets = make(map[string][]interface{})
-	}
-
-	if _, exists := settings.DependencyPresets[projectId]; !exists {
-		settings.DependencyPresets[projectId] = []interface{}{}
-	}
-
-	projectPresets := settings.DependencyPresets[projectId]
-	presetName := presetData.(map[string]interface{})["name"]
-
-	// Remove existing preset with the same name if it exists
-	for i, preset := range projectPresets {
-		if presetName == preset.(map[string]interface{})["name"] {
-			projectPresets = append(projectPresets[:i], projectPresets[i+1:]...)
-			break
+	return updateUserSettings([]string{keyDependencyPresets}, func(settings *Settings) error {
+		if settings.DependencyPresets == nil {
+			settings.DependencyPresets = make(map[string][]interface{})
 		}
-	}
 
-	projectPresets = append(projectPresets, presetData)
-	settings.DependencyPresets[projectId] = projectPresets
-	return saveSettings(settings)
+		if _, exists := settings.DependencyPresets[projectId]; !exists {
+			settings.DependencyPresets[projectId] = []interface{}{}
+		}
+
+		projectPresets := settings.DependencyPresets[projectId]
+		presetName := presetData.(map[string]interface{})["name"]
+
+		// Remove existing preset with the same name if it exists
+		for i, preset := range projectPresets {
+			if presetName == preset.(map[string]interface{})["name"] {
+				projectPresets = append(projectPresets[:i], projectPresets[i+1:]...)
+				break
+			}
+		}
+
+		projectPresets = append(projectPresets, presetData)
+		settings.DependencyPresets[projectId] = projectPresets
+		return nil
+	})
 }
 
 // RemoveDependencyPreset removes a dependency preset from a project.
 func RemoveDependencyPreset(projectId string, presetName string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	projectPresets := settings.DependencyPresets[projectId]
-	for i, preset := range projectPresets {
-		if presetName == preset.(map[string]interface{})["name"] {
-			projectPresets = append(projectPresets[:i], projectPresets[i+1:]...)
-			break
+	return updateUserSettings([]string{keyDependencyPresets}, func(settings *Settings) error {
+		projectPresets := settings.DependencyPresets[projectId]
+		for i, preset := range projectPresets {
+			if presetName == preset.(map[string]interface{})["name"] {
+				projectPresets = append(projectPresets[:i], projectPresets[i+1:]...)
+				break
+			}
 		}
-	}
-	settings.DependencyPresets[projectId] = projectPresets
-	return saveSettings(settings)
+		settings.DependencyPresets[projectId] = projectPresets
+		return nil
+	})
 }
 
 // UpdateDependencyPreset updates an existing dependency preset.
 func UpdateDependencyPreset(projectId string, presetName string, updatedPreset interface{}) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	projectPresets := settings.DependencyPresets[projectId]
-	for i, preset := range projectPresets {
-		if presetName == preset.(map[string]interface{})["name"] {
-			projectPresets[i] = updatedPreset
-			break
+	return updateUserSettings([]string{keyDependencyPresets}, func(settings *Settings) error {
+		projectPresets := settings.DependencyPresets[projectId]
+		for i, preset := range projectPresets {
+			if presetName == preset.(map[string]interface{})["name"] {
+				projectPresets[i] = updatedPreset
+				break
+			}
 		}
-	}
-	settings.DependencyPresets[projectId] = projectPresets
-	return saveSettings(settings)
+		settings.DependencyPresets[projectId] = projectPresets
+		return nil
+	})
 }
 
 // ========== Ignore List Preset Management ==========
@@ -2070,7 +1856,7 @@ func UpdateDependencyPreset(projectId string, presetName string, updatedPreset i
 // GetIgnoreListPresets retrieves all user-defined ignore list presets.
 // Returns a map of preset name to its list of ignore patterns.
 func GetIgnoreListPresets() (map[string][]string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyIgnoreListPresets)
 	if err != nil {
 		return map[string][]string{}, err
 	}
@@ -2087,31 +1873,27 @@ func AddIgnoreListPreset(name string, entries []string) error {
 	if name == "" {
 		return fmt.Errorf("preset name cannot be empty")
 	}
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.IgnoreListPresets == nil {
-		settings.IgnoreListPresets = make(map[string][]string)
-	}
-	if entries == nil {
-		entries = []string{}
-	}
-	settings.IgnoreListPresets[name] = entries
-	return saveSettings(settings)
+	return updateUserSettings([]string{keyIgnoreListPresets}, func(settings *Settings) error {
+		if settings.IgnoreListPresets == nil {
+			settings.IgnoreListPresets = make(map[string][]string)
+		}
+		if entries == nil {
+			entries = []string{}
+		}
+		settings.IgnoreListPresets[name] = entries
+		return nil
+	})
 }
 
 // RemoveIgnoreListPreset deletes an ignore list preset by name.
 func RemoveIgnoreListPreset(name string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-	if settings.IgnoreListPresets == nil {
+	return updateUserSettings([]string{keyIgnoreListPresets}, func(settings *Settings) error {
+		if settings.IgnoreListPresets == nil {
+			return nil
+		}
+		delete(settings.IgnoreListPresets, name)
 		return nil
-	}
-	delete(settings.IgnoreListPresets, name)
-	return saveSettings(settings)
+	})
 }
 
 // IsPathAllowed checks whether the given path falls within a registered project directory.
@@ -2125,7 +1907,7 @@ func IsPathAllowed(path string) bool {
 
 	var roots []string
 
-	s, err := loadUserSettings()
+	s, err := loadUserSettings(keyProjectLocations, keyProjectsDir, keySharedProjectsDir)
 	if err != nil {
 		return false
 	}
@@ -2171,22 +1953,9 @@ func IsPathAllowed(path string) bool {
 
 // GetAllLocationPaths returns all configured project locations
 func GetAllLocationPaths() ([]ProjectLocation, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return []ProjectLocation{}, err
-	}
-
-	// Auto-migrate if needed
-	if len(settings.ProjectLocations) == 0 && settings.WorkingDir != "" {
-		err = migrateWorkingDirectory()
-		if err != nil {
-			return []ProjectLocation{}, err
-		}
-		// Reload settings after migration
-		settings, err = loadUserSettings()
-		if err != nil {
-			return []ProjectLocation{}, err
-		}
 	}
 
 	// Resolve bookmarks on macOS
@@ -2208,21 +1977,9 @@ func GetAllLocationPaths() ([]ProjectLocation, error) {
 
 // GetDefaultLocation returns the default project location
 func GetDefaultLocation() (ProjectLocation, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return ProjectLocation{}, err
-	}
-
-	// Auto-migrate if needed
-	if len(settings.ProjectLocations) == 0 && settings.WorkingDir != "" {
-		err = migrateWorkingDirectory()
-		if err != nil {
-			return ProjectLocation{}, err
-		}
-		settings, err = loadUserSettings()
-		if err != nil {
-			return ProjectLocation{}, err
-		}
 	}
 
 	// Find default location
@@ -2253,11 +2010,12 @@ func GetDefaultLocation() (ProjectLocation, error) {
 
 // AddProjectLocation adds a new project location
 func AddProjectLocation(name, path string) (ProjectLocation, error) {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return ProjectLocation{}, err
-	}
+	return updateUserSettingsValue([]string{keyDefaultLocationID, keyProjectLocations}, ProjectLocation{}, func(settings *Settings) (ProjectLocation, error) {
+		return addProjectLocation(settings, name, path)
+	})
+}
 
+func addProjectLocation(settings *Settings, name, path string) (ProjectLocation, error) {
 	// Initialize if needed
 	if settings.ProjectLocations == nil {
 		settings.ProjectLocations = []ProjectLocation{}
@@ -2292,56 +2050,49 @@ func AddProjectLocation(name, path string) (ProjectLocation, error) {
 		settings.DefaultLocationID = newLocation.ID
 	}
 
-	err = saveSettings(settings)
-	if err != nil {
-		return ProjectLocation{}, err
-	}
-
 	return newLocation, nil
 }
 
 // RemoveProjectLocation removes a project location by ID
 func RemoveProjectLocation(locationID string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	// Can't remove if only one location
-	if len(settings.ProjectLocations) <= 1 {
-		return fmt.Errorf("cannot remove the last project location")
-	}
-
-	// Check if location has projects assigned
-	for i, loc := range settings.ProjectLocations {
-		if loc.ID == locationID {
-			if len(loc.ProjectIDs) > 0 {
-				return fmt.Errorf("cannot remove location: %d project(s) are using it", len(loc.ProjectIDs))
-			}
-
-			// Remove location
-			settings.ProjectLocations = append(settings.ProjectLocations[:i], settings.ProjectLocations[i+1:]...)
-
-			// If removing default, set first remaining location as default
-			if loc.IsDefault && len(settings.ProjectLocations) > 0 {
-				settings.ProjectLocations[0].IsDefault = true
-				settings.DefaultLocationID = settings.ProjectLocations[0].ID
-			}
-
-			return saveSettings(settings)
+	return updateUserSettings([]string{keyDefaultLocationID, keyProjectLocations}, func(settings *Settings) error {
+		// Can't remove if only one location
+		if len(settings.ProjectLocations) <= 1 {
+			return fmt.Errorf("cannot remove the last project location")
 		}
-	}
 
-	return fmt.Errorf("location with ID %s not found", locationID)
+		// Check if location has projects assigned
+		for i, loc := range settings.ProjectLocations {
+			if loc.ID == locationID {
+				if len(loc.ProjectIDs) > 0 {
+					return fmt.Errorf("cannot remove location: %d project(s) are using it", len(loc.ProjectIDs))
+				}
+
+				// Remove location
+				settings.ProjectLocations = append(settings.ProjectLocations[:i], settings.ProjectLocations[i+1:]...)
+
+				// If removing default, set first remaining location as default
+				if loc.IsDefault && len(settings.ProjectLocations) > 0 {
+					settings.ProjectLocations[0].IsDefault = true
+					settings.DefaultLocationID = settings.ProjectLocations[0].ID
+				}
+
+				return nil
+			}
+		}
+
+		return fmt.Errorf("location with ID %s not found", locationID)
+	})
 }
 
 // UpdateProjectLocation updates an existing project location
 func UpdateProjectLocation(locationID, name, path string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
+	return updateUserSettings([]string{keyProjectLocations}, func(settings *Settings) error {
+		return updateProjectLocation(settings, locationID, name, path)
+	})
+}
 
+func updateProjectLocation(settings *Settings, locationID, name, path string) error {
 	for i, loc := range settings.ProjectLocations {
 		if loc.ID == locationID {
 			// Update name
@@ -2369,7 +2120,7 @@ func UpdateProjectLocation(locationID, name, path string) error {
 				settings.ProjectLocations[i].Bookmark = bookmarkData
 			}
 
-			return saveSettings(settings)
+			return nil
 		}
 	}
 
@@ -2378,69 +2129,63 @@ func UpdateProjectLocation(locationID, name, path string) error {
 
 // SetDefaultLocation sets a location as the default
 func SetDefaultLocation(locationID string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	found := false
-	for i := range settings.ProjectLocations {
-		if settings.ProjectLocations[i].ID == locationID {
-			settings.ProjectLocations[i].IsDefault = true
-			settings.DefaultLocationID = locationID
-			found = true
-		} else {
-			settings.ProjectLocations[i].IsDefault = false
+	return updateUserSettings([]string{keyDefaultLocationID, keyProjectLocations}, func(settings *Settings) error {
+		found := false
+		for i := range settings.ProjectLocations {
+			if settings.ProjectLocations[i].ID == locationID {
+				settings.ProjectLocations[i].IsDefault = true
+				settings.DefaultLocationID = locationID
+				found = true
+			} else {
+				settings.ProjectLocations[i].IsDefault = false
+			}
 		}
-	}
 
-	if !found {
-		return fmt.Errorf("location with ID %s not found", locationID)
-	}
+		if !found {
+			return fmt.Errorf("location with ID %s not found", locationID)
+		}
 
-	return saveSettings(settings)
+		return nil
+	})
 }
 
 // AssignProjectToLocation assigns a project to a specific location
 func AssignProjectToLocation(projectID, locationID string) error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	// Remove project from all locations first
-	for i := range settings.ProjectLocations {
-		for j, pid := range settings.ProjectLocations[i].ProjectIDs {
-			if pid == projectID {
-				settings.ProjectLocations[i].ProjectIDs = append(
-					settings.ProjectLocations[i].ProjectIDs[:j],
-					settings.ProjectLocations[i].ProjectIDs[j+1:]...,
-				)
-				break
-			}
-		}
-	}
-
-	// Add project to specified location
-	for i := range settings.ProjectLocations {
-		if settings.ProjectLocations[i].ID == locationID {
-			// Check if already assigned
-			for _, pid := range settings.ProjectLocations[i].ProjectIDs {
+	return updateUserSettings([]string{keyProjectLocations}, func(settings *Settings) error {
+		// Remove project from all locations first
+		for i := range settings.ProjectLocations {
+			for j, pid := range settings.ProjectLocations[i].ProjectIDs {
 				if pid == projectID {
-					return nil // Already assigned
+					settings.ProjectLocations[i].ProjectIDs = append(
+						settings.ProjectLocations[i].ProjectIDs[:j],
+						settings.ProjectLocations[i].ProjectIDs[j+1:]...,
+					)
+					break
 				}
 			}
-			settings.ProjectLocations[i].ProjectIDs = append(settings.ProjectLocations[i].ProjectIDs, projectID)
-			return saveSettings(settings)
 		}
-	}
 
-	return fmt.Errorf("location with ID %s not found", locationID)
+		// Add project to specified location
+		for i := range settings.ProjectLocations {
+			if settings.ProjectLocations[i].ID == locationID {
+				// Check if already assigned
+				for _, pid := range settings.ProjectLocations[i].ProjectIDs {
+					if pid == projectID {
+						return nil // Already assigned
+					}
+				}
+				settings.ProjectLocations[i].ProjectIDs = append(settings.ProjectLocations[i].ProjectIDs, projectID)
+				return nil
+			}
+		}
+
+		return fmt.Errorf("location with ID %s not found", locationID)
+	})
 }
 
 // GetProjectLocation returns the location ID for a project
 func GetProjectLocation(projectID string) (string, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return "", err
 	}
@@ -2458,7 +2203,7 @@ func GetProjectLocation(projectID string) (string, error) {
 
 // GetLocationUsage returns the count of projects using a location
 func GetLocationUsage(locationID string) (int, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return 0, err
 	}
@@ -2474,7 +2219,7 @@ func GetLocationUsage(locationID string) (int, error) {
 
 // CanDeleteLocation returns true if location can be safely deleted
 func CanDeleteLocation(locationID string) (bool, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return false, err
 	}
@@ -2504,7 +2249,7 @@ type LocationHealth struct {
 
 // CheckLocationHealth checks the health of a specific location
 func CheckLocationHealth(locationID string) (LocationHealth, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return LocationHealth{}, err
 	}
@@ -2547,7 +2292,7 @@ func CheckLocationHealth(locationID string) (LocationHealth, error) {
 
 // CheckAllLocationsHealth checks the health of all locations
 func CheckAllLocationsHealth() ([]LocationHealth, error) {
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectLocations)
 	if err != nil {
 		return []LocationHealth{}, err
 	}
@@ -2579,7 +2324,7 @@ func CheckSystemBookmarksHealth() (SystemBookmarksHealth, error) {
 		return health, nil
 	}
 
-	settings, err := loadUserSettings()
+	settings, err := loadUserSettings(keyProjectsDirBookmark, keySharedProjectsDirBookmark)
 	if err != nil {
 		return health, err
 	}
@@ -2592,45 +2337,4 @@ func CheckSystemBookmarksHealth() (SystemBookmarksHealth, error) {
 	}
 
 	return health, nil
-}
-
-// migrateWorkingDirectory migrates old WorkingDirectory setting to ProjectLocations
-func migrateWorkingDirectory() error {
-	settings, err := loadUserSettings()
-	if err != nil {
-		return err
-	}
-
-	// Check if migration needed
-	if len(settings.ProjectLocations) == 0 && settings.WorkingDir != "" {
-		log.Printf("Migrating WorkingDirectory to ProjectLocations: %s", settings.WorkingDir)
-
-		location := ProjectLocation{
-			ID:         "1",
-			Name:       "Default",
-			Path:       settings.WorkingDir,
-			IsDefault:  true,
-			ProjectIDs: []string{},
-		}
-
-		// Create bookmark if macOS
-		if runtime.GOOS == "darwin" {
-			bookmarkData, err := CreateBookmarkFromPath(settings.WorkingDir)
-			if err != nil {
-				log.Printf("Failed to create bookmark during migration: %v", err)
-			}
-			location.Bookmark = bookmarkData
-		}
-
-		settings.ProjectLocations = []ProjectLocation{location}
-		settings.DefaultLocationID = location.ID
-
-		// Clear old fields
-		settings.WorkingDir = ""
-		settings.WorkingDirBookmark = nil
-
-		return saveSettings(settings)
-	}
-
-	return nil
 }

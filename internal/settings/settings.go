@@ -112,7 +112,7 @@ func GetUserSettingsPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	settingsPath := filepath.Join(roamingPath, "Clustta", user.Id+".json")
+	settingsPath := filepath.Join(roamingPath, "Clustta", user.Id, userSettingsFilename)
 	return settingsPath, nil
 }
 

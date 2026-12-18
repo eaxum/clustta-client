@@ -131,8 +131,9 @@ func RemoveDatabasePathForAccount(accountID, databasePath string) error {
 func Reset() {
 	activationGeneration.Add(1)
 	indexState.Lock()
-	defer indexState.Unlock()
 	closeIndexLocked()
+	indexState.Unlock()
+	settings.ResetUserSettings()
 }
 
 func closeIndexLocked() {
