@@ -255,13 +255,13 @@
             </template>
           </div>
         </div>
-        <DashboardCard class="contributions-card" :class="{ 'contributions-expanded': !isContributionsCollapsed }" :expandable="false" :inert="Boolean(expandedCard)" :title="$t(isContributionsCollapsed ? 'dashboard.weeklyCheckpoints' : 'dashboard.contributions')">
-          <template #summary>
+        <DashboardCard class="contributions-card" :class="{ 'contributions-expanded': !isContributionsCollapsed, 'contributions-collapsed': isContributionsCollapsed }" :expandable="false" :inert="Boolean(expandedCard)" :title="$t(isContributionsCollapsed ? 'dashboard.weeklyCheckpoints' : 'dashboard.contributions')" @click="expandContributions">
+          <template v-if="!isContributionsCollapsed" #summary>
             <span class="card-summary contribution-summary">{{ $t('dashboard.contributionSummary', { count: dashboardStore.contributions.total, projects: dashboardStore.contributions.projects_count, studios: dashboardStore.contributions.studios_count }) }}</span>
-            <DropDownBox :items="yearOptions" :selectedItem="String(dashboardStore.selectedYear)" :onSelect="selectContributionYear" :useFilter="false" :fullWidth="false" :minHeight="28" />
+            <DropDownBox v-stop-propagation :items="yearOptions" :selectedItem="String(dashboardStore.selectedYear)" :onSelect="selectContributionYear" :useFilter="false" :fullWidth="false" :minHeight="28" />
           </template>
           <template #actions>
-            <ActionButton :icon="getAppIcon(isContributionsCollapsed ? 'chevron-up' : 'chevron-down')"
+            <ActionButton v-stop-propagation :icon="getAppIcon(isContributionsCollapsed ? 'chevron-up' : 'chevron-down')"
               :ariaLabel="$t(isContributionsCollapsed ? 'dashboard.expandContributions' : 'dashboard.collapseContributions')"
               v-tooltip="$t(isContributionsCollapsed ? 'dashboard.expandContributions' : 'dashboard.collapseContributions')"
               :buttonFunction="() => isContributionsCollapsed = !isContributionsCollapsed" :allowDeactivate="true" />
@@ -616,6 +616,12 @@ const selectContributionYear = async (yearLabel) => {
   const parsed = Number(yearLabel);
   if (!Number.isInteger(parsed)) return;
   await dashboardStore.fetchContributions(parsed);
+};
+
+const expandContributions = () => {
+  if (isContributionsCollapsed.value) {
+    isContributionsCollapsed.value = false;
+  }
 };
 
 const navigateDirectlyToProjectItem = async (project, itemId, targetType) => {
@@ -1027,6 +1033,10 @@ onMounted(() => {
 .contributions-card {
   flex: 0 1 auto;
   margin-top: 10px;
+}
+
+.contributions-card.contributions-collapsed {
+  cursor: pointer;
 }
 
 .contributions-card :deep(.dashboard-card-body),
