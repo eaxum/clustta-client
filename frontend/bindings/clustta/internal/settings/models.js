@@ -635,6 +635,83 @@ export class RecentFileEntry {
     }
 }
 
+export class RecentProjectEntry {
+    /**
+     * Creates a new RecentProjectEntry instance.
+     * @param {Partial<RecentProjectEntry>} [$$source = {}] - The source object to create the RecentProjectEntry.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["icon"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["uri"] = undefined;
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["studio_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["has_remote"] = undefined;
+        }
+        if (!("opened_at" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["opened_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RecentProjectEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RecentProjectEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RecentProjectEntry(/** @type {Partial<RecentProjectEntry>} */($$parsedSource));
+    }
+}
+
 export class Studio {
     /**
      * Creates a new Studio instance.

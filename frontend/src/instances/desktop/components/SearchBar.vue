@@ -1,5 +1,6 @@
 <template>
   <div class="searchbar-container" :class="{ 'searchbar-large': size === 'large', disabled: isDisabled }" v-esc="handleClear">
+    <img v-if="showSearchIcon" class="searchbar-leading-icon small-icons" :src="getAppIcon('magnifying-glass')" alt="" />
     <input ref="inputRef" v-model="model" class="searchbar-input" type="text" :placeholder="placeholder"
       :aria-label="placeholder" :disabled="isDisabled" @input="$emit('input', $event)" spellcheck="false" />
     <ActionButton v-if="model.length" :isLoading="isLoading" :icon="getAppIcon( isLoading? 'loading' : 'close')" :allowDeactivate="true"
@@ -24,6 +25,7 @@ const props = defineProps({
   placeholder: { type: String, default: 'Search' },
   isLoading: { type: Boolean, default: false },
   isDisabled: { type: Boolean, default: false },
+  showSearchIcon: { type: Boolean, default: false },
   size: { type: String, default: 'normal' } // 'normal' | 'large'
 });
 
@@ -83,6 +85,12 @@ defineExpose({ focus });
 .searchbar-container.disabled {
   cursor: not-allowed;
   opacity: .45;
+}
+
+.searchbar-leading-icon {
+  margin-left: .85rem;
+  flex-shrink: 0;
+  opacity: .65;
 }
 
 .searchbar-input {

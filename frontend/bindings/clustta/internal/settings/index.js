@@ -12,6 +12,7 @@ export {
     PinnedProjectEntry,
     ProjectLocation,
     RecentFileEntry,
+    RecentProjectEntry,
     Studio,
     SystemBookmarksHealth
 } from "./models.js";

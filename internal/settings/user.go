@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -171,7 +172,7 @@ const (
 	StartupViewDashboard    = "dashboard"
 	StartupViewRecentStudio = "recent_studio"
 	maxRecentFiles          = 20
-	maxFavoriteItems        = 50
+	maxStarredItems         = 50
 )
 
 type PinnedProjectEntry struct {
@@ -182,6 +183,17 @@ type PinnedProjectEntry struct {
 	StudioName string `json:"studio_name"`
 	StudioID   string `json:"studio_id,omitempty"`
 	HasRemote  bool   `json:"has_remote,omitempty"`
+}
+
+type RecentProjectEntry struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Icon       string `json:"icon,omitempty"`
+	URI        string `json:"uri,omitempty"`
+	StudioName string `json:"studio_name"`
+	StudioID   string `json:"studio_id,omitempty"`
+	HasRemote  bool   `json:"has_remote,omitempty"`
+	OpenedAt   string `json:"opened_at"`
 }
 
 type RecentFileEntry struct {
@@ -241,6 +253,7 @@ type Settings struct {
 	PinnedProjects       map[string][]string              `json:"pinned_projects"`
 	PinnedProjectEntries []PinnedProjectEntry             `json:"pinned_project_entries,omitempty"`
 	RecentProjects       map[string][]string              `json:"recent_projects"`
+	RecentProjectEntries []RecentProjectEntry             `json:"recent_project_entries,omitempty"`
 	Studios              []Studio                         `json:"studios"`
 	WorkSpaces           map[string][]interface{}         `json:"workspaces"`
 	CodeEditorSessions   map[string]CodeEditorSession     `json:"code_editor_sessions,omitempty"`
@@ -251,7 +264,7 @@ type Settings struct {
 	CurrentVersion       string                           `json:"current_version"`
 	StartupView          string                           `json:"startup_view,omitempty"`
 	RecentFiles          []RecentFileEntry                `json:"recent_files,omitempty"`
-	FavoriteItems        []RecentFileEntry                `json:"favorite_items,omitempty"`
+	StarredItems         []RecentFileEntry                `json:"favorite_items,omitempty"`
 }
 
 const (
@@ -1174,51 +1187,99 @@ func GetRecentProjects(studioName string) ([]string, error) {
 
 func AddRecentProject(studioName, projectId string) ([]string, error) {
 	return updateUserSettingsValue([]string{keyRecentProjects}, []string{}, func(settings *Settings) ([]string, error) {
-		// Initialize the map if it doesn't exist
-		if settings.RecentProjects == nil {
-			settings.RecentProjects = make(map[string][]string)
-		}
-
-		// Initialize the studio's project list if it doesn't exist
-		if _, exists := settings.RecentProjects[studioName]; !exists {
-			settings.RecentProjects[studioName] = []string{}
-		}
-
-		recentProjects := settings.RecentProjects[studioName]
-
-		// Check if the project already exists in the list
-		foundIndex := -1
-		for i, id := range recentProjects {
-			if id == projectId {
-				foundIndex = i
-				break
-			}
-		}
-
-		// If project exists, remove it from its current position
-		if foundIndex != -1 {
-			recentProjects = append(recentProjects[:foundIndex], recentProjects[foundIndex+1:]...)
-		}
-
-		// Add the project to the top of the list
-		recentProjects = append([]string{projectId}, recentProjects...)
-
-		// Optional: Limit the size of the recent projects list (e.g., to 10 items)
-		const maxRecentProjects = 10
-		if len(recentProjects) > maxRecentProjects {
-			recentProjects = recentProjects[:maxRecentProjects]
-		}
-
-		// Update the settings
-		settings.RecentProjects[studioName] = recentProjects
-
-		return settings.RecentProjects[studioName], nil
+		return recordRecentProjectID(settings, studioName, projectId), nil
 	})
 }
 
-func ClearRecentProject() error {
-	return updateUserSettings([]string{keyRecentProjects}, func(settings *Settings) error {
+const maxRecentProjects = 10
+
+func recordRecentProjectID(settings *Settings, studioName, projectID string) []string {
+	if settings.RecentProjects == nil {
 		settings.RecentProjects = make(map[string][]string)
+	}
+	recent := []string{projectID}
+	for _, id := range settings.RecentProjects[studioName] {
+		if id != projectID && len(recent) < maxRecentProjects {
+			recent = append(recent, id)
+		}
+	}
+	settings.RecentProjects[studioName] = recent
+	return recent
+}
+
+func GetRecentProjectEntries() ([]RecentProjectEntry, error) {
+	settings, err := loadUserSettings(keyRecentProjectEntries)
+	return settings.RecentProjectEntries, err
+}
+
+func RecordRecentProject(entry RecentProjectEntry) ([]string, error) {
+	if entry.ID == "" || entry.StudioName == "" {
+		return nil, fmt.Errorf("project ID and studio name are required")
+	}
+	return updateUserSettingsValue([]string{keyRecentProjects, keyRecentProjectEntries}, []string{}, func(settings *Settings) ([]string, error) {
+		entry.OpenedAt = time.Now().UTC().Format(time.RFC3339Nano)
+		return recordRecentProjectEntry(settings, entry), nil
+	})
+}
+
+func recordRecentProjectEntry(settings *Settings, entry RecentProjectEntry) []string {
+	entries := []RecentProjectEntry{entry}
+	for _, existing := range settings.RecentProjectEntries {
+		sameStudio := existing.StudioName == entry.StudioName
+		if existing.StudioID != "" && entry.StudioID != "" {
+			sameStudio = existing.StudioID == entry.StudioID
+		}
+		if !(sameStudio && existing.ID == entry.ID) && len(entries) < maxRecentProjects {
+			entries = append(entries, existing)
+		}
+	}
+	settings.RecentProjectEntries = entries
+	return recordRecentProjectID(settings, entry.StudioName, entry.ID)
+}
+
+func RemoveRecentProject(entry RecentProjectEntry) ([]string, error) {
+	if entry.ID == "" || entry.StudioName == "" {
+		return nil, fmt.Errorf("project ID and studio name are required")
+	}
+	return updateUserSettingsValue([]string{keyRecentProjects, keyRecentProjectEntries}, []string{}, func(settings *Settings) ([]string, error) {
+		return removeRecentProjectEntry(settings, entry), nil
+	})
+}
+
+func removeRecentProjectEntry(settings *Settings, entry RecentProjectEntry) []string {
+	studioNames := map[string]bool{entry.StudioName: true}
+	entries := make([]RecentProjectEntry, 0, len(settings.RecentProjectEntries))
+	for _, existing := range settings.RecentProjectEntries {
+		sameStudio := existing.StudioName == entry.StudioName
+		if existing.StudioID != "" && entry.StudioID != "" {
+			sameStudio = existing.StudioID == entry.StudioID
+		}
+		if sameStudio && existing.ID == entry.ID {
+			studioNames[existing.StudioName] = true
+			continue
+		}
+		entries = append(entries, existing)
+	}
+	settings.RecentProjectEntries = entries
+	for studioName := range studioNames {
+		ids := settings.RecentProjects[studioName]
+		filtered := make([]string, 0, len(ids))
+		for _, id := range ids {
+			if id != entry.ID && (entry.URI == "" || id != entry.URI) {
+				filtered = append(filtered, id)
+			}
+		}
+		if settings.RecentProjects != nil {
+			settings.RecentProjects[studioName] = filtered
+		}
+	}
+	return settings.RecentProjects[entry.StudioName]
+}
+
+func ClearRecentProject() error {
+	return updateUserSettings([]string{keyRecentProjects, keyRecentProjectEntries}, func(settings *Settings) error {
+		settings.RecentProjects = make(map[string][]string)
+		settings.RecentProjectEntries = nil
 		return nil
 	})
 }
@@ -1312,25 +1373,25 @@ func RemoveRecentFile(localPath string, id string) ([]RecentFileEntry, error) {
 	})
 }
 
-// GetFavoriteItems returns user-favorited assets/collections.
-func GetFavoriteItems() ([]RecentFileEntry, error) {
-	settings, err := loadUserSettings(keyFavoriteItems)
+// GetStarredItems returns user-starred assets/collections.
+func GetStarredItems() ([]RecentFileEntry, error) {
+	settings, err := loadUserSettings(keyStarredItems)
 	if err != nil {
 		return []RecentFileEntry{}, err
 	}
-	if len(settings.FavoriteItems) == 0 {
+	if len(settings.StarredItems) == 0 {
 		return []RecentFileEntry{}, nil
 	}
-	result := make([]RecentFileEntry, len(settings.FavoriteItems))
-	copy(result, settings.FavoriteItems)
+	result := make([]RecentFileEntry, len(settings.StarredItems))
+	copy(result, settings.StarredItems)
 	return result, nil
 }
 
-// AddFavoriteItem adds or promotes an asset/collection to favorites.
-func AddFavoriteItem(entry RecentFileEntry) ([]RecentFileEntry, error) {
-	return updateUserSettingsValue([]string{keyFavoriteItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
-		filtered := make([]RecentFileEntry, 0, maxFavoriteItems)
-		for _, existing := range settings.FavoriteItems {
+// AddStarredItem adds or promotes an asset/collection to starred items.
+func AddStarredItem(entry RecentFileEntry) ([]RecentFileEntry, error) {
+	return updateUserSettingsValue([]string{keyStarredItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, maxStarredItems)
+		for _, existing := range settings.StarredItems {
 			sameID := entry.ID != "" && existing.ID == entry.ID && existing.ProjectID == entry.ProjectID
 			samePath := entry.LocalPath != "" && existing.LocalPath == entry.LocalPath
 			if sameID || samePath {
@@ -1339,26 +1400,26 @@ func AddFavoriteItem(entry RecentFileEntry) ([]RecentFileEntry, error) {
 			filtered = append(filtered, existing)
 		}
 		updated := append([]RecentFileEntry{entry}, filtered...)
-		if len(updated) > maxFavoriteItems {
-			updated = updated[:maxFavoriteItems]
+		if len(updated) > maxStarredItems {
+			updated = updated[:maxStarredItems]
 		}
-		settings.FavoriteItems = updated
+		settings.StarredItems = updated
 		return updated, nil
 	})
 }
 
-// RemoveFavoriteItem removes an asset/collection from favorites.
-func RemoveFavoriteItem(id string, projectId string) ([]RecentFileEntry, error) {
-	return updateUserSettingsValue([]string{keyFavoriteItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
-		filtered := make([]RecentFileEntry, 0, len(settings.FavoriteItems))
-		for _, existing := range settings.FavoriteItems {
+// RemoveStarredItem removes an asset/collection from starred items.
+func RemoveStarredItem(id string, projectId string) ([]RecentFileEntry, error) {
+	return updateUserSettingsValue([]string{keyStarredItems}, []RecentFileEntry{}, func(settings *Settings) ([]RecentFileEntry, error) {
+		filtered := make([]RecentFileEntry, 0, len(settings.StarredItems))
+		for _, existing := range settings.StarredItems {
 			sameID := id != "" && existing.ID == id && (projectId == "" || existing.ProjectID == projectId)
 			if sameID {
 				continue
 			}
 			filtered = append(filtered, existing)
 		}
-		settings.FavoriteItems = filtered
+		settings.StarredItems = filtered
 		return filtered, nil
 	})
 }

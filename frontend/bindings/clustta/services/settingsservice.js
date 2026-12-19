@@ -24,7 +24,7 @@ export function AddDependencyPreset(projectId, presetData) {
 }
 
 /**
- * AddFavoriteItem adds or promotes an item in favorites.
+ * AddFavoriteItem is retained for older clients.
  * @param {settings$0.RecentFileEntry} entry
  * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
  */
@@ -76,6 +76,17 @@ export function AddProjectWorkspace(projectId, workspaceData) {
 export function AddRecentProject(studioName, projectId) {
     return $Call.ByID(762029095, studioName, projectId).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType3($result);
+    }));
+}
+
+/**
+ * AddStarredItem adds or promotes an item in starred items.
+ * @param {settings$0.RecentFileEntry} entry
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function AddStarredItem(entry) {
+    return $Call.ByID(3388630519, entry).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
     }));
 }
 
@@ -240,7 +251,7 @@ export function GetEulaAccepted() {
 }
 
 /**
- * GetFavoriteItems returns user-favorited assets and collections.
+ * GetFavoriteItems is retained for older clients.
  * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
  */
 export function GetFavoriteItems() {
@@ -471,6 +482,16 @@ export function GetRecentFiles(limit) {
 }
 
 /**
+ * GetRecentProjectEntries retrieves recent projects across studios.
+ * @returns {$CancellablePromise<settings$0.RecentProjectEntry[]>}
+ */
+export function GetRecentProjectEntries() {
+    return $Call.ByID(2280419362).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType18($result);
+    }));
+}
+
+/**
  * GetRecentProjects retrieves recently accessed projects for the specified studio.
  * @param {string} studioName
  * @returns {$CancellablePromise<string[]>}
@@ -506,6 +527,16 @@ export function GetShowTypeIcons() {
 }
 
 /**
+ * GetStarredItems returns user-starred assets and collections.
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function GetStarredItems() {
+    return $Call.ByID(4175312987).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * GetStartupView retrieves the preferred startup view ("dashboard" or "recent_studio").
  * @returns {$CancellablePromise<string>}
  */
@@ -520,7 +551,7 @@ export function GetStartupView() {
  */
 export function GetStudios(path) {
     return $Call.ByID(2852753313, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType18($result);
+        return $$createType20($result);
     }));
 }
 
@@ -606,7 +637,7 @@ export function IsShowUntrackedProjects() {
 }
 
 /**
- * PinProject pins a project to the studio's favorites list.
+ * PinProject pins a project to the studio's pinned list.
  * @param {string} studioName
  * @param {string} projectId
  * @returns {$CancellablePromise<string[]>}
@@ -629,6 +660,17 @@ export function RecordRecentFile(entry) {
 }
 
 /**
+ * RecordRecentProject records project access and metadata in user settings.
+ * @param {settings$0.RecentProjectEntry} entry
+ * @returns {$CancellablePromise<string[]>}
+ */
+export function RecordRecentProject(entry) {
+    return $Call.ByID(48544477, entry).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
  * RemoveDependencyPreset removes a dependency preset from a project.
  * @param {string} projectId
  * @param {string} presetName
@@ -639,7 +681,7 @@ export function RemoveDependencyPreset(projectId, presetName) {
 }
 
 /**
- * RemoveFavoriteItem removes an item from favorites.
+ * RemoveFavoriteItem is retained for older clients.
  * @param {string} id
  * @param {string} projectId
  * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
@@ -686,6 +728,29 @@ export function RemoveProjectWorkspace(projectId, workspaceName) {
  */
 export function RemoveRecentFile(localPath, id) {
     return $Call.ByID(2395372103, localPath, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
+ * RemoveRecentProject removes a project from recent history.
+ * @param {settings$0.RecentProjectEntry} entry
+ * @returns {$CancellablePromise<string[]>}
+ */
+export function RemoveRecentProject(entry) {
+    return $Call.ByID(2260594090, entry).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * RemoveStarredItem removes an item from starred items.
+ * @param {string} id
+ * @param {string} projectId
+ * @returns {$CancellablePromise<settings$0.RecentFileEntry[]>}
+ */
+export function RemoveStarredItem(id, projectId) {
+    return $Call.ByID(3194223130, id, projectId).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType1($result);
     }));
 }
@@ -1004,7 +1069,7 @@ export function ToggleShowUntrackedProjects() {
 }
 
 /**
- * UnpinProject removes a project from the studio's favorites list.
+ * UnpinProject removes a project from the studio's pinned list.
  * @param {string} studioName
  * @param {string} projectId
  * @returns {$CancellablePromise<string[]>}
@@ -1077,5 +1142,7 @@ const $$createType13 = $Create.Array($$createType12);
 const $$createType14 = repository$0.PreLaunchHookSettings.createFrom;
 const $$createType15 = $Create.Array($Create.Any);
 const $$createType16 = repository$0.ProjectScriptSettings.createFrom;
-const $$createType17 = settings$0.Studio.createFrom;
+const $$createType17 = settings$0.RecentProjectEntry.createFrom;
 const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = settings$0.Studio.createFrom;
+const $$createType20 = $Create.Array($$createType19);

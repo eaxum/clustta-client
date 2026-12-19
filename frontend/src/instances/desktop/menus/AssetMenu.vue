@@ -76,12 +76,12 @@
     <span v-if="canDeleteAsset || !isNotOnDisk" class="menu-divider"></span>
 
     <!-- Watch / Unwatch Asset -->
-    <ActionButton v-if="isRemoteProject && asset?.id" :icon="getAppIcon(isAssetWatched ? 'eye' : 'eye-cancel')" :isActive="isAssetWatched" :showLabel="true" :fullWidth="true"
+    <ActionButton v-if="isRemoteProject && asset?.id" :icon="getAppIcon(isAssetWatched ? 'eye-cancel' : 'eye')" :showLabel="true" :fullWidth="true"
       :label="isAssetWatched ? $t('menus.unwatch') : $t('menus.watch')" :buttonFunction="toggleWatchAsset" />
 
     <!-- Free space -->
-    <ActionButton :icon="getAppIcon('star')" :isActive="isAssetFavorited" :showLabel="true" :fullWidth="true"
-      :label="isAssetFavorited ? $t('menus.unfavorite') : $t('menus.favorite')" :buttonFunction="toggleFavoriteAsset" />
+    <ActionButton :icon="getAppIcon('star')" :showLabel="true" :fullWidth="true"
+      :label="isAssetStarred ? $t('menus.unstar') : $t('menus.star')" :buttonFunction="toggleStarAsset" />
 
     <ActionButton :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" v-if="!platformStore.isWeb && !isNotOnDisk" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="asset-free-space"
       :label="$t('common.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
@@ -230,16 +230,16 @@ const isRemoteProject = computed(() => {
   return projectStore.activeProject?.has_remote;
 });
 
-const isAssetFavorited = computed(() => (
-  dashboardStore.isFavorite(asset.value?.id, projectStore.activeProject?.id || '')
+const isAssetStarred = computed(() => (
+  dashboardStore.isStarred(asset.value?.id, projectStore.activeProject?.id || '')
 ));
 
-const toggleFavoriteAsset = async () => {
+const toggleStarAsset = async () => {
   const item = asset.value;
   if (!item?.id) return;
   const project = projectStore.activeProject;
   const studio = projectStore.selectedStudio;
-  await dashboardStore.toggleFavorite({
+  await dashboardStore.toggleStar({
     id: item.id,
     item_type: 'asset',
     studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),

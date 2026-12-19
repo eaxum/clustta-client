@@ -1,84 +1,59 @@
 <template>
-  <div class="contribution-graph">
-    <div class="graph-header">
-      <span class="activity-count">{{ $t('components.contributionGraph.activitySummary', { count: totalActivity, projects: projectsCount, studios: studiosCount }) }}</span>
+  <div class="contribution-graph" :class="{ compact }">
+    <div v-if="showSummary" class="graph-header">
+      {{ $t('components.contributionGraph.activitySummary', { count: totalActivity, projects: projectsCount, studios: studiosCount }) }}
     </div>
-    
     <div class="graph-container">
-      <div class="months-labels">
-        <span v-for="month in visibleMonths" :key="month" class="month-label">
-          {{ month }}
-        </span>
-      </div>
-      
-      <div class="graph-grid">
-        <div class="days-labels">
-          <span class="day-label">{{ $t('components.contributionGraph.mon') }}</span>
-          <span class="day-label">{{ $t('components.contributionGraph.wed') }}</span>
-          <span class="day-label">{{ $t('components.contributionGraph.fri') }}</span>
+      <div class="calendar" :class="{ 'with-days': !compact }" :style="{ '--weeks': weeks.length }">
+        <div class="months-labels">
+          <span v-for="month in monthLabels" :key="month.column" :style="{ gridColumn: month.column }">{{ month.name }}</span>
         </div>
-        
+        <div v-if="!compact" class="day-labels">
+          <span>{{ $t('components.contributionGraph.mon') }}</span>
+          <span>{{ $t('components.contributionGraph.wed') }}</span>
+          <span>{{ $t('components.contributionGraph.fri') }}</span>
+        </div>
         <div class="weeks-container">
-          <div v-for="(week, weekIndex) in weeks" :key="weekIndex" class="week-column">
-            <div
-              v-for="(day, dayIndex) in week"
-              :key="dayIndex"
-              class="day-cell"
-              :class="getActivityClass(day.count)"
-              :title="getTooltip(day)"
-            ></div>
+          <div v-for="(week, index) in weeks" :key="index" class="week-column">
+            <template v-if="compact">
+              <span class="day-cell" :class="getActivityClass(week.count, true)" v-tooltip="weekTooltip(week)" />
+            </template>
+            <template v-else>
+              <span v-for="(day, dayIndex) in week.days" :key="dayIndex" class="day-cell"
+                :class="[getActivityClass(day.count), { 'empty-cell': !day.date }]" v-tooltip="day.date ? dayTooltip(day) : ''" />
+            </template>
           </div>
         </div>
       </div>
-      
-      <div class="legend">
-        <span class="legend-label">{{ $t('components.contributionGraph.less') }}</span>
-        <div class="legend-cell level-0"></div>
-        <div class="legend-cell level-1"></div>
-        <div class="legend-cell level-2"></div>
-        <div class="legend-cell level-3"></div>
-        <span class="legend-label">{{ $t('components.contributionGraph.more') }}</span>
+      <div v-if="!compact" class="graph-footer">
+        <div class="legend">
+          <span class="legend-label">{{ $t('components.contributionGraph.less') }}</span>
+          <span v-for="level in LEVELS" :key="level" class="legend-cell" :class="`level-${level}`" />
+          <span class="legend-label">{{ $t('components.contributionGraph.more') }}</span>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
-  days: {
-    type: Array,
-    default: () => [],
-  },
-  projectsCount: {
-    type: Number,
-    default: 0,
-  },
-  studiosCount: {
-    type: Number,
-    default: 0,
-  },
-  year: {
-    type: Number,
-    default: 0,
-  },
+  days: { type: Array, default: () => [] },
+  projectsCount: { type: Number, default: 0 },
+  studiosCount: { type: Number, default: 0 },
+  year: { type: Number, default: 0 },
+  compact: Boolean,
+  showSummary: { type: Boolean, default: true },
 });
 
-const { t } = useI18n();
-
-const weeks = ref([]);
-const totalActivity = ref(0);
-
-const visibleMonths = computed(() => [
-  t('components.contributionGraph.jan'), t('components.contributionGraph.feb'),
-  t('components.contributionGraph.mar'), t('components.contributionGraph.apr'),
-  t('components.contributionGraph.may'), t('components.contributionGraph.jun'),
-  t('components.contributionGraph.jul'), t('components.contributionGraph.aug'),
-  t('components.contributionGraph.sep'), t('components.contributionGraph.oct'),
-  t('components.contributionGraph.nov'), t('components.contributionGraph.dec')
-]);
+const { t, locale } = useI18n();
+const DAYS_PER_WEEK = 7;
+const LEVELS = [0, 1, 2, 3];
+const DAY_THRESHOLDS = [2, 5];
+const WEEK_THRESHOLDS = [5, 15];
 
 const toDateKey = (date) => {
   const y = date.getFullYear();
@@ -87,219 +62,172 @@ const toDateKey = (date) => {
   return `${y}-${m}-${d}`;
 };
 
-// Build calendar heatmap grid from provided daily contribution counts (or empty 0-count scaffold).
-const generateContributionData = () => {
-  const countsByDate = new Map();
-  for (const entry of props.days || []) {
-    if (entry?.date) {
-      countsByDate.set(entry.date, Number(entry.count) || 0);
-    }
-  }
-
-  const weeksData = [];
+const weeks = computed(() => {
+  const counts = new Map(props.days.map(day => [day.date, Number(day.count) || 0]));
   const today = new Date();
-  const hasSpecificYear = props.year > 0;
-  const startDate = hasSpecificYear
-    ? new Date(props.year, 0, 1)
-    : new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
-  const endDate = hasSpecificYear && props.year < today.getFullYear()
-    ? new Date(props.year, 11, 31)
-    : today;
-
-  const currentDate = new Date(startDate);
-  let week = [];
-  let total = 0;
-
-  const dayOfWeek = currentDate.getDay();
-  const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-  currentDate.setDate(currentDate.getDate() - diff);
-
-  while (currentDate <= endDate) {
-    const key = toDateKey(currentDate);
-    const count = countsByDate.get(key) || 0;
-    total += count;
-
-    week.push({
-      date: new Date(currentDate),
-      count,
-    });
-
-    if (week.length === 7) {
-      weeksData.push(week);
-      week = [];
+  const start = props.year ? new Date(props.year, 0, 1) : new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+  const end = props.year && props.year < today.getFullYear() ? new Date(props.year, 11, 31) : today;
+  const cursor = new Date(start);
+  cursor.setDate(cursor.getDate() - (cursor.getDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK);
+  const result = [];
+  while (cursor <= end) {
+    const days = [];
+    for (let index = 0; index < DAYS_PER_WEEK; index++) {
+      const date = cursor >= start && cursor <= end ? new Date(cursor) : null;
+      days.push({ date, count: date ? counts.get(toDateKey(date)) || 0 : 0 });
+      cursor.setDate(cursor.getDate() + 1);
     }
-
-    currentDate.setDate(currentDate.getDate() + 1);
+    result.push({ days, count: days.reduce((total, day) => total + day.count, 0) });
   }
+  return result;
+});
 
-  if (week.length > 0) {
-    while (week.length < 7) {
-      week.push({ date: null, count: 0 });
-    }
-    weeksData.push(week);
-  }
+const totalActivity = computed(() => weeks.value.reduce((total, week) => total + week.count, 0));
+const monthLabels = computed(() => {
+  const labels = [];
+  let previousMonth = null;
+  weeks.value.forEach((week, index) => {
+    const date = week.days.find(day => day.date)?.date;
+    if (!date || date.getMonth() === previousMonth) return;
+    previousMonth = date.getMonth();
+    labels.push({ column: index + 1, name: date.toLocaleDateString(locale.value, { month: 'short' }) });
+  });
+  return labels;
+});
 
-  weeks.value = weeksData;
-  totalActivity.value = total;
-};
-
-const getActivityClass = (count) => {
-  if (count === 0) return 'level-0';
-  if (count <= 2) return 'level-1';
-  if (count <= 5) return 'level-2';
+const getActivityClass = (count, weekly = false) => {
+  const [low, medium] = weekly ? WEEK_THRESHOLDS : DAY_THRESHOLDS;
+  if (!count) return 'level-0';
+  if (count <= low) return 'level-1';
+  if (count <= medium) return 'level-2';
   return 'level-3';
 };
 
-const getTooltip = (day) => {
-  if (!day.date) return '';
-  const dateStr = day.date.toLocaleDateString('en-US', { 
-    year: 'numeric', 
-    month: 'short', 
-    day: 'numeric' 
-  });
-  return t('components.contributionGraph.contributionsOn', { count: day.count, date: dateStr });
+const formatDate = (date) => date.toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
+const dayTooltip = (day) => t('components.contributionGraph.contributionsOn', { count: day.count, date: formatDate(day.date) });
+const weekTooltip = (week) => {
+  const date = week.days.find(day => day.date)?.date;
+  return date ? t('dashboard.contributionsInWeek', { count: week.count, date: formatDate(date) }) : '';
 };
-
-watch(() => [props.days, props.year], generateContributionData, { deep: true });
-
-onMounted(() => {
-  generateContributionData();
-});
 </script>
 
 <style scoped>
 .contribution-graph {
   width: 100%;
+  min-width: 0;
   color: var(--text);
 }
 
 .graph-header {
   margin-bottom: 1rem;
-}
-
-.activity-count {
-  font-size: 0.875rem;
-  color: var(--text);
-  opacity: 7;
+  font-size: var(--font-size-compact);
 }
 
 .graph-container {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding: 0.5rem 0;
+  gap: .4rem;
+}
+
+.calendar {
+  min-width: 0;
+}
+
+.calendar.with-days {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .4rem;
+}
+
+.with-days .months-labels {
+  grid-column: 2;
+}
+
+.day-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-bottom: 10px;
+  color: var(--text-muted);
+  font-size: calc(var(--font-size-interface) - 3px);
+}
+
+.months-labels,
+.weeks-container {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  gap: 3px;
 }
 
 .months-labels {
-  display: flex;
-  gap: 0.25rem;
-  margin-left: 30px;
-  margin-bottom: 0.25rem;
-}
-
-.month-label {
-  font-size: 0.75rem;
-  color: var(--text);
-  opacity: .6;
-  min-width: 60px;
-  text-align: left;
-}
-
-.graph-grid {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.days-labels {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  gap: 4px;
-  padding-right: 0.5rem;
-}
-
-.day-label {
-  font-size: 0.75rem;
-  color: var(--text);
-  opacity: .6;
-  height: 12px;
-  display: flex;
-  align-items: center;
-}
-
-.weeks-container {
-  display: flex;
-  gap: 4px;
-  flex: 1;
+  margin-bottom: .3rem;
+  font-size: calc(var(--font-size-interface) - 3px);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .week-column {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  align-items: center;
+  min-width: 0;
 }
 
 .day-cell {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.1s;
+  width: 100%;
+  max-width: 16px;
+  aspect-ratio: 1;
+  border-radius: var(--pill-radius);
 }
 
-.day-cell:hover {
-  transform: scale(1.2);
+.compact .day-cell {
+  max-width: 13px;
 }
 
-.day-cell.level-0 {
-  background-color: var(--surface-4);
+.empty-cell {
+  visibility: hidden;
 }
 
-.day-cell.level-1 {
-  background-color: #9be9a8;
+.level-0 {
+  background: var(--surface-4);
 }
 
-.day-cell.level-2 {
-  background-color: #40c463;
+.level-1 {
+  background: color-mix(in oklch, var(--accent) 40%, var(--surface-4));
 }
 
-.day-cell.level-3 {
-  background-color: #216e39;
+.level-2 {
+  background: color-mix(in oklch, var(--accent) 75%, var(--surface-4));
+}
+
+.level-3 {
+  background: var(--accent);
+}
+
+.graph-footer,
+.legend {
+  display: flex;
+  gap: .3rem;
+  align-items: center;
+}
+
+.graph-footer {
+  justify-content: space-between;
 }
 
 .legend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 0.5rem;
-  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .legend-label {
-  font-size: 0.75rem;
-  color: var(--text);
-  opacity: .6;
+  font-size: calc(var(--font-size-interface) - 3px);
+  color: var(--text-muted);
 }
 
 .legend-cell {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-
-/* Scrollbar styling */
-.graph-container::-webkit-scrollbar {
-  height: 6px;
-}
-
-.graph-container::-webkit-scrollbar-thumb {
-  background-color: var(--surface-4);
-  border-radius: var(--tiny-radius);
-}
-
-.graph-container::-webkit-scrollbar-track {
-  background-color: var(--surface-2);
-  border-radius: var(--tiny-radius);
+  width: 10px;
+  height: 10px;
+  border-radius: var(--pill-radius);
 }
 </style>

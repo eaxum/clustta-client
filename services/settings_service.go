@@ -191,7 +191,7 @@ func (s *SettingsService) GetStudios(path string) ([]settings.Studio, error) {
 	return studios, nil
 }
 
-// PinProject pins a project to the studio's favorites list.
+// PinProject pins a project to the studio's pinned list.
 func (s *SettingsService) PinProject(studioName, projectId string) ([]string, error) {
 	projectsId, err := settings.PinProject(studioName, projectId)
 	if err != nil {
@@ -248,7 +248,7 @@ func (s *SettingsService) GetUsername() (string, error) {
 	return settings.GetUsername()
 }
 
-// UnpinProject removes a project from the studio's favorites list.
+// UnpinProject removes a project from the studio's pinned list.
 func (s *SettingsService) UnpinProject(studioName, projectId string) ([]string, error) {
 	projectsId, err := settings.UnpinProject(studioName, projectId)
 	if err != nil {
@@ -297,6 +297,21 @@ func (s *SettingsService) AddRecentProject(studioName, projectId string) ([]stri
 		return projectsId, err
 	}
 	return projectsId, nil
+}
+
+// GetRecentProjectEntries retrieves recent projects across studios.
+func (s *SettingsService) GetRecentProjectEntries() ([]settings.RecentProjectEntry, error) {
+	return settings.GetRecentProjectEntries()
+}
+
+// RecordRecentProject records project access and metadata in user settings.
+func (s *SettingsService) RecordRecentProject(entry settings.RecentProjectEntry) ([]string, error) {
+	return settings.RecordRecentProject(entry)
+}
+
+// RemoveRecentProject removes a project from recent history.
+func (s *SettingsService) RemoveRecentProject(entry settings.RecentProjectEntry) ([]string, error) {
+	return settings.RemoveRecentProject(entry)
 }
 
 // ClearRecentProject clears the recent projects list for the specified studio.
@@ -475,22 +490,37 @@ func (s *SettingsService) RemoveRecentFile(localPath string, id string) ([]setti
 	return settings.RemoveRecentFile(localPath, id)
 }
 
-// GetFavoriteItems returns user-favorited assets and collections.
-func (s *SettingsService) GetFavoriteItems() ([]settings.RecentFileEntry, error) {
-	return settings.GetFavoriteItems()
+// GetStarredItems returns user-starred assets and collections.
+func (s *SettingsService) GetStarredItems() ([]settings.RecentFileEntry, error) {
+	return settings.GetStarredItems()
 }
 
-// AddFavoriteItem adds or promotes an item in favorites.
-func (s *SettingsService) AddFavoriteItem(entry settings.RecentFileEntry) ([]settings.RecentFileEntry, error) {
+// AddStarredItem adds or promotes an item in starred items.
+func (s *SettingsService) AddStarredItem(entry settings.RecentFileEntry) ([]settings.RecentFileEntry, error) {
 	if entry.OpenedAt == "" {
 		entry.OpenedAt = time.Now().UTC().Format(time.RFC3339)
 	}
-	return settings.AddFavoriteItem(entry)
+	return settings.AddStarredItem(entry)
 }
 
-// RemoveFavoriteItem removes an item from favorites.
+// RemoveStarredItem removes an item from starred items.
+func (s *SettingsService) RemoveStarredItem(id string, projectId string) ([]settings.RecentFileEntry, error) {
+	return settings.RemoveStarredItem(id, projectId)
+}
+
+// GetFavoriteItems is retained for older clients.
+func (s *SettingsService) GetFavoriteItems() ([]settings.RecentFileEntry, error) {
+	return s.GetStarredItems()
+}
+
+// AddFavoriteItem is retained for older clients.
+func (s *SettingsService) AddFavoriteItem(entry settings.RecentFileEntry) ([]settings.RecentFileEntry, error) {
+	return s.AddStarredItem(entry)
+}
+
+// RemoveFavoriteItem is retained for older clients.
 func (s *SettingsService) RemoveFavoriteItem(id string, projectId string) ([]settings.RecentFileEntry, error) {
-	return settings.RemoveFavoriteItem(id, projectId)
+	return s.RemoveStarredItem(id, projectId)
 }
 
 // GetCurrentVersion retrieves the current application version number.

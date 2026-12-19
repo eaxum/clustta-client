@@ -67,7 +67,6 @@ import { useDashboardStore } from '@/stores/dashboard';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
 import { usePlatformStore } from '@/stores/platform';
-import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 
 const commonStore = useCommonStore();
@@ -75,7 +74,6 @@ const dashboardStore = useDashboardStore();
 const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
 const platformStore = usePlatformStore();
-const projectStore = useProjectStore();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
 
@@ -239,9 +237,8 @@ const toggleOpenTextFilesInClustta = async () => {
 };
 
 const clearRecents = async () => {
-  await SettingsService.ClearRecentProject();
+  await dashboardStore.clearRecentProjects();
   await dashboardStore.clearRecentFiles();
-  projectStore.recentProjects = [];
   notificationStore.addNotification(t('notifications.recentProjectsCleared'), t('notifications.recentProjectsCleared'), 'success');
 };
 

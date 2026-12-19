@@ -36,16 +36,7 @@
             <ActionButton v-else :icon="icons.getAppIcon('close')" v-tooltip="$t('activity.dismiss')"
               :allowDeactivate="true" :buttonFunction="() => activity.dismiss(item.operation_id)" />
           </div>
-          <div v-if="item.status === 'running'" class="activity-progress-bar" role="progressbar"
-            :aria-valuetext="transferTooltip(item)"
-            :aria-label="item.title" :aria-valuenow="item.total > 0 ? item.percentage : undefined" aria-valuemin="0" aria-valuemax="100">
-            <span v-if="item.transfer.phase === 'preparing'" class="activity-progress-preparing"></span>
-            <span v-if="item.transfer.savedPercentage > 0" class="activity-progress-saved"
-              v-tooltip="$t('activity.savedTooltip', { size: utils.formatBytes(item.transfer.saved, 2) })" :style="{ width: item.transfer.savedPercentage + '%' }"></span>
-            <span v-if="item.transfer.downloadedPercentage > 0"
-              :class="item.transfer.phase === 'rebuilding' ? 'activity-progress-rebuilding' : 'activity-progress-downloaded'"
-              v-tooltip="item.transfer.downloading ? $t('activity.downloadedTooltip', { size: utils.formatBytes(item.transfer.downloaded, 2) }) : $t('activity.rebuildingTooltip', { percent: Math.round(item.percentage) })" :style="{ width: item.transfer.downloadedPercentage + '%' }"></span>
-          </div>
+          <ActivityOperationProgress v-if="item.status === 'running'" class="panel-operation-progress" :operation="item" />
           <p v-if="item.error || activity.errors[item.operation_id]" class="activity-error" role="alert">{{ item.error || activity.errors[item.operation_id] }}</p>
         </article>
         <PageState v-if="!filteredOperations.length" class="activity-empty"
@@ -71,6 +62,7 @@ import { useStageStore } from '@/stores/stages';
 import { AssetService, CollectionService } from '@/services';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import ActivityDetails from '@/instances/desktop/components/ActivityDetails.vue';
+import ActivityOperationProgress from '@/instances/desktop/components/ActivityOperationProgress.vue';
 import ExpandablePanelHeader from '@/instances/desktop/components/ExpandablePanelHeader.vue';
 import { activityDisplayName, activityTransferSizes, activityTransferProgress, sentenceCase, filterActivityOperations } from '@/lib/activity';
 import PageState from '@/instances/common/components/PageState.vue';
@@ -78,16 +70,8 @@ import { formatError } from '@/lib/errors';
 import emitter from '@/lib/mitt';
 import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import utils from '@/services/utils';
-import { useI18n } from 'vue-i18n';
 
 const activity = useActivityStore();
-const { t } = useI18n();
-const transferTooltip = (item) => {
-  const { saved, downloaded, phase } = item.transfer;
-  if (phase === 'preparing') return sentenceCase(item.message || t('activity.pending'));
-  if (phase === 'rebuilding') return t('activity.rebuildingTooltip', { percent: Math.round(item.percentage) });
-  return t('activity.transferTooltip', { saved: utils.formatBytes(saved, 2), downloaded: utils.formatBytes(downloaded, 2) });
-};
 defineProps({ maximized: { type: Boolean, default: false } });
 const emit = defineEmits(['toggle-maximize', 'restore']);
 const icons = useIconStore();
@@ -155,19 +139,8 @@ const goToItem = async (operation, requestedItem, type = 'asset') => {
 <style scoped>
 
 .activity-panel {
-  --activity-preparing-start: #64748b;
-  --activity-preparing-end: #cbd5e1;
-  --activity-rebuilding-start: #8b5cf6;
-  --activity-rebuilding-end: #d946ef;
   font-size: 13px;
   border-radius: var(--very-large-radius);
-}
-
-:global([data-theme="dark"]) .activity-panel {
-  --activity-preparing-start: #94a3b8;
-  --activity-preparing-end: #e2e8f0;
-  --activity-rebuilding-start: #a78bfa;
-  --activity-rebuilding-end: #e879f9;
 }
 
 .activity-list {
@@ -234,60 +207,9 @@ const goToItem = async (operation, requestedItem, type = 'asset') => {
   flex-shrink: 0;
   align-self: center;
 }
-.activity-progress-bar {
-  display: flex;
-  width: 100%;
-  height: .3rem;
+.panel-operation-progress {
   margin-top: .35rem;
   margin-bottom: .5rem;
-  background: var(--surface-4);
-  border-radius: var(--small-radius);
-  overflow: hidden;
-}
-.activity-progress-bar span {
-  height: 100%;
-  border-radius: var(--small-radius);
-}
-.activity-progress-saved + .activity-progress-downloaded {
-  margin-left: .2rem;
-  box-sizing: border-box;
-}
-.activity-progress-saved {
-  background: var(--info);
-}
-.activity-progress-downloaded {
-  background: rgb(67, 210, 67);
-}
-.activity-progress-preparing {
-  width: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--activity-preparing-start),
-    var(--activity-preparing-end),
-    var(--activity-preparing-start)
-  );
-  background-size: 200% 100%;
-  animation: activity-progress-shimmer 1.5s linear infinite;
-}
-.activity-progress-rebuilding {
-  background: linear-gradient(
-    90deg,
-    var(--activity-rebuilding-start),
-    var(--activity-rebuilding-end)
-  );
-}
-@keyframes activity-progress-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .activity-progress-preparing {
-    animation: none;
-  }
 }
 .activity-error {
   color: var(--red);

@@ -484,12 +484,25 @@ export const useProjectStore = defineStore("projects", {
 
       stage.expandedCollections = {};
       stage.setStageVisibility("browser", true);
-      const studioName = this.getSelectedStudioName;
-      SettingsService.AddRecentProject(studioName, project.id).then(
-        (recentProjects) => {
-          this.recentProjects = recentProjects;
-        }
-      );
+      await this.recordRecentProject(project);
+    },
+    async recordRecentProject(project) {
+      const studio = this.selectedStudio;
+      const userId = useUserStore().user?.id;
+      if (!project?.id || !studio?.name) return;
+      try {
+        const recentProjects = await SettingsService.RecordRecentProject({
+          id: project.id, name: project.name || '', icon: project.icon || '', uri: project.uri || '',
+          studio_name: studio.name, studio_id: studio.id || '', has_remote: Boolean(project.has_remote),
+          opened_at: '',
+        });
+        if (useUserStore().user?.id !== userId) return;
+        if (this.selectedStudio?.name === studio.name) this.recentProjects = recentProjects;
+        const { useDashboardStore } = await import('./dashboard');
+        useDashboardStore().loadRecentProjects();
+      } catch (error) {
+        console.warn('Unable to record recent project:', error);
+      }
     },
     addProjectToList(project) {
       if (!project) return;

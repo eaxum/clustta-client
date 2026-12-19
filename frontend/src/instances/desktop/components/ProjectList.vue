@@ -86,6 +86,7 @@ import { decodeEmoji } from '@/services/utils';
 // stores/state imports
 import { useStageStore } from '@/stores/stages';
 import { useProjectStore } from '@/stores/projects';
+import { useDashboardStore } from '@/stores/dashboard';
 import { usePlatformStore } from '@/stores/platform';
 import { useNotificationStore } from '@/stores/notifications';
 
@@ -191,8 +192,7 @@ const togglePinProject = async () => {
 };
 
 const clearRecents = () => {
-	SettingsService.ClearRecentProject().then(() => {
-		projectStore.recentProjects = [];
+	useDashboardStore().clearRecentProjects().then(() => {
 		notificationStore.addNotification(t('components.projectList.recentProjectsCleared'), t('components.projectList.recentProjectsCleared'), "success");
 	});
 };

@@ -36,6 +36,7 @@ const (
 	keyPinnedProjects              = "pinned_projects"
 	keyPinnedProjectEntries        = "pinned_project_entries"
 	keyRecentProjects              = "recent_projects"
+	keyRecentProjectEntries        = "recent_project_entries"
 	keyStudios                     = "studios"
 	keyWorkSpaces                  = "workspaces"
 	keyCodeEditorSessions          = "code_editor_sessions"
@@ -46,5 +47,5 @@ const (
 	keyCurrentVersion              = "current_version"
 	keyStartupView                 = "startup_view"
 	keyRecentFiles                 = "recent_files"
-	keyFavoriteItems               = "favorite_items"
+	keyStarredItems                = "favorite_items" // Retain the persisted key for existing starred items.
 )

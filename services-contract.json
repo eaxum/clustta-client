@@ -2164,6 +2164,136 @@
       }
     ]
   },
+  "DashboardService": {
+    "file": "services/dashboard_service.go",
+    "methods": [
+      {
+        "name": "ConfirmChannelVerification",
+        "params": [
+          "channel:string",
+          "code:string"
+        ],
+        "returns": [
+          "NotificationChannelPref",
+          "error"
+        ]
+      },
+      {
+        "name": "GetActivity",
+        "params": [
+          "limit:int",
+          "studioId:string"
+        ],
+        "returns": [
+          "[]DashboardActivityItem",
+          "error"
+        ]
+      },
+      {
+        "name": "GetAssetSubscription",
+        "params": [
+          "projectId:string",
+          "assetId:string"
+        ],
+        "returns": [
+          "AssetSubscriptionState",
+          "error"
+        ]
+      },
+      {
+        "name": "GetContributions",
+        "params": [
+          "year:int"
+        ],
+        "returns": [
+          "DashboardContributions",
+          "error"
+        ]
+      },
+      {
+        "name": "GetNotificationChannels",
+        "params": null,
+        "returns": [
+          "[]NotificationChannelPref",
+          "error"
+        ]
+      },
+      {
+        "name": "GetNotifications",
+        "params": [
+          "unreadOnly:bool",
+          "limit:int"
+        ],
+        "returns": [
+          "DashboardNotificationsResponse",
+          "error"
+        ]
+      },
+      {
+        "name": "GetUserPhoto",
+        "params": [
+          "userId:string"
+        ],
+        "returns": [
+          "string",
+          "error"
+        ]
+      },
+      {
+        "name": "MarkAllNotificationsRead",
+        "params": null,
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "MarkNotificationRead",
+        "params": [
+          "id:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "RequestChannelVerification",
+        "params": [
+          "channel:string",
+          "handle:string",
+          "studioId:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "SaveNotificationChannel",
+        "params": [
+          "channel:string",
+          "handle:string",
+          "enabled:bool",
+          "eventMask:string"
+        ],
+        "returns": [
+          "NotificationChannelPref",
+          "error"
+        ]
+      },
+      {
+        "name": "SetAssetSubscription",
+        "params": [
+          "projectId:string",
+          "assetId:string",
+          "subscribed:bool",
+          "muted:bool"
+        ],
+        "returns": [
+          "AssetSubscriptionState",
+          "error"
+        ]
+      }
+    ]
+  },
   "DependencyTypeService": {
     "file": "services/dependency_type_service.go",
     "methods": [
@@ -2338,7 +2468,8 @@
         "name": "CreateCheckout",
         "params": [
           "planId:string",
-          "studioId:string"
+          "studioId:string",
+          "billingInterval:string"
         ],
         "returns": [
           "CheckoutResult",
@@ -3544,7 +3675,7 @@
     ]
   },
   "ProjectService": {
-    "file": "services/project_service.go",
+    "file": "services/power_search.go",
     "methods": [
       {
         "name": "AddUser",
@@ -3590,6 +3721,13 @@
         "returns": [
           "error"
         ]
+      },
+      {
+        "name": "ClosePowerSearch",
+        "params": [
+          "sessionID:string"
+        ],
+        "returns": null
       },
       {
         "name": "CloseProject",
@@ -3638,6 +3776,17 @@
           "studioName:string"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "GetCachedStudioProjects",
+        "params": [
+          "studioID:string",
+          "studioName:string"
+        ],
+        "returns": [
+          "projectindex.StudioProjectsSnapshot",
           "error"
         ]
       },
@@ -3754,6 +3903,17 @@
         ]
       },
       {
+        "name": "PowerSearch",
+        "params": [
+          "ctx:context.Context",
+          "request:projectindex.SearchRequest"
+        ],
+        "returns": [
+          "projectindex.SearchPage",
+          "error"
+        ]
+      },
+      {
         "name": "ProjectInfo",
         "params": [
           "projectPath:string"
@@ -3779,6 +3939,20 @@
           "projectPath:string"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "RefreshStudioProjects",
+        "params": [
+          "ctx:context.Context",
+          "url:string",
+          "name:string",
+          "hostingMode:string",
+          "studioID:string"
+        ],
+        "returns": [
+          "projectindex.StudioProjectsSnapshot",
           "error"
         ]
       },
@@ -3977,6 +4151,16 @@
         ]
       },
       {
+        "name": "AddFavoriteItem",
+        "params": [
+          "entry:settings.RecentFileEntry"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
+          "error"
+        ]
+      },
+      {
         "name": "AddIgnoreListPreset",
         "params": [
           "name:string",
@@ -4015,6 +4199,16 @@
         ],
         "returns": [
           "[]string",
+          "error"
+        ]
+      },
+      {
+        "name": "AddStarredItem",
+        "params": [
+          "entry:settings.RecentFileEntry"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
           "error"
         ]
       },
@@ -4065,6 +4259,13 @@
         ]
       },
       {
+        "name": "ClearRecentFiles",
+        "params": null,
+        "returns": [
+          "error"
+        ]
+      },
+      {
         "name": "ClearRecentProject",
         "params": [
           "studioName:string"
@@ -4087,6 +4288,14 @@
         "params": null,
         "returns": [
           "[]settings.ProjectLocation",
+          "error"
+        ]
+      },
+      {
+        "name": "GetAllPinnedProjects",
+        "params": null,
+        "returns": [
+          "map[string][]string",
           "error"
         ]
       },
@@ -4145,6 +4354,14 @@
         "params": null,
         "returns": [
           "bool",
+          "error"
+        ]
+      },
+      {
+        "name": "GetFavoriteItems",
+        "params": null,
+        "returns": [
+          "[]settings.RecentFileEntry",
           "error"
         ]
       },
@@ -4275,6 +4492,14 @@
         ]
       },
       {
+        "name": "GetPinnedProjectEntries",
+        "params": null,
+        "returns": [
+          "[]settings.PinnedProjectEntry",
+          "error"
+        ]
+      },
+      {
         "name": "GetPinnedProjects",
         "params": [
           "studioName:string"
@@ -4343,6 +4568,24 @@
         ]
       },
       {
+        "name": "GetRecentFiles",
+        "params": [
+          "limit:int"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
+          "error"
+        ]
+      },
+      {
+        "name": "GetRecentProjectEntries",
+        "params": null,
+        "returns": [
+          "[]settings.RecentProjectEntry",
+          "error"
+        ]
+      },
+      {
         "name": "GetRecentProjects",
         "params": [
           "studioName:string"
@@ -4373,6 +4616,22 @@
         "params": null,
         "returns": [
           "bool",
+          "error"
+        ]
+      },
+      {
+        "name": "GetStarredItems",
+        "params": null,
+        "returns": [
+          "[]settings.RecentFileEntry",
+          "error"
+        ]
+      },
+      {
+        "name": "GetStartupView",
+        "params": null,
+        "returns": [
+          "string",
           "error"
         ]
       },
@@ -4478,12 +4737,43 @@
         ]
       },
       {
+        "name": "RecordRecentFile",
+        "params": [
+          "entry:settings.RecentFileEntry"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
+          "error"
+        ]
+      },
+      {
+        "name": "RecordRecentProject",
+        "params": [
+          "entry:settings.RecentProjectEntry"
+        ],
+        "returns": [
+          "[]string",
+          "error"
+        ]
+      },
+      {
         "name": "RemoveDependencyPreset",
         "params": [
           "projectId:string",
           "presetName:string"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "RemoveFavoriteItem",
+        "params": [
+          "id:string",
+          "projectId:string"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
           "error"
         ]
       },
@@ -4512,6 +4802,38 @@
           "workspaceName:string"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "RemoveRecentFile",
+        "params": [
+          "localPath:string",
+          "id:string"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
+          "error"
+        ]
+      },
+      {
+        "name": "RemoveRecentProject",
+        "params": [
+          "entry:settings.RecentProjectEntry"
+        ],
+        "returns": [
+          "[]string",
+          "error"
+        ]
+      },
+      {
+        "name": "RemoveStarredItem",
+        "params": [
+          "id:string",
+          "projectId:string"
+        ],
+        "returns": [
+          "[]settings.RecentFileEntry",
           "error"
         ]
       },
@@ -4748,6 +5070,15 @@
         ]
       },
       {
+        "name": "SetStartupView",
+        "params": [
+          "view:string"
+        ],
+        "returns": [
+          "error"
+        ]
+      },
+      {
         "name": "SetSyncAfterCheckpoint",
         "params": [
           "enabled:bool"
@@ -4856,6 +5187,16 @@
           "workspaceData:interface{}"
         ],
         "returns": [
+          "error"
+        ]
+      },
+      {
+        "name": "UpsertPinnedProjectEntry",
+        "params": [
+          "entry:settings.PinnedProjectEntry"
+        ],
+        "returns": [
+          "[]settings.PinnedProjectEntry",
           "error"
         ]
       }

@@ -1,21 +1,25 @@
 import { defineStore } from 'pinia';
 import { DashboardService, ProjectService, SettingsService } from '@/services';
 import { useProjectStore } from './projects';
+import { useUserStore } from './users';
+import { usePlatformStore } from './platform';
 
 const DEFAULT_RECENT_FILES_LIMIT = 8;
 const DEFAULT_ACTIVITY_LIMIT = 15;
 const DEFAULT_NOTIFICATIONS_LIMIT = 20;
+const RECENT_PROJECT_LIMIT = 10;
+let recentProjectLoadSequence = 0;
 
 export const useDashboardStore = defineStore('dashboard', {
   state: () => ({
     recentFiles: [],
-    favoriteItems: [],
+    recentProjects: [],
+    starredItems: [],
     pinnedProjects: [],
     activityItems: [],
     notifications: [],
     unreadCount: 0,
     selectedYear: new Date().getUTCFullYear(),
-    streakDays: [],
     contributions: {
       year: new Date().getUTCFullYear(),
       total: 0,
@@ -28,6 +32,95 @@ export const useDashboardStore = defineStore('dashboard', {
   }),
 
   actions: {
+    async loadRecentProjects() {
+      const userStore = useUserStore();
+      const userId = userStore.user?.id;
+      const projectStore = useProjectStore();
+      const sequence = ++recentProjectLoadSequence;
+      const isCurrent = () => userStore.user?.id === userId && sequence === recentProjectLoadSequence;
+      if (!userId) {
+        this.recentProjects = [];
+        return;
+      }
+      try {
+        const entries = await SettingsService.GetRecentProjectEntries();
+        if (!isCurrent()) return;
+        const platform = usePlatformStore();
+        const visibleStudios = (platform.isWeb ? projectStore.webAccessibleStudios : projectStore.studios) || [];
+        const matchesStudio = (entry, studio) => entry.studio_id && studio.id
+          ? entry.studio_id === studio.id : entry.studio_name === studio.name;
+        const recent = (entries || []).filter(entry => visibleStudios.some(studio => matchesStudio(entry, studio)));
+        this.recentProjects = recent;
+        if (recent.length >= RECENT_PROJECT_LIMIT) return;
+
+        const legacyEntries = await Promise.all(visibleStudios.map(async studio => {
+          try {
+            const ids = await SettingsService.GetRecentProjects(studio.name);
+            if (!ids?.length) return [];
+            const missing = ids.filter(id => !recent.some(entry => matchesStudio(entry, studio) && entry.id === id));
+            if (!missing.length) return [];
+            let projects = projectStore.selectedStudio?.name === studio.name ? projectStore.projects : [];
+            if (typeof ProjectService.GetCachedStudioProjects === 'function' && missing.some(id => !projects.some(project => project.id === id))) {
+              try {
+                const cached = await ProjectService.GetCachedStudioProjects(studio.id || '', studio.name);
+                if (cached?.available) projects = [...projects, ...(cached.projects || [])];
+              } catch (error) {
+                console.warn(`Unable to resolve cached projects for ${studio.name}:`, error);
+              }
+            }
+            if (!isCurrent()) return [];
+            if (platform.isWeb && missing.some(id => !projects.some(project => project.id === id))) {
+              const url = await projectStore.resolveStudioUrl(studio);
+              projects = await ProjectService.GetStudioProjects(url, studio.name, studio.hosting_mode || '', studio.id || '');
+            }
+            return missing.flatMap(id => {
+              const project = projects.find(item => item.id === id || item.uri === id);
+              return project ? [{
+                id: project.id, name: project.name, icon: project.icon, uri: project.uri,
+                studio_name: studio.name, studio_id: studio.id || '', has_remote: project.has_remote,
+              }] : [];
+            });
+          } catch (error) {
+            console.warn(`Unable to load recent projects for ${studio.name}:`, error);
+            return [];
+          }
+        }));
+        if (!isCurrent()) return;
+        this.recentProjects = [...recent, ...legacyEntries.flat()].slice(0, RECENT_PROJECT_LIMIT);
+      } catch (error) {
+        console.warn('Unable to load recent projects:', error);
+        if (isCurrent()) this.recentProjects = [];
+      }
+    },
+
+    async clearRecentProjects() {
+      await SettingsService.ClearRecentProject();
+      recentProjectLoadSequence++;
+      this.recentProjects = [];
+      useProjectStore().recentProjects = [];
+    },
+
+    async removeRecentProject(entry) {
+      const userId = useUserStore().user?.id;
+      try {
+        const ids = await SettingsService.RemoveRecentProject({ ...entry, opened_at: entry.opened_at || '' });
+        if (useUserStore().user?.id !== userId) return;
+        recentProjectLoadSequence++;
+        const matchesStudio = item => entry.studio_id && item.studio_id
+          ? entry.studio_id === item.studio_id : entry.studio_name === item.studio_name;
+        this.recentProjects = this.recentProjects.filter(item => !(matchesStudio(item) && item.id === entry.id));
+        const projectStore = useProjectStore();
+        const studio = projectStore.selectedStudio;
+        if (studio && matchesStudio({ studio_id: studio.id, studio_name: studio.name })) {
+          projectStore.recentProjects = ids || [];
+        }
+        await this.loadRecentProjects();
+      } catch (error) {
+        console.warn('Unable to remove recent project:', error);
+        throw error;
+      }
+    },
+
     async loadRecentFiles() {
       try {
         const items = await SettingsService.GetRecentFiles(DEFAULT_RECENT_FILES_LIMIT);
@@ -175,45 +268,45 @@ export const useDashboardStore = defineStore('dashboard', {
       }
     },
 
-    async loadFavoriteItems() {
+    async loadStarredItems() {
       try {
-        const items = await SettingsService.GetFavoriteItems();
-        this.favoriteItems = Array.isArray(items) ? items : [];
+        const items = await SettingsService.GetStarredItems();
+        this.starredItems = Array.isArray(items) ? items : [];
       } catch (error) {
-        console.warn('Unable to load favorite items:', error);
-        this.favoriteItems = [];
+        console.warn('Unable to load starred items:', error);
+        this.starredItems = [];
       }
     },
 
-    isFavorite(id, projectId = '') {
+    isStarred(id, projectId = '') {
       if (!id) return false;
-      return this.favoriteItems.some(
+      return this.starredItems.some(
         (item) => item.id === id && (!projectId || item.project_id === projectId),
       );
     },
 
-    async toggleFavorite(entry) {
+    async toggleStar(entry) {
       if (!entry?.id) return false;
-      if (this.isFavorite(entry.id, entry.project_id)) {
-        await this.removeFavorite(entry.id, entry.project_id || '');
+      if (this.isStarred(entry.id, entry.project_id)) {
+        await this.removeStarredItem(entry.id, entry.project_id || '');
         return false;
       }
-      const items = await SettingsService.AddFavoriteItem({
+      const items = await SettingsService.AddStarredItem({
         ...entry,
         opened_at: entry.opened_at || new Date().toISOString(),
       });
-      this.favoriteItems = Array.isArray(items) ? items : [];
+      this.starredItems = Array.isArray(items) ? items : [];
       return true;
     },
 
-    async removeFavorite(id, projectId = '') {
+    async removeStarredItem(id, projectId = '') {
       try {
-        const items = await SettingsService.RemoveFavoriteItem(id, projectId);
+        const items = await SettingsService.RemoveStarredItem(id, projectId);
         if (Array.isArray(items)) {
-          this.favoriteItems = items;
+          this.starredItems = items;
         }
       } catch (error) {
-        console.warn('Unable to remove favorite item:', error);
+        console.warn('Unable to remove starred item:', error);
       }
     },
 
@@ -232,14 +325,6 @@ export const useDashboardStore = defineStore('dashboard', {
         studios_count: result?.studios_count || 0,
         days: Array.isArray(result?.days) ? result.days : [],
       };
-      if (year === new Date().getUTCFullYear()) {
-        this.streakDays = this.contributions.days;
-      }
-    },
-
-    async fetchStreakDays() {
-      const result = await DashboardService.GetContributions(new Date().getUTCFullYear());
-      this.streakDays = Array.isArray(result?.days) ? result.days : [];
     },
 
     async fetchNotifications() {
@@ -271,17 +356,14 @@ export const useDashboardStore = defineStore('dashboard', {
     async refreshAll() {
       this.loading = true;
       try {
-        const currentYear = new Date().getUTCFullYear();
         const tasks = [
+          this.loadRecentProjects(),
           this.loadRecentFiles(),
-          this.loadFavoriteItems(),
+          this.loadStarredItems(),
           this.fetchActivity(),
           this.fetchContributions(this.selectedYear),
           this.fetchNotifications(),
         ];
-        if (this.selectedYear !== currentYear) {
-          tasks.push(this.fetchStreakDays());
-        }
         await Promise.allSettled(tasks);
         this.loaded = true;
       } finally {

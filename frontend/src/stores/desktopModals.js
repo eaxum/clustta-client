@@ -121,6 +121,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       // image viewer
       imageViewerModal: false,
       userProfileModal: false,
+      dashboardWidgetModal: false,
 
       // diagnostics
       submitDiagnosticsModal: false,

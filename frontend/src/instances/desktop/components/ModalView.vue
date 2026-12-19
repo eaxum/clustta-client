@@ -104,6 +104,7 @@ import SubmitDiagnosticsModal from '@/instances/desktop/modals/SubmitDiagnostics
 // components - image viewer
 import ImageViewerModal from '@/instances/desktop/modals/ImageViewerModal.vue';
 import UserProfileModal from '@/instances/desktop/modals/UserProfileModal.vue';
+import DashboardWidgetModal from '@/instances/desktop/modals/DashboardWidgetModal.vue';
 
 // components - workflow
 import ComposeWorkflowModal from '@/instances/desktop/modals/ComposeWorkflowModal.vue';
@@ -222,6 +223,7 @@ const modalComponents = {
   // image viewer
   imageViewerModal: ImageViewerModal,
   userProfileModal: UserProfileModal,
+  dashboardWidgetModal: DashboardWidgetModal,
 
   // workflow
   composeWorkflowModal: ComposeWorkflowModal,

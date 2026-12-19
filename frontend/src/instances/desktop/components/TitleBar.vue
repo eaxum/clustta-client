@@ -131,6 +131,7 @@ import TitleBarStatusPill from '@/instances/desktop/components/TitleBarStatusPil
 import { useStudioStore } from '@/stores/studio';
 import { usePlatformStore } from '@/stores/platform';
 import { useAccountStore } from '@/stores/accounts';
+import { useStudioCreation } from '@/composables/useStudioCreation';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useMenu } from '@/stores/menu';
 import { refreshEntitlements } from '@/lib/sync';
@@ -358,21 +359,10 @@ const selectStudioByName = async (studioName) => {
   await selectStudio(studio);
 };
 
+const openCreateStudio = useStudioCreation();
 const createStudio = (closeDropdown) => {
   closeDropdown();
-
-  const inactive = projectStore.studios.find((s) => s.active === false && s.hosting_mode === 'cloud');
-  if (inactive) {
-    notificationStore.addNotification(
-      'Finish setting up your studio',
-      `Complete checkout for "${inactive.name}" or delete it before creating another studio.`,
-      'error',
-      false,
-    );
-    return;
-  }
-
-  modals.setModalVisibility('configClusttaCloudStudioModal', true);
+  openCreateStudio();
 };
 
 const isWindowMaximized = ref(false);
