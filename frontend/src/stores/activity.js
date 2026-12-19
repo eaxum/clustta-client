@@ -3,6 +3,7 @@ import { Events } from '@wailsio/runtime';
 import { ActivityService } from '@/services';
 import { useProjectStore } from './projects';
 import { useBrowserTreeStore } from './browserTree';
+import { useNotificationStore } from './notifications';
 import { applyActivitySnapshot, isActivityPending, sortActivityOperations } from '@/lib/activity';
 import { formatError } from '@/lib/errors';
 import emitter from '@/lib/mitt';
@@ -25,6 +26,9 @@ export const useActivityStore = defineStore('activity', {
     applySnapshot(snapshot, restore = false) {
       if (!snapshot || snapshot.revision <= this.revision) return;
       const finished = applyActivitySnapshot(this, snapshot, restore);
+      if (finished.some(item => item.status === 'completed' || item.status === 'failed')) {
+        useNotificationStore().playAlertSound();
+      }
       const browser = useBrowserTreeStore();
       browser.updatePendingTransfers(this.operations);
       const project = useProjectStore().activeProject;

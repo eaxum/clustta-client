@@ -252,6 +252,12 @@ const packages = deduplicatePackages([
   collectGoStandardLibrary(),
   ...collectNodePackages(),
   ...collectFontPackages(),
+  {
+    name: 'Kenney Interface Sounds',
+    version: '1.0',
+    license: 'CC0-1.0',
+    notice: readText(join(frontendDirectory, 'src', 'assets', 'sounds', 'LICENSE.txt')).trim(),
+  },
 ]);
 
 mkdirSync(dirname(noticesPath), { recursive: true });

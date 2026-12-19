@@ -1,7 +1,7 @@
 <template>
   <div class="settings-component-root user-settings-page">
     <div class="settings-component-container">
-      <SettingsCard :title="$t('settings.behaviour')" :items="behaviorItems">
+      <SettingsCard v-for="group in behaviorGroups" :key="group.id" :title="group.title" :items="group.items">
         <template #action="{ item }">
           <DropDownBox
             v-if="item.id === 'startup-view'"
@@ -16,7 +16,25 @@
             :items="viewModeOptions"
             :onSelect="selectDefaultView"
             :selectedItem="currentViewLabel"
-            :placeHolder="'None'"
+            :placeHolder="$t('common.none')"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'focus-timer-sound'"
+            :items="notificationSoundOptions"
+            :onSelect="dashboardWidgetStore.setNotificationSound"
+            :selectedItem="dashboardWidgetStore.state.notificationSound"
+            :ariaLabel="$t('settings.focusTimerSound')"
+            :useFilter="false"
+            :fixedWidth="true"
+          />
+          <DropDownBox
+            v-else-if="item.id === 'alert-sound'"
+            :items="notificationSoundOptions"
+            :onSelect="notificationStore.setAlertSound"
+            :selectedItem="notificationStore.alertSound"
+            :ariaLabel="$t('settings.alertSound')"
+            :useFilter="false"
             :fixedWidth="true"
           />
           <DropDownBox
@@ -61,16 +79,18 @@ import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
-import { SettingsService } from '@/services';
 import { useCommonStore } from '@/stores/common';
 import { useDashboardStore } from '@/stores/dashboard';
+import { useDashboardWidgetStore } from '@/stores/dashboardWidget';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
 import { usePlatformStore } from '@/stores/platform';
 import { useSettingsStore } from '@/stores/settings';
+import { NOTIFICATION_SOUNDS } from '@/lib/notificationSounds';
 
 const commonStore = useCommonStore();
 const dashboardStore = useDashboardStore();
+const dashboardWidgetStore = useDashboardWidgetStore();
 const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
 const platformStore = usePlatformStore();
@@ -112,50 +132,85 @@ const motionOptions = computed(() => [
   { id: MOTION_ON, name: t('settings.motionOn'), selectionValue: MOTION_ON },
   { id: MOTION_OFF, name: t('settings.motionOff'), selectionValue: MOTION_OFF },
 ]);
-const behaviorItems = computed(() => {
-  const items = [];
-  if (platformStore.isDesktop) {
-    items.push({
-      id: 'startup-view',
-      icon: getAppIcon('home'),
-      label: t('settings.startupView'),
-      description: t('settings.startupViewDescription'),
-    });
-  }
-  items.push(
+const notificationSoundOptions = computed(() => NOTIFICATION_SOUNDS.map(sound => ({
+  id: sound.id,
+  name: t(sound.labelKey),
+  selectionValue: sound.id,
+})));
+const behaviorGroups = computed(() => [
   {
-    id: 'default-view',
-    icon: getAppIcon(defaultViewIcon.value),
-    label: t('settings.defaultView'),
-    description: t('settings.defaultViewDescription'),
+    id: 'application',
+    title: t('settings.behaviorApplication'),
+    items: [
+      ...(platformStore.isDesktop ? [{
+        id: 'startup-view',
+        icon: getAppIcon('home'),
+        label: t('settings.startupView'),
+        description: t('settings.startupViewDescription'),
+      }] : []),
+      {
+        id: 'minimize-on-close',
+        icon: getAppIcon('minimize'),
+        label: t('settings.minimizeOnClose'),
+        description: t('settings.minimizeOnCloseDescription'),
+      },
+    ],
   },
   {
-    id: 'interface-motion',
-    icon: getAppIcon('sparkles'),
-    label: t('settings.interfaceMotion'),
-    description: t('settings.interfaceMotionDescription'),
+    id: 'interface',
+    title: t('settings.behaviorInterface'),
+    items: [
+      {
+        id: 'default-view',
+        icon: getAppIcon(defaultViewIcon.value),
+        label: t('settings.defaultView'),
+        description: t('settings.defaultViewDescription'),
+      },
+      {
+        id: 'interface-motion',
+        icon: getAppIcon('sparkles'),
+        label: t('settings.interfaceMotion'),
+        description: t('settings.interfaceMotionDescription'),
+      },
+    ],
   },
   {
-    id: 'minimize-on-close',
-    icon: getAppIcon('minimize'),
-    label: t('settings.minimizeOnClose'),
-    description: t('settings.minimizeOnCloseDescription'),
+    id: 'file-handling',
+    title: t('settings.behaviorFileHandling'),
+    items: [
+      {
+        id: 'overwrite-dropped-files',
+        icon: getAppIcon('data-download'),
+        label: t('settings.overwriteDroppedFiles'),
+        description: t('settings.overwriteDroppedFilesDescription'),
+      },
+      {
+        id: 'open-text-files-in-clustta',
+        icon: getAppIcon('code-bracket'),
+        label: t('settings.openTextFilesInClustta'),
+        description: t('settings.openTextFilesInClusttaDescription'),
+      },
+    ],
   },
   {
-    id: 'overwrite-dropped-files',
-    icon: getAppIcon('data-download'),
-    label: t('settings.overwriteDroppedFiles'),
-    description: t('settings.overwriteDroppedFilesDescription'),
+    id: 'sounds-notifications',
+    title: t('settings.behaviorSoundsNotifications'),
+    items: [
+      {
+        id: 'alert-sound',
+        icon: getAppIcon('bell'),
+        label: t('settings.alertSound'),
+        description: t('settings.alertSoundDescription'),
+      },
+      {
+        id: 'focus-timer-sound',
+        icon: getAppIcon('clock'),
+        label: t('settings.focusTimerSound'),
+        description: t('settings.focusTimerSoundDescription'),
+      },
+    ],
   },
-  {
-    id: 'open-text-files-in-clustta',
-    icon: getAppIcon('code-bracket'),
-    label: t('settings.openTextFilesInClustta'),
-    description: t('settings.openTextFilesInClusttaDescription'),
-  },
-  );
-  return items;
-});
+]);
 const dataManagementItems = computed(() => [
   {
     id: 'clear-recents',

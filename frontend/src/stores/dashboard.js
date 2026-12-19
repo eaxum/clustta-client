@@ -3,12 +3,14 @@ import { DashboardService, ProjectService, SettingsService } from '@/services';
 import { useProjectStore } from './projects';
 import { useUserStore } from './users';
 import { usePlatformStore } from './platform';
+import { useNotificationStore } from './notifications';
 
 const DEFAULT_RECENT_FILES_LIMIT = 8;
 const DEFAULT_ACTIVITY_LIMIT = 15;
 const DEFAULT_NOTIFICATIONS_LIMIT = 20;
 const RECENT_PROJECT_LIMIT = 10;
 let recentProjectLoadSequence = 0;
+let notificationLoadSequence = 0;
 
 export const useDashboardStore = defineStore('dashboard', {
   state: () => ({
@@ -18,6 +20,7 @@ export const useDashboardStore = defineStore('dashboard', {
     pinnedProjects: [],
     activityItems: [],
     notifications: [],
+    notificationsAccountId: '',
     unreadCount: 0,
     selectedYear: new Date().getUTCFullYear(),
     contributions: {
@@ -328,9 +331,20 @@ export const useDashboardStore = defineStore('dashboard', {
     },
 
     async fetchNotifications() {
+      const user = useUserStore();
+      const accountId = user.user?.id || '';
+      if (!accountId) return;
+      const sequence = ++notificationLoadSequence;
       const result = await DashboardService.GetNotifications(false, DEFAULT_NOTIFICATIONS_LIMIT);
-      this.notifications = Array.isArray(result?.items) ? result.items : [];
+      if (user.user?.id !== accountId || sequence !== notificationLoadSequence) return;
+      const items = Array.isArray(result?.items) ? result.items : [];
+      const previousIds = new Set(this.notifications.map(item => item.id));
+      const hasNewUnread = this.notificationsAccountId === accountId
+        && items.some(item => !item.read_at && !previousIds.has(item.id));
+      this.notifications = items;
+      this.notificationsAccountId = accountId;
       this.unreadCount = result?.unread_count || 0;
+      if (hasNewUnread) useNotificationStore().playAlertSound();
     },
 
     async markNotificationRead(id) {

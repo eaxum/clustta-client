@@ -4,6 +4,7 @@ import { useUserStore } from './users';
 import { useNotificationStore } from './notifications';
 import { t } from '@/i18n';
 import { DASHBOARD_WIDGETS, DEFAULT_FOCUS_MINUTES, DEFAULT_BREAK_MINUTES, MAX_FOCUS_MINUTES, MAX_BREAK_MINUTES } from '@/lib/dashboardWidgets';
+import { DEFAULT_NOTIFICATION_SOUND, playNotificationSound, prepareNotificationAudio, resolveNotificationSound } from '@/lib/notificationSounds';
 
 const STORAGE_PREFIX = 'clustta.dashboardWidget.';
 const SECONDS_PER_MINUTE = 60;
@@ -15,6 +16,7 @@ const defaultState = () => ({
   subtext: '',
   focusMinutes: DEFAULT_FOCUS_MINUTES,
   breakMinutes: DEFAULT_BREAK_MINUTES,
+  notificationSound: DEFAULT_NOTIFICATION_SOUND,
   phase: 'focus',
   remaining: DEFAULT_FOCUS_MINUTES * SECONDS_PER_MINUTE,
   endsAt: 0,
@@ -55,8 +57,9 @@ export const useDashboardWidgetStore = defineStore('dashboardWidget', () => {
     state.value.endsAt = 0;
     state.value.remaining = duration.value;
     save();
+    void playNotificationSound(state.value.notificationSound);
     notifications.addNotification(t(wasFocus ? 'dashboardWidgets.focusComplete' : 'dashboardWidgets.breakComplete'),
-      t(wasFocus ? 'dashboardWidgets.readyForBreak' : 'dashboardWidgets.readyForFocus'), 'success');
+      t(wasFocus ? 'dashboardWidgets.readyForBreak' : 'dashboardWidgets.readyForFocus'), 'success', false, { playSound: false });
   };
 
   const load = () => {
@@ -73,6 +76,7 @@ export const useDashboardWidgetStore = defineStore('dashboardWidget', () => {
         message: typeof saved.message === 'string' ? saved.message : '',
         subtext: typeof saved.subtext === 'string' ? saved.subtext : '',
         focusMinutes, breakMinutes, phase,
+        notificationSound: resolveNotificationSound(saved.notificationSound).id,
         remaining: Number.isFinite(saved.remaining) ? Math.max(0, Math.min(maximum, Math.ceil(saved.remaining))) : maximum,
         endsAt: Number.isFinite(saved.endsAt) && saved.endsAt > 0 ? saved.endsAt : 0,
         completed: Number.isSafeInteger(saved.completed) && saved.completed >= 0 ? saved.completed : 0,
@@ -108,6 +112,7 @@ export const useDashboardWidgetStore = defineStore('dashboardWidget', () => {
       state.value.remaining = remaining.value;
       state.value.endsAt = 0;
     } else {
+      void prepareNotificationAudio();
       if (!state.value.remaining) state.value.remaining = duration.value;
       state.value.endsAt = Date.now() + state.value.remaining * 1000;
     }
@@ -121,9 +126,15 @@ export const useDashboardWidgetStore = defineStore('dashboardWidget', () => {
     save();
   };
 
+  const setNotificationSound = (id) => {
+    state.value.notificationSound = resolveNotificationSound(id).id;
+    save();
+    void playNotificationSound(state.value.notificationSound);
+  };
+
   watch(accountKey, load, { immediate: true, flush: 'sync' });
   const ticker = setInterval(tick, TICK_INTERVAL);
   onScopeDispose(() => clearInterval(ticker));
 
-  return { state, now, running, remaining, progress, configure, toggleTimer, resetTimer };
+  return { state, now, running, remaining, progress, configure, toggleTimer, resetTimer, setNotificationSound };
 });

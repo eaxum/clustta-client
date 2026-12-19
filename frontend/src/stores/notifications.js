@@ -5,10 +5,17 @@ import { useProjectStore } from "./projects";
 import { usePlatformStore } from "./platform";
 import emitter from "@/lib/mitt";
 import { friendlyErrorMessage } from "@/lib/errors";
+import { DEFAULT_ALERT_SOUND, SILENT_NOTIFICATION_SOUND, playNotificationSound, resolveNotificationSound } from '@/lib/notificationSounds';
+
+const ALERT_SOUND_STORAGE_PREFIX = 'clustta.alertSound.';
+const ALERT_SOUND_INTERVAL_MS = 750;
 
 export const useNotificationStore = defineStore("notifications", {
   state: () => ({
     notifications: [],
+    alertSound: DEFAULT_ALERT_SOUND,
+    alertSoundAccountId: '',
+    lastAlertSoundAt: null,
     progress: {
       running: false,
       title: "",
@@ -35,6 +42,45 @@ export const useNotificationStore = defineStore("notifications", {
     },
   },
   actions: {
+    loadAlertSound(accountId) {
+      this.alertSoundAccountId = accountId || '';
+      this.alertSound = DEFAULT_ALERT_SOUND;
+      this.lastAlertSoundAt = null;
+      if (!accountId) return;
+      try {
+        const saved = localStorage.getItem(`${ALERT_SOUND_STORAGE_PREFIX}${accountId}`);
+        this.alertSound = resolveNotificationSound(saved, DEFAULT_ALERT_SOUND).id;
+      } catch (error) {
+        console.warn('Unable to load alert sound:', error);
+      }
+    },
+    setAlertSound(id) {
+      this.alertSound = resolveNotificationSound(id, DEFAULT_ALERT_SOUND).id;
+      if (this.alertSoundAccountId) {
+        try {
+          localStorage.setItem(`${ALERT_SOUND_STORAGE_PREFIX}${this.alertSoundAccountId}`, this.alertSound);
+        } catch (error) {
+          console.warn('Unable to save alert sound:', error);
+        }
+      }
+      void playNotificationSound(this.alertSound);
+    },
+    playAlertSound() {
+      if (this.alertSound === SILENT_NOTIFICATION_SOUND) return;
+      const now = Date.now();
+      // An activity completion can also produce a toast for the same operation.
+      if (this.lastAlertSoundAt !== null && now - this.lastAlertSoundAt < ALERT_SOUND_INTERVAL_MS) return;
+      this.lastAlertSoundAt = now;
+      void playNotificationSound(this.alertSound);
+    },
+    handleAlertSound(payload) {
+      try {
+        const notification = typeof payload === 'string' ? JSON.parse(payload) : payload;
+        if (notification && notification.playSound !== false) this.playAlertSound();
+      } catch (error) {
+        console.warn('Unable to read alert notification:', error);
+      }
+    },
     notifyMetadataUpdate(result, successMessage = "", notifyOnSuccess = true) {
       if (result?.requires_sync) {
         const message = successMessage || "Updated successfully";
@@ -47,13 +93,14 @@ export const useNotificationStore = defineStore("notifications", {
         this.addNotification(successMessage, "", "success");
       }
     },
-    addNotification(message, longMessage, type, hasUndo = false) {
+    addNotification(message, longMessage, type, hasUndo = false, { playSound = true } = {}) {
       let notification = {
         message: message,
         longMessage: longMessage,
         type: type,
         hasUndo: hasUndo,
         read: false,
+        playSound,
       };
       this.notifications.unshift(notification);
       if (type === "error") {

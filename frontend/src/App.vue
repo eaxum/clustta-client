@@ -6,7 +6,7 @@
 
 <script setup>
 
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useNotificationStore } from './stores/notifications';
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -37,6 +37,8 @@ import { useThemeStore } from '@/stores/theme';
 import { usePlatformStore } from '@/stores/platform';
 import { useIntegrationStore } from '@/stores/integrations';
 import { useUserStore } from '@/stores/users';
+import { useDashboardWidgetStore } from '@/stores/dashboardWidget';
+import { prepareNotificationAudio } from '@/lib/notificationSounds';
 
 // Platform detection
 const menu = useMenu();
@@ -58,6 +60,29 @@ const settingsStore = useSettingsStore();
 const stageStore = useStageStore();
 const studioStore = useStudioStore();
 const userStore = useUserStore();
+watch(() => userStore.user?.id, notificationStore.loadAlertSound, { immediate: true, flush: 'sync' });
+useDashboardWidgetStore();
+
+const enableNotificationAudio = () => {
+    void prepareNotificationAudio();
+    window.removeEventListener('click', enableNotificationAudio, true);
+    window.removeEventListener('keydown', enableNotificationAudio, true);
+};
+window.addEventListener('click', enableNotificationAudio, true);
+window.addEventListener('keydown', enableNotificationAudio, true);
+
+let stopAlertSoundEvents;
+if (platformStore.isWeb) {
+    emitter.on('add_message', notificationStore.handleAlertSound);
+    stopAlertSoundEvents = () => emitter.off('add_message', notificationStore.handleAlertSound);
+} else {
+    stopAlertSoundEvents = Events.On('add_message', ({ data }) => notificationStore.handleAlertSound(data));
+}
+onBeforeUnmount(() => {
+    stopAlertSoundEvents?.();
+    window.removeEventListener('click', enableNotificationAudio, true);
+    window.removeEventListener('keydown', enableNotificationAudio, true);
+});
 
 watch(
     [
