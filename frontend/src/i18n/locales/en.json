@@ -717,6 +717,9 @@
     "languageDescription": "Select your preferred language for the interface.",
     "defaultView": "Default View",
     "appearance": "Appearance",
+    "appearanceVisualStyle": "Visual style",
+    "appearanceTypography": "Typography",
+    "interfaceLanguage": "Interface language",
     "iconScheme": "Icon scheme",
     "iconSchemeDescription": "Toggle between different icon styles for the user interface.",
     "iconSchemes": {

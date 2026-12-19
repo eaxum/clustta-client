@@ -12,6 +12,12 @@ const messages = Object.fromEntries(readdirSync(localesDirectory)
   .map(filename => [filename.slice(0, -5), JSON.parse(readFileSync(new URL(filename, localesDirectory), 'utf8'))]));
 
 const keys = [
+  'settings.appearance',
+  'settings.appearanceVisualStyle',
+  'settings.appearanceTypography',
+  'settings.language',
+  'settings.interfaceLanguage',
+  'settings.codeEditor',
   'settings.behaviour',
   'settings.behaviorApplication',
   'settings.behaviorInterface',
@@ -25,7 +31,7 @@ const keys = [
   ...NOTIFICATION_SOUNDS.map(sound => sound.labelKey),
 ];
 
-test('Behaviour groups and sound preferences are localized in every shipped locale', () => {
+test('Appearance and Behaviour groups are localized in every shipped locale', () => {
   const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: false, messages });
   for (const locale of Object.keys(messages)) {
     i18n.global.locale.value = locale;

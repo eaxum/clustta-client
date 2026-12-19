@@ -2,8 +2,10 @@
   <div class="settings-component-root user-settings-page">
     <div class="settings-component-container">
       <SettingsCard
-        :title="$t('settings.appearance')"
-        :items="appearanceItems"
+        v-for="group in appearanceGroups"
+        :key="group.id"
+        :title="group.title"
+        :items="group.items"
         @item-click="handleAppearanceItemClick"
       >
         <template #action="{ item }">
@@ -47,7 +49,7 @@
             :items="iconSchemeOptions"
             :onSelect="selectIconType"
             :selectedItem="iconStore.selectedIconType"
-            :placeHolder="'None'"
+            :placeHolder="$t('common.none')"
             :fixedWidth="true"
           />
           <DropDownBox
@@ -55,12 +57,12 @@
             :items="availableLanguages"
             :onSelect="selectLanguage"
             :selectedItem="currentLanguageName"
-            :placeHolder="'None'"
+            :placeHolder="$t('common.none')"
             :fixedWidth="true"
           />
         </template>
 
-        <template #item-footer="{ item }">
+        <template v-if="group.id === 'visual-style'" #item-footer="{ item }">
           <div
             v-if="item.id === 'theme'"
             class="theme-collapse"
@@ -201,48 +203,72 @@ const themeIcon = computed(() => (
   themeStore.resolvedMode === 'dark' ? getAppIcon('moon') : getAppIcon('sun')
 ));
 
-const appearanceItems = computed(() => [
+const appearanceGroups = computed(() => [
   {
-    id: 'theme',
-    icon: themeIcon.value,
-    label: t('settings.theme'),
-    description: t('settings.themeDescription'),
-    clickable: true,
-    expanded: themeExpanded.value,
+    id: 'visual-style',
+    title: t('settings.appearanceVisualStyle'),
+    items: [
+      {
+        id: 'theme',
+        icon: themeIcon.value,
+        label: t('settings.theme'),
+        description: t('settings.themeDescription'),
+        clickable: true,
+        expanded: themeExpanded.value,
+      },
+      {
+        id: 'corner-style',
+        icon: getAppIcon('shapes'),
+        label: t('settings.cornerStyle'),
+        description: t('settings.cornerStyleDescription'),
+      },
+      {
+        id: 'icon-scheme',
+        icon: getAppIcon('palette'),
+        label: t('settings.iconScheme'),
+        description: t('settings.iconSchemeDescription'),
+      },
+    ],
   },
   {
-    id: 'text-size',
-    icon: getAppIcon('text-size'),
-    label: t('settings.textSize'),
-    description: t('settings.textSizeDescription'),
-  },
-  {
-    id: 'interface-font',
-    icon: getAppIcon('alphabets'),
-    label: t('settings.interfaceFont'),
-    description: t('settings.interfaceFontDescription'),
-  },
-  {
-    id: 'corner-style',
-    icon: getAppIcon('shapes'),
-    label: t('settings.cornerStyle'),
-    description: t('settings.cornerStyleDescription'),
-  },
-  {
-    id: 'icon-scheme',
-    icon: getAppIcon('palette'),
-    label: t('settings.iconScheme'),
-    description: t('settings.iconSchemeDescription'),
+    id: 'typography',
+    title: t('settings.appearanceTypography'),
+    items: [
+      {
+        id: 'interface-font',
+        icon: getAppIcon('alphabets'),
+        label: t('settings.interfaceFont'),
+        description: t('settings.interfaceFontDescription'),
+      },
+      {
+        id: 'text-size',
+        icon: getAppIcon('text-size'),
+        label: t('settings.textSize'),
+        description: t('settings.textSizeDescription'),
+      },
+    ],
   },
   {
     id: 'language',
-    icon: getAppIcon('translation'),
-    label: t('settings.language'),
-    description: t('settings.languageDescription'),
+    title: t('settings.language'),
+    items: [
+      {
+        id: 'language',
+        icon: getAppIcon('translation'),
+        label: t('settings.interfaceLanguage'),
+        description: t('settings.languageDescription'),
+      },
+    ],
   },
 ]);
 
 const codeEditorItems = computed(() => [
+  {
+    id: 'code-editor-font-size',
+    icon: getAppIcon('text-size'),
+    label: t('settings.codeEditorFontSize'),
+    description: t('settings.codeEditorFontSizeDescription'),
+  },
   {
     id: 'code-editor-tab-size',
     icon: getAppIcon('columns'),
@@ -260,12 +286,6 @@ const codeEditorItems = computed(() => [
     icon: getAppIcon('workflow-arrow'),
     label: t('settings.codeEditorWordWrap'),
     description: t('settings.codeEditorWordWrapDescription'),
-  },
-  {
-    id: 'code-editor-font-size',
-    icon: getAppIcon('text-size'),
-    label: t('settings.codeEditorFontSize'),
-    description: t('settings.codeEditorFontSizeDescription'),
   },
 ]);
 
