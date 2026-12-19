@@ -83,18 +83,21 @@ export const useDashboardWidgetStore = defineStore('dashboardWidget', () => {
     }
   };
 
-  const configure = (widget, options) => {
+  const configure = (widget, options = {}) => {
     if (!DASHBOARD_WIDGETS.includes(widget)) return;
     const previousDuration = duration.value;
     state.value.widget = widget;
     if (widget === 'message') {
-      state.value.message = options.message.trim();
-      state.value.subtext = options.subtext.trim();
+      state.value.message = '';
+      state.value.subtext = '';
     }
-    if (widget === 'timer' && !running.value) {
+    if (widget === 'timer') {
       state.value.focusMinutes = validMinutes(options.focusMinutes, state.value.focusMinutes, MAX_FOCUS_MINUTES);
       state.value.breakMinutes = validMinutes(options.breakMinutes, state.value.breakMinutes, MAX_BREAK_MINUTES);
-      if (!running.value && duration.value !== previousDuration) state.value.remaining = duration.value;
+      if (duration.value !== previousDuration) {
+        state.value.endsAt = 0;
+        state.value.remaining = duration.value;
+      }
     }
     save();
   };

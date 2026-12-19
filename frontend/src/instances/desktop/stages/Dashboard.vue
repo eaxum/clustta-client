@@ -42,15 +42,16 @@
           <template #summary><span class="card-summary">{{ $t('components.projectList.recentProjects') }}</span></template>
           <div v-if="!visibleRecentProjects.length" class="empty-state project-empty">{{ $t('dashboard.emptyRecentProjects') }}</div>
           <div v-else class="recent-project-grid">
-            <div v-for="project in visibleRecentProjects" :key="`${project.studio_id || project.studio_name}:${project.id}`"
-              class="recent-project-card" role="group" :aria-label="project.name" tabindex="0" v-tooltip="project.name"
-              @dblclick="openDashboardProject(project)" @keydown.enter.self.prevent="openDashboardProject(project)">
+            <button v-for="project in visibleRecentProjects" :key="`${project.studio_id || project.studio_name}:${project.id}`"
+              type="button" class="recent-project-card" :aria-label="project.name" v-tooltip="project.name"
+              @click="openDashboardProject(project)">
               <DashboardProjectIcon :icon="project.icon" />
               <div class="project-meta">
                 <strong>{{ project.name }}</strong>
                 <span>{{ project.studio_name }}<template v-if="project.opened_at"> - {{ formatRelativeTime(project.opened_at) }}</template></span>
               </div>
-            </div>
+              <img class="small-icons recent-project-arrow" :src="getAppIcon('short-arrow-right-up')" alt="" aria-hidden="true" />
+            </button>
           </div>
         </DashboardCard>
         <div ref="middle" class="dashboard-middle">
@@ -978,6 +979,16 @@ onMounted(() => {
 .recent-project-card:hover,
 .recent-project-card:focus-visible {
   background: var(--surface-3);
+}
+
+.recent-project-arrow {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) ease;
+}
+
+.recent-project-card:hover .recent-project-arrow {
+  opacity: 1;
 }
 
 .project-meta {

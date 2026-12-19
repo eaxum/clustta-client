@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDashboardDate, formatFocusTime } from './dashboardWidgets.js';
+import { formatDashboardDate, formatFocusTime, findFocusPresetIndex } from './dashboardWidgets.js';
 
 test('English dashboard dates use the day ordinal before the weekday', () => {
   assert.equal(formatDashboardDate(new Date(2026, 11, 19), 'en'), '19th Saturday');
@@ -17,4 +17,11 @@ test('focus timer formats minutes and seconds', () => {
   assert.equal(formatFocusTime(1500), '25:00');
   assert.equal(formatFocusTime(65), '01:05');
   assert.equal(formatFocusTime(0), '00:00');
+});
+
+test('findFocusPresetIndex matches presets or falls back to custom', () => {
+  assert.equal(findFocusPresetIndex(25, 5), 0);
+  assert.equal(findFocusPresetIndex(50, 10), 1);
+  assert.equal(findFocusPresetIndex(15, 3), 2);
+  assert.equal(findFocusPresetIndex(40, 8), 3);
 });

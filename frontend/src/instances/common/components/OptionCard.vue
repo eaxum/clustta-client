@@ -15,7 +15,7 @@
         <div class="option-description">{{ description }}</div>
       </div>
 
-      <div class="option-action">
+      <div class="option-action" :class="{ 'is-loading': loading }">
         <ActionButton v-if="loading" :icon="loadingIcon" :isLoading="true" :showLabel="false" :noFilter="true" />
         <div v-else-if="expandable && selected" @click.stop="isExpanded = !isExpanded">
           <ActionButton :isInactive="true" :icon="isExpanded ? expandIcon : collapseIcon" />
@@ -50,6 +50,7 @@ const props = defineProps({
   selectable: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   expandable: { type: Boolean, default: false },
+  autoExpand: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
 });
 
@@ -57,7 +58,7 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 // refs
-const isExpanded = ref(false);
+const isExpanded = ref(props.expandable && props.autoExpand && props.selected);
 
 // computed icons
 const chevronIcon = iconStore.getAppIcon('chevron-right');
@@ -81,12 +82,14 @@ const handleClick = () => {
 
 // watchers
 watch(() => props.selected, (val) => {
-  if (!val) isExpanded.value = false;
+  isExpanded.value = Boolean(val && props.expandable && props.autoExpand);
 });
 </script>
 
 <style scoped>
 .option-card {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   border-radius: var(--very-large-radius);
@@ -99,13 +102,13 @@ watch(() => props.selected, (val) => {
 }
 
 .option-card:hover {
-  border-color: var(--grape);
+  border-color: var(--accent);
   border-radius: var(--large-radius);
   box-shadow: 0 0px 4px rgba(0, 0, 0, 0.1);
 }
 
 .option-card-selected {
-  outline: 1px solid var(--grape);
+  outline: 1px solid var(--accent);
   border-radius: var(--large-radius);
 }
 
@@ -129,14 +132,14 @@ watch(() => props.selected, (val) => {
 }
 
 .option-radio-selected {
-  border-color: var(--grape);
+  border-color: var(--accent);
 }
 
 .option-radio-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--grape);
+  background-color: var(--accent);
 }
 
 .option-icon-container {
@@ -185,11 +188,8 @@ watch(() => props.selected, (val) => {
   transition: opacity .5s;
 }
 
-.option-card:hover .option-action {
-  opacity: 1;
-}
-
-.option-card-selected .option-action {
+.option-card:hover .option-action,
+.option-action.is-loading {
   opacity: 1;
 }
 
