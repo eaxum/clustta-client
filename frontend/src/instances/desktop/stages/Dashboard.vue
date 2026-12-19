@@ -129,10 +129,12 @@
             </div>
           </DashboardCard>
           <DashboardSplitter :inert="Boolean(expandedCard)" orientation="vertical" :label="$t('dashboard.resizeFiles')" @resize="resizeFiles" />
-          <div ref="rightColumn" class="dashboard-right-column" :class="{ 'is-combined': combineActivityCards }">
+          <div ref="rightColumn" class="dashboard-right-column" :class="{ 'is-combined': combineActivityCards, 'has-empty-operations': !combineActivityCards && operationsEmpty }">
             <template v-for="panel in rightPanels" :key="panel">
-              <DashboardSplitter v-if="panel === 'operations'" :inert="Boolean(expandedCard)" :label="$t('dashboard.resizeActivity')" @resize="resizeActivity" />
+              <DashboardSplitter v-if="panel === 'operations' && !operationsEmpty" :inert="Boolean(expandedCard)" :label="$t('dashboard.resizeActivity')" @resize="resizeActivity" />
               <DashboardCard :title="panel === 'combined' ? undefined : $t(`dashboard.${panel}`)"
+                :class="{ 'empty-operations-card': panel === 'operations' && operationsEmpty }"
+                :expandable="panel !== 'operations' || !operationsEmpty"
                 :expanded="expandedCard === panel" :inert="Boolean(expandedCard && expandedCard !== panel)" @toggle-expand="toggleCard(panel)">
                 <template v-if="panel === 'combined'" #heading>
                   <PaneHeaderTabs :dataTypes="rightTabs" :selectedTab="activeRightTab" :fullWidth="true" @filter="activeRightTab = $event" />
@@ -148,46 +150,73 @@
                     :ariaLabel="$t('activity.clearFinished')" v-tooltip="$t('activity.clearFinished')" :allowDeactivate="true" :buttonFunction="() => activityStore.clearFinished()" />
                 </template>
                 <template v-if="!isOperationsPanel(panel)">
-              <div v-if="!activityFeed.length" class="empty-state">{{ $t('dashboard.activityEmpty') }}</div>
+              <div v-if="!activityGroups.length" class="empty-state">{{ $t('dashboard.activityEmpty') }}</div>
               <div v-else class="activity-list">
-                <DashboardListItem
-                  v-for="entry in activityFeed"
-                  :key="entry.key"
-                  :highlighted="Boolean(entry.notification && !entry.item.read_at)"
-                  :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
-                  @click="entry.notification && goToNotification(entry.item)"
-                  @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                  @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                >
-                  <template #leading>
-                    <div v-if="entry.notification" class="activity-icon-badge"><img class="small-icons" :src="notificationItemIcon(entry.item)" alt="" /></div>
-                    <img v-else class="activity-actor-avatar" :src="actorAvatarUrl(entry.item.actor_id)" :alt="entry.item.actor_name || $t('dashboard.someone')" />
-                  </template>
-                  <template #title>
-                    <span
-                      v-tooltip="entry.notification ? `${entry.item.title} ${entry.item.body || ''}` : `${entry.item.actor_name || ''} ${entry.item.summary}`"
+                <div v-for="group in activityGroups" :key="group.key" class="activity-group">
+                  <DashboardListItem
+                    class="activity-group-header"
+                    :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }"
+                    :interactive="true"
+                    :aria-expanded="isActivityGroupExpanded(group.key)"
+                    @click="toggleActivityGroup(group.key)"
+                    @keydown.enter.self.prevent="toggleActivityGroup(group.key)"
+                    @keydown.space.self.prevent="toggleActivityGroup(group.key)"
+                  >
+                    <template #leading>
+                      <img class="activity-actor-avatar" :src="actorAvatarUrl(group.actorId, group.actorName)" :alt="group.actorName" />
+                    </template>
+                    <template #title>
+                      <span
+                        v-if="!isActivityGroupExpanded(group.key)"
+                        v-tooltip="`${group.actorName} ${collapsedGroupPreview(group).summary}`"
+                      >
+                        <strong>{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
+                      </span>
+                      <strong v-else>{{ group.actorName }}</strong>
+                    </template>
+                    <template #meta>
+                      {{ formatActivityMeta(isActivityGroupExpanded(group.key) ? group.latestItem : collapsedGroupPreview(group)) }}
+                    </template>
+                    <template #status>
+                      <span class="activity-group-indicator" aria-hidden="true">
+                        <span class="activity-group-count" :class="{ 'is-new': group.hasUnread }">{{ group.items.length }}</span>
+                        <img class="small-icons activity-group-chevron" :src="getAppIcon(isActivityGroupExpanded(group.key) ? 'chevron-down' : 'chevron-right')" alt="" />
+                      </span>
+                    </template>
+                  </DashboardListItem>
+                  <div v-if="isActivityGroupExpanded(group.key)" class="activity-group-items">
+                    <DashboardListItem
+                      v-for="entry in group.items"
+                      :key="entry.key"
+                      :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
+                      @click="entry.notification && goToNotification(entry.item)"
+                      @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
+                      @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
                     >
-                      <template v-if="entry.notification">
-                        <strong>{{ entry.item.title }}</strong><span v-if="entry.item.body"> - {{ entry.item.body }}</span>
+                      <template #leading>
+                        <div class="activity-icon-badge">
+                          <img class="small-icons" :src="getAppIcon(activityEntryIconName(entry))" alt="" />
+                        </div>
                       </template>
-                      <template v-else>
-                        <strong>{{ entry.item.actor_name || $t('dashboard.someone') }}</strong> {{ entry.item.summary }}
+                      <template #title>
+                        <span v-tooltip="entry.summary">{{ entry.summary }}</span>
                       </template>
-                    </span>
-                  </template>
-                  <template #meta>
-                    <template v-if="entry.notification">{{ formatRelativeTime(entry.item.created_at) }}</template>
-                    <template v-else>{{ entry.item.project_name || entry.item.studio_name || $t('dashboard.workspace') }} - {{ formatRelativeTime(entry.item.created_at) }}</template>
-                  </template>
-                  <template #status>
-                    <span v-if="entry.notification && !entry.item.read_at" class="activity-unread-dot" aria-hidden="true"></span>
-                  </template>
-                  <template #actions>
-                    <ActionButton v-if="entry.notification ? parseActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
-                      :icon="getAppIcon('file-search')" :ariaLabel="$t('dashboard.goToAsset')" v-tooltip="$t('dashboard.goToAsset')"
-                      :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)" />
-                  </template>
-                </DashboardListItem>
+                      <template #meta>{{ formatActivityMeta(entry) }}</template>
+                      <template #status>
+                        <span v-if="entry.unread" class="activity-unread-dot" aria-hidden="true"></span>
+                      </template>
+                      <template #actions>
+                        <ActionButton
+                          v-if="entry.notification ? parseNotificationActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
+                          :icon="getAppIcon('file-search')"
+                          :ariaLabel="$t('dashboard.goToAsset')"
+                          v-tooltip="$t('dashboard.goToAsset')"
+                          :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)"
+                        />
+                      </template>
+                    </DashboardListItem>
+                  </div>
+                </div>
               </div>
                 </template>
                 <template v-else>
@@ -291,6 +320,7 @@ import DashboardSplitter from '@/instances/desktop/components/DashboardSplitter.
 import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { calculateDashboardLayout, DASHBOARD_SPLITTER_HEIGHT } from '@/lib/dashboardLayout';
+import { activityEntryIconName, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';
@@ -357,12 +387,14 @@ const rightColumn = ref(null);
 const filesWidth = ref(60);
 const activityHeight = ref(50);
 const isContributionsCollapsed = ref(true);
+const operationsEmpty = computed(() => !activityStore.operations.length);
 const measuredWorkspace = reactive({ width: 0, height: 0, middleHeight: 0, fontSize: 13, rem: 16 });
 let layoutObserver = null;
 const layout = computed(() => calculateDashboardLayout({
   ...measuredWorkspace,
   contributionsExpanded: !isContributionsCollapsed.value,
   hasOperationErrors: activityStore.operations.some(op => op.error || activityStore.errors[op.operation_id]),
+  operationsEmpty: operationsEmpty.value,
 }));
 const combineActivityCards = computed(() => layout.value.combineActivityCards);
 const rightPanels = computed(() => combineActivityCards.value ? ['combined'] : ['activity', 'operations']);
@@ -404,8 +436,12 @@ watch(combineActivityCards, (combined) => {
     activeRightTab.value = expandedCard.value;
     expandedCard.value = 'combined';
   } else if (!combined && expandedCard.value === 'combined') {
-    expandedCard.value = activeRightTab.value;
+    expandedCard.value = operationsEmpty.value && activeRightTab.value === 'operations' ? '' : activeRightTab.value;
   }
+});
+
+watch(operationsEmpty, (empty) => {
+  if (empty && expandedCard.value === 'operations') expandedCard.value = '';
 });
 
 const toggleCard = (card) => {
@@ -421,7 +457,7 @@ const resizeFiles = (delta) => {
 
 const resizeActivity = (delta) => {
   const height = rightColumn.value?.clientHeight;
-  if (!height || combineActivityCards.value) return;
+  if (!height || combineActivityCards.value || operationsEmpty.value) return;
   const min = layout.value.cardMinimumHeight / height * 100;
   const max = (height - layout.value.cardMinimumHeight - DASHBOARD_SPLITTER_HEIGHT) / height * 100;
   activityHeight.value = clamp(activityHeight.value + delta / height * 100, min, max);
@@ -446,10 +482,23 @@ const activityOperations = computed(() => (
 ));
 
 const activeOperationsCount = computed(() => activityOperations.value.filter(op => op.status === 'running' || op.status === 'queued').length);
-const activityFeed = computed(() => [
-  ...dashboardStore.notifications.map(item => ({ key: `notification-${item.id}`, notification: true, item })),
-  ...dashboardStore.activityItems.map(item => ({ key: `activity-${item.id}`, notification: false, item })),
-].sort((a, b) => Date.parse(b.item.created_at) - Date.parse(a.item.created_at)));
+const expandedActivityGroups = reactive({});
+const isActivityGroupExpanded = (key) => Boolean(expandedActivityGroups[key]);
+const toggleActivityGroup = (key) => {
+  expandedActivityGroups[key] = !expandedActivityGroups[key];
+};
+const activityGroups = computed(() => groupActivityByUser({
+  notifications: dashboardStore.notifications,
+  activityItems: dashboardStore.activityItems,
+  studios: visibleStudios.value,
+  fallbackActor: t('dashboard.someone'),
+}));
+const collapsedGroupPreview = (group) => group.latestNotification || group.latestItem;
+const formatActivityMeta = (entry) => {
+  const location = [entry.studioName, entry.projectName].filter(Boolean).join(' / ');
+  const time = formatRelativeTime(entry.createdAt);
+  return [location, time].filter(Boolean).join(' - ');
+};
 
 const activityOperationIcon = (op) => {
   if (op?.status === 'failed') return getAppIcon('alert');
@@ -473,23 +522,14 @@ const activityOperationIcon = (op) => {
   return getAppIcon('activity');
 };
 
-const notificationItemIcon = (item) => {
-  const kind = String(item?.kind || '').toLowerCase();
-  if (kind.includes('checkpoint')) return getAppIcon('checkpoint-stone');
-  if (kind.includes('invite') || kind.includes('collaborator') || kind.includes('member')) {
-    return getAppIcon('person-plus');
-  }
-  return getAppIcon('bell');
-};
-
-const actorAvatarUrl = (actorId) => {
+const actorAvatarUrl = (actorId, actorName = '') => {
   if (actorId && actorId === userStore.user?.id && userAvatarUrl.value) {
     return userAvatarUrl.value;
   }
   if (actorId && actorPhotos[actorId]) {
     return actorPhotos[actorId];
   }
-  return generateAvatar(actorId);
+  return generateAvatar(actorId || actorName);
 };
 
 const loadActorPhotos = (items) => {
@@ -749,22 +789,6 @@ const goToQuickItem = async (entry) => {
   await projectStore.gotoProject(targetProject);
 };
 
-const parseActionUrl = (actionUrl) => {
-  if (!actionUrl || typeof actionUrl !== 'string') return null;
-  const queryStart = actionUrl.indexOf('?');
-  if (queryStart === -1) return null;
-  const params = new URLSearchParams(actionUrl.slice(queryStart + 1));
-  const projectId = params.get('project_id') || '';
-  const assetId = params.get('asset_id') || '';
-  if (!projectId && !assetId) return null;
-  return {
-    studio_id: params.get('studio_id') || '',
-    project_id: projectId,
-    asset_id: assetId,
-    checkpoint_id: params.get('checkpoint_id') || '',
-  };
-};
-
 const canNavigateOperation = (op) => Boolean(
   op && (op.project_id || op.project_uri || op.project_name || op.assets?.length || op.collections?.length || op.restored_asset_ids?.length)
 );
@@ -803,7 +827,7 @@ const goToServerActivity = async (item) => {
 const goToNotification = async (notif) => {
   if (!notif) return;
   await dashboardStore.markNotificationRead(notif.id);
-  const parsed = parseActionUrl(notif.action_url);
+  const parsed = parseNotificationActionUrl(notif.action_url);
   if (!parsed) return;
   await goToQuickItem({
     id: parsed.asset_id || '',
@@ -982,12 +1006,11 @@ onMounted(() => {
 
 .recent-project-arrow {
   flex-shrink: 0;
-  opacity: 0;
-  transition: opacity var(--motion-duration-fast) ease;
+  visibility: hidden;
 }
 
 .recent-project-card:hover .recent-project-arrow {
-  opacity: 1;
+  visibility: visible;
 }
 
 .project-meta {
@@ -1040,6 +1063,11 @@ onMounted(() => {
   grid-template-rows: minmax(0, 1fr);
 }
 
+.dashboard-right-column.has-empty-operations {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
 .contributions-card {
   flex: 0 1 auto;
   margin-top: 10px;
@@ -1050,7 +1078,8 @@ onMounted(() => {
 }
 
 .contributions-card :deep(.dashboard-card-body),
-.jump-card :deep(.dashboard-card-body) {
+.jump-card :deep(.dashboard-card-body),
+.empty-operations-card :deep(.dashboard-card-body) {
   flex: 0 1 auto;
 }
 
@@ -1090,6 +1119,65 @@ onMounted(() => {
 .activity-list {
   display: flex;
   flex-direction: column;
+}
+
+.activity-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-group-indicator {
+  display: grid;
+  place-items: center;
+  min-width: var(--actions-width);
+  flex-shrink: 0;
+}
+
+.activity-group-indicator > * {
+  grid-area: 1 / 1;
+}
+
+.activity-group-chevron {
+  visibility: hidden;
+}
+
+.activity-group-header:hover .activity-group-count,
+.activity-group-header.is-expanded .activity-group-count {
+  visibility: hidden;
+}
+
+.activity-group-header:hover .activity-group-chevron,
+.activity-group-header.is-expanded .activity-group-chevron {
+  visibility: visible;
+}
+
+.activity-group-items {
+  margin-left: 1rem;
+  padding-left: .5rem;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-group-count {
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border-radius: var(--pill-radius);
+  min-width: 1rem;
+  padding: .15rem .35rem;
+  text-align: center;
+}
+
+[data-theme="dark"] .activity-group-count {
+  background: var(--bg);
+}
+
+.activity-group-count.is-new {
+  font-weight: 600;
+  color: var(--warning);
 }
 
 .asset-style-icon {

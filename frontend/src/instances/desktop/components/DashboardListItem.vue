@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard-list-item" :class="{ 'is-highlighted': highlighted }" :tabindex="interactive ? 0 : undefined">
+  <div class="dashboard-list-item" :tabindex="interactive ? 0 : undefined">
     <div class="dashboard-list-item-main">
       <slot name="leading" />
       <div class="dashboard-list-item-body">
@@ -21,7 +21,6 @@
 
 <script setup>
 defineProps({
-  highlighted: { type: Boolean, default: false },
   interactive: { type: Boolean, default: false },
 });
 </script>
@@ -43,13 +42,8 @@ defineProps({
 }
 
 .dashboard-list-item:hover,
-.dashboard-list-item:focus-within,
-.dashboard-list-item.is-highlighted {
+.dashboard-list-item:focus-within {
   background: var(--hover);
-}
-
-.dashboard-list-item.is-highlighted {
-  cursor: pointer;
 }
 
 .dashboard-list-item:last-child {

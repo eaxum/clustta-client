@@ -13,6 +13,15 @@ test('activity combines until two complete cards and the splitter fit', () => {
   assert.ok(compact.cardMinimumHeight > compact.rowHeight * 2);
 });
 
+test('empty operations allows activity to remain split at a smaller height', () => {
+  const layout = calculateDashboardLayout(dimensions);
+  const compactThreshold = layout.cardMinimumHeight * 2 - layout.rowHeight + DASHBOARD_SPLITTER_HEIGHT;
+
+  assert.equal(calculateDashboardLayout({ ...dimensions, middleHeight: compactThreshold }).combineActivityCards, true);
+  assert.equal(calculateDashboardLayout({ ...dimensions, middleHeight: compactThreshold, operationsEmpty: true }).combineActivityCards, false);
+  assert.equal(calculateDashboardLayout({ ...dimensions, middleHeight: compactThreshold - 1, operationsEmpty: true }).combineActivityCards, true);
+});
+
 test('recent projects are limited to one row', () => {
   assert.equal(calculateDashboardLayout(dimensions).projectRows, 1);
   assert.equal(calculateDashboardLayout({ ...dimensions, contributionsExpanded: true }).projectRows, 1);
