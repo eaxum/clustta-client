@@ -143,6 +143,7 @@ const save = () => {
 
 .dashboard-widget-modal {
   max-width: 480px;
+  font-weight: 400;
 }
 
 .widget-options {
@@ -150,6 +151,16 @@ const save = () => {
   align-items: stretch;
   color: var(--text);
   gap: .6rem;
+}
+
+.widget-options :deep(.option-title) {
+  font-size: var(--font-size-emphasis);
+  font-weight: 600;
+}
+
+.widget-options :deep(.option-description) {
+  font-size: var(--font-size-interface);
+  font-weight: 400;
 }
 
 .timer-carousel {
@@ -182,7 +193,8 @@ const save = () => {
 
 .timer-preset-summary {
   margin-top: .2rem;
-  font-size: var(--font-size-compact);
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 400;
   color: var(--text-muted);
 }
 

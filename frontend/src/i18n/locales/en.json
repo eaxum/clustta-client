@@ -2794,7 +2794,7 @@
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
-    "welcomeFallback": "back",
+    "welcomeFallback": "Welcome back",
     "jumpBackIn": "Jump back in",
     "emptyRecentProjects": "Your recently opened projects will appear here.",
     "operations": "Operations",

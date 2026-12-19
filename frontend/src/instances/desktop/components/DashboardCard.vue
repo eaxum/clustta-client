@@ -69,6 +69,28 @@ const iconStore = useIconStore();
   text-overflow: ellipsis;
 }
 
+.dashboard-card-header :deep(.tab-button) {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.dashboard-card-header :deep(.tab-content) {
+  min-width: 0;
+  font-size: var(--font-size-emphasis);
+}
+
+.dashboard-card-header :deep(.tab-content img) {
+  flex-shrink: 0;
+}
+
+.dashboard-card-header :deep(.selected-tab-button-text) {
+  font-weight: 500;
+}
+
+.dashboard-card-header :deep(.selected-tab-button .selected-tab-button-text) {
+  font-weight: 600;
+}
+
 .dashboard-card-actions {
   margin-left: auto;
   display: flex;

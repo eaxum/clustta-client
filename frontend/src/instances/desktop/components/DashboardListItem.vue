@@ -83,7 +83,7 @@ defineProps({
 
 .dashboard-list-item-meta {
   font-size: calc(var(--font-size-interface) - 2px);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;

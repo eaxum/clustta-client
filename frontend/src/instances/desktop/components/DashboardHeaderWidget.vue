@@ -55,8 +55,8 @@ const shortWeekday = computed(() => new Intl.DateTimeFormat(locale.value, { week
 const hero = computed(() => {
   if (widget.state.widget === 'date') return formatDashboardDate(date.value, locale.value);
   if (widget.state.widget === 'timer') return formatFocusTime(widget.remaining);
-  const name = users.user?.first_name || users.user?.username || t('dashboard.welcomeFallback');
-  return widget.state.message || t('dashboard.welcome', { name });
+  const name = users.user?.first_name || users.user?.username;
+  return widget.state.message || (name ? t('dashboard.welcome', { name }) : t('dashboard.welcomeFallback'));
 });
 
 const subtext = computed(() => {
@@ -154,6 +154,7 @@ const openPicker = () => modals.setModalVisibility('dashboardWidgetModal', true)
 .widget-subtext {
   margin: .15rem 0 0;
   font-size: var(--font-size-compact);
+  font-weight: 400;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;

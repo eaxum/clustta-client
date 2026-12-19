@@ -170,9 +170,9 @@
                         v-if="!isActivityGroupExpanded(group.key)"
                         v-tooltip="`${group.actorName} ${collapsedGroupPreview(group).summary}`"
                       >
-                        <strong>{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
+                        <strong class="activity-actor-name">{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
                       </span>
-                      <strong v-else>{{ group.actorName }}</strong>
+                      <strong v-else class="activity-actor-name">{{ group.actorName }}</strong>
                     </template>
                     <template #meta>
                       {{ formatActivityMeta(isActivityGroupExpanded(group.key) ? group.latestItem : collapsedGroupPreview(group)) }}
@@ -360,7 +360,7 @@ const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
 const userStore = useUserStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { revealLabel } = useRevealLabel();
 
 const powerSearchQuery = ref('');
@@ -400,11 +400,11 @@ const layout = computed(() => calculateDashboardLayout({
 const combineActivityCards = computed(() => !STANDALONE_OPERATIONS_CARD_ENABLED || layout.value.combineActivityCards);
 const rightPanels = computed(() => combineActivityCards.value ? ['combined'] : ['activity', 'operations']);
 const rightTabs = computed(() => [
-  { id: 'activity', nameKey: 'dashboard.activity', icon: 'activity' },
+  { id: 'activity', nameKey: 'dashboard.activity', icon: 'bell' },
   {
     id: 'operations',
     nameKey: 'dashboard.operations',
-    icon: 'cloud-sync',
+    icon: 'activity',
     hasAlert: activityStore.running.length > 0,
   },
 ]);
@@ -750,7 +750,7 @@ const goToQuickItem = async (entry) => {
           }
           directProject = {
             id: projectInfo?.id || entry.project_id || '',
-            name: projectInfo?.name || entry.project_name || 'Project',
+            name: projectInfo?.name || entry.project_name || t('powerSearch.project'),
             uri: entry.remote_uri,
             remote: projectInfo?.remote || '',
             has_remote: Boolean(projectInfo?.has_remote ?? (targetStudio && targetStudio.name !== 'Personal')),
@@ -889,7 +889,7 @@ const formatRelativeTime = (isoDate) => {
   if (diffHours < 24) return t('dashboard.hoursAgo', { count: diffHours });
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return t('dashboard.daysAgo', { count: diffDays });
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(locale.value);
 };
 
 watch([visibleStudios, () => projectStore.projectsLoaded], () => dashboardStore.loadRecentProjects());
@@ -910,7 +910,9 @@ onMounted(() => {
   height: 100%;
   background-color: var(--surface-2-5);
   color: var(--text);
+  font-family: var(--font-family-interface);
   font-size: var(--font-size-interface);
+  font-weight: 400;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -957,6 +959,10 @@ onMounted(() => {
   margin-bottom: .65rem;
 }
 
+.dashboard-search-bar :deep(.searchbar-input) {
+  font-size: calc(var(--font-size-interface) + 4px);
+}
+
 .dashboard-search-results {
   flex: 1;
   min-height: 0;
@@ -965,6 +971,22 @@ onMounted(() => {
   background: var(--surface-2);
   border-radius: var(--very-large-radius);
   box-sizing: border-box;
+}
+
+.dashboard-search-results :deep(.result-location),
+.dashboard-search-results :deep(.result-type) {
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 400;
+}
+
+.dashboard-search-results :deep(.search-status) {
+  font-size: var(--font-size-interface);
+  font-weight: 400;
+}
+
+.dashboard-search-results :deep(.search-link) {
+  font-size: var(--font-size-interface);
+  font-weight: 500;
 }
 
 .dashboard-workspace {
@@ -1041,6 +1063,7 @@ onMounted(() => {
 .card-summary {
   color: var(--text-muted);
   font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 400;
 }
 
 .card-summary,
@@ -1097,9 +1120,17 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+.contributions-card :deep(.day-labels),
+.contributions-card :deep(.months-labels),
+.contributions-card :deep(.legend-label) {
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 400;
+}
+
 .activity-unread-count {
   color: var(--info);
   font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 500;
 }
 
 .project-empty {
@@ -1115,8 +1146,26 @@ onMounted(() => {
   justify-content: center;
 }
 
+.card-empty-state :deep(.page-state-message) {
+  height: auto;
+  font-size: var(--font-size-interface);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.card-empty-state :deep(.page-state-message + .page-state-message) {
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.card-empty-state :deep(.page-state-message p) {
+  margin: 0;
+}
+
 .empty-state {
-  font-size: var(--font-size-compact);
+  font-size: var(--font-size-interface);
+  font-weight: 400;
   color: var(--text-muted);
   line-height: 1.45;
 }
@@ -1130,6 +1179,10 @@ onMounted(() => {
 .activity-group {
   display: flex;
   flex-direction: column;
+}
+
+.activity-actor-name {
+  font-weight: 600;
 }
 
 .activity-group-indicator {
@@ -1237,6 +1290,14 @@ onMounted(() => {
   color: var(--text-muted);
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.activity-status {
+  font-weight: 400;
+}
+
+.activity-metric {
+  font-weight: 500;
 }
 
 .dashboard-operation-progress {
