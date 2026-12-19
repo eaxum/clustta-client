@@ -1703,14 +1703,14 @@ onBeforeUnmount(() => {
 	box-sizing: border-box;
 	height: 100%;
 	width: 100%;
-	height: max-content;
 	padding: 0 .4rem;
 }
 
 .browser-root-container {
 	position: relative;
 	overflow: hidden;
-	height: 100%;
+	flex: 1;
+	min-height: 0;
 	width: 100%;
 	box-sizing: border-box;
 	display: flex;
@@ -1723,7 +1723,6 @@ onBeforeUnmount(() => {
 	flex-direction: column;
 	padding: .5rem;
 	overflow: hidden;
-	height: 100%;
 	border-radius: var(--very-large-radius);
 	background-color: var(--surface-1);
 	width: 100%;
@@ -1771,6 +1770,7 @@ onBeforeUnmount(() => {
 .dash-board-header {
 	position: relative;
 	display: flex;
+	flex-shrink: 0;
 	width: 100%;
 	align-items: center;
 	height: max-content;
@@ -1800,6 +1800,7 @@ onBeforeUnmount(() => {
 .dash-board-filter {
 	position: relative;
 	display: flex;
+	flex-shrink: 0;
 	width: 100%;
 	align-items: center;
 	height: max-content;

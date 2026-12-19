@@ -118,7 +118,9 @@ onMounted(async () => {
 	min-width: unset;
 }
 
-.absolute-pane{
+.center-stage > .absolute-pane {
+	width: 100%;
+	height: 100%;
 	padding-bottom: 0;
 }
 </style>
