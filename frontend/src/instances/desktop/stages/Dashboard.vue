@@ -348,6 +348,7 @@ import { useStageStore } from '@/stores/stages';
 import { useUserStore } from '@/stores/users';
 
 const DEFAULT_FILE_ICON = '/file-icons/default.svg';
+const STANDALONE_OPERATIONS_CARD_ENABLED = false;
 const activityStore = useActivityStore();
 const commonStore = useCommonStore();
 const dashboardStore = useDashboardStore();
@@ -396,12 +397,17 @@ const layout = computed(() => calculateDashboardLayout({
   hasOperationErrors: activityStore.operations.some(op => op.error || activityStore.errors[op.operation_id]),
   operationsEmpty: operationsEmpty.value,
 }));
-const combineActivityCards = computed(() => layout.value.combineActivityCards);
+const combineActivityCards = computed(() => !STANDALONE_OPERATIONS_CARD_ENABLED || layout.value.combineActivityCards);
 const rightPanels = computed(() => combineActivityCards.value ? ['combined'] : ['activity', 'operations']);
-const rightTabs = [
+const rightTabs = computed(() => [
   { id: 'activity', nameKey: 'dashboard.activity', icon: 'activity' },
-  { id: 'operations', nameKey: 'dashboard.operations', icon: 'cloud-sync' },
-];
+  {
+    id: 'operations',
+    nameKey: 'dashboard.operations',
+    icon: 'cloud-sync',
+    hasAlert: activityStore.running.length > 0,
+  },
+]);
 const isOperationsPanel = (panel) => panel === 'operations' || panel === 'combined' && activeRightTab.value === 'operations';
 const visibleRecentProjects = computed(() => dashboardStore.recentProjects.slice(0, layout.value.projectColumns * layout.value.projectRows));
 const workspaceStyle = computed(() => ({
@@ -482,10 +488,10 @@ const activityOperations = computed(() => (
 ));
 
 const activeOperationsCount = computed(() => activityOperations.value.filter(op => op.status === 'running' || op.status === 'queued').length);
-const expandedActivityGroups = reactive({});
-const isActivityGroupExpanded = (key) => Boolean(expandedActivityGroups[key]);
+const expandedActivityGroup = ref(null);
+const isActivityGroupExpanded = (key) => expandedActivityGroup.value === key;
 const toggleActivityGroup = (key) => {
-  expandedActivityGroups[key] = !expandedActivityGroups[key];
+  expandedActivityGroup.value = isActivityGroupExpanded(key) ? null : key;
 };
 const activityGroups = computed(() => groupActivityByUser({
   notifications: dashboardStore.notifications,
@@ -1152,7 +1158,7 @@ onMounted(() => {
 }
 
 .activity-group-items {
-  margin-left: 1rem;
+  margin: .35rem 0 .35rem 1rem;
   padding-left: .5rem;
   border-left: 1px solid var(--border);
   display: flex;
@@ -1218,18 +1224,19 @@ onMounted(() => {
 .activity-operation-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.25rem;
-  max-width: 46%;
+  max-width: min(35%, 14ch);
   min-width: 0;
+  text-align: right;
 }
 
 .activity-status,
 .activity-metric {
   font-size: calc(var(--font-size-interface) - 2px);
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-operation-progress {

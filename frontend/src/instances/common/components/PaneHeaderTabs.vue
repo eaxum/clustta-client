@@ -24,6 +24,7 @@
         <div v-if="!iconsOnly && (selectedTab === (dataType.id || dataType.name) || fullWidth)" class="selected-tab-button-text"> {{
           dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name) }}</div>
       </div>
+      <span v-if="dataType.hasAlert && selectedTab !== (dataType.id || dataType.name)" class="tab-alert-dot" aria-hidden="true"></span>
     </div>
     
   </div>
@@ -285,6 +286,15 @@ onBeforeUnmount(() => {
   font-size: 14px;
   align-items: center;
   overflow: hidden;
+}
+
+.tab-alert-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  margin-left: .35rem;
+  border-radius: var(--pill-radius);
+  background: var(--accent);
 }
 
 .alert-items {

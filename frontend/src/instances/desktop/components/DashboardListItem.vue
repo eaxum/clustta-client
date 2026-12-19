@@ -34,7 +34,6 @@ defineProps({
   gap: .25rem;
   background: transparent;
   border-radius: var(--small-radius);
-  border-bottom: 1px solid var(--border);
   box-sizing: border-box;
   min-height: var(--dashboard-row-height);
   padding: .35rem .3rem;
@@ -46,8 +45,18 @@ defineProps({
   background: var(--hover);
 }
 
-.dashboard-list-item:last-child {
-  border-bottom: none;
+.dashboard-list-item:not(:last-child) {
+  margin-bottom: 1px;
+}
+
+.dashboard-list-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline: .3rem;
+  bottom: -1px;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
 }
 
 .dashboard-list-item-main {
