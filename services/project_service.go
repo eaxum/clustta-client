@@ -60,6 +60,10 @@ func (p *ProjectService) createProject(projectUri, studioName, workingDir, templ
 	}
 
 	fmt.Println(user)
+	if !utils.IsValidURL(projectUri) {
+		releaseSearch := projectindex.BeginSearchSourceMutation(projectUri)
+		defer releaseSearch()
+	}
 	projectInfo, err := repository.CreateProjectWithStorageMode(projectUri, studioName, workingDir, templateName, "", storageMode, user)
 	if err != nil {
 		if !utils.IsValidURL(projectUri) &&
@@ -202,6 +206,9 @@ func (p *ProjectService) RemoveProjectFromRemote(projectPath string) error {
 	err = tx.Commit()
 	if err != nil {
 		return err
+	}
+	if err := projectindex.RemoveRemoteProjectMembership(user.Id, remoteURL); err != nil {
+		log.Printf("Failed to update removed remote membership: %v", err)
 	}
 	registerLocalProjectPath(projectPath, "Personal", user)
 
@@ -476,13 +483,29 @@ func (p *ProjectService) DeleteRemoteProject(projectUri, studioName string) erro
 	if err != nil {
 		return err
 	}
-	return repository.DeleteRemoteProject(projectUri, studioName, user)
+	if err := repository.DeleteRemoteProject(projectUri, studioName, user); err != nil {
+		return err
+	}
+	if err := projectindex.RemoveRemoteProjectMembership(user.Id, projectUri); err != nil {
+		log.Printf("Failed to update deleted project membership: %v", err)
+	}
+	return nil
 }
 
 // LeaveProject removes the current user as a collaborator from a remote project.
 // The project remote URL is used to construct the leave endpoint.
 func (p *ProjectService) LeaveProject(remoteUrl string) error {
-	return repository.LeaveProject(remoteUrl)
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
+		return err
+	}
+	if err := repository.LeaveProject(remoteUrl); err != nil {
+		return err
+	}
+	if err := projectindex.RemoveRemoteProjectMembership(user.Id, remoteUrl); err != nil {
+		log.Printf("Failed to update departed project membership: %v", err)
+	}
+	return nil
 }
 
 func (p *ProjectService) AddUser(projectPath, email, roleName string) (models.User, error) {
@@ -795,6 +818,13 @@ func (p *ProjectService) Rename(projectUri, studioName, newName string) error {
 		return err
 	}
 	previousPath, previousPathErr := localProjectDatabasePath(projectUri, studioName)
+	if previousPathErr == nil {
+		release := projectindex.BeginSearchSourceMutation(previousPath, filepath.Join(filepath.Dir(previousPath), newName+".clst"))
+		defer release()
+		if err := utils.CheckpointProjectWAL(previousPath); err != nil {
+			return err
+		}
+	}
 	if err = repository.RenameProject(projectUri, studioName, newName, user); err != nil {
 		return err
 	}
@@ -1181,6 +1211,11 @@ func (p *ProjectService) UploadProject(sourceClstPath, studioName, workingDir, p
 	destClstPath := filepath.Join(studioProjectsDir, projectName+".clst")
 
 	// Copy the .clst file
+	releaseSearch, err := prepareProjectDatabaseCopy(sourceClstPath, destClstPath)
+	if err != nil {
+		return repository.ProjectInfo{}, err
+	}
+	defer releaseSearch()
 	err = utils.CopyFile(sourceClstPath, destClstPath)
 	if err != nil {
 		return repository.ProjectInfo{}, errors.New("failed to copy project file: " + err.Error())

@@ -130,6 +130,7 @@ func RemoveDatabasePathForAccount(accountID, databasePath string) error {
 
 func Reset() {
 	activationGeneration.Add(1)
+	ClosePowerSearch("")
 	indexState.Lock()
 	closeIndexLocked()
 	indexState.Unlock()

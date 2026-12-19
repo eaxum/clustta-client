@@ -392,6 +392,8 @@ func (f *FSService) DeleteFolder(path string) error {
 	if err := validatePath(path); err != nil {
 		return err
 	}
+	releaseSearch := projectindex.BeginSearchDirectoryMutation(path)
+	defer releaseSearch()
 	return os.RemoveAll(path)
 }
 
@@ -407,6 +409,8 @@ func (f *FSService) DeleteFile(path string) error {
 	}
 	var accountID string
 	if strings.EqualFold(filepath.Ext(path), ".clst") {
+		releaseSearch := projectindex.BeginSearchSourceMutation(path)
+		defer releaseSearch()
 		user, err := auth_service.GetActiveUser()
 		if err == nil {
 			accountID = user.Id
@@ -414,6 +418,13 @@ func (f *FSService) DeleteFile(path string) error {
 	}
 	if err := os.Remove(path); err != nil {
 		return err
+	}
+	if strings.EqualFold(filepath.Ext(path), ".clst") {
+		for _, suffix := range []string{"-wal", "-shm"} {
+			if err := os.Remove(path + suffix); err != nil && !os.IsNotExist(err) {
+				log.Printf("Failed to remove deleted project sidecar: %v", err)
+			}
+		}
 	}
 	if accountID != "" {
 		if err := projectindex.RemoveDatabasePathForAccount(accountID, path); err != nil {
@@ -498,6 +509,26 @@ func (f *FSService) Rename(oldPath, newPath string) error {
 	if err := validatePath(newPath); err != nil {
 		return err
 	}
+	return renameSearchSource(oldPath, newPath)
+}
+
+func renameSearchSource(oldPath, newPath string) error {
+	info, err := os.Stat(oldPath)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		release := projectindex.BeginSearchDirectoryMutation(oldPath, newPath)
+		defer release()
+	} else if strings.EqualFold(filepath.Ext(oldPath), ".clst") || strings.EqualFold(filepath.Ext(newPath), ".clst") {
+		release := projectindex.BeginSearchSourceMutation(oldPath, newPath)
+		defer release()
+		if strings.EqualFold(filepath.Ext(oldPath), ".clst") {
+			if err := utils.CheckpointProjectWAL(oldPath); err != nil {
+				return err
+			}
+		}
+	}
 	return os.Rename(oldPath, newPath)
 }
 
@@ -523,12 +554,32 @@ func (f *FSService) RenameBatch(operationsJSON string) error {
 		if err := validatePath(op.NewPath); err != nil {
 			return err
 		}
-		err := os.Rename(op.OldPath, op.NewPath)
+		err := renameSearchSource(op.OldPath, op.NewPath)
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func prepareProjectDatabaseCopy(sourcePath, destinationPath string) (func(), error) {
+	paths := make([]string, 0, 2)
+	for _, path := range []string{sourcePath, destinationPath} {
+		if strings.EqualFold(filepath.Ext(path), ".clst") {
+			paths = append(paths, path)
+		}
+	}
+	if len(paths) == 0 {
+		return func() {}, nil
+	}
+	release := projectindex.BeginSearchSourceMutation(paths...)
+	if strings.EqualFold(filepath.Ext(sourcePath), ".clst") {
+		if err := utils.CheckpointProjectWAL(sourcePath); err != nil {
+			release()
+			return nil, err
+		}
+	}
+	return release, nil
 }
 
 // BackupFile creates a backup copy of a file with progress reporting.
@@ -549,6 +600,16 @@ func (f *FSService) BackupFile(sourcePath, destinationPath string) (string, erro
 	}
 	app.Event.Emit("progress-update", progress)
 
+	destInfo, err := os.Stat(destinationPath)
+	if err == nil && destInfo.IsDir() {
+		destinationPath = filepath.Join(destinationPath, filepath.Base(sourcePath))
+	}
+	releaseSearch, err := prepareProjectDatabaseCopy(sourcePath, destinationPath)
+	if err != nil {
+		return "", err
+	}
+	defer releaseSearch()
+
 	sourceFile, err := os.Open(sourcePath)
 	if err != nil {
 		return "", fmt.Errorf("failed to open source file: %w", err)
@@ -558,11 +619,6 @@ func (f *FSService) BackupFile(sourcePath, destinationPath string) (string, erro
 	sourceInfo, err := sourceFile.Stat()
 	if err != nil {
 		return "", fmt.Errorf("failed to get source file info: %w", err)
-	}
-
-	destInfo, err := os.Stat(destinationPath)
-	if err == nil && destInfo.IsDir() {
-		destinationPath = filepath.Join(destinationPath, filepath.Base(sourcePath))
 	}
 
 	destFile, err := os.Create(destinationPath)
@@ -635,6 +691,16 @@ func (f *FSService) DuplicateFile(sourcePath, destinationPath string) (string, e
 	if err := validatePath(destinationPath); err != nil {
 		return "", err
 	}
+	destInfo, err := os.Stat(destinationPath)
+	if err == nil && destInfo.IsDir() {
+		destinationPath = filepath.Join(destinationPath, filepath.Base(sourcePath))
+	}
+	releaseSearch, err := prepareProjectDatabaseCopy(sourcePath, destinationPath)
+	if err != nil {
+		return "", err
+	}
+	defer releaseSearch()
+
 	sourceFile, err := os.Open(sourcePath)
 	if err != nil {
 		return "", fmt.Errorf("failed to open source file: %w", err)
@@ -644,11 +710,6 @@ func (f *FSService) DuplicateFile(sourcePath, destinationPath string) (string, e
 	sourceInfo, err := sourceFile.Stat()
 	if err != nil {
 		return "", fmt.Errorf("failed to get source file info: %w", err)
-	}
-
-	destInfo, err := os.Stat(destinationPath)
-	if err == nil && destInfo.IsDir() {
-		destinationPath = filepath.Join(destinationPath, filepath.Base(sourcePath))
 	}
 
 	destFile, err := os.Create(destinationPath)
@@ -1004,6 +1065,13 @@ func (f *FSService) ImportClusttaFiles(sourcePaths []string, destinationDirector
 	if len(existingFiles) > 0 {
 		return nil, fmt.Errorf("files already exist in destination: %v", existingFiles)
 	}
+
+	destinations := make([]string, 0, len(validFiles))
+	for _, sourcePath := range validFiles {
+		destinations = append(destinations, filepath.Join(destinationDirectory, filepath.Base(sourcePath)))
+	}
+	releaseSearch := projectindex.BeginSearchSourceMutation(destinations...)
+	defer releaseSearch()
 
 	// Import files with progress tracking
 	destinationPaths := []string{}

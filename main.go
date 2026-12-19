@@ -266,6 +266,11 @@ func main() {
 		handleDeepLink(rawURL)
 	})
 
+	projectindex.SetPowerSearchInvalidationHandler(func() {
+		app.Event.Emit("power-search-invalidated")
+	})
+	defer projectindex.SetPowerSearchInvalidationHandler(nil)
+
 	if fsServiceInstance != nil {
 		fsServiceInstance.SetApp(app)
 	}

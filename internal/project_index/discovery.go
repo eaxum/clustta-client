@@ -67,6 +67,9 @@ func EnsureLocalProjects() error {
 		}
 		key := pathKey(canonical)
 		seen[key] = true
+		if isSearchSourceMutating(canonical) {
+			continue
+		}
 		fingerprint, err := sourceFingerprint(canonical)
 		if err != nil {
 			log.Printf("Failed to fingerprint local project %s: %v", path, err)
@@ -219,7 +222,7 @@ func sourceFingerprint(path string) (string, error) {
 		return "", err
 	}
 	fingerprint := fmt.Sprintf("%d:%d", info.Size(), info.ModTime().UnixNano())
-	if wal != nil {
+	if wal != nil && wal.Size() > 0 {
 		fingerprint += fmt.Sprintf(":%d:%d", wal.Size(), wal.ModTime().UnixNano())
 	}
 	return fingerprint, nil

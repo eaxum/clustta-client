@@ -38,6 +38,7 @@ func ListStudios(force bool) ([]settings.Studio, error) {
 		return cached, nil
 	}
 	started := time.Now().UTC()
+	var revoked bool
 	studios, discoveryErr := settings.DiscoverStudios(account)
 	if discoveryErr != nil {
 		log.Printf("Failed to refresh studio directory: %v", discoveryErr)
@@ -58,8 +59,12 @@ func ListStudios(force bool) ([]settings.Studio, error) {
 			if _, err := db.Exec(`UPDATE studios SET directory_attempted_at = ? WHERE metadata <> '' AND directory_attempted_at < ?`, started.Format(time.RFC3339Nano), started.Format(time.RFC3339Nano)); err != nil {
 				return err
 			}
-		} else if err := writeStudioDirectory(db, studios, started, discoveryErr == nil); err != nil {
-			return err
+		} else {
+			var err error
+			revoked, err = writeStudioDirectory(db, studios, started, discoveryErr == nil)
+			if err != nil {
+				return err
+			}
 		}
 		var err error
 		studios, _, err = readStudioDirectory(db)
@@ -67,6 +72,9 @@ func ListStudios(force bool) ([]settings.Studio, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+	if revoked {
+		NotifyPowerSearchChanged()
 	}
 	return studios, nil
 }
@@ -94,10 +102,10 @@ func readStudioDirectory(db *sqlx.DB) ([]settings.Studio, time.Time, error) {
 	return studios, attemptedAt, nil
 }
 
-func writeStudioDirectory(db *sqlx.DB, studios []settings.Studio, started time.Time, authoritative bool) error {
+func writeStudioDirectory(db *sqlx.DB, studios []settings.Studio, started time.Time, authoritative bool) (bool, error) {
 	tx, err := db.Beginx()
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer tx.Rollback()
 	var existing []struct {
@@ -105,11 +113,11 @@ func writeStudioDirectory(db *sqlx.DB, studios []settings.Studio, started time.T
 		RefreshedAt string `db:"directory_refreshed_at"`
 	}
 	if err = tx.Select(&existing, `SELECT studio_key, directory_refreshed_at FROM studios WHERE metadata <> '' OR (refreshed_at <> '' AND revoked = 0)`); err != nil {
-		return err
+		return false, err
 	}
 	for _, row := range existing {
 		if at, err := time.Parse(time.RFC3339Nano, row.RefreshedAt); err == nil && at.After(started) {
-			return nil
+			return false, nil
 		}
 	}
 	seen := map[string]bool{}
@@ -121,7 +129,7 @@ func writeStudioDirectory(db *sqlx.DB, studios []settings.Studio, started time.T
 		key := studioKey(studio.Id, studio.Name)
 		data, err := json.Marshal(studio)
 		if err != nil {
-			return err
+			return false, err
 		}
 		seen[key] = true
 		if _, err = tx.Exec(`INSERT INTO studios (studio_key, studio_name, metadata, directory_refreshed_at, directory_attempted_at, directory_position)
@@ -129,21 +137,23 @@ func writeStudioDirectory(db *sqlx.DB, studios []settings.Studio, started time.T
 			metadata = excluded.metadata, directory_refreshed_at = excluded.directory_refreshed_at,
 			directory_attempted_at = excluded.directory_attempted_at, directory_position = excluded.directory_position`,
 			key, studio.Name, data, refreshedAt, started.Format(time.RFC3339Nano), i); err != nil {
-			return err
+			return false, err
 		}
 	}
+	revoked := false
 	if authoritative {
 		for _, row := range existing {
 			if seen[row.Key] {
 				continue
 			}
+			revoked = true
 			if _, err = tx.Exec(`DELETE FROM projects WHERE studio_key = ?`, row.Key); err != nil {
-				return err
+				return false, err
 			}
 			if _, err = tx.Exec(`UPDATE studios SET metadata = '', revoked = 1, refresh_generation = refresh_generation + 1 WHERE studio_key = ?`, row.Key); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
-	return tx.Commit()
+	return revoked, tx.Commit()
 }

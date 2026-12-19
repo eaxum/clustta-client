@@ -75,6 +75,10 @@ func OpenDb(dbPath string) (*sqlx.DB, error) {
 
 // OpenDbReadOnly opens an existing SQLite database in read-only mode without write PRAGMAs.
 func OpenDbReadOnly(dbPath string) (*sqlx.DB, error) {
+	return openExistingDb(dbPath, "ro")
+}
+
+func openExistingDb(dbPath, mode string) (*sqlx.DB, error) {
 	absPath, err := filepath.Abs(dbPath)
 	if err != nil {
 		return nil, err
@@ -82,12 +86,12 @@ func OpenDbReadOnly(dbPath string) (*sqlx.DB, error) {
 	slashPath := filepath.ToSlash(absPath)
 	var dsn string
 	if strings.HasPrefix(slashPath, "//") {
-		dsn = "file:" + slashPath + "?mode=ro&_busy_timeout=5000"
+		dsn = "file:" + slashPath + "?mode=" + mode + "&_busy_timeout=5000"
 	} else {
 		uri := url.URL{
 			Scheme:   "file",
 			Path:     "/" + strings.TrimPrefix(slashPath, "/"),
-			RawQuery: "mode=ro&_busy_timeout=5000",
+			RawQuery: "mode=" + mode + "&_busy_timeout=5000",
 		}
 		dsn = uri.String()
 	}
@@ -97,6 +101,33 @@ func OpenDbReadOnly(dbPath string) (*sqlx.DB, error) {
 	}
 	dbConn.SetMaxOpenConns(1)
 	return dbConn, nil
+}
+
+// CheckpointProjectWAL flushes committed pages before an authorized main-file move or copy.
+func CheckpointProjectWAL(path string) error {
+	info, err := os.Stat(path + "-wal")
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if info.Size() == 0 {
+		return nil
+	}
+	db, err := openExistingDb(path, "rw")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	var busy, frames, checkpointed int
+	if err := db.QueryRow("PRAGMA wal_checkpoint(TRUNCATE)").Scan(&busy, &frames, &checkpointed); err != nil {
+		return err
+	}
+	if busy != 0 || frames != checkpointed {
+		return fmt.Errorf("cannot move or copy project while its database is in use")
+	}
+	return nil
 }
 
 func GenerateXXHashChecksum(filePath string) (string, error) {

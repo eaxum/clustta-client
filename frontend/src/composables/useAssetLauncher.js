@@ -25,29 +25,47 @@ export const useAssetLauncher = () => {
   const settingsStore = useSettingsStore();
   const { t } = useI18n();
 
-  const preLaunchTrustKey = (trust) => {
-    return `clustta-prelaunch-trust:${projectStore.activeProject.id}:${trust.hook_id}`;
+  const activeLaunchContext = () => ({
+    project: projectStore.activeProject,
+    studio: projectStore.selectedStudio,
+    remoteURL: projectStore.activeProject ? projectStore.getActiveProjectUrl : '',
+    accountID: userStore.user?.id,
+  });
+
+  const assertLaunchContext = (context) => {
+    if (userStore.user?.id !== context.accountID
+      || (!context.detached && projectStore.activeProject?.uri !== context.project.uri)) {
+      throw new Error('Launch cancelled because the project or account changed.');
+    }
   };
 
-  const launchProjectAsset = async (assetId) => {
+  const preLaunchTrustKey = (trust, context) => {
+    return `clustta-prelaunch-trust:${context.project.id}:${trust.hook_id}`;
+  };
+
+  const launchProjectAsset = async (asset, filePath, context) => {
     try {
-      const projectPath = projectStore.activeProject.uri;
+      assertLaunchContext(context);
       const trust = await FSService.PreparePreLaunch(
-        projectPath,
-        projectStore.getActiveProjectUrl,
-        assetId
+        context.project.uri,
+        context.remoteURL,
+        asset.id
       );
-      if (trust?.required && localStorage.getItem(preLaunchTrustKey(trust)) !== trust.digest) {
-        confirmPreLaunchTrust(assetId, trust);
+      assertLaunchContext(context);
+      if (trust?.required && localStorage.getItem(preLaunchTrustKey(trust, context)) !== trust.digest) {
+        confirmPreLaunchTrust(asset, filePath, trust, context);
         return;
       }
-      await FSService.LaunchProjectAsset(projectPath, assetId);
+      await FSService.LaunchProjectAsset(context.project.uri, asset.id);
+      if (userStore.user?.id === context.accountID) {
+        await recordAssetLaunch(asset, filePath, context);
+      }
     } catch (error) {
       notificationStore.errorNotification(t('notifications.errorLaunchingAsset'), error);
     }
   };
 
-  const confirmPreLaunchTrust = (assetId, trust) => {
+  const confirmPreLaunchTrust = (asset, filePath, trust, context) => {
     trayStates.dangerousActionTitle = t('blocks.trustLaunchHookTitle', { name: trust.hook_name });
     trayStates.dangerousActionMessage = t('blocks.trustLaunchHookMessage', {
       scripts: trust.scripts.join(', '),
@@ -58,27 +76,31 @@ export const useAssetLauncher = () => {
     trayStates.dangerousActionShowInput = false;
     trayStates.dangerousActionShowToggle = false;
     trayStates.dangerousActionFunction = async () => {
-      localStorage.setItem(preLaunchTrustKey(trust), trust.digest);
-      await launchProjectAsset(assetId);
+      assertLaunchContext(context);
+      localStorage.setItem(preLaunchTrustKey(trust, context), trust.digest);
+      await launchProjectAsset(asset, filePath, context);
     };
     modals.setModalVisibility('confirmDangerousActionModal', true);
   };
 
-  const renameAssetPath = async (asset) => {
-    await AssetService.ApplyPathUpdate(projectStore.activeProject.uri, asset.id);
+  const renameAssetPath = async (asset, context = activeLaunchContext()) => {
+    assertLaunchContext(context);
+    await AssetService.ApplyPathUpdate(context.project.uri, asset.id);
+    assertLaunchContext(context);
     asset.local_path = '';
-    asset.file_status = await AssetService.GetAssetState(projectStore.activeProject.uri, asset.id);
-    browserTreeStore.patchItemsById(asset.id, {
-      file_status: asset.file_status,
-      local_path: '',
-    });
-    emitter.emit('refresh-browser');
+    asset.file_status = await AssetService.GetAssetState(context.project.uri, asset.id);
+    if (projectStore.activeProject?.uri === context.project.uri) {
+      browserTreeStore.patchItemsById(asset.id, {
+        file_status: asset.file_status,
+        local_path: '',
+      });
+      emitter.emit('refresh-browser');
+    }
   };
 
-  const recordAssetLaunch = async (asset, localPath = '') => {
+  const recordAssetLaunch = async (asset, localPath, context) => {
     try {
-      const project = projectStore.activeProject;
-      const studio = projectStore.selectedStudio;
+      const { project, studio } = context;
       await dashboardStore.recordRecentFile({
         id: asset.id || localPath,
         item_type: 'file',
@@ -96,37 +118,41 @@ export const useAssetLauncher = () => {
     }
   };
 
-  const launchAssetFile = async (asset) => {
+  const launchAssetFile = async (asset, context) => {
+    assertLaunchContext(context);
     const filePath = asset.pointer || asset.file_path;
     if (await FSService.Exists(filePath)) {
       if (asset.type === 'untracked_asset') {
         await FSService.LaunchFile(filePath);
-        await recordAssetLaunch(asset, filePath);
+        await recordAssetLaunch(asset, filePath, context);
         return;
       }
-      await launchProjectAsset(asset.id);
-      await recordAssetLaunch(asset, filePath);
+      await launchProjectAsset(asset, filePath, context);
       return;
     }
 
     if (asset.type === 'untracked_asset') return;
 
     try {
-      const response = await CheckpointService.Revert(
-        projectStore.activeProject.uri,
-        projectStore.getActiveProjectUrl,
-        [asset.id]
-      );
-      if (!response?.restored_asset_ids?.includes(asset.id)) return;
-      browserTreeStore.markAssetsAvailable(response.restored_asset_ids);
-      await launchProjectAsset(asset.id);
-      await recordAssetLaunch(asset, filePath);
+      assertLaunchContext(context);
+      const response = context.detached
+        ? await CheckpointService.RevertUnmodified(context.project.uri, context.remoteURL, [asset.id])
+        : await CheckpointService.Revert(context.project.uri, context.remoteURL, [asset.id]);
+      if (!response?.restored_asset_ids?.includes(asset.id) && !(context.detached && await FSService.Exists(filePath))) {
+        if (context.detached) throw new Error(t('notifications.fileNotOnDiskDesc'));
+        return;
+      }
+      assertLaunchContext(context);
+      if (projectStore.activeProject?.uri === context.project.uri) {
+        browserTreeStore.markAssetsAvailable(response?.restored_asset_ids || []);
+      }
+      await launchProjectAsset(asset, filePath, context);
     } catch (error) {
       notificationStore.errorNotification(t('notifications.errorFetchingAsset'), error);
     }
   };
 
-  const confirmRenameBeforeLaunch = (asset) => {
+  const confirmRenameBeforeLaunch = (asset, context) => {
     trayStates.dangerousActionTitle = t('blocks.renameRequiredTitle');
     trayStates.dangerousActionMessage = t('blocks.renameRequiredMessage', {
       oldName: asset.local_path?.split(/[\\/]/).pop(),
@@ -138,35 +164,36 @@ export const useAssetLauncher = () => {
     trayStates.dangerousActionShowInput = false;
     trayStates.dangerousActionShowToggle = false;
     trayStates.dangerousActionFunction = async () => {
-      await renameAssetPath(asset);
-      await launchAssetFile(asset);
+      await renameAssetPath(asset, context);
+      await launchAssetFile(asset, context);
     };
     modals.setModalVisibility('confirmDangerousActionModal', true);
   };
 
-  const launchAsset = async (asset) => {
-    if (!asset || !userStore.canDo('pull_chunk')) return;
+  const launchAsset = async (asset, context = activeLaunchContext()) => {
+    if (!asset || !context.project) return;
+    if (!context.detached && !userStore.canDo('pull_chunk')) return;
+    assertLaunchContext(context);
     if (asset.is_link && isValidWeblink(asset.pointer)) {
       Browser.OpenURL(asset.pointer);
       return;
     }
     if (asset.local_path) {
-      confirmRenameBeforeLaunch(asset);
+      confirmRenameBeforeLaunch(asset, context);
       return;
     }
     const filePath = asset.pointer || asset.file_path;
-    if (settingsStore.openTextFilesInClustta && await FSService.Exists(filePath)) {
-      const classification = await FSService.ClassifyCodeFile(
-        projectStore.activeProject.uri,
-        filePath,
-      );
+    if (!context.detached && settingsStore.openTextFilesInClustta && await FSService.Exists(filePath)) {
+      const classification = await FSService.ClassifyCodeFile(context.project.uri, filePath);
       if (classification.text) {
         await codeEditor.openDocument(filePath, asset, false);
         return;
       }
     }
-    await launchAssetFile(asset);
+    await launchAssetFile(asset, context);
   };
 
-  return { launchAsset, renameAssetPath };
+  const launchAssetForProject = (asset, context) => launchAsset(asset, { ...context, detached: true });
+
+  return { launchAsset, launchAssetForProject, renameAssetPath };
 };

@@ -10,6 +10,213 @@ import { Create as $Create } from "@wailsio/runtime";
 // @ts-ignore: Unused imports
 import * as repository$0 from "../repository/models.js";
 
+export class SearchPage {
+    /**
+     * Creates a new SearchPage instance.
+     * @param {Partial<SearchPage>} [$$source = {}] - The source object to create the SearchPage.
+     */
+    constructor($$source = {}) {
+        if (!("results" in $$source)) {
+            /**
+             * @member
+             * @type {SearchResult[]}
+             */
+            this["results"] = [];
+        }
+        if (!("has_more" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_more"] = false;
+        }
+        if (!("incomplete" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["incomplete"] = false;
+        }
+        if (!("truncated" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SearchPage instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {SearchPage}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("results" in $$parsedSource) {
+            $$parsedSource["results"] = $$createField0_0($$parsedSource["results"]);
+        }
+        return new SearchPage(/** @type {Partial<SearchPage>} */($$parsedSource));
+    }
+}
+
+export class SearchRequest {
+    /**
+     * Creates a new SearchRequest instance.
+     * @param {Partial<SearchRequest>} [$$source = {}] - The source object to create the SearchRequest.
+     */
+    constructor($$source = {}) {
+        if (!("session_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["session_id"] = "";
+        }
+        if (!("studio_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_id"] = "";
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+        if (!("query" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["query"] = "";
+        }
+        if (!("offset" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["offset"] = 0;
+        }
+        if (!("include_projects" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["include_projects"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SearchRequest instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {SearchRequest}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SearchRequest(/** @type {Partial<SearchRequest>} */($$parsedSource));
+    }
+}
+
+export class SearchResult {
+    /**
+     * Creates a new SearchResult instance.
+     * @param {Partial<SearchResult>} [$$source = {}] - The source object to create the SearchResult.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("item_type" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["item_type"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("extension" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["extension"] = "";
+        }
+        if (!("path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["path"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_id"] = "";
+        }
+        if (!("project_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_name"] = "";
+        }
+        if (!("project_uri" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_uri"] = "";
+        }
+        if (!("studio_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_id"] = "";
+        }
+        if (!("studio_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["studio_name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SearchResult instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {SearchResult}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SearchResult(/** @type {Partial<SearchResult>} */($$parsedSource));
+    }
+}
+
 export class StudioProjectsSnapshot {
     /**
      * Creates a new StudioProjectsSnapshot instance.
@@ -68,7 +275,7 @@ export class StudioProjectsSnapshot {
      * @returns {StudioProjectsSnapshot}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType1;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("projects" in $$parsedSource) {
             $$parsedSource["projects"] = $$createField0_0($$parsedSource["projects"]);
@@ -78,5 +285,7 @@ export class StudioProjectsSnapshot {
 }
 
 // Private type creation functions
-const $$createType0 = repository$0.ProjectInfo.createFrom;
+const $$createType0 = SearchResult.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = repository$0.ProjectInfo.createFrom;
+const $$createType3 = $Create.Array($$createType2);

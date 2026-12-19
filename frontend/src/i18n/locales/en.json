@@ -1,4 +1,20 @@
 {
+  "powerSearch": {
+    "placeholder": "Search projects, assets and collections",
+    "results": "Search results",
+    "items": "Assets and collections",
+    "searching": "Searching downloaded projects...",
+    "noResults": "No matching items",
+    "incomplete": "Some downloaded projects could not be searched.",
+    "failed": "Search could not be completed.",
+    "retry": "Retry",
+    "openFailed": "Unable to open search result",
+    "loadMore": "Load more",
+    "truncated": "Refine your search to view additional matches.",
+    "project": "Project",
+    "asset": "Asset",
+    "collection": "Collection"
+  },
   "agentChanges": {
     "editedFiles": "Changed 1 file | Changed {count} files",
     "proposedFiles": "1 proposed file | {count} proposed files",

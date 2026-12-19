@@ -20,8 +20,8 @@
 				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon(projectStore.projectListingError ? 'cloud-error' : 'refresh')"
 					v-tooltip="{ text: projectStore.projectListingError || $t('common.refresh'), shortcut: 'refresh' }" :buttonFunction="refresh" />
 			</div>
-			<div class="action-bar" v-if="projects.length && projectStore.projectsLoaded || projectStore.projectSearchQuery">
-				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t('stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded" @input="updateSearch" @clear="clearSearch" />
+			<div class="action-bar" v-if="platformStore.isDesktop || (projects.length && projectStore.projectsLoaded) || projectStore.projectSearchQuery">
+				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t(platformStore.isDesktop ? 'powerSearch.placeholder' : 'stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded || searchLoading" @input="updateSearch" @clear="clearSearch" />
 			</div>
 		<div class="view-options">
 			<ActionButton v-if="projectStore.selectedStudio?.name === 'Personal'" :isDisabled="!untrackedProjects.length || operationsActive" :icon="getAppIcon(projectStore.showUntrackedProjects ? 'eye-cancel' : 'eye')" v-tooltip="projectStore.showUntrackedProjects ? $t('stages.hideUntrackedProjects') : $t('stages.showUntrackedProjects')"
@@ -36,7 +36,7 @@
 
 			<ProjectListSkeleton :cardView="cardView" v-if="!projectStore.projectsLoaded" />
 
-			<div v-else-if="(openProjects.length || closedProjects.length) || (projectStore.showUntrackedProjects && untrackedProjects.length)" class="project-list-container" ref="openProjectsContainer" @scroll="disableAllMenus">
+			<div v-else-if="(openProjects.length || closedProjects.length) || (projectStore.showUntrackedProjects && untrackedProjects.length) || searchActive" class="project-list-container app-scrollbar" ref="openProjectsContainer" @scroll="disableAllMenus">
 				<div v-if="openProjects.length" class="project-list" :class="{ 'project-list-cards': cardView }">
 					<ProjectItem class="project-item" v-for="(project, index) in pinnedProjects" :key="project.id"
 						:project="project" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
@@ -78,6 +78,19 @@
 						:project="project" :index="index" :cardView="cardView"
 						:style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
 				</div>
+				<PowerSearchResults
+					v-if="searchActive"
+					:heading="$t('powerSearch.items')"
+					:results="searchResults"
+					:loading="searchLoading"
+					:incomplete="searchIncomplete"
+					:hasMore="searchHasMore"
+					:truncated="searchTruncated"
+					:error="searchError"
+					@load-more="loadMoreSearch"
+					@retry="retrySearch"
+				/>
+
 			</div>
 
 			<PageState v-else :message="message()" :illustration="illustration()"
@@ -98,6 +111,9 @@ import { useI18n } from 'vue-i18n';
 
 // stores/state imports
 import { useStageStore } from '@/stores/stages';
+import { usePlatformStore } from '@/stores/platform';
+import { usePowerSearch } from '@/composables/usePowerSearch';
+import PowerSearchResults from '@/instances/desktop/components/PowerSearchResults.vue';
 import { useProjectStore } from '@/stores/projects';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { usePaneStore } from '@/stores/panes';
@@ -141,6 +157,19 @@ const openProjectsContainer = ref(null);
 const closedProjectsVisible = ref(false);
 const untrackedProjectsVisible = ref(true);
 const searchBar = ref(null);
+
+const platformStore = usePlatformStore();
+const searchEnabled = computed(() => platformStore.isDesktop && stage.selectedStage === 'projects' && !!projectStore.selectedStudio);
+const searchScope = computed(() => ({
+	studio_id: projectStore.selectedStudio?.id || '',
+	studio_name: projectStore.selectedStudio?.name || '',
+	include_projects: false,
+}));
+const {
+	active: searchActive, results: searchResults, loading: searchLoading,
+	incomplete: searchIncomplete, hasMore: searchHasMore, truncated: searchTruncated, error: searchError,
+	loadMore: loadMoreSearch, retry: retrySearch,
+} = usePowerSearch(computed(() => projectStore.projectSearchQuery), searchScope, searchEnabled);
 
 const getAppIcon = (iconName) => {
 	const icon = iconStore.getAppIcon(iconName);
@@ -226,7 +255,7 @@ const isHovered = computed(() => {
 })
 const projects = computed(() => {
 	let filteredProjects = projectStore.getProjects.filter((item) => 
-		item.name.toLowerCase().includes(projectStore.projectSearchQuery)
+		item.name.toLowerCase().includes(projectStore.projectSearchQuery.toLowerCase().trim())
 	);
 	
 	return filteredProjects;
@@ -417,7 +446,7 @@ const refresh = async () => {
 };
 
 const updateSearch = (event) => {
-	projectStore.projectSearchQuery = event.target.value.toLowerCase();
+	projectStore.projectSearchQuery = event.target.value;
 	closedProjectsVisible.value = projectStore.projectSearchQuery.length > 0;
 };
 
@@ -697,20 +726,6 @@ onUnmounted(() => {
 	gap: .4rem;
 	overflow: hidden;
 	overflow-y: scroll;
-}
-
-.project-list-container::-webkit-scrollbar {
-	width: 6px;
-}
-
-.project-list-container::-webkit-scrollbar-thumb {
-	border-radius: var(--small-radius);
-	background-color: var(--surface-2);
-}
-
-.project-list-container::-webkit-scrollbar-track {
-	border-radius: var(--small-radius);
-	margin: 10px;
 }
 
 .asset-header {

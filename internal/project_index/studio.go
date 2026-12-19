@@ -108,6 +108,7 @@ type StudioRefreshResult struct {
 
 func FinishStudioRefresh(refresh StudioRefresh, result StudioRefreshResult) (StudioProjectsSnapshot, error) {
 	var snapshot StudioProjectsSnapshot
+	var membershipChanged bool
 	err := withAccountIndex(refresh.accountID, refresh.activation, func(db *sqlx.DB) error {
 		tx, err := db.Beginx()
 		if err != nil {
@@ -121,7 +122,8 @@ func FinishStudioRefresh(refresh StudioRefresh, result StudioRefreshResult) (Stu
 		if generation != refresh.generation {
 			return errors.New("studio refresh was superseded")
 		}
-		if err = reconcileRemoteProjects(tx, refresh, result); err != nil {
+		membershipChanged, err = reconcileRemoteProjects(tx, refresh, result)
+		if err != nil {
 			return err
 		}
 		if result.LocalSuccess {
@@ -138,34 +140,62 @@ func FinishStudioRefresh(refresh StudioRefresh, result StudioRefreshResult) (Stu
 		snapshot, err = readStudioSnapshot(db, refresh.studioKey, refresh.studioName)
 		return err
 	})
+	if err == nil && membershipChanged {
+		NotifyPowerSearchChanged()
+	}
 	return snapshot, err
 }
 
-func reconcileRemoteProjects(tx *sqlx.Tx, refresh StudioRefresh, result StudioRefreshResult) error {
+func reconcileRemoteProjects(tx *sqlx.Tx, refresh StudioRefresh, result StudioRefreshResult) (bool, error) {
 	if !result.RemoteSuccess && !result.Revoked {
-		return nil
-	}
-	if _, err := tx.Exec(`DELETE FROM projects WHERE studio_key = ?`, refresh.studioKey); err != nil {
-		return err
-	}
-	for _, project := range result.Remote {
-		if project.Id == "" {
-			return errors.New("remote project listing is missing a project ID")
-		}
-		data, err := json.Marshal(project)
-		if err != nil {
-			return err
-		}
-		if _, err = tx.Exec(`INSERT INTO projects (studio_key, project_id, listing_info) VALUES (?, ?, ?)`, refresh.studioKey, project.Id, data); err != nil {
-			return err
-		}
+		return false, nil
 	}
 	if result.Revoked {
-		_, err := tx.Exec("UPDATE studios SET revoked = 1 WHERE studio_key = ?", refresh.studioKey)
-		return err
+		if _, err := tx.Exec("DELETE FROM projects WHERE studio_key = ?", refresh.studioKey); err != nil {
+			return false, err
+		}
+		updated, err := tx.Exec("UPDATE studios SET revoked = 1 WHERE studio_key = ? AND revoked = 0", refresh.studioKey)
+		if err != nil {
+			return false, err
+		}
+		changed, err := updated.RowsAffected()
+		return changed > 0, err
 	}
-	_, err := tx.Exec("UPDATE studios SET refreshed_at = ?, revoked = 0 WHERE studio_key = ?", time.Now().UTC().Format(time.RFC3339Nano), refresh.studioKey)
-	return err
+
+	var firstSnapshot bool
+	if err := tx.Get(&firstSnapshot, "SELECT refreshed_at = '' AND revoked = 0 FROM studios WHERE studio_key = ?", refresh.studioKey); err != nil {
+		return false, err
+	}
+	seen := make(map[string]bool, len(result.Remote))
+	for _, project := range result.Remote {
+		if project.Id == "" || seen[project.Id] {
+			return false, errors.New("remote project listing has a missing or duplicate project ID")
+		}
+		seen[project.Id] = true
+		data, err := json.Marshal(project)
+		if err != nil {
+			return false, err
+		}
+		if _, err := tx.Exec(`INSERT INTO projects (studio_key, project_id, listing_info) VALUES (?, ?, ?)
+			ON CONFLICT(studio_key, project_id) DO UPDATE SET listing_info = excluded.listing_info
+			WHERE projects.listing_info <> excluded.listing_info`, refresh.studioKey, project.Id, data); err != nil {
+			return false, err
+		}
+	}
+	ids, err := json.Marshal(seen)
+	if err != nil {
+		return false, err
+	}
+	removed, err := tx.Exec("DELETE FROM projects WHERE studio_key = ? AND project_id NOT IN (SELECT key FROM json_each(?))", refresh.studioKey, string(ids))
+	if err != nil {
+		return false, err
+	}
+	count, err := removed.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	_, err = tx.Exec("UPDATE studios SET refreshed_at = ?, revoked = 0 WHERE studio_key = ?", time.Now().UTC().Format(time.RFC3339Nano), refresh.studioKey)
+	return firstSnapshot || count > 0, err
 }
 
 type listingReader interface {
@@ -359,4 +389,21 @@ func LocalFingerprint(path string) (string, string, error) {
 	}
 	fingerprint, err := sourceFingerprint(canonical)
 	return filepath.Clean(canonical), fingerprint, err
+}
+
+// RemoveRemoteProjectMembership removes a confirmed remote deletion or departure.
+func RemoveRemoteProjectMembership(accountID, remoteURL string) error {
+	var changed int64
+	err := withAccountIndex(accountID, activationGeneration.Load(), func(db *sqlx.DB) error {
+		result, err := db.Exec("DELETE FROM projects WHERE json_extract(listing_info, '$.remote') = ?", remoteURL)
+		if err != nil {
+			return err
+		}
+		changed, err = result.RowsAffected()
+		return err
+	})
+	if err == nil && changed > 0 {
+		NotifyPowerSearchChanged()
+	}
+	return err
 }

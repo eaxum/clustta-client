@@ -3,6 +3,7 @@ package services
 import (
 	"clustta/internal/auth_service"
 	"clustta/internal/error_service"
+	"clustta/internal/project_index"
 	"clustta/internal/repository"
 	"clustta/internal/repository/sync_service"
 	"clustta/internal/repository/sync_service/update"
@@ -84,6 +85,8 @@ func (s *SyncService) CloneProject(projectUri, studioName, workingDir string, sy
 		return err
 	}
 	projectPath := filepath.Join(studioProjectsDir, projectName) + ".clst"
+	releaseSearch := projectindex.BeginSearchSourceMutation(projectPath)
+	defer releaseSearch()
 	canonicalProject, err := transfer.CanonicalProject(projectPath)
 	if err != nil {
 		return err

@@ -127,7 +127,7 @@ func BenchmarkReadStudioSnapshot100Projects(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	if err = reconcileRemoteProjects(tx, StudioRefresh{studioKey: "studio"}, StudioRefreshResult{Remote: remote, RemoteSuccess: true}); err != nil {
+	if _, err = reconcileRemoteProjects(tx, StudioRefresh{studioKey: "studio"}, StudioRefreshResult{Remote: remote, RemoteSuccess: true}); err != nil {
 		tx.Rollback()
 		b.Fatal(err)
 	}

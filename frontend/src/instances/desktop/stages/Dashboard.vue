@@ -37,7 +37,23 @@
         </div>
       </header>
 
-      <div class="dashboard-workspace">
+      <div v-if="platformStore.isDesktop" class="dashboard-search-bar">
+        <SearchBar ref="powerSearchBar" v-model="powerSearchQuery" :placeholder="$t('powerSearch.placeholder') + ' [F3]'" :isLoading="searchLoading" />
+      </div>
+      <div v-if="searchActive" class="dashboard-search-results app-scrollbar">
+        <PowerSearchResults
+          :heading="$t('powerSearch.results')"
+          :results="searchResults"
+          :loading="searchLoading"
+          :incomplete="searchIncomplete"
+          :hasMore="searchHasMore"
+          :truncated="searchTruncated"
+          :error="searchError"
+          @load-more="loadMoreSearch"
+          @retry="retrySearch"
+        />
+      </div>
+      <div v-else class="dashboard-workspace">
         <div class="dashboard-top-row">
           <!-- Recents & Favorites Card -->
           <section class="dashboard-card recents-favorites-card">
@@ -500,7 +516,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { Events } from '@wailsio/runtime';
+import SearchBar from '@/instances/desktop/components/SearchBar.vue';
+import PowerSearchResults from '@/instances/desktop/components/PowerSearchResults.vue';
+import { usePowerSearch } from '@/composables/usePowerSearch';
 import { useI18n } from 'vue-i18n';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import ContributionGraph from '@/instances/desktop/components/ContributionGraph.vue';
@@ -553,6 +573,22 @@ const stage = useStageStore();
 const userStore = useUserStore();
 const { t } = useI18n();
 const { revealLabel } = useRevealLabel();
+
+const powerSearchQuery = ref('');
+const powerSearchBar = ref(null);
+const powerSearchEnabled = computed(() => platformStore.isDesktop && stage.selectedStage === 'dashboard');
+const {
+  active: searchActive, results: searchResults, loading: searchLoading,
+  incomplete: searchIncomplete, hasMore: searchHasMore, truncated: searchTruncated, error: searchError,
+  loadMore: loadMoreSearch, retry: retrySearch,
+} = usePowerSearch(powerSearchQuery, computed(() => ({ studio_id: '', studio_name: '', include_projects: true })), powerSearchEnabled);
+
+const unsubscribeSearchShortcut = platformStore.isDesktop && Events.On('search', () => {
+  if (powerSearchEnabled.value) powerSearchBar.value?.focus();
+});
+onUnmounted(() => {
+  if (unsubscribeSearchShortcut) unsubscribeSearchShortcut();
+});
 
 const activeItemTab = ref('all');
 const activeActivityTab = ref('all');
@@ -1216,6 +1252,22 @@ onMounted(() => {
   align-items: center;
   gap: 0.5rem;
   position: relative;
+}
+
+.dashboard-search-bar {
+  flex-shrink: 0;
+  width: 100%;
+  margin-bottom: 0.85rem;
+}
+
+.dashboard-search-results {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overflow-y: auto;
+  background: var(--surface-2);
+  border-radius: var(--very-large-radius);
+  box-sizing: border-box;
 }
 
 .dashboard-workspace {

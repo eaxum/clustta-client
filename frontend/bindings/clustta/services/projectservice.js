@@ -66,6 +66,14 @@ export function ChangeRole(projectPath, userId, roleName) {
 }
 
 /**
+ * @param {string} sessionID
+ * @returns {$CancellablePromise<void>}
+ */
+export function ClosePowerSearch(sessionID) {
+    return $Call.ByID(474613659, sessionID);
+}
+
+/**
  * @param {string} projectPath
  * @returns {$CancellablePromise<void>}
  */
@@ -235,6 +243,16 @@ export function LeaveProject(remoteUrl) {
  */
 export function MakeProjectRemote(projectPath) {
     return $Call.ByID(3213267975, projectPath);
+}
+
+/**
+ * @param {projectindex$0.SearchRequest} request
+ * @returns {$CancellablePromise<projectindex$0.SearchPage>}
+ */
+export function PowerSearch(request) {
+    return $Call.ByID(3938694151, request).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType7($result);
+    }));
 }
 
 /**
@@ -429,3 +447,4 @@ const $$createType3 = $models.UntrackedItems.createFrom;
 const $$createType4 = $Create.Array($Create.Any);
 const $$createType5 = $Create.Array($$createType1);
 const $$createType6 = $models.ClusttaFileInfo.createFrom;
+const $$createType7 = projectindex$0.SearchPage.createFrom;

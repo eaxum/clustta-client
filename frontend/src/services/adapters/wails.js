@@ -28,4 +28,5 @@ export const CheckpointService = {
 export const CollectionService = {
   ...bindings.CollectionService,
   Fetch: (projectPath, ...args) => finishInProject(projectPath, bindings.CollectionService.Fetch(projectPath, ...args)),
+  FetchForProject: bindings.CollectionService.Fetch,
 };

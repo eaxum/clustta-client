@@ -783,27 +783,27 @@ func getAssetCollections(asset models.Asset, allCollections []models.Collection)
 	return parents
 }
 
-func GetUserCollections(tx *sqlx.Tx, userAssetInfos []models.Asset, userId string) ([]models.Collection, error) {
+func userCollectionAccess(tx *sqlx.Tx, userAssetInfos []models.Asset, userId string) ([]string, map[string]struct{}, error) {
 	// Get all assigned collections for the user
 	assignedCollectionsIds := []string{}
 	query := "select collection_id from collection_assignee where assignee_id = ?"
 	err := tx.Select(&assignedCollectionsIds, query, userId)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	sharedCollections := []string{}
 	query = "select id from collection where is_shared = 1"
-	err = tx.Select(&sharedCollections, query, userId)
+	err = tx.Select(&sharedCollections, query)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	allCollectionInfo := []models.Collection{}
 	query = `SELECT id, parent_id FROM collection WHERE trashed = 0`
 	err = tx.Select(&allCollectionInfo, query)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	userAssetCollectionsIds := []string{}
@@ -843,8 +843,23 @@ func GetUserCollections(tx *sqlx.Tx, userAssetInfos []models.Asset, userId strin
 		collectionsIds = append(collectionsIds, id)
 	}
 
+	return collectionsIds, canModifyCollectionsIds, nil
+}
+
+// GetUserCollectionIDs returns the collection visibility set without loading metadata.
+func GetUserCollectionIDs(tx *sqlx.Tx, userAssets []models.Asset, userID string) ([]string, error) {
+	ids, _, err := userCollectionAccess(tx, userAssets, userID)
+	return ids, err
+}
+
+func GetUserCollections(tx *sqlx.Tx, userAssetInfos []models.Asset, userId string) ([]models.Collection, error) {
+	collectionsIds, canModifyCollectionsIds, err := userCollectionAccess(tx, userAssetInfos, userId)
+	if err != nil {
+		return nil, err
+	}
+
 	// Get all collections with the collected IDs
-	query = `
+	query := `
 		SELECT * FROM full_collection WHERE id IN (SELECT value FROM json_each(?)) AND trashed = 0
 	`
 	collections := []models.Collection{}
