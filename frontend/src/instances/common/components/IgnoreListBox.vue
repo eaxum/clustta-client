@@ -167,7 +167,6 @@ onUnmounted(() => {
 </script>
   
 <style scoped>
-@import "@/assets/desktop.css";
 
 /* Container Styles */
 .added-users {

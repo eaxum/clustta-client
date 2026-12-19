@@ -507,7 +507,6 @@ watch(() => route.query, () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .discover-root {
   width: 100%;

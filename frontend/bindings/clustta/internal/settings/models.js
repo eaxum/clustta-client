@@ -712,6 +712,149 @@ export class RecentProjectEntry {
     }
 }
 
+/**
+ * StartupPreferences bundles local UI preferences read during desktop startup.
+ */
+export class StartupPreferences {
+    /**
+     * Creates a new StartupPreferences instance.
+     * @param {Partial<StartupPreferences>} [$$source = {}] - The source object to create the StartupPreferences.
+     */
+    constructor($$source = {}) {
+        if (!("default_view_mode" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["default_view_mode"] = "";
+        }
+        if (!("show_untracked" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["show_untracked"] = false;
+        }
+        if (!("icon_scheme" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["icon_scheme"] = "";
+        }
+        if (!("project_grid_view" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["project_grid_view"] = false;
+        }
+        if (!("show_untracked_projects" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["show_untracked_projects"] = false;
+        }
+        if (!("last_studio" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["last_studio"] = "";
+        }
+        if (!("theme" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["theme"] = "";
+        }
+        if (!("theme_tint" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["theme_tint"] = "";
+        }
+        if (!("startup_view" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["startup_view"] = "";
+        }
+        if (!("interface_font" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["interface_font"] = "";
+        }
+        if (!("interface_text_size" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["interface_text_size"] = 0;
+        }
+        if (!("motion_preference" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["motion_preference"] = "";
+        }
+        if (!("show_type_icons" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["show_type_icons"] = false;
+        }
+        if (!("show_file_type_icons" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["show_file_type_icons"] = false;
+        }
+        if (!("overwrite_dropped_files" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["overwrite_dropped_files"] = false;
+        }
+        if (!("open_text_files_in_clustta" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["open_text_files_in_clustta"] = false;
+        }
+        if (!("project_directory" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project_directory"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StartupPreferences instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StartupPreferences}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StartupPreferences(/** @type {Partial<StartupPreferences>} */($$parsedSource));
+    }
+}
+
 export class Studio {
     /**
      * Creates a new Studio instance.

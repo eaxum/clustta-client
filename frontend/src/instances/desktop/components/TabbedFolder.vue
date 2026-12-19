@@ -17,7 +17,6 @@
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .tabs-container {
   width: 100%;

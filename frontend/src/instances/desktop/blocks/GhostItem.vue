@@ -159,7 +159,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .ghost-card {
   position: fixed;

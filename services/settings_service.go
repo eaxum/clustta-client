@@ -182,6 +182,11 @@ func ConfigureBridgeLifecycle(start, stop func()) {
 	stopBridge = stop
 }
 
+// GetStartupPreferences retrieves local UI preferences in a single SQLite read.
+func (s *SettingsService) GetStartupPreferences() (settings.StartupPreferences, error) {
+	return settings.GetStartupPreferences()
+}
+
 // GetCachedStudios retrieves cached studios from local storage without hitting the network.
 func (s *SettingsService) GetCachedStudios() ([]settings.Studio, error) {
 	return projectindex.ReadCachedStudios()

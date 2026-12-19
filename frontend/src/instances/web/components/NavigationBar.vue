@@ -212,7 +212,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .navigation-bar {
   display: flex;

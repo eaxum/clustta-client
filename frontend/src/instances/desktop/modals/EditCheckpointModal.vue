@@ -102,7 +102,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 .desktop-input-long {
   width: 100%;
   margin: 0;

@@ -101,7 +101,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pop-up-text-container {
   /* background-color: crimson; */

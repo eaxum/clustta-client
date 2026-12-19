@@ -284,7 +284,6 @@ const handleCompleteStudioReset = async () => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .auth-subheader {
   color: var(--text-muted);

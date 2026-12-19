@@ -1078,7 +1078,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .action-bar {
   position: relative;

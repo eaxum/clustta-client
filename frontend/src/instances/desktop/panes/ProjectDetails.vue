@@ -578,7 +578,6 @@ onBeforeUnmount(() => {
 
 </script>
 <style scoped>
-@import "@/assets/desktop.css";
 
 .horizontal-flex{
   padding: 0;

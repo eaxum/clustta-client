@@ -534,7 +534,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .cloud-modal {
   max-width: 96%;

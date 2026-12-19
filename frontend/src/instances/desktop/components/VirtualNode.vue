@@ -219,7 +219,6 @@ const selectItem = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 :deep(.vue-flow__handle) {
   width: 6px;

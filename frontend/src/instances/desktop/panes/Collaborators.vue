@@ -302,7 +302,6 @@ const updateSearch = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .collaborators-scroll-container {
   width: 96%;

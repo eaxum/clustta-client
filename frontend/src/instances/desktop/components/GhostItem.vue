@@ -45,7 +45,6 @@ const props = defineProps({
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .file-drop {
     position: absolute;

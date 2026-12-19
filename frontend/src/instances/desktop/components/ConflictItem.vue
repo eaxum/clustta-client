@@ -175,7 +175,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .conflict-item-main {
   display: flex;

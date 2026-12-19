@@ -21,7 +21,6 @@ const platformStore = usePlatformStore()
 </script>
 
 <style >
-@import "@/assets/desktop.css";
 
 .auth-guard-wrapper {
     width: 100%;

@@ -290,7 +290,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .changelog-actions {
   display: flex;

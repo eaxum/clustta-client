@@ -267,7 +267,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pop-up-actions {
   align-items: center;

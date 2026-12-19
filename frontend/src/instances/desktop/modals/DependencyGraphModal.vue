@@ -64,7 +64,6 @@ watch(() => `${selectedAsset.value?.id || ''}:${selectedAsset.value?.extension |
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dependency-graph-modal-container {
   display: flex;

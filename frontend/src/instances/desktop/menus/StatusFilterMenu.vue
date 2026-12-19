@@ -92,7 +92,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 
-@import "@/assets/desktop.css";
 @import "@/assets/menu.css";
 </style>
 

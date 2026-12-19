@@ -68,7 +68,6 @@ const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .clipboard-toast {
   position: absolute;

@@ -101,7 +101,6 @@ const emit = defineEmits(['select']);
 
 <style scoped>
 
-@import "@/assets/desktop.css";
 
 .emoji-container {
 max-width: 400px;

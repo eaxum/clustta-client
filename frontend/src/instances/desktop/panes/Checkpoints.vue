@@ -314,7 +314,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-pane-header{
   width: 96%;

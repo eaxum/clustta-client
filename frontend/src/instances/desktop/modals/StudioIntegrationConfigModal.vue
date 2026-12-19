@@ -269,7 +269,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .card-help {
   margin: 0;

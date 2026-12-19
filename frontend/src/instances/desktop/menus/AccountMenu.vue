@@ -106,7 +106,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .filter-menu-container {
   min-width: 250px;

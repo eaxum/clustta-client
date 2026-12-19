@@ -269,7 +269,6 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .workflow-items-container {
   width: 100%;

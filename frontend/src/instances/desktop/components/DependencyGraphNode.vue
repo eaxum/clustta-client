@@ -107,7 +107,6 @@ watch(() => `${props.data.entityId}:${props.data.extension}`, loadExtensionIcon,
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dependency-graph-node {
   position: relative;

@@ -186,7 +186,6 @@ const onMouseUp = (event, item) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .navigator-root-viewport {
 	padding-right: .4rem;

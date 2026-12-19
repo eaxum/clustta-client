@@ -120,7 +120,6 @@ const setItemRef = (itemId, element) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .column-pane {
   display: flex;

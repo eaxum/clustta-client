@@ -444,7 +444,6 @@ onBeforeMount(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .additional-actions {
   display: flex;

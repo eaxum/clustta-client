@@ -9,6 +9,8 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
+import { useCommonStore } from '@/stores/common';
+import { useIconStore } from '@/stores/icons';
 import emitter from '@/lib/mitt';
 import { markStartup } from '@/lib/startupTiming';
 
@@ -335,13 +337,32 @@ router.beforeEach(async (to, from, next) => {
       setLoaderStatus('Loading account...');
       await accountStore.initialize();
 
-      if (isWebMode) {
+      let projectDirectoryExists = '';
+      if (!isWebMode) {
+        const settingsStore = useSettingsStore();
+        const commonStore = useCommonStore();
+        const iconStore = useIconStore();
+        try {
+          const prefs = await SettingsService.GetStartupPreferences();
+          themeStore.applyStartupPreferences(prefs);
+          settingsStore.applyStartupPreferences(prefs);
+          commonStore.applyStartupPreferences(prefs);
+          iconStore.applyStartupPreferences(prefs);
+          projectStore.applyStartupPreferences(prefs);
+          projectDirectoryExists = prefs?.project_directory || '';
+        } catch (error) {
+          console.warn('Failed to load startup preferences, falling back:', error);
+          await themeStore.initializeTheme();
+          await commonStore.initializePreferences();
+          projectDirectoryExists = await SettingsService.GetProjectDirectory();
+        }
+      } else {
         const entitlementStore = useEntitlementStore();
         await entitlementStore.fetchEntitlements();
+        setLoaderStatus('Applying theme...');
+        await themeStore.initializeTheme();
+        await useCommonStore().initializePreferences();
       }
-      
-      setLoaderStatus('Applying theme...');
-      await themeStore.initializeTheme();
 
       let hasCachedStudios = false;
       if (!isWebMode) {
@@ -349,10 +370,10 @@ router.beforeEach(async (to, from, next) => {
       } else {
         setLoaderStatus('Loading studios...');
         await projectStore.loadStudios();
+        projectDirectoryExists = await SettingsService.GetProjectDirectory();
       }
       
       // Load projects if directory exists
-      const projectDirectoryExists = await SettingsService.GetProjectDirectory();
       if (projectDirectoryExists && (!isWebMode ? hasCachedStudios : true)) {
         setLoaderStatus('Loading projects...');
         await projectStore.loadProjects(projectStore.switchSeq, { awaitRefresh: isWebMode });

@@ -85,7 +85,6 @@ const emitAssetUpdates = (assetId, updates) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .grid-status-menu-overlay {
   position: absolute;

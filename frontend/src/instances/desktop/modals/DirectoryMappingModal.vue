@@ -443,7 +443,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .modal-container {
   max-height: 85vh;

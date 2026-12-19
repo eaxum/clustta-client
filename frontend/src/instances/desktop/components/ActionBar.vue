@@ -66,7 +66,6 @@ const props = defineProps({
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .action-bar-root{
 	position: relative;

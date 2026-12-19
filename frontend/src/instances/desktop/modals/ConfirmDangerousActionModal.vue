@@ -128,7 +128,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-container{
     gap: 0px !important;

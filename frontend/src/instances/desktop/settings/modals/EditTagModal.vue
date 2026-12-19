@@ -23,5 +23,4 @@ const closeModal = () => modals.setModalVisibility('editTagModal', false);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 </style>

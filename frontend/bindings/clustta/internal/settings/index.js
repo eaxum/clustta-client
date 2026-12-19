@@ -13,6 +13,7 @@ export {
     ProjectLocation,
     RecentFileEntry,
     RecentProjectEntry,
+    StartupPreferences,
     Studio,
     SystemBookmarksHealth
 } from "./models.js";

@@ -290,7 +290,6 @@ const remainingTools = computed(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 .user-list-card {
     background-color: var(--surface-1);
     border-radius: var(--very-large-radius);

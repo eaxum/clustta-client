@@ -61,7 +61,6 @@ defineExpose({ focus });
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .searchbar-container {
   display: flex;

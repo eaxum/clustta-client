@@ -321,7 +321,6 @@ onMounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dropdown-wrapper {
   flex: 1;

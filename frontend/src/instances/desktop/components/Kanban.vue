@@ -653,7 +653,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 
 .kanban-root {

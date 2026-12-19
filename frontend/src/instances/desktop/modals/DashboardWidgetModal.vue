@@ -140,7 +140,6 @@ const save = () => {
 </script>
 
 <style scoped>
-@import '@/assets/desktop.css';
 
 .dashboard-widget-modal {
   max-width: 480px;

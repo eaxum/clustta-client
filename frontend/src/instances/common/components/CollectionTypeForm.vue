@@ -151,7 +151,6 @@ defineExpose({ typeIcon, typeName });
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .type-form-container {
   display: flex;

@@ -223,7 +223,6 @@ watch(() => `${extension.value}:${explicitIcon.value}`, loadIcon, { immediate: t
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .asset-item {
   position: relative;

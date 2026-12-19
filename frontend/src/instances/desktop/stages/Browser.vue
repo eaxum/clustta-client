@@ -1694,7 +1694,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dash-board-root {
 	/* padding: .4rem; */

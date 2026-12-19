@@ -195,7 +195,6 @@ const toggleExpanded = async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .preset-item-container {
     position: relative;

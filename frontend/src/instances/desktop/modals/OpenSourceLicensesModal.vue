@@ -42,7 +42,6 @@ onMounted(loadNotices);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .licenses-modal {
   align-items: flex-start;

@@ -1128,7 +1128,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .single-action-button-disabled {
   pointer-events: none;

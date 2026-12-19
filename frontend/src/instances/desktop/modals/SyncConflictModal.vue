@@ -313,7 +313,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .conflict-message {
   padding: 0.5rem;

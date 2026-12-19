@@ -246,7 +246,6 @@ const props = defineProps({
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .profile-picture {
   background-color: red;

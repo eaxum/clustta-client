@@ -137,7 +137,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .input-group {
   display: flex;

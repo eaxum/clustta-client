@@ -230,7 +230,6 @@ const handleScroll = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pinned-indicator{
 	display: flex;

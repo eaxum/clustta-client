@@ -1557,7 +1557,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .console-placeholder {
   display: flex;

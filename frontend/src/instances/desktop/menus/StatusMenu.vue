@@ -103,7 +103,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .status-menu-list-parent {
   opacity: 0;

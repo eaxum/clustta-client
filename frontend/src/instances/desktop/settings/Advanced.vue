@@ -203,7 +203,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .settings-component-root {
   width: 100%;

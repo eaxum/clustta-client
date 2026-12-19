@@ -222,7 +222,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .category-area {
   box-sizing: border-box;

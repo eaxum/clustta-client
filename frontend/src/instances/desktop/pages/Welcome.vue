@@ -189,7 +189,6 @@ const goToSelfHosted = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .welcome-page-root {
   display: flex;

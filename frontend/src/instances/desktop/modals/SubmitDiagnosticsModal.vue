@@ -184,7 +184,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .description-text {
   font-family: var(--font-family-interface);

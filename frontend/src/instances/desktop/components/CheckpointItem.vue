@@ -357,7 +357,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .checkpoint-item {
     z-index: 1;

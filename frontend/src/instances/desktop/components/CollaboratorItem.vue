@@ -189,7 +189,6 @@ const openRoleMenu = (event) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .collaborator-item-main {
   display: flex;

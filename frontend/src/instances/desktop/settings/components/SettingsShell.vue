@@ -42,7 +42,6 @@ const activePage = computed(() => {
 </script>
 
 <style>
-@import "@/assets/desktop.css";
 
 .settings-shell {
   --settings-shell-max-width: 900px;

@@ -367,7 +367,6 @@ onMounted(async () => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .menu-divider {
     margin-top: 20px;

@@ -435,7 +435,6 @@ const validateStudioUrl = () => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .server-check {
   display: flex;

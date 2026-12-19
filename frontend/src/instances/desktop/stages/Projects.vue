@@ -611,7 +611,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pickers {
 	display: flex;

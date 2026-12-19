@@ -49,7 +49,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .status-box-list-parent {
   opacity: 0;

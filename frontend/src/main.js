@@ -36,6 +36,7 @@ if (process.env.NODE_ENV === "development") {
 }
 
 import "./assets/global.css";
+import "./assets/desktop.css";
 
 const app = createApp(App);
 app.use(createPinia());

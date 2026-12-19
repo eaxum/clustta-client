@@ -142,7 +142,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .boxer {
   width: 96%;

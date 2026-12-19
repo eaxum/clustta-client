@@ -97,7 +97,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .close {
   opacity: .5;

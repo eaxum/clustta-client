@@ -82,7 +82,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .page-list-root {
 	box-sizing: border-box;

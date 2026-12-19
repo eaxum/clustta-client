@@ -139,7 +139,6 @@ const getAppIcon = (iconName) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .tools-manager {
   display: flex;

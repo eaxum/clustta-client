@@ -44,6 +44,5 @@ const runAction = async (item) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 @import "@/assets/menu.css";
 </style>

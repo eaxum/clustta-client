@@ -229,7 +229,6 @@ onMounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .reset-change-password-page-root {
   display: flex;

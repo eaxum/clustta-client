@@ -874,7 +874,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dashboard-stage-root {
   width: 100%;

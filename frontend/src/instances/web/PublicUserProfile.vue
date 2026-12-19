@@ -326,7 +326,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .public-profile-root {
   width: 100%;

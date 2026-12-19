@@ -74,7 +74,6 @@ const handleWheel = (event) => {
   
 <style scoped>
 
-@import "@/assets/desktop.css";
 
 /* action button */
 .filter-action-button{

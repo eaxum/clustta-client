@@ -224,7 +224,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .share-download-root {
   width: 100%;

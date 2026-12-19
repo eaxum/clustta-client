@@ -109,7 +109,6 @@ onMounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .studio-info-text {
   width: 100%;

@@ -26,27 +26,6 @@ import { t } from "@/i18n";
 
 const WEB_PRIVATE_STUDIOS_FEATURE = "private_studio_web";
 
-let isProjectGridView = true;
-await SettingsService.IsProjectGridView()
-  .then((response) => {
-    isProjectGridView = response;
-  })
-  .catch((error) => console.log(error));
-
-let showUntrackedProjects = true;
-await SettingsService.IsShowUntrackedProjects()
-  .then((response) => {
-    showUntrackedProjects = response;
-  })
-  .catch((error) => console.log(error));
-
-let lastStudio = "";
-await SettingsService.GetLastStudio()
-  .then((response) => {
-    lastStudio = response;
-  })
-  .catch((error) => console.log(error));
-
 const studioUrlRequests = new Map();
 const studioCapabilityRequests = new Map();
 const studioUrlCache = new Map();
@@ -94,9 +73,9 @@ export const useProjectStore = defineStore("projects", {
     studioUrl: "",
     studioUrlKey: "",
     switchSeq: 0,
-    isProjectGridView: isProjectGridView,
-    showUntrackedProjects: showUntrackedProjects,
-    lastStudio: lastStudio,
+    isProjectGridView: true,
+    showUntrackedProjects: true,
+    lastStudio: "",
     projects: [],
     projectsLoaded: false,
     projectListingError: "",
@@ -853,6 +832,18 @@ export const useProjectStore = defineStore("projects", {
         project.is_unsynced = false;
       }
     },
+    applyStartupPreferences(prefs) {
+      if (!prefs) return;
+      if (typeof prefs.project_grid_view === 'boolean') {
+        this.isProjectGridView = prefs.project_grid_view;
+      }
+      if (typeof prefs.show_untracked_projects === 'boolean') {
+        this.showUntrackedProjects = prefs.show_untracked_projects;
+      }
+      if (typeof prefs.last_studio === 'string') {
+        this.lastStudio = prefs.last_studio;
+      }
+    },
     applyStudios(data) {
       const previousStudios = new Map(
         this.studios.map((studio) => [studioCacheKey(studio), studio])
@@ -877,10 +868,10 @@ export const useProjectStore = defineStore("projects", {
         || list.find((item) => item.name === name)
       );
       if (import.meta.env.VITE_PLATFORM === 'web' && this.webAccessibleStudios.length > 0) {
-        this.selectedStudio = matchStudio(this.webAccessibleStudios, currentSelectedKey, lastStudio)
+        this.selectedStudio = matchStudio(this.webAccessibleStudios, currentSelectedKey, this.lastStudio)
           || this.webAccessibleStudios[0];
       } else {
-        this.selectedStudio = matchStudio(this.studios, currentSelectedKey, lastStudio)
+        this.selectedStudio = matchStudio(this.studios, currentSelectedKey, this.lastStudio)
           || this.studios[0];
       }
       const nextSelectedKey = this.selectedStudio ? studioCacheKey(this.selectedStudio) : "";

@@ -410,7 +410,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .modal-container {
   max-height: 80vh;

@@ -374,7 +374,6 @@ onUnmounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-container {
   gap: 1rem;

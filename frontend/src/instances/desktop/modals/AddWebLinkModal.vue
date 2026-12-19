@@ -213,7 +213,6 @@ onMounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .compound-input-section {
   display: flex;

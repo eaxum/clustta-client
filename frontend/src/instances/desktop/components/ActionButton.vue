@@ -173,7 +173,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 @keyframes loadingRotate {
   from {

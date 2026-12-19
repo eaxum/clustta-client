@@ -335,7 +335,6 @@ const logUserOut = async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .desktop-search-bar {
 	font-family: var(--font-family-interface);

@@ -207,7 +207,6 @@ watch(() => props.items.length, () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .virtual-scroll-container {
   height: 100%;

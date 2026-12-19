@@ -415,7 +415,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 /* Profile and User Item Styles */
 .profile-picture {

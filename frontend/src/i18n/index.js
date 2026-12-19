@@ -1,15 +1,20 @@
 import { createI18n } from 'vue-i18n';
-import de from './locales/de.json';
 import en from './locales/en.json';
-import es from './locales/es.json';
-import fr from './locales/fr.json';
-import hi from './locales/hi.json';
-import it from './locales/it.json';
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-import ptBR from './locales/pt-BR.json';
-import ru from './locales/ru.json';
-import zh from './locales/zh.json';
+
+const localeLoaders = {
+  de: () => import('./locales/de.json'),
+  es: () => import('./locales/es.json'),
+  fr: () => import('./locales/fr.json'),
+  hi: () => import('./locales/hi.json'),
+  it: () => import('./locales/it.json'),
+  ja: () => import('./locales/ja.json'),
+  ko: () => import('./locales/ko.json'),
+  'pt-BR': () => import('./locales/pt-BR.json'),
+  ru: () => import('./locales/ru.json'),
+  zh: () => import('./locales/zh.json'),
+};
+
+const loadedLocales = new Set(['en']);
 
 // Supported languages configuration
 export const SUPPORTED_LANGUAGES = {
@@ -47,31 +52,45 @@ try {
 
 const i18n = createI18n({
   legacy: false, // Use Composition API mode
-  locale: defaultLocale,
+  locale: 'en',
   fallbackLocale: 'en',
   messages: {
-    de,
-    en,
-    es,
-    fr,
-    hi,
-    it,
-    ja,
-    ko,
-    'pt-BR': ptBR,
-    ru,
-    zh
+    en
   },
   // Global injection for $t, $tc, etc.
   globalInjection: true
 });
 
+export async function ensureLocaleLoaded(locale) {
+  if (!VALID_LOCALES.includes(locale)) return false;
+  if (loadedLocales.has(locale)) return true;
+  const loader = localeLoaders[locale];
+  if (!loader) return false;
+  try {
+    const mod = await loader();
+    i18n.global.setLocaleMessage(locale, mod.default || mod);
+    loadedLocales.add(locale);
+    return true;
+  } catch (e) {
+    console.warn(`Failed to load locale '${locale}':`, e);
+    return false;
+  }
+}
+
+if (defaultLocale !== 'en') {
+  ensureLocaleLoaded(defaultLocale).then((loaded) => {
+    if (loaded) i18n.global.locale.value = defaultLocale;
+  });
+}
+
 export default i18n;
 
 // Helper function to change locale dynamically
 // Returns true if successful, false if locale is invalid
-export function setLocale(locale) {
+export async function setLocale(locale) {
   if (VALID_LOCALES.includes(locale)) {
+    const loaded = await ensureLocaleLoaded(locale);
+    if (!loaded) return false;
     i18n.global.locale.value = locale;
     // Save to localStorage for persistence across sessions
     try {
@@ -93,7 +112,7 @@ export function getLocale() {
 
 // Helper function to get available locales
 export function getAvailableLocales() {
-  return i18n.global.availableLocales;
+  return VALID_LOCALES;
 }
 
 // Translate function for non-component code (stores, libs, utils).

@@ -125,7 +125,6 @@ onMounted(resolveIcon);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .badge-child {
   font-size: 9px;

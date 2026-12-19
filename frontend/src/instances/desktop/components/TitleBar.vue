@@ -420,7 +420,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .loaderBar {
   position: absolute;

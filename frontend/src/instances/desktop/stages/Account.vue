@@ -403,7 +403,6 @@ onBeforeMount(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .compound-form-input{
   box-sizing: border-box;

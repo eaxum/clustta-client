@@ -357,7 +357,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .menu-divider{
 	height: 5px;

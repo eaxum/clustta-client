@@ -182,7 +182,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .checkpoint-list-container {
   width: 100%;

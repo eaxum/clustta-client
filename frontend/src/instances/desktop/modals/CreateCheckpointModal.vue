@@ -493,7 +493,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .attachment-area {
   display: flex;

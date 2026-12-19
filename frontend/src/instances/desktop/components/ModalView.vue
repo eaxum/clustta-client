@@ -7,109 +7,18 @@
 
 <script setup>
 // imports
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted } from 'vue';
 
-// components - browser
-import AddDependencyPresetModal from '@/instances/desktop/modals/AddDependencyPresetModal.vue';
-import AddProjectModal from '@/instances/desktop/modals/AddProjectModal.vue';
-import AddWebLinkModal from '@/instances/desktop/modals/AddWebLinkModal.vue';
-import AddWorkspaceModal from '@/instances/desktop/modals/AddWorkspaceModal.vue';
-import CloneProjectModal from '@/instances/desktop/modals/CloneProjectModal.vue';
-import ConfigAgentModal from '@/instances/desktop/modals/ConfigAgentModal.vue';
-import AgentApprovalModal from '@/instances/desktop/modals/AgentApprovalModal.vue';
-import ConsoleModal from '@/instances/desktop/modals/ConsoleModal.vue';
-import CreateAssetModal from '@/instances/desktop/modals/CreateAssetModal.vue';
-import DependencyGraphModal from '@/instances/desktop/modals/DependencyGraphModal.vue';
-import DependencyBuildPlanModal from '@/instances/desktop/modals/DependencyBuildPlanModal.vue';
-import EditCheckpointModal from '@/instances/desktop/modals/EditCheckpointModal.vue';
-import CreateCheckpointModal from '@/instances/desktop/modals/CreateCheckpointModal.vue';
-import CreateCollectionModal from '@/instances/desktop/modals/CreateCollectionModal.vue';
-import CreateMultipleCheckpointsModal from '@/instances/desktop/modals/CreateMultipleCheckpointsModal.vue';
-import EditAssetModal from '@/instances/desktop/modals/EditAssetModal.vue';
-import EditCollectionModal from '@/instances/desktop/modals/EditCollectionModal.vue';
-import EditProjectModal from '@/instances/desktop/modals/EditProjectModal.vue';
-import ExportModal from '@/instances/desktop/modals/ExportModal.vue';
-import ImportItemsModal from '@/instances/desktop/modals/ImportItemsModal.vue';
-import ProjectDetailsModal from '@/instances/desktop/modals/ProjectDetailsModal.vue';
-import SelectAppModal from '@/instances/desktop/modals/SelectAppModal.vue';
-import UploadProjectModal from '@/instances/desktop/modals/UploadProjectModal.vue';
 
-// components - general
-import AppInfoModal from '@/instances/desktop/modals/AppInfoModal.vue';
-import OpenSourceLicensesModal from '@/instances/desktop/modals/OpenSourceLicensesModal.vue';
-import ShareModal from '@/instances/desktop/modals/ShareModal.vue';
-import BackUpProjectModal from '@/instances/desktop/modals/BackUpProjectModal.vue';
-import ConfirmDangerousActionModal from '@/instances/desktop/modals/ConfirmDangerousActionModal.vue';
-import DirOnboardModal from '@/instances/desktop/modals/DirOnboardModal.vue';
-import DirectoryConfigModal from '@/instances/desktop/modals/DirectoryConfigModal.vue';
-import EulaModal from '@/instances/desktop/modals/EulaModal.vue';
-import IgnoreConfigModal from '@/instances/desktop/modals/IgnoreConfigModal.vue';
-import ImportProjectModal from '@/instances/desktop/modals/ImportProjectModal.vue';
-import LoginModal from '@/instances/desktop/modals/LoginModal.vue';
-import PopUpModal from '@/instances/desktop/modals/PopUpModal.vue';
-import SaveIgnorePresetModal from '@/instances/desktop/modals/SaveIgnorePresetModal.vue';
 
-// components - settings (project)
-import AddAssetTypeModal from '@/instances/desktop/settings/modals/AddAssetTypeModal.vue';
-import AddCollaboratorModal from '@/instances/desktop/settings/modals/AddCollaboratorModal.vue';
-import AddCollectionTypeModal from '@/instances/desktop/settings/modals/AddCollectionTypeModal.vue';
-import AddRoleModal from '@/instances/desktop/settings/modals/AddRoleModal.vue';
-import DuplicateRoleModal from '@/instances/desktop/settings/modals/DuplicateRoleModal.vue';
-import AddTagModal from '@/instances/desktop/settings/modals/AddTagModal.vue';
-import AddTemplateModal from '@/instances/desktop/settings/modals/AddTemplateModal.vue';
-import EditAssetTypeModal from '@/instances/desktop/settings/modals/EditAssetTypeModal.vue';
-import EditCollectionTypeModal from '@/instances/desktop/settings/modals/EditCollectionTypeModal.vue';
-import EditRoleModal from '@/instances/desktop/settings/modals/EditRoleModal.vue';
-import PreLaunchHookModal from '@/instances/desktop/settings/modals/PreLaunchHookModal.vue';
-import EditTagModal from '@/instances/desktop/settings/modals/EditTagModal.vue';
-import EditTemplateModal from '@/instances/desktop/settings/modals/EditTemplateModal.vue';
-import ManageCollaboratorModal from '@/instances/desktop/settings/modals/ManageCollaboratorModal.vue';
 
-// components - settings (user)
-import AddProjectTemplateModal from '@/instances/desktop/settings/modals/AddProjectTemplateModal.vue';
-import AddUserAssetTypeModal from '@/instances/desktop/settings/modals/AddUserAssetTypeModal.vue';
-import AddUserCollectionTypeModal from '@/instances/desktop/settings/modals/AddUserCollectionTypeModal.vue';
-import AddUserTemplateModal from '@/instances/desktop/settings/modals/AddUserTemplateModal.vue';
-import DuplicateProjectTemplateModal from '@/instances/desktop/settings/modals/DuplicateProjectTemplateModal.vue';
-import EditProjectTemplateModal from '@/instances/desktop/settings/modals/EditProjectTemplateModal.vue';
-import EditUserAssetTypeModal from '@/instances/desktop/settings/modals/EditUserAssetTypeModal.vue';
-import EditUserCollectionTypeModal from '@/instances/desktop/settings/modals/EditUserCollectionTypeModal.vue';
-import EditUserTemplateModal from '@/instances/desktop/settings/modals/EditUserTemplateModal.vue';
 
-// components - studio
-import ConfigClusttaCloudStudioModal from '@/instances/desktop/modals/ConfigClusttaCloudStudioModal.vue';
-import AuthenticationProviderModal from '@/instances/desktop/modals/AuthenticationProviderModal.vue';
-import UpdateStudioModal from '@/instances/desktop/modals/UpdateStudioModal.vue';
 
-// components - sync
-import SyncConflictModal from '@/instances/desktop/modals/SyncConflictModal.vue';
 
-// components - plans
-import ClusttaCloudModal from '@/instances/desktop/modals/ClusttaCloudModal.vue';
 
-// components - integrations
-import DirectoryMappingModal from '@/instances/desktop/modals/DirectoryMappingModal.vue';
-import IntegrationAuthModal from '@/instances/desktop/modals/IntegrationAuthModal.vue';
-import IntegrationLinkModal from '@/instances/desktop/modals/IntegrationLinkModal.vue';
-import IntegrationSyncModal from '@/instances/desktop/modals/IntegrationSyncModal.vue';
-import StudioIntegrationConfigModal from '@/instances/desktop/modals/StudioIntegrationConfigModal.vue';
-import NotificationChannelModal from '@/instances/desktop/modals/NotificationChannelModal.vue';
-import SquashModal from '@/instances/desktop/modals/SquashModal.vue';
-import AssetTypeMappingModal from '@/instances/desktop/modals/AssetTypeMappingModal.vue';
-import StatusMappingModal from '@/instances/desktop/modals/StatusMappingModal.vue';
 
-// components - diagnostics
-import SubmitDiagnosticsModal from '@/instances/desktop/modals/SubmitDiagnosticsModal.vue';
 
-// components - image viewer
-import ImageViewerModal from '@/instances/desktop/modals/ImageViewerModal.vue';
-import UserProfileModal from '@/instances/desktop/modals/UserProfileModal.vue';
-import DashboardWidgetModal from '@/instances/desktop/modals/DashboardWidgetModal.vue';
 
-// components - workflow
-import ComposeWorkflowModal from '@/instances/desktop/modals/ComposeWorkflowModal.vue';
-import ConfigWorkflowModal from '@/instances/desktop/modals/ConfigWorkflowModal.vue';
-import SelectWorkflowModal from '@/instances/desktop/modals/SelectWorkflowModal.vue';
 
 // stores
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -129,106 +38,106 @@ const props = defineProps({
 // modal components mapping
 const modalComponents = {
   // browser
-  addDependencyPresetModal: AddDependencyPresetModal,
-  addProjectModal: AddProjectModal,
-  addWebLinkModal: AddWebLinkModal,
-  addWorkspaceModal: AddWorkspaceModal,
-  cloneProjectModal: CloneProjectModal,
-  configAgentModal: ConfigAgentModal,
-  agentApprovalModal: AgentApprovalModal,
-  consoleModal: ConsoleModal,
-  createAssetModal: CreateAssetModal,
-  dependencyGraphModal: DependencyGraphModal,
-  dependencyBuildPlanModal: DependencyBuildPlanModal,
-  createCheckpointModal: CreateCheckpointModal,
-  editCheckpointModal: EditCheckpointModal,
-  createCollectionModal: CreateCollectionModal,
-  createMultipleCheckpointsModal: CreateMultipleCheckpointsModal,
-  editAssetModal: EditAssetModal,
-  editCollectionModal: EditCollectionModal,
-  editProjectModal: EditProjectModal,
-  exportModal: ExportModal,
-  importItemsModal: ImportItemsModal,
-  projectDetailsModal: ProjectDetailsModal,
-  selectAppModal: SelectAppModal,
-  uploadProjectModal: UploadProjectModal,
+  addDependencyPresetModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AddDependencyPresetModal.vue')),
+  addProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AddProjectModal.vue')),
+  addWebLinkModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AddWebLinkModal.vue')),
+  addWorkspaceModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AddWorkspaceModal.vue')),
+  cloneProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/CloneProjectModal.vue')),
+  configAgentModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ConfigAgentModal.vue')),
+  agentApprovalModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AgentApprovalModal.vue')),
+  consoleModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ConsoleModal.vue')),
+  createAssetModal: defineAsyncComponent(() => import('@/instances/desktop/modals/CreateAssetModal.vue')),
+  dependencyGraphModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DependencyGraphModal.vue')),
+  dependencyBuildPlanModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DependencyBuildPlanModal.vue')),
+  createCheckpointModal: defineAsyncComponent(() => import('@/instances/desktop/modals/CreateCheckpointModal.vue')),
+  editCheckpointModal: defineAsyncComponent(() => import('@/instances/desktop/modals/EditCheckpointModal.vue')),
+  createCollectionModal: defineAsyncComponent(() => import('@/instances/desktop/modals/CreateCollectionModal.vue')),
+  createMultipleCheckpointsModal: defineAsyncComponent(() => import('@/instances/desktop/modals/CreateMultipleCheckpointsModal.vue')),
+  editAssetModal: defineAsyncComponent(() => import('@/instances/desktop/modals/EditAssetModal.vue')),
+  editCollectionModal: defineAsyncComponent(() => import('@/instances/desktop/modals/EditCollectionModal.vue')),
+  editProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/EditProjectModal.vue')),
+  exportModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ExportModal.vue')),
+  importItemsModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ImportItemsModal.vue')),
+  projectDetailsModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ProjectDetailsModal.vue')),
+  selectAppModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SelectAppModal.vue')),
+  uploadProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/UploadProjectModal.vue')),
 
   // general
-  appInfoModal: AppInfoModal,
-  openSourceLicensesModal: OpenSourceLicensesModal,
-  shareModal: ShareModal,
-  backUpProjectModal: BackUpProjectModal,
-  confirmDangerousActionModal: ConfirmDangerousActionModal,
-  dirOnboardModal: DirOnboardModal,
-  directoryConfigModal: DirectoryConfigModal,
-  eulaModal: EulaModal,
-  ignoreConfigModal: IgnoreConfigModal,
-  importProjectModal: ImportProjectModal,
-  loginModal: LoginModal,
-  popUpModal: PopUpModal,
-  saveIgnorePresetModal: SaveIgnorePresetModal,
+  appInfoModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AppInfoModal.vue')),
+  openSourceLicensesModal: defineAsyncComponent(() => import('@/instances/desktop/modals/OpenSourceLicensesModal.vue')),
+  shareModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ShareModal.vue')),
+  backUpProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/BackUpProjectModal.vue')),
+  confirmDangerousActionModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ConfirmDangerousActionModal.vue')),
+  dirOnboardModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DirOnboardModal.vue')),
+  directoryConfigModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DirectoryConfigModal.vue')),
+  eulaModal: defineAsyncComponent(() => import('@/instances/desktop/modals/EulaModal.vue')),
+  ignoreConfigModal: defineAsyncComponent(() => import('@/instances/desktop/modals/IgnoreConfigModal.vue')),
+  importProjectModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ImportProjectModal.vue')),
+  loginModal: defineAsyncComponent(() => import('@/instances/desktop/modals/LoginModal.vue')),
+  popUpModal: defineAsyncComponent(() => import('@/instances/desktop/modals/PopUpModal.vue')),
+  saveIgnorePresetModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SaveIgnorePresetModal.vue')),
 
   // settings (project)
-  addAssetTypeModal: AddAssetTypeModal,
-  addCollaboratorModal: AddCollaboratorModal,
-  addCollectionTypeModal: AddCollectionTypeModal,
-  addRoleModal: AddRoleModal,
-  addTagModal: AddTagModal,
-  addTemplateModal: AddTemplateModal,
-  editAssetTypeModal: EditAssetTypeModal,
-  editCollectionTypeModal: EditCollectionTypeModal,
-  duplicateRoleModal: DuplicateRoleModal,
-  editRoleModal: EditRoleModal,
-  preLaunchHookModal: PreLaunchHookModal,
-  editTagModal: EditTagModal,
-  editTemplateModal: EditTemplateModal,
-  manageCollaboratorModal: ManageCollaboratorModal,
+  addAssetTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddAssetTypeModal.vue')),
+  addCollaboratorModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddCollaboratorModal.vue')),
+  addCollectionTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddCollectionTypeModal.vue')),
+  addRoleModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddRoleModal.vue')),
+  addTagModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddTagModal.vue')),
+  addTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddTemplateModal.vue')),
+  editAssetTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditAssetTypeModal.vue')),
+  editCollectionTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditCollectionTypeModal.vue')),
+  duplicateRoleModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/DuplicateRoleModal.vue')),
+  editRoleModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditRoleModal.vue')),
+  preLaunchHookModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/PreLaunchHookModal.vue')),
+  editTagModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditTagModal.vue')),
+  editTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditTemplateModal.vue')),
+  manageCollaboratorModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/ManageCollaboratorModal.vue')),
 
   // settings (user)
-  addProjectTemplateModal: AddProjectTemplateModal,
-  addUserAssetTypeModal: AddUserAssetTypeModal,
-  addUserCollectionTypeModal: AddUserCollectionTypeModal,
-  addUserTemplateModal: AddUserTemplateModal,
-  duplicateProjectTemplateModal: DuplicateProjectTemplateModal,
-  editProjectTemplateModal: EditProjectTemplateModal,
-  editUserAssetTypeModal: EditUserAssetTypeModal,
-  editUserCollectionTypeModal: EditUserCollectionTypeModal,
-  editUserTemplateModal: EditUserTemplateModal,
+  addProjectTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddProjectTemplateModal.vue')),
+  addUserAssetTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddUserAssetTypeModal.vue')),
+  addUserCollectionTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddUserCollectionTypeModal.vue')),
+  addUserTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/AddUserTemplateModal.vue')),
+  duplicateProjectTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/DuplicateProjectTemplateModal.vue')),
+  editProjectTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditProjectTemplateModal.vue')),
+  editUserAssetTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditUserAssetTypeModal.vue')),
+  editUserCollectionTypeModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditUserCollectionTypeModal.vue')),
+  editUserTemplateModal: defineAsyncComponent(() => import('@/instances/desktop/settings/modals/EditUserTemplateModal.vue')),
 
   // studio
-  configClusttaCloudStudioModal: ConfigClusttaCloudStudioModal,
-  authenticationProviderModal: AuthenticationProviderModal,
-  updateStudioModal: UpdateStudioModal,
+  configClusttaCloudStudioModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ConfigClusttaCloudStudioModal.vue')),
+  authenticationProviderModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AuthenticationProviderModal.vue')),
+  updateStudioModal: defineAsyncComponent(() => import('@/instances/desktop/modals/UpdateStudioModal.vue')),
 
   // sync
-  syncConflictModal: SyncConflictModal,
+  syncConflictModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SyncConflictModal.vue')),
 
   // plans
-  clusttaCloudModal: ClusttaCloudModal,
+  clusttaCloudModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ClusttaCloudModal.vue')),
 
   // integrations
-  directoryMappingModal: DirectoryMappingModal,
-  integrationAuthModal: IntegrationAuthModal,
-  integrationLinkModal: IntegrationLinkModal,
-  integrationSyncModal: IntegrationSyncModal,
-  studioIntegrationConfigModal: StudioIntegrationConfigModal,
-  notificationChannelModal: NotificationChannelModal,
-  squashModal: SquashModal,
-  assetTypeMappingModal: AssetTypeMappingModal,
-  statusMappingModal: StatusMappingModal,
+  directoryMappingModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DirectoryMappingModal.vue')),
+  integrationAuthModal: defineAsyncComponent(() => import('@/instances/desktop/modals/IntegrationAuthModal.vue')),
+  integrationLinkModal: defineAsyncComponent(() => import('@/instances/desktop/modals/IntegrationLinkModal.vue')),
+  integrationSyncModal: defineAsyncComponent(() => import('@/instances/desktop/modals/IntegrationSyncModal.vue')),
+  studioIntegrationConfigModal: defineAsyncComponent(() => import('@/instances/desktop/modals/StudioIntegrationConfigModal.vue')),
+  notificationChannelModal: defineAsyncComponent(() => import('@/instances/desktop/modals/NotificationChannelModal.vue')),
+  squashModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SquashModal.vue')),
+  assetTypeMappingModal: defineAsyncComponent(() => import('@/instances/desktop/modals/AssetTypeMappingModal.vue')),
+  statusMappingModal: defineAsyncComponent(() => import('@/instances/desktop/modals/StatusMappingModal.vue')),
 
   // diagnostics
-  submitDiagnosticsModal: SubmitDiagnosticsModal,
+  submitDiagnosticsModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SubmitDiagnosticsModal.vue')),
 
   // image viewer
-  imageViewerModal: ImageViewerModal,
-  userProfileModal: UserProfileModal,
-  dashboardWidgetModal: DashboardWidgetModal,
+  imageViewerModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ImageViewerModal.vue')),
+  userProfileModal: defineAsyncComponent(() => import('@/instances/desktop/modals/UserProfileModal.vue')),
+  dashboardWidgetModal: defineAsyncComponent(() => import('@/instances/desktop/modals/DashboardWidgetModal.vue')),
 
   // workflow
-  composeWorkflowModal: ComposeWorkflowModal,
-  configWorkflowModal: ConfigWorkflowModal,
-  selectWorkflowModal: SelectWorkflowModal,
+  composeWorkflowModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ComposeWorkflowModal.vue')),
+  configWorkflowModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ConfigWorkflowModal.vue')),
+  selectWorkflowModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SelectWorkflowModal.vue')),
 };
 
 // computed
@@ -287,7 +196,6 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .modal-mask {
   position: absolute;

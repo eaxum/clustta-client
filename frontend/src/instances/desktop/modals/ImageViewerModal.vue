@@ -91,7 +91,6 @@ watch(
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .image-viewer-modal-container {
   padding: 0 .5rem;

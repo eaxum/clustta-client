@@ -119,7 +119,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-container {
   gap: .5rem;

@@ -149,7 +149,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .category-item {
   color: white;

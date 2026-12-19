@@ -282,7 +282,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .activity-toggle {
   display: flex;

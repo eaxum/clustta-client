@@ -48,6 +48,5 @@ onMounted(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 </style>
 

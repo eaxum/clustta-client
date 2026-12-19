@@ -547,6 +547,16 @@ export function GetStarredItems() {
 }
 
 /**
+ * GetStartupPreferences retrieves local UI preferences in a single SQLite read.
+ * @returns {$CancellablePromise<settings$0.StartupPreferences>}
+ */
+export function GetStartupPreferences() {
+    return $Call.ByID(2986313779).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType21($result);
+    }));
+}
+
+/**
  * GetStartupView retrieves the preferred startup view ("dashboard" or "recent_studio").
  * @returns {$CancellablePromise<string>}
  */
@@ -1156,3 +1166,4 @@ const $$createType17 = $Create.Array($Create.Any);
 const $$createType18 = repository$0.ProjectScriptSettings.createFrom;
 const $$createType19 = settings$0.RecentProjectEntry.createFrom;
 const $$createType20 = $Create.Array($$createType19);
+const $$createType21 = settings$0.StartupPreferences.createFrom;

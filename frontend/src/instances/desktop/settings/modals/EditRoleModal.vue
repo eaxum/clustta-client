@@ -171,7 +171,6 @@ const updateRole = async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 
 

@@ -109,7 +109,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pop-up-actions {
   justify-content: space-between;

@@ -9,18 +9,11 @@ import {
   SettingsService,
 } from "@/services";
 
-let defaultIconScheme = "solid";
-await SettingsService.GetIconScheme()
-  .then((response) => {
-    defaultIconScheme = response;
-  })
-  .catch((error) => console.log(error));
-
 export const useIconStore = defineStore("icons", {
   state: () => ({
     icons: {},
     appsWithIcons: [],
-    selectedIconType: defaultIconScheme,
+    selectedIconType: "solid",
     iconTypes: [
       "solid",
       // 'monochrome',
@@ -29,6 +22,11 @@ export const useIconStore = defineStore("icons", {
   }),
   getters: {},
   actions: {
+    applyStartupPreferences(prefs) {
+      if (prefs?.icon_scheme) {
+        this.selectedIconType = prefs.icon_scheme;
+      }
+    },
     async fetchAppIcons() {
       const templateStore = useTemplateStore();
       const iconDirectory = "/file-icons/";

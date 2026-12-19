@@ -165,7 +165,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .filter-bar-root {
 	display: flex;

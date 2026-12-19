@@ -25,6 +25,7 @@ const isValidInterfaceFont = (font) => INTERFACE_FONTS.includes(font);
 export const useSettingsStore = defineStore("settings", {
   state: () => ({
     bridgeEnabled: false,
+    startupPreferencesLoaded: false,
     startupView: DEFAULT_STARTUP_VIEW,
     interfaceFont: DEFAULT_INTERFACE_FONT,
     interfaceTextSize: DEFAULT_INTERFACE_TEXT_SIZE,
@@ -153,6 +154,28 @@ export const useSettingsStore = defineStore("settings", {
         console.log(error);
       }
     },
+    applyStartupPreferences(prefs) {
+      if (!prefs) return;
+      this.startupView = VALID_STARTUP_VIEWS.includes(prefs.startup_view)
+        ? prefs.startup_view
+        : DEFAULT_STARTUP_VIEW;
+      this.interfaceFont = isValidInterfaceFont(prefs.interface_font)
+        ? prefs.interface_font
+        : DEFAULT_INTERFACE_FONT;
+      this.interfaceTextSize = isValidInterfaceTextSize(prefs.interface_text_size)
+        ? prefs.interface_text_size
+        : DEFAULT_INTERFACE_TEXT_SIZE;
+      this.motionPreference = prefs.motion_preference || 'system';
+      if (typeof prefs.show_type_icons === 'boolean') this.showTypeIcons = prefs.show_type_icons;
+      if (typeof prefs.show_file_type_icons === 'boolean') this.showFileTypeIcons = prefs.show_file_type_icons;
+      if (typeof prefs.overwrite_dropped_files === 'boolean') this.overwriteDroppedFiles = prefs.overwrite_dropped_files;
+      if (typeof prefs.open_text_files_in_clustta === 'boolean') this.openTextFilesInClustta = prefs.open_text_files_in_clustta;
+      this.applyMotionPreference();
+      this.applyInterfaceTextSize();
+      this.applyInterfaceFont();
+      this.startupPreferencesLoaded = true;
+    },
+
     // Loads the bridge enabled state from user settings.
     async initializeBridge() {
       try {

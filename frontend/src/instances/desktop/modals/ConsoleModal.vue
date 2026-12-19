@@ -42,7 +42,6 @@ const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .console-modal-container {
   /* width: 80vw;

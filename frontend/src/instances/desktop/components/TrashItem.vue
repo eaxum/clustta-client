@@ -119,7 +119,6 @@ onMounted(resolveIcon);
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .chevron-expanded {
   transform: rotate(90deg);

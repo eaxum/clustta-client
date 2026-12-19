@@ -15,7 +15,6 @@ import UserProfile from '@/instances/desktop/stages/UserProfile.vue';
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .profile-page-root {
   width: 100%;

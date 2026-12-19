@@ -153,7 +153,6 @@ const prepAssignAsset = (event) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .collection-item-wrapper {
   display: flex;

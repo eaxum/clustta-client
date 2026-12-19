@@ -551,7 +551,6 @@ onMounted(async () => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .additional-actions {
   display: flex;

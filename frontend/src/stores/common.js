@@ -13,20 +13,6 @@ const VIEW_MODE_LIST = 'list';
 const VALID_VIEW_MODES = new Set([VIEW_MODE_LIST, VIEW_MODE_GRID, VIEW_MODE_KANBAN, VIEW_MODE_COLUMNS]);
 const GRID_MIN_WIDTH = 240;
 
-let defaultViewMode = VIEW_MODE_LIST;
-await SettingsService.GetDefaultViewMode()
-  .then((response) => {
-    defaultViewMode = response;
-  })
-  .catch((error) => console.log(error));
-
-let defaultShowUntracked = true;
-await SettingsService.GetUntrackedVisibility()
-  .then((response) => {
-    defaultShowUntracked = response;
-  })
-  .catch((error) => console.log(error));
-
 export const useCommonStore = defineStore("common", {
   state: () => ({
     activeFilters: [],
@@ -39,7 +25,7 @@ export const useCommonStore = defineStore("common", {
     showFullPath: false,
     hideExtensions: true,
     showThumbs: true,
-    showUntracked: defaultShowUntracked,
+    showUntracked: true,
     showCollections: true,
     showAssets: true,
     onlyAssets: false,
@@ -52,8 +38,8 @@ export const useCommonStore = defineStore("common", {
     showDependencies: true,
     useDeep: false,
     navigatorMode: false,
-    viewMode: defaultViewMode,
-    defaultViewMode,
+    viewMode: VIEW_MODE_LIST,
+    defaultViewMode: VIEW_MODE_LIST,
     previousViewMode: null,
     sortBy: 'name',
     sortOrder: 'asc',
@@ -141,6 +127,26 @@ export const useCommonStore = defineStore("common", {
     },
   },
   actions: {
+    applyStartupPreferences(prefs) {
+      if (!prefs) return;
+      if (VALID_VIEW_MODES.has(prefs.default_view_mode)) {
+        this.defaultViewMode = prefs.default_view_mode;
+        this.viewMode = prefs.default_view_mode;
+      }
+      if (typeof prefs.show_untracked === 'boolean') {
+        this.showUntracked = prefs.show_untracked;
+      }
+    },
+    async initializePreferences() {
+      const [modeResult, untrackedResult] = await Promise.allSettled([
+        SettingsService.GetDefaultViewMode(),
+        SettingsService.GetUntrackedVisibility(),
+      ]);
+      this.applyStartupPreferences({
+        default_view_mode: modeResult.status === 'fulfilled' ? modeResult.value : undefined,
+        show_untracked: untrackedResult.status === 'fulfilled' ? untrackedResult.value : undefined,
+      });
+    },
     setActiveWorkspace(workspace) {
       this.activeWorkspace = workspace.name;
       this.assetFilters = cloneFilterList(workspace.filters.assetFilters);

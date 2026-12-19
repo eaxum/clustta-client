@@ -111,7 +111,6 @@ const setIcon = (icon) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .input-short {
   flex: 1;

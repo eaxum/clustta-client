@@ -200,7 +200,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-container {
   width: 500px;

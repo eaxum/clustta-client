@@ -298,7 +298,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .settings-component-root {
   display: block;

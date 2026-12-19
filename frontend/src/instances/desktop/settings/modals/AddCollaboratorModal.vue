@@ -424,7 +424,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .horizontal-flex {
   padding: 0 .4rem;

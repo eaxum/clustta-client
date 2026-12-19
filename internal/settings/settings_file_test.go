@@ -250,3 +250,52 @@ func TestUserSettingsKeyringMigrationRetry(t *testing.T) {
 		t.Fatal("migration modified legacy JSON")
 	}
 }
+
+func TestGetStartupPreferencesDefaultsAndPersistedValues(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("APPDATA", root)
+	t.Setenv("XDG_CONFIG_HOME", root)
+	t.Setenv("HOME", root)
+	keyring.MockInit()
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
+	t.Cleanup(ResetUserSettings)
+
+	if err := auth_service.AddAccountToken(auth_service.NewOfflineAccountToken()); err != nil {
+		t.Fatal(err)
+	}
+	defaults, err := GetStartupPreferences()
+	if err != nil {
+		t.Fatalf("GetStartupPreferences defaults failed: %v", err)
+	}
+	if defaults.Theme != "dark" || defaults.IconScheme != "solid" || defaults.StartupView != StartupViewDashboard || !defaults.ShowUntracked {
+		t.Fatalf("unexpected defaults: %#v", defaults)
+	}
+
+	if err := SetTheme("light"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetLastStudio("MyStudio"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetStartupView(StartupViewRecentStudio); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetShowTypeIcons(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetProjectDirectory(root); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := GetStartupPreferences()
+	if err != nil {
+		t.Fatalf("GetStartupPreferences persisted failed: %v", err)
+	}
+	if got.Theme != "light" || got.LastStudio != "MyStudio" || got.StartupView != StartupViewRecentStudio || got.ShowTypeIcons || got.ProjectDirectory != root {
+		t.Fatalf("unexpected persisted preferences: %#v", got)
+	}
+}

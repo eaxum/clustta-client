@@ -537,14 +537,16 @@ function startCheckSycnTokenInterval() {
 
 onMounted(async () => {
     await platformStore.initialize();
-    await settingsStore.initializeStartupView();
-    await settingsStore.initializeInterfaceFont();
-    await settingsStore.initializeInterfaceTextSize();
-    await settingsStore.initializeMotionPreference();
-    await settingsStore.initializeShowTypeIcons();
-    await settingsStore.initializeShowFileTypeIcons();
-    await settingsStore.initializeOverwriteDroppedFiles();
-    await settingsStore.initializeOpenTextFilesInClustta();
+    if (!settingsStore.startupPreferencesLoaded) {
+        await settingsStore.initializeStartupView();
+        await settingsStore.initializeInterfaceFont();
+        await settingsStore.initializeInterfaceTextSize();
+        await settingsStore.initializeMotionPreference();
+        await settingsStore.initializeShowTypeIcons();
+        await settingsStore.initializeShowFileTypeIcons();
+        await settingsStore.initializeOverwriteDroppedFiles();
+        await settingsStore.initializeOpenTextFilesInClustta();
+    }
     if (!platformStore.isWeb) {
         startCheckSycnTokenInterval();
         startConnectivityCheckInterval();

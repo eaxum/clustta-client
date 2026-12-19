@@ -381,7 +381,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .project-item-actions {
   display: flex;

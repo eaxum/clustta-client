@@ -207,7 +207,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 @import "@/assets/modals.css";
 
 .general-container {

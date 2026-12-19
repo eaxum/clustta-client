@@ -117,7 +117,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .tag-form-container {
   display: flex;

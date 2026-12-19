@@ -852,7 +852,6 @@ const validateStudioUrl = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .studio-setup-root {
   display: flex;

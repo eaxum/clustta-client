@@ -423,6 +423,129 @@ func SetCurrentVersion(versionNumber string) error {
 	})
 }
 
+// StartupPreferences bundles local UI preferences read during desktop startup.
+type StartupPreferences struct {
+	DefaultViewMode        string `json:"default_view_mode"`
+	ShowUntracked          bool   `json:"show_untracked"`
+	IconScheme             string `json:"icon_scheme"`
+	ProjectGridView        bool   `json:"project_grid_view"`
+	ShowUntrackedProjects  bool   `json:"show_untracked_projects"`
+	LastStudio             string `json:"last_studio"`
+	Theme                  string `json:"theme"`
+	ThemeTint              string `json:"theme_tint"`
+	StartupView            string `json:"startup_view"`
+	InterfaceFont          string `json:"interface_font"`
+	InterfaceTextSize      int    `json:"interface_text_size"`
+	MotionPreference       string `json:"motion_preference"`
+	ShowTypeIcons          bool   `json:"show_type_icons"`
+	ShowFileTypeIcons      bool   `json:"show_file_type_icons"`
+	OverwriteDroppedFiles  bool   `json:"overwrite_dropped_files"`
+	OpenTextFilesInClustta bool   `json:"open_text_files_in_clustta"`
+	ProjectDirectory       string `json:"project_directory"`
+}
+
+// GetStartupPreferences reads startup UI preferences in a single SQLite query.
+func GetStartupPreferences() (StartupPreferences, error) {
+	defaults := StartupPreferences{
+		DefaultViewMode:       viewModeList,
+		ShowUntracked:         true,
+		IconScheme:            "solid",
+		ProjectGridView:       true,
+		ShowUntrackedProjects: true,
+		Theme:                 "dark",
+		ThemeTint:             "neutral",
+		StartupView:           StartupViewDashboard,
+		InterfaceFont:         defaultInterfaceFont,
+		InterfaceTextSize:     defaultInterfaceTextSize,
+		MotionPreference:      motionPreferenceSystem,
+		ShowTypeIcons:         true,
+		ShowFileTypeIcons:     true,
+	}
+	settings, err := loadUserSettings(
+		keyDefaultViewMode,
+		keyUntrackedVisibility,
+		keyIconScheme,
+		keyProjectGridView,
+		keyShowUntrackedProjects,
+		keyLastStudio,
+		keyTheme,
+		keyThemeTint,
+		keyStartupView,
+		keyInterfaceFont,
+		keyInterfaceTextSize,
+		keyMotionPreference,
+		keyShowTypeIcons,
+		keyShowFileTypeIcons,
+		keyOverwriteDroppedFiles,
+		keyOpenTextFilesInClustta,
+		keyProjectsDir,
+		keyProjectsDirBookmark,
+	)
+	if err != nil {
+		return defaults, err
+	}
+	prefs := defaults
+	if settings.DefaultViewMode != "" {
+		prefs.DefaultViewMode = settings.DefaultViewMode
+	}
+	if settings.UntrackedVisibility != nil {
+		prefs.ShowUntracked = *settings.UntrackedVisibility
+	}
+	if settings.IconScheme != "" {
+		prefs.IconScheme = settings.IconScheme
+	}
+	prefs.ProjectGridView = settings.ProjectGridView
+	prefs.ShowUntrackedProjects = settings.ShowUntrackedProjects
+	prefs.LastStudio = settings.LastStudio
+	if settings.Theme != "" {
+		prefs.Theme = settings.Theme
+	}
+	if settings.ThemeTint != "" {
+		prefs.ThemeTint = settings.ThemeTint
+	}
+	if settings.StartupView == StartupViewRecentStudio {
+		prefs.StartupView = StartupViewRecentStudio
+	}
+	if isValidInterfaceFont(settings.InterfaceFont) {
+		prefs.InterfaceFont = settings.InterfaceFont
+	}
+	if isValidInterfaceTextSize(settings.InterfaceTextSize) {
+		prefs.InterfaceTextSize = settings.InterfaceTextSize
+	}
+	if isValidMotionPreference(settings.MotionPreference) {
+		prefs.MotionPreference = settings.MotionPreference
+	}
+	if settings.ShowTypeIcons != nil {
+		prefs.ShowTypeIcons = *settings.ShowTypeIcons
+	}
+	if settings.ShowFileTypeIcons != nil {
+		prefs.ShowFileTypeIcons = *settings.ShowFileTypeIcons
+	}
+	if settings.OverwriteDroppedFiles != nil {
+		prefs.OverwriteDroppedFiles = *settings.OverwriteDroppedFiles
+	}
+	if settings.OpenTextFilesInClustta != nil {
+		prefs.OpenTextFilesInClustta = *settings.OpenTextFilesInClustta
+	}
+	prefs.ProjectDirectory = resolveProjectDirectorySetting(settings)
+	return prefs, nil
+}
+
+func resolveProjectDirectorySetting(settings Settings) string {
+	if runtime.GOOS == "darwin" {
+		if len(settings.ProjectsDirBookmark) > 0 && !IsBookmarkStale(settings.ProjectsDirBookmark) {
+			resolvedPath, err := ResolveBookmark(settings.ProjectsDirBookmark)
+			if err == nil {
+				if _, err := os.Stat(resolvedPath); err == nil {
+					return resolvedPath
+				}
+			}
+			log.Printf("Failed to resolve projects directory bookmark, falling back to stored path: %v", err)
+		}
+	}
+	return settings.ProjectsDir
+}
+
 func GetLastStudio() (string, error) {
 	settings, err := loadUserSettings(keyLastStudio)
 	if err != nil {

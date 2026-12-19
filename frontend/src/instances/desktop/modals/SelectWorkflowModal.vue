@@ -115,7 +115,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pop-up-actions {
   justify-content: center;

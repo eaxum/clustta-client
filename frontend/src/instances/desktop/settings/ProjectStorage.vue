@@ -312,7 +312,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .settings-component-root { width: 100%; height: 100%; overflow: hidden; display: flex; }
 .settings-component-container { display: flex; flex-direction: column; width: 96%; height: 100%; margin: auto; padding: 1rem; gap: .5rem; box-sizing: border-box; overflow: hidden; color: var(--text); border-radius: var(--gigantic-radius); background: var(--surface-1); }

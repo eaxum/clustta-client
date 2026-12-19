@@ -22,7 +22,6 @@ defineProps({
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .centered {
 	justify-content: space-around;

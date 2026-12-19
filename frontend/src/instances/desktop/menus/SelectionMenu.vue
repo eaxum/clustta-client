@@ -698,7 +698,6 @@ const unassignCollections = async () => {
 
 <style scoped>
 
-@import "@/assets/desktop.css";
 @import "@/assets/menu.css";
 
 .pane-parameter-detail {

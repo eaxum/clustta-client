@@ -228,7 +228,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .is-active {
     transform: rotate(180deg);

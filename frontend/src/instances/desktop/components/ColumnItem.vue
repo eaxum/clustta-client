@@ -206,7 +206,6 @@ watch(() => props.editing, (editing) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .column-item {
   display: flex;

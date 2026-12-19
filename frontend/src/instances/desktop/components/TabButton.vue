@@ -39,7 +39,6 @@ const props = defineProps({
 </script>
   
 <style scoped>
-  @import "@/assets/desktop.css";
 
 .action-button{
   overflow: hidden;

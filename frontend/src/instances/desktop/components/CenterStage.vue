@@ -30,15 +30,16 @@ const settingsStore = useSettingsStore();
 const stageContainer = ref(null);
 
 // components
-import Browser from '@/instances/desktop/stages/Browser.vue'
 import Projects from '@/instances/desktop/stages/Projects.vue'
 import Dashboard from '@/instances/desktop/stages/Dashboard.vue'
-import TrashList from '@/instances/desktop/stages/TrashList.vue'
-import UserProfile from '@/instances/desktop/stages/UserProfile.vue'
-import Settings from '@/instances/desktop/stages/Settings.vue'
-import ProjectSettings from '@/instances/desktop/stages/ProjectSettings.vue'
-import StudioSettings from '@/instances/desktop/stages/StudioSettings.vue'
 import ContextMenu from '@/instances/desktop/menus/ContextMenu.vue'
+
+const Browser = defineAsyncComponent(() => import('@/instances/desktop/stages/Browser.vue'));
+const TrashList = defineAsyncComponent(() => import('@/instances/desktop/stages/TrashList.vue'));
+const UserProfile = defineAsyncComponent(() => import('@/instances/desktop/stages/UserProfile.vue'));
+const Settings = defineAsyncComponent(() => import('@/instances/desktop/stages/Settings.vue'));
+const ProjectSettings = defineAsyncComponent(() => import('@/instances/desktop/stages/ProjectSettings.vue'));
+const StudioSettings = defineAsyncComponent(() => import('@/instances/desktop/stages/StudioSettings.vue'));
 
 const CodeEditorStage = import.meta.env.VITE_PLATFORM !== 'web'
 	? defineAsyncComponent(() => import('@/instances/desktop/stages/CodeEditorStage.vue'))
@@ -85,7 +86,9 @@ onMounted(async () => {
 		stage.setStageVisibility('dashboard', true);
 		return;
 	}
-	await settingsStore.initializeStartupView();
+	if (!settingsStore.startupPreferencesLoaded) {
+		await settingsStore.initializeStartupView();
+	}
 	const initialStage = settingsStore.startupView === 'recent_studio' ? 'projects' : 'dashboard';
 	stage.setStageVisibility(initialStage, true);
 });
@@ -94,7 +97,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .center-stage {
 	padding: .4rem;

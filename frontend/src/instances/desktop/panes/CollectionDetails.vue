@@ -437,7 +437,6 @@ onBeforeUnmount(() => {
 
 </script>
 <style scoped>
-@import "@/assets/desktop.css";
 
 .pane-parameter-section {
   overflow: hidden;

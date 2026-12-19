@@ -129,7 +129,6 @@ const openColumnsMenu = (event) => menu.showContextMenu(event, 'exportColumnsMen
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .modal-container {
   max-height: 80vh;

@@ -155,7 +155,6 @@ onBeforeUnmount(async () => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .operation-mask {
   position: absolute;

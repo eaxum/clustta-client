@@ -887,7 +887,6 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .asset-thumb-preview {
   position: relative;

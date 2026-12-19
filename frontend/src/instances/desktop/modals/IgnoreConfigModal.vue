@@ -162,7 +162,6 @@ watchEffect(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .config-group {
   display: flex;

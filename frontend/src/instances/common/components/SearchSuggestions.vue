@@ -501,7 +501,6 @@ const chipChange = () => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .invisible-mask {
   position: absolute;

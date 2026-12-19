@@ -215,7 +215,6 @@ const toggleField = (key) => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .general-container{
   min-width: 500px;

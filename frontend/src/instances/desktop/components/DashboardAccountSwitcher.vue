@@ -263,7 +263,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .dashboard-account-switcher {
   width: 100%;

@@ -739,7 +739,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "@/assets/desktop.css";
 
 .modified-items {
   display: flex;

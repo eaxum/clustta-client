@@ -64,6 +64,24 @@ export const useThemeStore = defineStore('theme', {
       }
     },
 
+    applyStartupPreferences(prefs) {
+      const storedTheme = prefs?.theme || '';
+      const storedTint = prefs?.theme_tint || '';
+      if (storedTheme || storedTint) {
+        this.theme = migrateLegacyTheme(storedTheme, storedTint);
+      }
+      try {
+        const storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY);
+        if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
+          this.cornerStyle = storedCorner;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      this.apply();
+      this.initialized = true;
+    },
+
     async initialize() {
       if (this.initialized) return;
 
