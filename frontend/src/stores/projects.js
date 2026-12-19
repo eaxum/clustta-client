@@ -554,7 +554,7 @@ export const useProjectStore = defineStore("projects", {
         if (this.lastSelectedProjectId === removed.id) this.lastSelectedProjectId = "";
       }
     },
-    async loadProjects(seq = this.switchSeq) {
+    async loadProjects(seq = this.switchSeq, { awaitRefresh = true } = {}) {
       const notificationStore = useNotificationStore();
       const loadSequence = ++studioLoadSequence;
       if (pendingStudioRefresh?.cancel) {
@@ -601,70 +601,78 @@ export const useProjectStore = defineStore("projects", {
         }
       }
 
-      try {
-        await this.resolveStudioUrl(studio);
-      } catch {
-        studioUrlCache.delete(studioKey);
-        if (isCurrent()) {
-          this.studioUrl = studio.url;
-          this.studioUrlKey = studioKey;
+      const refreshPromise = (async () => {
+        try {
+          await this.resolveStudioUrl(studio);
+        } catch {
+          studioUrlCache.delete(studioKey);
+          if (isCurrent()) {
+            this.studioUrl = studio.url;
+            this.studioUrlKey = studioKey;
+          }
         }
-      }
-      if (!isCurrent()) return;
-
-      const studioUrl = this.studioUrl;
-
-      this.ensureStudioCapabilities(studio).catch((error) => {
-        console.warn("Unable to negotiate studio API capabilities:", error);
-      });
-
-      // Update studio reachability after URL resolution
-      import('./studio').then(({ useStudioStore }) => {
         if (!isCurrent()) return;
-        const studioStore = useStudioStore();
-        if (studio.name !== 'Personal') {
-          studioStore.checkStudioReachability();
-        }
-      });
 
-      SettingsService.GetPinnedProjects(studio.name).then((response) => {
-        if (!isCurrent()) return;
-        this.pinnedProjects = response;
-        import('./dashboard').then(({ useDashboardStore }) => {
-          if (!isCurrent()) return;
-          useDashboardStore().syncStudioPinnedProjects(studio, this.projects, response);
+        const studioUrl = this.studioUrl;
+
+        this.ensureStudioCapabilities(studio).catch((error) => {
+          console.warn("Unable to negotiate studio API capabilities:", error);
         });
-      });
-      SettingsService.GetRecentProjects(studio.name).then((response) => {
-        if (!isCurrent()) return;
-        this.recentProjects = response;
-      });
 
-      const args = [studioUrl, studio.name, studio.hosting_mode || '', studio.id || ''];
-      const request = supportsCatalog
-        ? ProjectService.RefreshStudioProjects(...args)
-        : ProjectService.GetStudioProjects(...args);
-      pendingStudioRefresh = request;
-      try {
-        const response = await request;
+        // Update studio reachability after URL resolution
+        import('./studio').then(({ useStudioStore }) => {
+          if (!isCurrent()) return;
+          const studioStore = useStudioStore();
+          if (studio.name !== 'Personal') {
+            studioStore.checkStudioReachability();
+          }
+        });
+
+        SettingsService.GetPinnedProjects(studio.name).then((response) => {
+          if (!isCurrent()) return;
+          this.pinnedProjects = response;
+          import('./dashboard').then(({ useDashboardStore }) => {
+            if (!isCurrent()) return;
+            useDashboardStore().syncStudioPinnedProjects(studio, this.projects, response);
+          });
+        });
+        SettingsService.GetRecentProjects(studio.name).then((response) => {
+          if (!isCurrent()) return;
+          this.recentProjects = response;
+        });
+
+        const args = [studioUrl, studio.name, studio.hosting_mode || '', studio.id || ''];
+        const request = supportsCatalog
+          ? ProjectService.RefreshStudioProjects(...args)
+          : ProjectService.GetStudioProjects(...args);
+        pendingStudioRefresh = request;
+        try {
+          const response = await request;
+          if (!isCurrent()) return;
+          this.projectListingError = supportsCatalog ? response.error || "" : "";
+          await applyProjects(supportsCatalog ? response.projects : response);
+        } catch (error) {
+          if (!isCurrent()) return;
+          this.projectListingError = String(error);
+          console.error(error);
+          if (!this.projectsLoaded) notificationStore.errorNotification("Error loading projects", error);
+        } finally {
+          if (pendingStudioRefresh === request) pendingStudioRefresh = null;
+        }
+
         if (!isCurrent()) return;
-        this.projectListingError = supportsCatalog ? response.error || "" : "";
-        await applyProjects(supportsCatalog ? response.projects : response);
-      } catch (error) {
-        if (!isCurrent()) return;
-        this.projectListingError = String(error);
-        console.error(error);
-        if (!this.projectsLoaded) notificationStore.errorNotification("Error loading projects", error);
-      } finally {
-        if (pendingStudioRefresh === request) pendingStudioRefresh = null;
+        this.projectsLoaded = true;
+
+        if (!supportsCatalog && studio.name === 'Personal') {
+          this.refreshProjects({ showSkeleton: false, seq });
+        }
+      })();
+
+      if (awaitRefresh) {
+        await refreshPromise;
+        return;
       }
-
-      if (!isCurrent()) return;
-      this.projectsLoaded = true;
-
-      if (!supportsCatalog && studio.name === 'Personal') {
-        this.refreshProjects({ showSkeleton: false, seq });
-      }
+      refreshPromise.catch(console.error);
     },
     async reloadActiveProject() {
       if (this.activeProject) {
@@ -845,43 +853,71 @@ export const useProjectStore = defineStore("projects", {
         project.is_unsynced = false;
       }
     },
-    async loadStudios() {
+    applyStudios(data) {
+      const previousStudios = new Map(
+        this.studios.map((studio) => [studioCacheKey(studio), studio])
+      );
+      const currentSelectedKey = this.selectedStudio ? studioCacheKey(this.selectedStudio) : "";
+      this.studios = data.map((studio) => {
+        const previous = previousStudios.get(studioCacheKey(studio));
+        if (hasValidStudioCapabilities(previous?.capabilities)) {
+          studio.capabilities = previous.capabilities;
+        }
+        const managedAPI = studio.name === 'Personal' || studio.hosting_mode === 'cloud'
+          ? currentAPIInfo()
+          : undefined;
+        if (managedAPI && !studio.project_schema) {
+          studio.project_schema = CURRENT_PROJECT_SCHEMA;
+        }
+        this.applyStudioAPI(studio, previous?.api || studio.api || managedAPI);
+        return studio;
+      });
+      const matchStudio = (list, key, name) => (
+        (key ? list.find((item) => studioCacheKey(item) === key) : null)
+        || list.find((item) => item.name === name)
+      );
+      if (import.meta.env.VITE_PLATFORM === 'web' && this.webAccessibleStudios.length > 0) {
+        this.selectedStudio = matchStudio(this.webAccessibleStudios, currentSelectedKey, lastStudio)
+          || this.webAccessibleStudios[0];
+      } else {
+        this.selectedStudio = matchStudio(this.studios, currentSelectedKey, lastStudio)
+          || this.studios[0];
+      }
+      const nextSelectedKey = this.selectedStudio ? studioCacheKey(this.selectedStudio) : "";
+      if (nextSelectedKey !== currentSelectedKey) {
+        this.studioUrl = "";
+        this.studioUrlKey = "";
+      }
+    },
+    async loadCachedStudios() {
+      if (typeof SettingsService.GetCachedStudios !== 'function') return false;
+      try {
+        const data = await SettingsService.GetCachedStudios();
+        if (!Array.isArray(data) || data.length === 0) return false;
+        this.applyStudios(data);
+        return true;
+      } catch (error) {
+        console.warn("Could not load cached studios:", error);
+        return false;
+      }
+    },
+    async loadStudios({ awaitUsers = true } = {}) {
       const notificationStore = useNotificationStore();
       await SettingsService.GetStudios()
         .then(async (data) => {
-          const previousStudios = new Map(
-            this.studios.map((studio) => [studioCacheKey(studio), studio])
-          );
-          this.studios = data.map((studio) => {
-            const previous = previousStudios.get(studioCacheKey(studio));
-            if (hasValidStudioCapabilities(previous?.capabilities)) {
-              studio.capabilities = previous.capabilities;
-            }
-            const managedAPI = studio.name === 'Personal' || studio.hosting_mode === 'cloud'
-              ? currentAPIInfo()
-              : undefined;
-            if (managedAPI && !studio.project_schema) {
-              studio.project_schema = CURRENT_PROJECT_SCHEMA;
-            }
-            this.applyStudioAPI(studio, previous?.api || studio.api || managedAPI);
-            return studio;
-          });
-          let lastSelectedStudio = null;
-          if (import.meta.env.VITE_PLATFORM === 'web' && this.webAccessibleStudios.length > 0) {
-            lastSelectedStudio = this.webAccessibleStudios.find((item) => item.name === lastStudio);
-            this.selectedStudio = lastSelectedStudio || this.webAccessibleStudios[0];
-          } else {
-            lastSelectedStudio = this.studios.find((item) => item.name === lastStudio);
-            this.selectedStudio = lastSelectedStudio ? lastSelectedStudio : this.studios[0];
-          }
-          this.studioUrl = "";
-          this.studioUrlKey = "";
+          this.applyStudios(data);
 
           // Fetch studio users for non-Personal studios so permissions are available immediately
           if (this.selectedStudio?.name !== 'Personal') {
-            const { useStudioStore } = await import('./studio');
-            const studioStore = useStudioStore();
-            await studioStore.getStudioUsers();
+            const loadUsers = async () => {
+              const { useStudioStore } = await import('./studio');
+              await useStudioStore().getStudioUsers();
+            };
+            if (awaitUsers) {
+              await loadUsers();
+            } else {
+              loadUsers().catch((error) => console.warn("Failed to refresh studio users:", error));
+            }
           }
         })
         .catch((error) => {

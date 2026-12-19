@@ -662,6 +662,9 @@ func (p *ProjectService) RefreshStudioProjects(ctx context.Context, url, name, h
 }
 
 func (p *ProjectService) GetTemplates() ([]repository.ProjectInfo, error) {
+	if err := repository.EnsureDefaultTemplatesInitialized(); err != nil {
+		log.Printf("Warning: Failed to initialize default templates: %v", err)
+	}
 	user, err := auth_service.GetActiveUser()
 	if err != nil {
 		return []repository.ProjectInfo{}, err

@@ -1559,13 +1559,9 @@ func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 		return studios, err
 	}
 	for _, studio := range discovered {
-		studioUsers, err := studio_service.GetStudioUsers(studio.Id)
-		if err != nil {
-			log.Printf("Unable to refresh studio collaborators for %s: %v", studio.Id, err)
-		}
 		studios = append(studios, Studio{
 			Id: studio.Id, Name: studio.Name, Url: studio.URL, AltUrl: studio.AltURL,
-			Active: flexBool(studio.Active), HostingMode: studio.HostingMode, API: studio.API, Users: studioUsers,
+			Active: flexBool(studio.Active), HostingMode: studio.HostingMode, API: studio.API,
 		})
 	}
 	return studios, nil

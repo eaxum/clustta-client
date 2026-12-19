@@ -2,10 +2,37 @@ package auth_service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/zalando/go-keyring"
 )
+
+var (
+	multiAccountCacheMu    sync.RWMutex
+	multiAccountCache      MultiAccountToken
+	multiAccountCacheValid bool
+)
+
+func cloneMultiAccountToken(token MultiAccountToken) MultiAccountToken {
+	accounts := make(map[string]AccountToken, len(token.Accounts))
+	for id, account := range token.Accounts {
+		accounts[id] = account
+	}
+	return MultiAccountToken{
+		ActiveAccountId: token.ActiveAccountId,
+		Accounts:        accounts,
+	}
+}
+
+// ResetAccountCache clears the in-memory multi-account keyring cache.
+func ResetAccountCache() {
+	multiAccountCacheMu.Lock()
+	defer multiAccountCacheMu.Unlock()
+	multiAccountCache = MultiAccountToken{}
+	multiAccountCacheValid = false
+}
 
 // MultiAccountToken represents a collection of user accounts with enhanced auth context
 type MultiAccountToken struct {
@@ -22,16 +49,31 @@ type LegacyMultiAccountToken struct {
 // GetMultiAccountToken retrieves the multi-account token structure from keyring
 // It handles migration from legacy Token format to AccountToken format
 func GetMultiAccountToken() (MultiAccountToken, error) {
+	multiAccountCacheMu.RLock()
+	if multiAccountCacheValid {
+		cached := cloneMultiAccountToken(multiAccountCache)
+		multiAccountCacheMu.RUnlock()
+		return cached, nil
+	}
+	multiAccountCacheMu.RUnlock()
+
 	service := "clustta"
 	key := "clustta-accounts"
 
 	tokenData, err := keyring.Get(service, key)
 	if err != nil {
-		// If multi-account structure doesn't exist, return empty structure
-		return MultiAccountToken{
+		empty := MultiAccountToken{
 			ActiveAccountId: "",
 			Accounts:        make(map[string]AccountToken),
-		}, nil
+		}
+		// Only cache missing-secret responses, never transient or locked keyring errors.
+		if errors.Is(err, keyring.ErrNotFound) {
+			multiAccountCacheMu.Lock()
+			multiAccountCache = cloneMultiAccountToken(empty)
+			multiAccountCacheValid = true
+			multiAccountCacheMu.Unlock()
+		}
+		return empty, nil
 	}
 
 	// First try to unmarshal as new AccountToken format
@@ -61,11 +103,16 @@ func GetMultiAccountToken() (MultiAccountToken, error) {
 			migratedAccounts[id] = account
 		}
 		multiToken.Accounts = migratedAccounts
-		// Save migrated data
+		// Save migrated data (also updates cache on success).
 		SetMultiAccountToken(multiToken)
+	} else {
+		multiAccountCacheMu.Lock()
+		multiAccountCache = cloneMultiAccountToken(multiToken)
+		multiAccountCacheValid = true
+		multiAccountCacheMu.Unlock()
 	}
 
-	return multiToken, nil
+	return cloneMultiAccountToken(multiToken), nil
 }
 
 // SetMultiAccountToken stores the multi-account token structure in keyring
@@ -82,6 +129,11 @@ func SetMultiAccountToken(multiToken MultiAccountToken) error {
 	if err != nil {
 		return err
 	}
+
+	multiAccountCacheMu.Lock()
+	multiAccountCache = cloneMultiAccountToken(multiToken)
+	multiAccountCacheValid = true
+	multiAccountCacheMu.Unlock()
 
 	return nil
 }

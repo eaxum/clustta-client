@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -104,6 +105,7 @@ func createFSService() *services.FSService {
 }
 
 func main() {
+	launchStart := time.Now()
 	if extensions.IsHostProcess(os.Args[1:]) {
 		if err := extensions.RunHost(os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -137,6 +139,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	log.Printf("[startup] logger ready: %dms", time.Since(launchStart).Milliseconds())
 
 	// Start the bridge HTTP server if the user has enabled it
 	bridgeEnabled, err := settings.GetBridgeEnabled()
@@ -469,12 +472,24 @@ func main() {
 		window.Focus()
 	})
 
-	if runtime.GOOS == "darwin" {
-
-		app.Event.On("frontend-ready", func(event *application.CustomEvent) {
+	var templateInitOnce sync.Once
+	app.Event.On("frontend-ready", func(event *application.CustomEvent) {
+		log.Printf("[startup] frontend-ready: %dms", time.Since(launchStart).Milliseconds())
+		if runtime.GOOS == "darwin" {
 			InitializeFullscreenMonitoring()
+		}
+		templateInitOnce.Do(func() {
+			go func() {
+				if err := repository.EnsureDefaultTemplatesInitialized(); err != nil {
+					log.Printf("Warning: Failed to initialize default templates: %v", err)
+				} else {
+					log.Println("Default project templates initialized successfully")
+				}
+			}()
 		})
+	})
 
+	if runtime.GOOS == "darwin" {
 		settingsFile, err := settings.GetUserSettingsPath()
 		if err != nil {
 			log.Printf("Failed to get user settings path: %v", err)
@@ -488,13 +503,6 @@ func main() {
 		}
 	}
 
-	err = repository.InitializeDefaultTemplates(nil)
-	if err != nil {
-		log.Printf("Warning: Failed to initialize default templates: %v", err)
-	} else {
-		log.Println("Default project templates initialized successfully")
-	}
-
 	// Listen for frontend ready signal to flush buffered logs
 	app.Event.On("debug-console-ready", func(event *application.CustomEvent) {
 		if cw := GetConsoleWriter(); cw != nil {
@@ -502,6 +510,7 @@ func main() {
 		}
 	})
 
+	log.Printf("[startup] calling app.Run: %dms", time.Since(launchStart).Milliseconds())
 	err = app.Run()
 
 	if err != nil {

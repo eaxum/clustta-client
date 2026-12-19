@@ -398,6 +398,8 @@ func isGlobalMode() bool {
 	return auth_service.GetActiveAuthMode() == auth_service.AuthModeGlobal
 }
 
+const studioHTTPTimeout = 10 * time.Second
+
 // GetUserStudios fetches studios for the current user from the global Clustta server.
 // Note: This only works in global mode. For studio mode, use GetStudioInfo instead.
 func GetUserStudios() ([]models.MinimalStudio, error) {
@@ -415,7 +417,7 @@ func GetUserStudios() ([]models.MinimalStudio, error) {
 	auth_service.AttachBearerToken(req)
 	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: studioHTTPTimeout}
 	response, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -514,7 +516,7 @@ func GetStudioUsers(studioId string) ([]models.StudioUserInfo, error) {
 	auth_service.AttachBearerToken(req)
 	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: studioHTTPTimeout}
 	response, err := client.Do(req)
 	if err != nil {
 		return nil, err

@@ -63,6 +63,7 @@ import { useDndStore } from '@/stores/dnd';
 import { usePlatformStore } from '@/stores/platform';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { Events } from "@wailsio/runtime";
+import { markStartup } from '@/lib/startupTiming';
 
 // refs
 const desktopBody = ref(null);
@@ -140,6 +141,7 @@ watch(
 
 // lifecycle hooks
 onMounted(async () => {
+	markStartup('desktop-mounted');
 	document.addEventListener('click', hideContextMenu);
 	await codeEditor.initializeCodeFileTypes();
 });

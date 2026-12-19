@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"clustta/internal/auth_service"
 	"clustta/internal/repository"
+	"clustta/internal/settings"
 
+	"github.com/jmoiron/sqlx"
 	"github.com/zalando/go-keyring"
 )
 
@@ -18,7 +21,11 @@ func activateCatalogTestAccount(t *testing.T) string {
 	t.Setenv("XDG_CONFIG_HOME", root)
 	t.Setenv("HOME", root)
 	keyring.MockInit()
-	t.Cleanup(keyring.MockInit)
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
 	t.Cleanup(Reset)
 	if err := auth_service.AddAccountToken(auth_service.NewOfflineAccountToken()); err != nil {
 		t.Fatal(err)
@@ -107,6 +114,30 @@ func TestSupersededStudioRefreshCannotReplaceNewerSnapshot(t *testing.T) {
 	Reset()
 	if _, err = FinishStudioRefresh(pending, StudioRefreshResult{RemoteSuccess: true}); err == nil {
 		t.Fatal("refresh survived account generation reset")
+	}
+}
+
+func TestReadCachedStudiosReturnsPersistedDirectory(t *testing.T) {
+	account := activateCatalogTestAccount(t)
+	activation := activationGeneration.Load()
+	expected := []settings.Studio{
+		{Name: "Personal", Url: "local"},
+		{Id: "studio-1", Name: "Studio One", Url: "https://studio.example", Active: true, HostingMode: "cloud"},
+	}
+	err := withAccountIndex(account, activation, func(db *sqlx.DB) error {
+		_, writeErr := writeStudioDirectory(db, expected, time.Now().UTC(), true)
+		return writeErr
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	Reset()
+	got, err := ReadCachedStudios()
+	if err != nil {
+		t.Fatalf("ReadCachedStudios failed: %v", err)
+	}
+	if len(got) != len(expected) || got[1].Id != "studio-1" || got[1].Name != "Studio One" {
+		t.Fatalf("unexpected cached studios: %#v", got)
 	}
 }
 

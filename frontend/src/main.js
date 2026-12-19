@@ -6,6 +6,9 @@ import { createApp } from "vue";
 import App from "./App.vue";
 import { AppService } from "@/services";
 import { applyTheme } from "@/theme/apply";
+import { markStartup } from "@/lib/startupTiming";
+
+markStartup("boot");
 
 // Apply a default palette immediately so the very first paint already uses
 // the design-token system. The real values (from user settings) are loaded

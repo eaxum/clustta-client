@@ -15,7 +15,11 @@ import (
 
 func TestUserSettingsMigration(t *testing.T) {
 	keyring.MockInit()
-	t.Cleanup(keyring.MockInit)
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
 	root := t.TempDir()
 	path := filepath.Join(root, "account", "user.sqlite")
 	legacy := filepath.Join(root, "account.json")
@@ -172,7 +176,11 @@ func TestUserSettingsAccountSwitch(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", root)
 	t.Setenv("HOME", root)
 	keyring.MockInit()
-	t.Cleanup(keyring.MockInit)
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
 	t.Cleanup(ResetUserSettings)
 
 	first := auth_service.NewOfflineAccountToken()
@@ -218,7 +226,11 @@ func TestUserSettingsKeyringMigrationRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	keyring.MockInitWithError(errors.New("keyring locked"))
-	t.Cleanup(keyring.MockInit)
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
 	if db, err := openUserSettings(path, legacy, "account"); err == nil {
 		db.Close()
 		t.Fatal("migration succeeded with an unavailable keyring")

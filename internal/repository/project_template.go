@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -81,6 +82,25 @@ type TemplateType struct {
 
 type ProjectTemplatesConfig struct {
 	Templates []ProjectTemplateDefinition `json:"templates"`
+}
+
+var (
+	defaultTemplatesMu          sync.Mutex
+	defaultTemplatesInitialized bool
+)
+
+// EnsureDefaultTemplatesInitialized runs default template validation at most once per launch.
+func EnsureDefaultTemplatesInitialized() error {
+	defaultTemplatesMu.Lock()
+	defer defaultTemplatesMu.Unlock()
+	if defaultTemplatesInitialized {
+		return nil
+	}
+	if err := InitializeDefaultTemplates(nil); err != nil {
+		return err
+	}
+	defaultTemplatesInitialized = true
+	return nil
 }
 
 // Creates default project templates if they don't exist.

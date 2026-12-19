@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
+
+const entitlementHTTPTimeout = 10 * time.Second
 
 type EntitlementService struct{}
 
@@ -96,7 +99,7 @@ func fetchEntitlements(url string) (EntitlementBundle, error) {
 	auth_service.AttachBearerToken(req)
 	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: entitlementHTTPTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
 		return bundle, fmt.Errorf("error fetching entitlements: %w", err)

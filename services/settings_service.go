@@ -182,6 +182,11 @@ func ConfigureBridgeLifecycle(start, stop func()) {
 	stopBridge = stop
 }
 
+// GetCachedStudios retrieves cached studios from local storage without hitting the network.
+func (s *SettingsService) GetCachedStudios() ([]settings.Studio, error) {
+	return projectindex.ReadCachedStudios()
+}
+
 // GetStudios retrieves all configured studios from user settings.
 func (s *SettingsService) GetStudios(path string) ([]settings.Studio, error) {
 	studios, err := projectindex.ListStudios(true)

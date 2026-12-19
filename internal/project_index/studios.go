@@ -16,6 +16,35 @@ const studioDirectoryTTL = 5 * time.Minute
 
 var studioDirectoryMu sync.Mutex
 
+// ReadCachedStudios returns persisted studios from the local catalog without network calls.
+func ReadCachedStudios() ([]settings.Studio, error) {
+	account, err := auth_service.GetActiveAccountToken()
+	if err != nil {
+		return nil, err
+	}
+	activation := activationGeneration.Load()
+	var cached []settings.Studio
+	err = withAccountIndex(account.User.Id, activation, func(db *sqlx.DB) error {
+		var readErr error
+		cached, _, readErr = readStudioDirectory(db)
+		return readErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(cached) > 0 {
+		return cached, nil
+	}
+	legacy, err := settings.GetCachedStudios()
+	if err != nil {
+		return nil, err
+	}
+	if legacy == nil {
+		return []settings.Studio{}, nil
+	}
+	return legacy, nil
+}
+
 func ListStudios(force bool) ([]settings.Studio, error) {
 	studioDirectoryMu.Lock()
 	defer studioDirectoryMu.Unlock()

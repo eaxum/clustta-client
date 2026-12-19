@@ -10,6 +10,7 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
 import emitter from '@/lib/mitt';
+import { markStartup } from '@/lib/startupTiming';
 
 const isWebMode = import.meta.env.VITE_PLATFORM === 'web';
 
@@ -175,8 +176,62 @@ const setLoaderStatus = (message) => {
   }
 };
 
+// Reconciles auth, entitlements, studios, projects, and collaborators after local desktop boot.
+const runDesktopBackgroundSync = ({ projectDirectoryExists, hasCachedStudios }) => {
+  const userStore = useUserStore();
+  const entitlementStore = useEntitlementStore();
+  const projectStore = useProjectStore();
+  const trayStates = useTrayStates();
+  const previousStudioId = projectStore.selectedStudio?.id || '';
+  const previousStudioName = projectStore.selectedStudio?.name || '';
+
+  const verifyAuth = async () => {
+    try {
+      const [authenticated, freshUser] = await AuthService.IsAuthenticated();
+      if (authenticated) {
+        if (freshUser) userStore.user = freshUser;
+        userStore.isUserAuthenticated = true;
+      } else {
+        // Explicit server rejection: keep local access, surface TitleBar indicator and login prompt on sync.
+        userStore.isUserAuthenticated = false;
+      }
+    } catch {
+      // Network/server unreachable: preserve optimistic auth so offline users are not alarmed.
+    }
+  };
+
+  const refreshStudiosAndProjects = async () => {
+    await projectStore.loadStudios({ awaitUsers: false });
+    const nextStudio = projectStore.selectedStudio;
+    const studioChanged = (nextStudio?.id || '') !== previousStudioId
+      || (nextStudio?.name || '') !== previousStudioName;
+    if (projectDirectoryExists && nextStudio && (!hasCachedStudios || studioChanged)) {
+      await projectStore.loadProjects(projectStore.switchSeq, { awaitRefresh: false });
+      trayStates.refreshData();
+    }
+  };
+
+  const refreshSelectedStudioUsers = async () => {
+    if (projectStore.selectedStudio?.name && projectStore.selectedStudio.name !== 'Personal') {
+      const { useStudioStore } = await import('@/stores/studio');
+      await useStudioStore().getStudioUsers();
+    }
+  };
+
+  Promise.allSettled([
+    verifyAuth(),
+    entitlementStore.fetchEntitlements(),
+    refreshStudiosAndProjects(),
+    refreshSelectedStudioUsers(),
+  ]).finally(() => {
+    markStartup('background-sync-done');
+  });
+};
+
 // Navigation guard for auth
 router.beforeEach(async (to, from, next) => {
+  if (!storesInitialized) markStartup('router-enter');
+
   // Public routes - check auth but don't require it
   if (to.meta.isPublic && !to.meta.isAuthPage) {
     const themeStore = useThemeStore();
@@ -211,7 +266,7 @@ router.beforeEach(async (to, from, next) => {
           storesInitialized = true;
         }
       } catch {
-        // No cached credentials either — continue without auth
+        // No cached credentials either - continue without auth
       }
     }
     
@@ -220,30 +275,33 @@ router.beforeEach(async (to, from, next) => {
   }
 
   // Check authentication status
-  setLoaderStatus('Checking authentication...');
   let isAuthenticated = false;
   let hasCachedDesktopAccount = false;
   let userData = null;
-  try {
-    const result = await AuthService.IsAuthenticated();
-    isAuthenticated = result[0] === true;
-    userData = result[1]; // User data from auth check
-  } catch (error) {
-    // Server unreachable — fall back to cached credentials from the keyring
-    try {
-      userData = await AuthService.AuthUser();
-      isAuthenticated = true;
-    } catch {
-      isAuthenticated = false;
-    }
-  }
 
-  if (!isAuthenticated && !isWebMode) {
+  if (!isWebMode) {
     try {
       userData = await AuthService.AuthUser();
-      hasCachedDesktopAccount = true;
+      hasCachedDesktopAccount = Boolean(userData);
+      isAuthenticated = hasCachedDesktopAccount;
     } catch {
       hasCachedDesktopAccount = false;
+      isAuthenticated = false;
+    }
+  } else {
+    setLoaderStatus('Checking authentication...');
+    try {
+      const result = await AuthService.IsAuthenticated();
+      isAuthenticated = result[0] === true;
+      userData = result[1]; // User data from auth check
+    } catch (error) {
+      // Server unreachable - fall back to cached credentials from the keyring
+      try {
+        userData = await AuthService.AuthUser();
+        isAuthenticated = true;
+      } catch {
+        isAuthenticated = false;
+      }
     }
   }
 
@@ -273,27 +331,33 @@ router.beforeEach(async (to, from, next) => {
       userStore.user = userData;
       userStore.isUserAuthenticated = isAuthenticated;
       
-      // Initialize stores
+      // Initialize local stores
       setLoaderStatus('Loading account...');
       await accountStore.initialize();
 
-      // Fetch user entitlements
-      const entitlementStore = useEntitlementStore();
-      await entitlementStore.fetchEntitlements();
+      if (isWebMode) {
+        const entitlementStore = useEntitlementStore();
+        await entitlementStore.fetchEntitlements();
+      }
       
       setLoaderStatus('Applying theme...');
       await themeStore.initializeTheme();
-      
-      setLoaderStatus('Loading studios...');
-      await projectStore.loadStudios();
+
+      let hasCachedStudios = false;
+      if (!isWebMode) {
+        hasCachedStudios = await projectStore.loadCachedStudios();
+      } else {
+        setLoaderStatus('Loading studios...');
+        await projectStore.loadStudios();
+      }
       
       // Load projects if directory exists
       const projectDirectoryExists = await SettingsService.GetProjectDirectory();
-      if (projectDirectoryExists) {
+      if (projectDirectoryExists && (!isWebMode ? hasCachedStudios : true)) {
         setLoaderStatus('Loading projects...');
-        await projectStore.loadProjects();
+        await projectStore.loadProjects(projectStore.switchSeq, { awaitRefresh: isWebMode });
         trayStates.refreshData();
-      } else if (!isWebMode) {
+      } else if (!projectDirectoryExists && !isWebMode) {
         modals.setModalVisibility('dirOnboardModal', true);
       }
       
@@ -327,10 +391,13 @@ router.beforeEach(async (to, from, next) => {
         } catch (error) {
           console.error('Failed to process pending deep link:', error);
         }
+
+        runDesktopBackgroundSync({ projectDirectoryExists, hasCachedStudios });
       }
     } catch (error) {
       console.error('Failed to initialize stores:', error);
     }
+    markStartup('router-ready');
   }
 
   next();

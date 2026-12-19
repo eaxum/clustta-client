@@ -195,12 +195,22 @@ export function GetBridgeEnabled() {
 }
 
 /**
+ * GetCachedStudios retrieves cached studios from local storage without hitting the network.
+ * @returns {$CancellablePromise<settings$0.Studio[]>}
+ */
+export function GetCachedStudios() {
+    return $Call.ByID(1191339003).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType10($result);
+    }));
+}
+
+/**
  * GetCodeEditorPreferences returns persisted source editor preferences.
  * @returns {$CancellablePromise<settings$0.CodeEditorPreferences>}
  */
 export function GetCodeEditorPreferences() {
     return $Call.ByID(218202808).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
@@ -211,7 +221,7 @@ export function GetCodeEditorPreferences() {
  */
 export function GetCodeEditorSession(projectId) {
     return $Call.ByID(2683060558, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType12($result);
     }));
 }
 
@@ -286,7 +296,7 @@ export function GetIgnoreListPresets() {
  */
 export function GetIntegrationCredential(integrationId) {
     return $Call.ByID(3906565165, integrationId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType13($result);
     }));
 }
 
@@ -396,7 +406,7 @@ export function GetOverwriteDroppedFiles() {
  */
 export function GetPinnedProjectEntries() {
     return $Call.ByID(1869937535).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType15($result);
     }));
 }
 
@@ -417,7 +427,7 @@ export function GetPinnedProjects(studioName) {
  */
 export function GetPreLaunchHookSettings(projectPath) {
     return $Call.ByID(2597509702, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
@@ -428,7 +438,7 @@ export function GetPreLaunchHookSettings(projectPath) {
  */
 export function GetProjectDependencyPresets(projectId) {
     return $Call.ByID(3058392474, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType17($result);
     }));
 }
 
@@ -455,7 +465,7 @@ export function GetProjectLocation(projectID) {
  */
 export function GetProjectScriptSettings(projectPath) {
     return $Call.ByID(2229122081, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType18($result);
     }));
 }
 
@@ -466,7 +476,7 @@ export function GetProjectScriptSettings(projectPath) {
  */
 export function GetProjectWorkspaces(projectId) {
     return $Call.ByID(2164081225, projectId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType17($result);
     }));
 }
 
@@ -487,7 +497,7 @@ export function GetRecentFiles(limit) {
  */
 export function GetRecentProjectEntries() {
     return $Call.ByID(2280419362).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType18($result);
+        return $$createType20($result);
     }));
 }
 
@@ -551,7 +561,7 @@ export function GetStartupView() {
  */
 export function GetStudios(path) {
     return $Call.ByID(2852753313, path).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType20($result);
+        return $$createType10($result);
     }));
 }
 
@@ -927,7 +937,7 @@ export function SetOverwriteDroppedFiles(enabled) {
  */
 export function SetPreLaunchHookSettings(projectPath, settings) {
     return $Call.ByID(2914005234, projectPath, settings).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
@@ -947,7 +957,7 @@ export function SetProjectDirectory(dir) {
  */
 export function SetProjectEnvironmentVariables(projectPath, requestedSettings) {
     return $Call.ByID(1394128617, projectPath, requestedSettings).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
@@ -1120,7 +1130,7 @@ export function UpdateProjectWorkspace(projectId, workspaceName, workspaceData) 
  */
 export function UpsertPinnedProjectEntry(entry) {
     return $Call.ByID(1969856308, entry).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType15($result);
     }));
 }
 
@@ -1134,15 +1144,15 @@ const $$createType5 = $Create.Array($$createType4);
 const $$createType6 = settings$0.SystemBookmarksHealth.createFrom;
 const $$createType7 = $Create.Array($$createType2);
 const $$createType8 = $Create.Map($Create.Any, $$createType3);
-const $$createType9 = settings$0.CodeEditorPreferences.createFrom;
-const $$createType10 = settings$0.CodeEditorSession.createFrom;
-const $$createType11 = settings$0.IntegrationCredential.createFrom;
-const $$createType12 = settings$0.PinnedProjectEntry.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = repository$0.PreLaunchHookSettings.createFrom;
-const $$createType15 = $Create.Array($Create.Any);
-const $$createType16 = repository$0.ProjectScriptSettings.createFrom;
-const $$createType17 = settings$0.RecentProjectEntry.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = settings$0.Studio.createFrom;
+const $$createType9 = settings$0.Studio.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = settings$0.CodeEditorPreferences.createFrom;
+const $$createType12 = settings$0.CodeEditorSession.createFrom;
+const $$createType13 = settings$0.IntegrationCredential.createFrom;
+const $$createType14 = settings$0.PinnedProjectEntry.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = repository$0.PreLaunchHookSettings.createFrom;
+const $$createType17 = $Create.Array($Create.Any);
+const $$createType18 = repository$0.ProjectScriptSettings.createFrom;
+const $$createType19 = settings$0.RecentProjectEntry.createFrom;
 const $$createType20 = $Create.Array($$createType19);

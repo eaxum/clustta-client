@@ -18,7 +18,7 @@
 				<ActionButton v-else :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"  :icon="getAppIcon('data-download')" 
 					:ariaLabel="$t('stages.uploadProject')" v-tooltip="studioInactive ? $t('notifications.studioInactive') : $t('stages.uploadProject')" :buttonFunction="uploadProject" />
 				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon(projectStore.projectListingError ? 'cloud-error' : 'refresh')"
-					v-tooltip="{ text: projectStore.projectListingError || $t('common.refresh'), shortcut: 'refresh' }" :buttonFunction="refresh" />
+					v-tooltip="{ text: refreshTooltip, shortcut: 'refresh' }" :buttonFunction="refresh" />
 			</div>
 			<div class="action-bar" v-if="platformStore.isDesktop || (projects.length && projectStore.projectsLoaded) || projectStore.projectSearchQuery">
 				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t(platformStore.isDesktop ? 'powerSearch.placeholder' : 'stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded || searchLoading" @input="updateSearch" @clear="clearSearch" />
@@ -185,6 +185,28 @@ const operationsActive = computed(() => {
 });
 
 const studioInactive = computed(() => !entitlementStore.isStudioActive);
+
+const refreshTooltip = computed(() => {
+	const rawError = projectStore.projectListingError;
+	if (!rawError) return t('common.refresh');
+	const message = rawError.toLowerCase();
+	if (['http 401', 'http 403', 'unauthorized', 'forbidden'].some((term) => message.includes(term))) {
+		return t('stages.refreshProjectsAuth');
+	}
+	if ([
+		'no such host',
+		'dial tcp',
+		'connection refused',
+		'timeout',
+		'deadline exceeded',
+		'network is unreachable',
+		'studio url is unavailable',
+		'failed to fetch',
+	].some((term) => message.includes(term))) {
+		return t('stages.refreshProjectsOffline');
+	}
+	return t('stages.refreshProjectsError');
+});
 
 Events.On('search', async () => {
 	if (operationsActive.value) return

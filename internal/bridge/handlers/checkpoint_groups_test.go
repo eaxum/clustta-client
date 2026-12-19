@@ -39,7 +39,11 @@ func waitGroupJob(t *testing.T, id string) jobResponse {
 
 func TestCheckpointGroupHTTPWorkflow(t *testing.T) {
 	keyring.MockInit()
-	t.Cleanup(keyring.MockInit)
+	auth_service.ResetAccountCache()
+	t.Cleanup(func() {
+		auth_service.ResetAccountCache()
+		keyring.MockInit()
+	})
 	if err := auth_service.AddAccountToken(auth_service.NewOfflineAccountToken()); err != nil {
 		t.Fatal(err)
 	}
