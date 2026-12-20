@@ -17,7 +17,7 @@
 					:isActive="stage.activeStage === 'discover'" :showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.discover')"
 						:buttonFunction="doNothing" />
 
-					<div v-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio)" class="studios-sidebar-section">
+					<div v-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio)" class="studios-sidebar-section" :class="{ 'is-expanded': expandedSidebarSection === 'studios' }">
 						<div class="studios-section-header" role="button" tabindex="0"
 							:aria-expanded="expandedSidebarSection === 'studios'"
 							@click="toggleSidebarSection('studios')"
@@ -26,10 +26,10 @@
 							<span>{{ $t('components.sidePane.studios') }}</span>
 							<div class="sidebar-section-actions" v-stop-propagation>
 								<ActionButton v-if="canCreateStudio" :icon="getAppIcon('plus-circle')" :ariaLabel="$t('components.titleBar.newStudio')" v-tooltip="$t('components.titleBar.newStudio')" :buttonFunction="openCreateStudio" />
-								<ActionButton :icon="getAppIcon(expandedSidebarSection === 'studios' ? 'chevron-down' : 'chevron-right')" :ariaLabel="$t('components.sidePane.studios')" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('studios')" />
+								<ActionButton class="sidebar-section-chevron" :icon="getAppIcon('chevron-right')" :ariaLabel="$t('components.sidePane.studios')" :aria-expanded="expandedSidebarSection === 'studios'" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('studios')" />
 							</div>
 						</div>
-						<div v-if="expandedSidebarSection === 'studios'" class="studios-sidebar-list app-scrollbar">
+						<div :inert="expandedSidebarSection !== 'studios'" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="studio in visibleStudios"
 								:key="studio.id || studio.name"
@@ -50,7 +50,7 @@
 						</div>
 					</div>
 
-					<div v-if="isDashboardExpanded && (dashboardStore.pinnedProjects.length > 0 || canSeeProjects)" class="studios-sidebar-section">
+					<div v-if="isDashboardExpanded && (dashboardStore.pinnedProjects.length > 0 || canSeeProjects)" class="studios-sidebar-section" :class="{ 'is-expanded': expandedSidebarSection === 'projects' }">
 						<div class="studios-section-header" role="button" tabindex="0"
 							:aria-expanded="expandedSidebarSection === 'projects'"
 							@click="toggleSidebarSection('projects')"
@@ -60,10 +60,10 @@
 							<div class="sidebar-section-actions" v-stop-propagation>
 								<ActionButton v-if="canSeeProjects" :icon="getAppIcon('plus-circle')" :isDisabled="!canCreateProject" :ariaLabel="$t('stages.newProject')"
 									v-tooltip="$t(entitlementStore.isStudioActive ? 'stages.newProject' : 'notifications.studioInactive')" :buttonFunction="openCreateProject" />
-								<ActionButton :icon="getAppIcon(expandedSidebarSection === 'projects' ? 'chevron-down' : 'chevron-right')" :ariaLabel="$t('components.sidePane.projects')" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('projects')" />
+								<ActionButton class="sidebar-section-chevron" :icon="getAppIcon('chevron-right')" :ariaLabel="$t('components.sidePane.projects')" :aria-expanded="expandedSidebarSection === 'projects'" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('projects')" />
 							</div>
 						</div>
-						<div v-if="expandedSidebarSection === 'projects'" class="studios-sidebar-list app-scrollbar">
+						<div :inert="expandedSidebarSection !== 'projects'" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="entry in dashboardStore.pinnedProjects"
 								:key="`${entry.studio_name}:${entry.id}`"
@@ -573,17 +573,33 @@ onBeforeUnmount(() => {
 }
 
 .studios-sidebar-section {
-	display: flex;
-	flex-direction: column;
-	gap: .25rem;
+	display: grid;
+	grid-template-rows: max-content 0fr;
+	gap: 0;
 	margin-top: .35rem;
 	min-height: 0;
 	flex: 0 1 auto;
 	overflow: hidden;
+	transition: grid-template-rows var(--motion-duration-layout) var(--motion-easing-layout),
+		gap var(--motion-duration-layout) var(--motion-easing-layout);
+}
+
+.studios-sidebar-section.is-expanded {
+	grid-template-rows: max-content 1fr;
+	gap: .25rem;
+}
+
+.sidebar-section-chevron :deep(img) {
+	transition: transform var(--motion-duration-standard) ease;
+}
+
+.studios-sidebar-section.is-expanded .sidebar-section-chevron :deep(img) {
+	transform: rotate(90deg);
 }
 
 .studios-section-header {
 	display: flex;
+	align-self: start;
 	align-items: center;
 	justify-content: space-between;
 	min-height: 32px;
@@ -633,6 +649,12 @@ onBeforeUnmount(() => {
 	overflow-y: auto;
 	min-height: 0;
 	padding-right: .2rem;
+	opacity: 0;
+	transition: opacity var(--motion-duration-standard) ease;
+}
+
+.studios-sidebar-section.is-expanded .studios-sidebar-list {
+	opacity: 1;
 }
 
 .studio-sidebar-row {

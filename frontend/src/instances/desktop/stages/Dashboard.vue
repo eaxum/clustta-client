@@ -180,41 +180,45 @@
                     <template #status>
                       <span class="activity-group-indicator" aria-hidden="true">
                         <span class="activity-group-count" :class="{ 'is-new': group.hasUnread }">{{ group.items.length }}</span>
-                        <img class="small-icons activity-group-chevron" :src="getAppIcon(isActivityGroupExpanded(group.key) ? 'chevron-down' : 'chevron-right')" alt="" />
+                        <img class="small-icons activity-group-chevron" :src="getAppIcon('chevron-right')" alt="" />
                       </span>
                     </template>
                   </DashboardListItem>
-                  <div v-if="isActivityGroupExpanded(group.key)" class="activity-group-items">
-                    <DashboardListItem
-                      v-for="entry in group.items"
-                      :key="entry.key"
-                      :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
-                      @click="entry.notification && goToNotification(entry.item)"
-                      @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                      @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                    >
-                      <template #leading>
-                        <div class="activity-icon-badge">
-                          <img class="small-icons" :src="getAppIcon(activityEntryIconName(entry))" alt="" />
-                        </div>
-                      </template>
-                      <template #title>
-                        <span v-tooltip="entry.summary">{{ entry.summary }}</span>
-                      </template>
-                      <template #meta>{{ formatActivityMeta(entry) }}</template>
-                      <template #status>
-                        <span v-if="entry.unread" class="activity-unread-dot" aria-hidden="true"></span>
-                      </template>
-                      <template #actions>
-                        <ActionButton
-                          v-if="entry.notification ? parseNotificationActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
-                          :icon="getAppIcon('file-search')"
-                          :ariaLabel="$t('dashboard.goToAsset')"
-                          v-tooltip="$t('dashboard.goToAsset')"
-                          :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)"
-                        />
-                      </template>
-                    </DashboardListItem>
+                  <div class="activity-group-collapse" :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }" :inert="!isActivityGroupExpanded(group.key)">
+                    <div class="activity-group-clip">
+                      <div class="activity-group-items">
+                        <DashboardListItem
+                          v-for="entry in group.items"
+                          :key="entry.key"
+                          :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
+                          @click="entry.notification && goToNotification(entry.item)"
+                          @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
+                          @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
+                        >
+                          <template #leading>
+                            <div class="activity-icon-badge">
+                              <img class="small-icons" :src="getAppIcon(activityEntryIconName(entry))" alt="" />
+                            </div>
+                          </template>
+                          <template #title>
+                            <span v-tooltip="entry.summary">{{ entry.summary }}</span>
+                          </template>
+                          <template #meta>{{ formatActivityMeta(entry) }}</template>
+                          <template #status>
+                            <span v-if="entry.unread" class="activity-unread-dot" aria-hidden="true"></span>
+                          </template>
+                          <template #actions>
+                            <ActionButton
+                              v-if="entry.notification ? parseNotificationActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
+                              :icon="getAppIcon('file-search')"
+                              :ariaLabel="$t('dashboard.goToAsset')"
+                              v-tooltip="$t('dashboard.goToAsset')"
+                              :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)"
+                            />
+                          </template>
+                        </DashboardListItem>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -291,12 +295,15 @@
             <DropDownBox v-stop-propagation :items="yearOptions" :selectedItem="String(dashboardStore.selectedYear)" :onSelect="selectContributionYear" :useFilter="false" :fullWidth="false" :minHeight="28" />
           </template>
           <template #actions>
-            <ActionButton v-stop-propagation :icon="getAppIcon(isContributionsCollapsed ? 'chevron-up' : 'chevron-down')"
+            <ActionButton v-stop-propagation class="contribution-chevron" :icon="getAppIcon('chevron-up')" :aria-expanded="!isContributionsCollapsed"
               :ariaLabel="$t(isContributionsCollapsed ? 'dashboard.expandContributions' : 'dashboard.collapseContributions')"
               v-tooltip="$t(isContributionsCollapsed ? 'dashboard.expandContributions' : 'dashboard.collapseContributions')"
               :buttonFunction="() => isContributionsCollapsed = !isContributionsCollapsed" :allowDeactivate="true" />
           </template>
-          <ContributionGraph :days="dashboardStore.contributions.days" :year="dashboardStore.selectedYear" :compact="isContributionsCollapsed" :showSummary="false" />
+          <div v-for="(compact, index) in [true, false]" :key="index" class="contribution-view"
+            :class="{ 'is-expanded': compact === isContributionsCollapsed }" :inert="compact !== isContributionsCollapsed">
+            <ContributionGraph :days="dashboardStore.contributions.days" :year="dashboardStore.selectedYear" :compact="compact" :showSummary="false" />
+          </div>
         </DashboardCard>
       </div>
     </div>
@@ -1106,6 +1113,35 @@ onMounted(() => {
   cursor: pointer;
 }
 
+.contribution-chevron :deep(img) {
+  transition: transform var(--motion-duration-standard) ease;
+}
+
+.contributions-expanded .contribution-chevron :deep(img) {
+  transform: rotate(180deg);
+}
+
+.contribution-view,
+.activity-group-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--motion-duration-layout) var(--motion-easing-layout),
+    opacity var(--motion-duration-standard) ease;
+}
+
+.contribution-view.is-expanded,
+.activity-group-collapse.is-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.contribution-view > .contribution-graph,
+.activity-group-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .contributions-card :deep(.dashboard-card-body),
 .jump-card :deep(.dashboard-card-body),
 .empty-operations-card :deep(.dashboard-card-body) {
@@ -1181,6 +1217,14 @@ onMounted(() => {
   flex-direction: column;
 }
 
+.activity-group > .activity-group-header:not(.is-expanded) {
+  margin-bottom: 0;
+}
+
+.activity-group > .activity-group-header:not(.is-expanded)::after {
+  display: none;
+}
+
 .activity-actor-name {
   font-weight: 600;
 }
@@ -1198,16 +1242,23 @@ onMounted(() => {
 
 .activity-group-chevron {
   visibility: hidden;
+  transition: transform var(--motion-duration-standard) ease;
 }
 
 .activity-group-header:hover .activity-group-count,
+.activity-group-header:focus-visible .activity-group-count,
 .activity-group-header.is-expanded .activity-group-count {
   visibility: hidden;
 }
 
 .activity-group-header:hover .activity-group-chevron,
+.activity-group-header:focus-visible .activity-group-chevron,
 .activity-group-header.is-expanded .activity-group-chevron {
   visibility: visible;
+}
+
+.activity-group-header.is-expanded .activity-group-chevron {
+  transform: rotate(90deg);
 }
 
 .activity-group-items {
