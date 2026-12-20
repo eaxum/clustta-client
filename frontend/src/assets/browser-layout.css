@@ -1,0 +1,117 @@
+
+.dash-board-root {
+	/* padding: .4rem; */
+	display: flex;
+	gap: .4rem;
+	flex-direction: column;
+	box-sizing: border-box;
+	height: 100%;
+	width: 100%;
+	padding: 0 .4rem;
+}
+
+.browser-root-container {
+	position: relative;
+	overflow: hidden;
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: row;
+}
+
+.kanban-container {
+	z-index: 1;
+	position: relative;
+	flex-direction: column;
+	padding: .5rem;
+	overflow: hidden;
+	border-radius: var(--very-large-radius);
+	background-color: var(--surface-1);
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: row;
+}
+
+.browser-root-content {
+	position: relative;
+	flex-direction: column;
+	overflow: hidden;
+	height: 100%;
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	gap: .5rem;
+	flex-direction: row;
+}
+
+.left-column {
+	display: flex;
+	position: relative;
+	padding: .5rem;
+	overflow: hidden;
+	height: 100%;
+	border-radius: var(--very-large-radius);
+	background-color: var(--surface-1);
+	width: 100%;
+	min-width: 550px;
+	box-sizing: border-box;
+}
+
+.details-pane-enter-active,
+.details-pane-leave-active {
+	transition: opacity .2s ease-out, transform .2s ease-out;
+}
+
+.details-pane-enter-from,
+.details-pane-leave-to {
+	opacity: 0;
+	transform: translateX(2rem);
+}
+
+.dash-board-header {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	width: 100%;
+	align-items: center;
+	height: max-content;
+	gap: 1rem;
+	justify-content: space-between;
+	box-sizing: border-box;
+	min-width: max-content;
+	min-height: 30px;
+}
+
+.view-options {
+	display: flex;
+	gap: .4rem;
+	align-items: center;
+	width: max-content;
+	height: max-content;
+	min-width: min-content;
+}
+
+.view-options-divider {
+	display: flex;
+	background-color: var(--surface-4);
+	height: 16px;
+	width: 1.5px;
+}
+
+.dash-board-filter {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	width: 100%;
+	align-items: center;
+	height: max-content;
+	gap: .5rem;
+	justify-content: space-between;
+	padding: .5rem 0;
+	box-sizing: border-box;
+	overflow: hidden;
+	min-height: 50px;
+}

@@ -1118,45 +1118,6 @@ onUnmounted(() => {
   /* padding: 1rem; */
 }
 
-.details-pane-inner {
-  padding: 1rem;
-  color: var(--text);
-  position: relative;
-  height: 100%;
-  max-width: 600px;
-  min-width: 250px;
-  display: flex;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex: 1 1 50%;
-  background-color: var(--surface-1);
-  border-radius: var(--large-radius);
-}
-
-.details-pane-root {
-  position: relative;
-  height: 100%;
-  max-width: 400px;
-  min-width: 350px;
-  display: flex;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex: 1 1 50%;
-  border-radius: var(--very-large-radius);
-}
-
-.pane-header-tabs {
-  padding: .5rem 0;
-  padding-bottom: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-direction: column;
-  gap: .5rem;
-}
 </style>
+
+<style scoped src="@/assets/details-pane-layout.css"></style>

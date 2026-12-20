@@ -33,8 +33,13 @@ const stageContainer = ref(null);
 import Projects from '@/instances/desktop/stages/Projects.vue'
 import Dashboard from '@/instances/desktop/stages/Dashboard.vue'
 import ContextMenu from '@/instances/desktop/menus/ContextMenu.vue'
+import BrowserSkeleton from '@/instances/desktop/components/BrowserSkeleton.vue'
 
-const Browser = defineAsyncComponent(() => import('@/instances/desktop/stages/Browser.vue'));
+const Browser = defineAsyncComponent({
+	loader: () => import('@/instances/desktop/stages/Browser.vue'),
+	loadingComponent: BrowserSkeleton,
+	delay: 0,
+});
 const TrashList = defineAsyncComponent(() => import('@/instances/desktop/stages/TrashList.vue'));
 const UserProfile = defineAsyncComponent(() => import('@/instances/desktop/stages/UserProfile.vue'));
 const Settings = defineAsyncComponent(() => import('@/instances/desktop/stages/Settings.vue'));
