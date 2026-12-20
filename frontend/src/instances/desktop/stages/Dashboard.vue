@@ -57,7 +57,7 @@
         <div ref="middle" class="dashboard-middle">
           <DashboardCard :expanded="expandedCard === 'files'" :inert="Boolean(expandedCard && expandedCard !== 'files')" @toggle-expand="toggleCard('files')">
             <template #heading>
-              <PaneHeaderTabs :dataTypes="itemFilterTabs" :selectedTab="activeItemTab" :fullWidth="true"
+              <PaneHeaderTabs :dataTypes="itemFilterTabs" :selectedTab="activeItemTab" :fullWidth="true" :compactBelow="DASHBOARD_COMPACT_TAB_WIDTH"
                 @filter="(tabId) => activeItemTab = tabId" />
             </template>
             <template #actions>
@@ -137,10 +137,10 @@
                 :expandable="panel !== 'operations' || !operationsEmpty"
                 :expanded="expandedCard === panel" :inert="Boolean(expandedCard && expandedCard !== panel)" @toggle-expand="toggleCard(panel)">
                 <template v-if="panel === 'combined'" #heading>
-                  <PaneHeaderTabs :dataTypes="rightTabs" :selectedTab="activeRightTab" :fullWidth="true" @filter="activeRightTab = $event" />
+                  <PaneHeaderTabs :dataTypes="rightTabs" :selectedTab="activeRightTab" :fullWidth="true" :compactBelow="DASHBOARD_COMPACT_TAB_WIDTH" @filter="activeRightTab = $event" />
                 </template>
                 <template #summary>
-                  <span v-if="!isOperationsPanel(panel) && dashboardStore.unreadCount" class="activity-unread-count">{{ $t('dashboard.unreadCount', { count: dashboardStore.unreadCount }) }}</span>
+                  <span v-if="panel === 'activity' && dashboardStore.unreadCount" class="activity-unread-count">{{ $t('dashboard.unreadCount', { count: dashboardStore.unreadCount }) }}</span>
                   <span v-if="isOperationsPanel(panel) && activeOperationsCount" class="card-summary">{{ $t('dashboard.activeOperations', { count: activeOperationsCount }) }}</span>
                 </template>
                 <template #actions>
@@ -356,6 +356,7 @@ import { useUserStore } from '@/stores/users';
 
 const DEFAULT_FILE_ICON = '/file-icons/default.svg';
 const STANDALONE_OPERATIONS_CARD_ENABLED = false;
+const DASHBOARD_COMPACT_TAB_WIDTH = 280;
 const activityStore = useActivityStore();
 const commonStore = useCommonStore();
 const dashboardStore = useDashboardStore();
@@ -407,7 +408,13 @@ const layout = computed(() => calculateDashboardLayout({
 const combineActivityCards = computed(() => !STANDALONE_OPERATIONS_CARD_ENABLED || layout.value.combineActivityCards);
 const rightPanels = computed(() => combineActivityCards.value ? ['combined'] : ['activity', 'operations']);
 const rightTabs = computed(() => [
-  { id: 'activity', nameKey: 'dashboard.activity', icon: 'bell' },
+  {
+    id: 'activity',
+    nameKey: 'dashboard.activity',
+    icon: 'bell',
+    badgeCount: dashboardStore.unreadCount,
+    badgeLabel: dashboardStore.unreadCount ? t('dashboard.unreadCount', { count: dashboardStore.unreadCount }) : '',
+  },
   {
     id: 'operations',
     nameKey: 'dashboard.operations',
@@ -1164,7 +1171,7 @@ onMounted(() => {
 }
 
 .activity-unread-count {
-  color: var(--info);
+  color: var(--warning);
   font-size: calc(var(--font-size-interface) - 2px);
   font-weight: 500;
 }
@@ -1321,7 +1328,7 @@ onMounted(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: var(--accent);
+  background-color: var(--warning);
   flex-shrink: 0;
 }
 

@@ -1,6 +1,7 @@
 <template>
   <div ref="tabRoot" class="header-tab-root"
-    :class="{ 'fullwidth-header-tab-root': fullWidth, 'icon-header-tab-root': iconsOnly }">
+    :class="{ 'fullwidth-header-tab-root': fullWidth, 'icon-header-tab-root': iconsOnly,
+      'responsive-header-tab-root': responsiveTabs, 'compact-header-tab-root': compactTabs }">
 
     <div
       class="selection-indicator"
@@ -12,19 +13,21 @@
     <div v-for="(dataType, index) in dataTypes" ref="tabElements" :key="dataType.id || dataType.name"
       :data-tab-key="dataType.id || dataType.name"
       role="button"
-      :aria-label="dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)"
-      v-tooltip="((filterIndex !== index || iconsOnly)) ? (dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)) : ''"
+      :aria-label="[dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name), dataType.badgeLabel].filter(Boolean).join(', ')"
+      v-tooltip="(filterIndex !== index || iconsOnly || (compactTabs && selectedTab !== (dataType.id || dataType.name))) ? (dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)) : ''"
       @click="filterList(index, dataType.id || dataType.name)" class="tab-button"
       :class="{
         'selected-tab-button': selectedTab === (dataType.id || dataType.name),
         'fullwidth-tab-button': fullWidth,
+        'has-count-badge': dataType.badgeCount > 0,
       }">
       <div class="tab-content">
         <img class="small-icons" :class="dataType.iconClass" :src="getAppIcon(dataType.icon)">
-        <div v-if="!iconsOnly && (selectedTab === (dataType.id || dataType.name) || fullWidth)" class="selected-tab-button-text"> {{
+        <div v-if="!iconsOnly && (selectedTab === (dataType.id || dataType.name) || (fullWidth && !compactTabs))" class="selected-tab-button-text"> {{
           dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name) }}</div>
       </div>
-      <span v-if="dataType.hasAlert && selectedTab !== (dataType.id || dataType.name)" class="tab-alert-dot" aria-hidden="true"></span>
+      <span v-if="dataType.badgeCount > 0" class="tab-count-badge" aria-hidden="true">{{ dataType.badgeCount }}</span>
+      <span v-else-if="dataType.hasAlert && selectedTab !== (dataType.id || dataType.name)" class="tab-alert-dot" aria-hidden="true"></span>
     </div>
     
   </div>
@@ -48,7 +51,7 @@ const getIconName = (path) => {
   return path.split('/').pop().replace('.svg', '');
 };
 
-import { ref, onMounted, watch, nextTick, onBeforeUnmount } from 'vue';
+import { computed, ref, onMounted, watch, nextTick, onBeforeUnmount } from 'vue';
 import utils from '@/services/utils';
 
 const emit = defineEmits(['filter']);
@@ -71,6 +74,7 @@ const props = defineProps({
   forWorkspace: { type: Boolean, default: false },
   displayCount: { type: Boolean, default: true },
   fullWidth: { type: Boolean, default: false },
+  compactBelow: { type: Number, default: 0 },
   iconsOnly: { type: Boolean, default: false },
   useSelected: { type: Boolean, default: false },
   useTooltip: { type: Boolean, default: false },
@@ -82,6 +86,9 @@ const indicatorStyle = ref({ opacity: 0 });
 const isIndicatorReady = ref(false);
 const tabElements = ref([]);
 const tabRoot = ref(null);
+const tabWidth = ref(0);
+const responsiveTabs = computed(() => props.fullWidth && !props.iconsOnly && props.compactBelow > 0);
+const compactTabs = computed(() => responsiveTabs.value && tabWidth.value < props.compactBelow);
 
 let resizeObserver = null;
 let observedTabElement = null;
@@ -121,6 +128,12 @@ const scheduleSelectionIndicatorUpdate = async () => {
   updateSelectionIndicator();
 };
 
+const updateTabLayout = () => {
+  if (!tabRoot.value) return;
+  tabWidth.value = tabRoot.value.clientWidth;
+  return scheduleSelectionIndicatorUpdate();
+};
+
 const filterList = (index, dataType) => {
   highlightFilter(index);
   emit('filter', dataType);
@@ -131,7 +144,7 @@ const highlightFilter = (index) => {
 };
 
 watch(
-  () => [props.selectedTab, props.fullWidth, props.iconsOnly],
+  () => [props.selectedTab, props.fullWidth, props.iconsOnly, props.compactBelow],
   scheduleSelectionIndicatorUpdate,
 );
 
@@ -142,10 +155,10 @@ watch(
 );
 
 onMounted(async () => {
-  resizeObserver = new ResizeObserver(updateSelectionIndicator);
+  resizeObserver = new ResizeObserver(updateTabLayout);
   resizeObserver.observe(tabRoot.value);
 
-  await scheduleSelectionIndicatorUpdate();
+  await updateTabLayout();
 
   requestAnimationFrame(() => {
     isIndicatorReady.value = true;
@@ -198,6 +211,17 @@ onBeforeUnmount(() => {
 
 .icon-header-tab-root {
   width: min-content;
+}
+
+.responsive-header-tab-root {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.compact-header-tab-root .tab-button:not(.selected-tab-button) {
+  flex-shrink: 0;
 }
 
 .header-tab-container {
@@ -294,7 +318,38 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   margin-left: .35rem;
   border-radius: var(--pill-radius);
-  background: var(--accent);
+  background: var(--warning);
+}
+
+.tab-button.has-count-badge {
+  opacity: 1;
+}
+
+.has-count-badge .tab-content {
+  min-width: 0;
+  transition: opacity var(--motion-duration-layout) ease-out;
+}
+
+.has-count-badge:not(.selected-tab-button):not(:hover) .tab-content {
+  opacity: .5;
+}
+
+.tab-count-badge {
+  flex-shrink: 0;
+  margin-inline-start: .35rem;
+  min-width: 1rem;
+  padding: .15rem .35rem;
+  border-radius: var(--pill-radius);
+  background: var(--surface-2);
+  color: var(--warning);
+  font-size: calc(var(--font-size-interface) - 2px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+[data-theme="dark"] .tab-count-badge {
+  background: var(--bg);
 }
 
 .alert-items {
