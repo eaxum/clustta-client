@@ -19,6 +19,7 @@ const sharedKeys = [
   'common.revealInFileManager',
   'common.cancel',
   'common.save',
+  'common.all',
 ];
 
 const lookup = (messages, key) => key.split('.').reduce((value, segment) => value?.[segment], messages);

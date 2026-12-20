@@ -2815,6 +2815,7 @@
     "tabRecents": "Recenti",
     "tabStarred": "Con stella",
     "clearAllRecents": "Cancella recenti",
+    "emptyQuickItems": "Nessun elemento recente o con stella",
     "emptyRecents": "Nessun file recente",
     "emptyStarred": "Ancora nessun elemento con stella",
     "emptyRecentsPrompt": "I file che apri appariranno qui.",

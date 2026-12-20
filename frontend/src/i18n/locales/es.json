@@ -2815,6 +2815,7 @@
     "tabRecents": "Recientes",
     "tabStarred": "Destacados",
     "clearAllRecents": "Borrar todos los recientes",
+    "emptyQuickItems": "Aún no hay elementos recientes ni destacados",
     "emptyRecents": "Aún no hay archivos recientes",
     "emptyStarred": "Aún no hay elementos destacados",
     "emptyRecentsPrompt": "Aquí aparecerán los archivos que abras.",

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   activityEntryIconName,
+  buildDashboardActivityRows,
   groupActivityByUser,
   parseNotificationActionUrl,
   parseNotificationFields,
@@ -139,4 +140,29 @@ test('activityEntryIconName maps kinds and summaries to app icon names', () => {
   assert.equal(activityEntryIconName({ kind: '', summary: 'uploaded file' }), 'file-plus');
   assert.equal(activityEntryIconName({ kind: '', summary: 'did something', notification: true }), 'bell');
   assert.equal(activityEntryIconName({ kind: '', summary: 'did something', notification: false }), 'activity');
+});
+
+test('dashboard All rows keep pending operations first and preserve the individual filters', () => {
+  const groups = [{ key: 'shared-id' }, { key: 'another-user' }];
+  const operations = [
+    { operation_id: 'shared-id', status: 'running' },
+    { operation_id: 'queued', status: 'queued' },
+    { operation_id: 'completed', status: 'completed' },
+    { operation_id: 'failed', status: 'failed' },
+  ];
+  const rows = buildDashboardActivityRows(groups, operations);
+
+  assert.deepEqual(rows.activity.map(row => row.group), groups);
+  assert.deepEqual(rows.operations.map(row => row.op), operations);
+  assert.deepEqual(rows.all.map(row => row.key), [
+    'operation:shared-id',
+    'operation:queued',
+    'group:shared-id',
+    'group:another-user',
+    'operation:completed',
+    'operation:failed',
+  ]);
+  assert.deepEqual(buildDashboardActivityRows([], operations).all, rows.operations);
+  assert.deepEqual(buildDashboardActivityRows(groups, []).all, rows.activity);
+  assert.deepEqual(buildDashboardActivityRows([], []).all, []);
 });

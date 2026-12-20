@@ -2815,6 +2815,7 @@
     "tabRecents": "最近",
     "tabStarred": "星标",
     "clearAllRecents": "清空最近记录",
+    "emptyQuickItems": "暂无最近或星标项目",
     "emptyRecents": "暂无最近文件",
     "emptyStarred": "暂无星标项目",
     "emptyRecentsPrompt": "打开的文件将显示在这里。",

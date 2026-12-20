@@ -2815,6 +2815,7 @@
     "tabRecents": "最近",
     "tabStarred": "スター付き",
     "clearAllRecents": "履歴をすべてクリア",
+    "emptyQuickItems": "最近のアイテムやスター付きアイテムはまだありません",
     "emptyRecents": "最近のファイルはまだありません",
     "emptyStarred": "スター付きアイテムはまだありません",
     "emptyRecentsPrompt": "開いたファイルがここに表示されます。",

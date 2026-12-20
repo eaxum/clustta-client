@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard-list-item" :tabindex="interactive ? 0 : undefined">
+  <div class="dashboard-list-item" :class="{ 'dashboard-list-divider': divider }" :tabindex="interactive ? 0 : undefined">
     <div class="dashboard-list-item-main">
       <slot name="leading" />
       <div class="dashboard-list-item-body">
@@ -22,6 +22,7 @@
 <script setup>
 defineProps({
   interactive: { type: Boolean, default: false },
+  divider: { type: Boolean, default: true },
 });
 </script>
 
@@ -45,11 +46,12 @@ defineProps({
   background: var(--hover);
 }
 
-.dashboard-list-item:not(:last-child) {
+:global(.dashboard-list-divider:not(:last-child)) {
+  position: relative;
   margin-bottom: 1px;
 }
 
-.dashboard-list-item:not(:last-child)::after {
+:global(.dashboard-list-divider:not(:last-child)::after) {
   content: '';
   position: absolute;
   inset-inline: .3rem;

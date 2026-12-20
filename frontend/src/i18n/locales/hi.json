@@ -2815,6 +2815,7 @@
     "tabRecents": "हालिया",
     "tabStarred": "तारांकित",
     "clearAllRecents": "सभी हालिया साफ़ करें",
+    "emptyQuickItems": "अभी कोई हालिया या तारांकित आइटम नहीं है",
     "emptyRecents": "अभी कोई हालिया फ़ाइल नहीं है",
     "emptyStarred": "अभी कोई तारांकित आइटम नहीं है",
     "emptyRecentsPrompt": "आप जो फ़ाइलें खोलेंगे, वे यहाँ दिखाई देंगी।",

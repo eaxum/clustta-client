@@ -2815,6 +2815,7 @@
     "tabRecents": "Недавние",
     "tabStarred": "Избранное",
     "clearAllRecents": "Очистить недавние",
+    "emptyQuickItems": "Недавних или избранных элементов пока нет",
     "emptyRecents": "Недавних файлов пока нет",
     "emptyStarred": "Избранных элементов пока нет",
     "emptyRecentsPrompt": "Здесь появятся открытые вами файлы.",

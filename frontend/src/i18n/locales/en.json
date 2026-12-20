@@ -2834,6 +2834,7 @@
     "tabRecents": "Recents",
     "tabStarred": "Starred",
     "clearAllRecents": "Clear all recents",
+    "emptyQuickItems": "No recent or starred items yet",
     "emptyRecents": "No recent files yet",
     "emptyStarred": "No starred items yet",
     "emptyRecentsPrompt": "Files you launch will appear here.",

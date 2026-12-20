@@ -2815,6 +2815,7 @@
     "tabRecents": "최근",
     "tabStarred": "즐겨찾기",
     "clearAllRecents": "최근 항목 모두 지우기",
+    "emptyQuickItems": "최근 항목이나 즐겨찾기 항목이 아직 없습니다",
     "emptyRecents": "최근 파일이 없습니다",
     "emptyStarred": "즐겨찾기 항목이 아직 없습니다",
     "emptyRecentsPrompt": "실행한 파일이 여기에 표시됩니다.",

@@ -2815,6 +2815,7 @@
     "tabRecents": "Zuletzt",
     "tabStarred": "Markiert",
     "clearAllRecents": "Verlauf leeren",
+    "emptyQuickItems": "Noch keine kürzlich geöffneten oder markierten Elemente",
     "emptyRecents": "Noch keine letzten Dateien",
     "emptyStarred": "Noch keine markierten Elemente",
     "emptyRecentsPrompt": "Hier erscheinen Dateien, die du öffnest.",

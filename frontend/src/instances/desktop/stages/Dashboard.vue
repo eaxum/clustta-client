@@ -61,7 +61,7 @@
                 @filter="(tabId) => activeItemTab = tabId" />
             </template>
             <template #actions>
-              <ActionButton v-if="activeItemTab === 'recents' && dashboardStore.recentFiles.length"
+              <ActionButton v-if="activeItemTab !== 'starred' && dashboardStore.recentFiles.length"
                 :icon="getAppIcon('close')" :ariaLabel="$t('dashboard.clearAllRecents')" v-tooltip="$t('dashboard.clearAllRecents')"
                 :buttonFunction="() => dashboardStore.clearRecentFiles()" />
             </template>
@@ -118,7 +118,7 @@
                     :buttonFunction="() => dashboardStore.removeStarredItem(item.id, item.project_id)"
                   />
                   <ActionButton
-                    v-if="activeItemTab === 'recents' && item.isRecent"
+                    v-if="activeItemTab !== 'starred' && item.isRecent"
                     :icon="getAppIcon('close')"
                     :ariaLabel="$t('dashboard.removeFromRecents')"
                     v-tooltip="$t('dashboard.removeFromRecents')"
@@ -141,150 +141,146 @@
                 </template>
                 <template #summary>
                   <span v-if="panel === 'activity' && dashboardStore.unreadCount" class="activity-unread-count">{{ $t('dashboard.unreadCount', { count: dashboardStore.unreadCount }) }}</span>
-                  <span v-if="isOperationsPanel(panel) && activeOperationsCount" class="card-summary">{{ $t('dashboard.activeOperations', { count: activeOperationsCount }) }}</span>
+                  <span v-if="rightPanelFilter(panel) === 'operations' && activeOperationsCount" class="card-summary">{{ $t('dashboard.activeOperations', { count: activeOperationsCount }) }}</span>
                 </template>
                 <template #actions>
-                  <ActionButton v-if="!isOperationsPanel(panel) && dashboardStore.unreadCount" :icon="getAppIcon('check-circle')"
+                  <ActionButton v-if="rightPanelFilter(panel) !== 'operations' && dashboardStore.unreadCount" :icon="getAppIcon('check-circle')"
                     :ariaLabel="$t('dashboard.markAllRead')" v-tooltip="$t('dashboard.markAllRead')" :allowDeactivate="true" :buttonFunction="() => dashboardStore.markAllNotificationsRead()" />
-                  <ActionButton v-if="isOperationsPanel(panel) && activityStore.finished.length" :icon="getAppIcon('broom')"
+                  <ActionButton v-if="rightPanelFilter(panel) !== 'activity' && activityStore.finished.length" :icon="getAppIcon('broom')"
                     :ariaLabel="$t('activity.clearFinished')" v-tooltip="$t('activity.clearFinished')" :allowDeactivate="true" :buttonFunction="() => activityStore.clearFinished()" />
                 </template>
-                <template v-if="!isOperationsPanel(panel)">
-              <div v-if="!activityGroups.length" class="empty-state">{{ $t('dashboard.activityEmpty') }}</div>
-              <div v-else class="activity-list">
-                <div v-for="group in activityGroups" :key="group.key" class="activity-group">
-                  <DashboardListItem
-                    class="activity-group-header"
-                    :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }"
-                    :interactive="true"
-                    :aria-expanded="isActivityGroupExpanded(group.key)"
-                    @click="toggleActivityGroup(group.key)"
-                    @keydown.enter.self.prevent="toggleActivityGroup(group.key)"
-                    @keydown.space.self.prevent="toggleActivityGroup(group.key)"
-                  >
-                    <template #leading>
-                      <img class="activity-actor-avatar" :src="actorAvatarUrl(group.actorId, group.actorName)" :alt="group.actorName" />
-                    </template>
-                    <template #title>
-                      <span
-                        v-if="!isActivityGroupExpanded(group.key)"
-                        v-tooltip="`${group.actorName} ${collapsedGroupPreview(group).summary}`"
+                <p v-if="rightPanelFilter(panel) !== 'activity' && activityStore.connectionError" class="activity-operation-error" role="alert">{{ activityStore.connectionError }}</p>
+                <div v-if="!rightPanelRows[rightPanelFilter(panel)].length" class="empty-state">{{ rightPanelEmptyMessage(panel) }}</div>
+                <div v-else class="activity-list">
+                  <template v-for="{ key, group, op } in rightPanelRows[rightPanelFilter(panel)]" :key="key">
+                    <div v-if="group" class="activity-group dashboard-list-divider">
+                      <DashboardListItem
+                        class="activity-group-header"
+                        :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }"
+                        :interactive="true"
+                        :divider="false"
+                        :aria-expanded="isActivityGroupExpanded(group.key)"
+                        @click="toggleActivityGroup(group.key)"
+                        @keydown.enter.self.prevent="toggleActivityGroup(group.key)"
+                        @keydown.space.self.prevent="toggleActivityGroup(group.key)"
                       >
-                        <strong class="activity-actor-name">{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
-                      </span>
-                      <strong v-else class="activity-actor-name">{{ group.actorName }}</strong>
-                    </template>
-                    <template #meta>
-                      {{ formatActivityMeta(isActivityGroupExpanded(group.key) ? group.latestItem : collapsedGroupPreview(group)) }}
-                    </template>
-                    <template #status>
-                      <span class="activity-group-indicator" aria-hidden="true">
-                        <span class="activity-group-count" :class="{ 'is-new': group.hasUnread }">{{ group.items.length }}</span>
-                        <img class="small-icons activity-group-chevron" :src="getAppIcon('chevron-right')" alt="" />
-                      </span>
-                    </template>
-                  </DashboardListItem>
-                  <div class="activity-group-collapse" :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }" :inert="!isActivityGroupExpanded(group.key)">
-                    <div class="activity-group-clip">
-                      <div class="activity-group-items">
-                        <DashboardListItem
-                          v-for="entry in group.items"
-                          :key="entry.key"
-                          :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
-                          @click="entry.notification && goToNotification(entry.item)"
-                          @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                          @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
-                        >
-                          <template #leading>
-                            <div class="activity-icon-badge">
-                              <img class="small-icons" :src="getAppIcon(activityEntryIconName(entry))" alt="" />
-                            </div>
-                          </template>
-                          <template #title>
-                            <span v-tooltip="entry.summary">{{ entry.summary }}</span>
-                          </template>
-                          <template #meta>{{ formatActivityMeta(entry) }}</template>
-                          <template #status>
-                            <span v-if="entry.unread" class="activity-unread-dot" aria-hidden="true"></span>
-                          </template>
-                          <template #actions>
-                            <ActionButton
-                              v-if="entry.notification ? parseNotificationActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
-                              :icon="getAppIcon('file-search')"
-                              :ariaLabel="$t('dashboard.goToAsset')"
-                              v-tooltip="$t('dashboard.goToAsset')"
-                              :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)"
-                            />
-                          </template>
-                        </DashboardListItem>
+                        <template #leading>
+                          <img class="activity-actor-avatar" :src="actorAvatarUrl(group.actorId, group.actorName)" :alt="group.actorName" />
+                        </template>
+                        <template #title>
+                          <span
+                            v-if="!isActivityGroupExpanded(group.key)"
+                            v-tooltip="`${group.actorName} ${collapsedGroupPreview(group).summary}`"
+                          >
+                            <strong class="activity-actor-name">{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
+                          </span>
+                          <strong v-else class="activity-actor-name">{{ group.actorName }}</strong>
+                        </template>
+                        <template #meta>
+                          {{ formatActivityMeta(isActivityGroupExpanded(group.key) ? group.latestItem : collapsedGroupPreview(group)) }}
+                        </template>
+                        <template #status>
+                          <span class="activity-group-indicator" aria-hidden="true">
+                            <span class="activity-group-count" :class="{ 'is-new': group.hasUnread }">{{ group.items.length }}</span>
+                            <img class="small-icons activity-group-chevron" :src="getAppIcon('chevron-right')" alt="" />
+                          </span>
+                        </template>
+                      </DashboardListItem>
+                      <div class="activity-group-collapse" :class="{ 'is-expanded': isActivityGroupExpanded(group.key) }" :inert="!isActivityGroupExpanded(group.key)">
+                        <div class="activity-group-clip">
+                          <div class="activity-group-items">
+                            <DashboardListItem
+                              v-for="entry in group.items"
+                              :key="entry.key"
+                              :interactive="Boolean(entry.notification || canNavigateActivity(entry.item))"
+                              @click="entry.notification && goToNotification(entry.item)"
+                              @dblclick="!entry.notification && canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
+                              @keydown.enter.self.prevent="entry.notification ? goToNotification(entry.item) : canNavigateActivity(entry.item) && goToServerActivity(entry.item)"
+                            >
+                              <template #leading>
+                                <div class="activity-icon-badge">
+                                  <img class="small-icons" :src="getAppIcon(activityEntryIconName(entry))" alt="" />
+                                </div>
+                              </template>
+                              <template #title>
+                                <span v-tooltip="entry.summary">{{ entry.summary }}</span>
+                              </template>
+                              <template #meta>{{ formatActivityMeta(entry) }}</template>
+                              <template #status>
+                                <span v-if="entry.unread" class="activity-unread-dot" aria-hidden="true"></span>
+                              </template>
+                              <template #actions>
+                                <ActionButton
+                                  v-if="entry.notification ? parseNotificationActionUrl(entry.item.action_url)?.project_id : canNavigateActivity(entry.item)"
+                                  :icon="getAppIcon('file-search')"
+                                  :ariaLabel="$t('dashboard.goToAsset')"
+                                  v-tooltip="$t('dashboard.goToAsset')"
+                                  :buttonFunction="() => entry.notification ? goToNotification(entry.item) : goToServerActivity(entry.item)"
+                                />
+                              </template>
+                            </DashboardListItem>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                    <DashboardListItem v-else>
+                      <template #leading>
+                        <div class="activity-icon-badge">
+                          <img class="small-icons" :src="activityOperationIcon(op)" alt="" />
+                        </div>
+                      </template>
+                      <template #title>
+                        <span v-tooltip="activityDisplayName(op)">{{ activityDisplayName(op) }}</span>
+                      </template>
+                      <template v-if="op.project_name" #meta>
+                        {{ sentenceCase(op.project_name) }}
+                      </template>
+                      <template #status>
+                        <div class="activity-operation-controls">
+                          <span v-if="op.status === 'completed'" class="activity-status">
+                            {{ op.transferSizes ? $t('activity.downloadedTooltip', { size: utils.formatBytes(op.transfer.downloaded, 2) }) : $t('activity.completed') }}
+                          </span>
+                          <strong v-else-if="op.status === 'running' && op.total > 0 && (op.transfer.downloading || Math.round(op.percentage) > 0)" class="activity-metric" v-tooltip="op.transferSizes">
+                            {{ op.transfer.downloading ? op.transferSizes : `${Math.round(op.percentage)}%` }}
+                          </strong>
+                          <span v-else-if="op.status !== 'running'" class="activity-status" v-tooltip="op.transferSizes">
+                            {{ $t(`activity.${op.status}`) }}
+                          </span>
+                        </div>
+                      </template>
+                      <template #actions>
+                        <ActionButton
+                          v-if="canNavigateOperation(op)"
+                          :icon="getAppIcon('file-search')"
+                          :ariaLabel="$t('dashboard.goToAsset')"
+                          v-tooltip="$t('dashboard.goToAsset')"
+                          :buttonFunction="() => goToActivityOperation(op)"
+                        />
+                        <ActionButton
+                          v-if="op.status === 'running' || op.status === 'queued'"
+                          :icon="getAppIcon('close-circle')"
+                          v-tooltip="$t(op.cancel_requested ? 'activity.cancelling' : 'activity.cancel')"
+                          :allowDeactivate="!op.cancel_requested"
+                          :isDisabled="op.cancel_requested"
+                          :buttonFunction="() => activityStore.cancel(op.operation_id)"
+                        />
+                        <ActionButton
+                          v-else
+                          :icon="getAppIcon('close')"
+                          v-tooltip="$t('activity.dismiss')"
+                          :allowDeactivate="true"
+                          :buttonFunction="() => activityStore.dismiss(op.operation_id)"
+                        />
+                      </template>
+                      <template #extra>
+                        <ActivityOperationProgress v-if="op.status === 'running'" class="dashboard-operation-progress" :operation="op" />
+                        <p v-if="op.error || activityStore.errors[op.operation_id]" class="activity-operation-error" role="alert" v-tooltip="op.error || activityStore.errors[op.operation_id]">
+                          {{ op.error || activityStore.errors[op.operation_id] }}
+                        </p>
+                      </template>
+                    </DashboardListItem>
+                  </template>
                 </div>
-              </div>
-                </template>
-                <template v-else>
-              <p v-if="activityStore.connectionError" class="activity-operation-error" role="alert">{{ activityStore.connectionError }}</p>
-              <div v-if="!activityOperations.length" class="empty-state">{{ $t('dashboard.emptyInAppActivity') }}</div>
-              <div v-else class="activity-list">
-                <DashboardListItem v-for="op in activityOperations" :key="op.operation_id">
-                  <template #leading>
-                    <div class="activity-icon-badge">
-                      <img class="small-icons" :src="activityOperationIcon(op)" alt="" />
-                    </div>
-                  </template>
-                  <template #title>
-                    <span v-tooltip="activityDisplayName(op)">{{ activityDisplayName(op) }}</span>
-                  </template>
-                  <template v-if="op.project_name" #meta>
-                    {{ sentenceCase(op.project_name) }}
-                  </template>
-                  <template #status>
-                    <div class="activity-operation-controls">
-                      <span v-if="op.status === 'completed'" class="activity-status">
-                        {{ op.transferSizes ? $t('activity.downloadedTooltip', { size: utils.formatBytes(op.transfer.downloaded, 2) }) : $t('activity.completed') }}
-                      </span>
-                      <strong v-else-if="op.status === 'running' && op.total > 0 && (op.transfer.downloading || Math.round(op.percentage) > 0)" class="activity-metric" v-tooltip="op.transferSizes">
-                        {{ op.transfer.downloading ? op.transferSizes : `${Math.round(op.percentage)}%` }}
-                      </strong>
-                      <span v-else-if="op.status !== 'running'" class="activity-status" v-tooltip="op.transferSizes">
-                        {{ $t(`activity.${op.status}`) }}
-                      </span>
-                    </div>
-                  </template>
-                  <template #actions>
-                    <ActionButton
-                      v-if="canNavigateOperation(op)"
-                      :icon="getAppIcon('file-search')"
-                      :ariaLabel="$t('dashboard.goToAsset')"
-                      v-tooltip="$t('dashboard.goToAsset')"
-                      :buttonFunction="() => goToActivityOperation(op)"
-                    />
-                    <ActionButton
-                      v-if="op.status === 'running' || op.status === 'queued'"
-                      :icon="getAppIcon('close-circle')"
-                      v-tooltip="$t(op.cancel_requested ? 'activity.cancelling' : 'activity.cancel')"
-                      :allowDeactivate="!op.cancel_requested"
-                      :isDisabled="op.cancel_requested"
-                      :buttonFunction="() => activityStore.cancel(op.operation_id)"
-                    />
-                    <ActionButton
-                      v-else
-                      :icon="getAppIcon('close')"
-                      v-tooltip="$t('activity.dismiss')"
-                      :allowDeactivate="true"
-                      :buttonFunction="() => activityStore.dismiss(op.operation_id)"
-                    />
-                  </template>
-                  <template #extra>
-                    <ActivityOperationProgress v-if="op.status === 'running'" class="dashboard-operation-progress" :operation="op" />
-                    <p v-if="op.error || activityStore.errors[op.operation_id]" class="activity-operation-error" role="alert" v-tooltip="op.error || activityStore.errors[op.operation_id]">
-                      {{ op.error || activityStore.errors[op.operation_id] }}
-                    </p>
-                  </template>
-                </DashboardListItem>
-              </div>
-                </template>
               </DashboardCard>
             </template>
           </div>
@@ -327,7 +323,7 @@ import DashboardSplitter from '@/instances/desktop/components/DashboardSplitter.
 import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { calculateDashboardLayout, DASHBOARD_SPLITTER_HEIGHT } from '@/lib/dashboardLayout';
-import { activityEntryIconName, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
+import { activityEntryIconName, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';
@@ -356,7 +352,7 @@ import { useUserStore } from '@/stores/users';
 
 const DEFAULT_FILE_ICON = '/file-icons/default.svg';
 const STANDALONE_OPERATIONS_CARD_ENABLED = false;
-const DASHBOARD_COMPACT_TAB_WIDTH = 280;
+const DASHBOARD_COMPACT_TAB_WIDTH = 360;
 const activityStore = useActivityStore();
 const commonStore = useCommonStore();
 const dashboardStore = useDashboardStore();
@@ -387,8 +383,8 @@ onUnmounted(() => {
   if (unsubscribeSearchShortcut) unsubscribeSearchShortcut();
 });
 
-const activeItemTab = ref('recents');
-const activeRightTab = ref('activity');
+const activeItemTab = ref('all');
+const activeRightTab = ref('all');
 const expandedCard = ref('');
 const workspace = ref(null);
 const middle = ref(null);
@@ -408,6 +404,7 @@ const layout = computed(() => calculateDashboardLayout({
 const combineActivityCards = computed(() => !STANDALONE_OPERATIONS_CARD_ENABLED || layout.value.combineActivityCards);
 const rightPanels = computed(() => combineActivityCards.value ? ['combined'] : ['activity', 'operations']);
 const rightTabs = computed(() => [
+  { id: 'all', nameKey: 'common.all', icon: 'list' },
   {
     id: 'activity',
     nameKey: 'dashboard.activity',
@@ -422,7 +419,12 @@ const rightTabs = computed(() => [
     hasAlert: activityStore.running.length > 0,
   },
 ]);
-const isOperationsPanel = (panel) => panel === 'operations' || panel === 'combined' && activeRightTab.value === 'operations';
+const rightPanelFilter = (panel) => panel === 'combined' ? activeRightTab.value : panel;
+const rightPanelEmptyMessage = (panel) => {
+  const filter = rightPanelFilter(panel);
+  if (filter === 'all') return t('activity.noActivity');
+  return t(filter === 'operations' ? 'dashboard.emptyInAppActivity' : 'dashboard.activityEmpty');
+};
 const visibleRecentProjects = computed(() => dashboardStore.recentProjects.slice(0, layout.value.projectColumns * layout.value.projectRows));
 const workspaceStyle = computed(() => ({
   '--files-width': `${filesWidth.value}%`,
@@ -456,7 +458,7 @@ watch(combineActivityCards, (combined) => {
     activeRightTab.value = expandedCard.value;
     expandedCard.value = 'combined';
   } else if (!combined && expandedCard.value === 'combined') {
-    expandedCard.value = operationsEmpty.value && activeRightTab.value === 'operations' ? '' : activeRightTab.value;
+    expandedCard.value = activeRightTab.value === 'all' || (operationsEmpty.value && activeRightTab.value === 'operations') ? '' : activeRightTab.value;
   }
 });
 
@@ -487,6 +489,7 @@ const actorPhotos = reactive({});
 const pendingActorPhotos = new Set();
 
 const itemFilterTabs = [
+  { id: 'all', nameKey: 'common.all', icon: 'list' },
   { id: 'recents', name: 'Recents', nameKey: 'dashboard.tabRecents', icon: 'clock' },
   { id: 'starred', name: 'Starred', nameKey: 'dashboard.tabStarred', icon: 'star' },
 ];
@@ -513,6 +516,7 @@ const activityGroups = computed(() => groupActivityByUser({
   studios: visibleStudios.value,
   fallbackActor: t('dashboard.someone'),
 }));
+const rightPanelRows = computed(() => buildDashboardActivityRows(activityGroups.value, activityOperations.value));
 const collapsedGroupPreview = (group) => group.latestNotification || group.latestItem;
 const formatActivityMeta = (entry) => {
   const location = [entry.studioName, entry.projectName].filter(Boolean).join(' / ');
@@ -617,9 +621,13 @@ const combinedQuickItems = computed(() => {
 
   for (const rec of dashboardStore.recentFiles || []) {
     const key = rec.local_path || `${rec.project_id}:${rec.id}`;
-    const existing = byKey.get(key);
+    const existing = byKey.get(key) || Array.from(byKey.values()).find(item => (
+      (rec.id && item.id === rec.id && item.project_id === rec.project_id)
+      || (rec.local_path && item.local_path === rec.local_path)
+    ));
     if (existing) {
       existing.isRecent = true;
+      if (!existing.local_path && rec.local_path) existing.local_path = rec.local_path;
       if (rec.opened_at && (!existing.opened_at || rec.opened_at > existing.opened_at)) {
         existing.opened_at = rec.opened_at;
       }
@@ -642,11 +650,13 @@ const filteredQuickItems = computed(() => {
 });
 
 const emptyQuickItemsMessage = computed(() => {
+  if (activeItemTab.value === 'all') return t('dashboard.emptyQuickItems');
   if (activeItemTab.value === 'starred') return t('dashboard.emptyStarred');
   return t('dashboard.emptyRecents');
 });
 
 const emptyQuickItemsPrompt = computed(() => {
+  if (activeItemTab.value === 'all') return `${t('dashboard.emptyRecentsPrompt')} ${t('dashboard.emptyStarredPrompt')}`;
   if (activeItemTab.value === 'starred') return t('dashboard.emptyStarredPrompt');
   return t('dashboard.emptyRecentsPrompt');
 });
@@ -1222,14 +1232,6 @@ onMounted(() => {
 .activity-group {
   display: flex;
   flex-direction: column;
-}
-
-.activity-group > .activity-group-header:not(.is-expanded) {
-  margin-bottom: 0;
-}
-
-.activity-group > .activity-group-header:not(.is-expanded)::after {
-  display: none;
 }
 
 .activity-actor-name {

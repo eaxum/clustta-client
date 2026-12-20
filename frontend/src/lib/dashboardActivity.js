@@ -1,3 +1,5 @@
+import { isActivityPending } from './activity.js';
+
 const NOTIFICATION_TITLE_PROJECT_PATTERN = /^.+?\s*\(([^()]+)\)$/;
 const NOTIFICATION_BODY_ACTOR_PATTERN = /^(.+?)\s+((?:created|updated|deleted|added|removed|commented|mentioned|assigned|invited|archived|restored|published|uploaded|reverted|renamed|moved|changed|completed|started|joined|left)\b.*)$/i;
 
@@ -145,4 +147,18 @@ export function activityEntryIconName(entry) {
   if (text.includes('update') || text.includes('edit') || text.includes('rename') || text.includes('move')) return 'edit';
   if (text.includes('create') || text.includes('add') || text.includes('upload')) return 'file-plus';
   return entry?.notification ? 'bell' : 'activity';
+}
+
+export function buildDashboardActivityRows(groups, operations) {
+  const activity = groups.map(group => ({ key: `group:${group.key}`, group }));
+  const operationRows = operations.map(op => ({ key: `operation:${op.operation_id}`, op }));
+  return {
+    activity,
+    operations: operationRows,
+    all: [
+      ...operationRows.filter(row => isActivityPending(row.op)),
+      ...activity,
+      ...operationRows.filter(row => !isActivityPending(row.op)),
+    ],
+  };
 }
