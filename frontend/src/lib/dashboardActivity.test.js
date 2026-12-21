@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   activityEntryIconName,
+  activitySummaryParts,
+  activitySummaryText,
   buildDashboardActivityRows,
   groupActivityByUser,
   parseNotificationActionUrl,
@@ -140,6 +142,52 @@ test('activityEntryIconName maps kinds and summaries to app icon names', () => {
   assert.equal(activityEntryIconName({ kind: '', summary: 'uploaded file' }), 'file-plus');
   assert.equal(activityEntryIconName({ kind: '', summary: 'did something', notification: true }), 'bell');
   assert.equal(activityEntryIconName({ kind: '', summary: 'did something', notification: false }), 'activity');
+});
+
+test('specific asset summaries retain the actor and use action-specific icons', () => {
+  const cases = [
+    ['changed the status of Animation to [WIP]', 'status-wip'],
+    ['changed status of Animation from In Progress to Approved', 'status-todo'],
+    ['assigned Animation to Sarah Johnson', 'person-plus'],
+    ['changed assignee of Animation from Sarah Johnson to Folu Taiwo', 'two-persons'],
+    ['removed Sarah Johnson as assignee of Animation', 'person-minus'],
+    ['changed asset type of Animation from Generic to Shot', 'four-squares'],
+    ['renamed Animation to Final Animation', 'edit'],
+    ['moved Animation from Characters to Shots', 'folder-arrow-in'],
+    ['created Animation in Shots', 'file-plus'],
+    ['moved Animation to trash', 'trash'],
+    ['restored Animation', 'undo'],
+    ['changed Animation from resource to task', 'switch'],
+    ['reassigned Animation from Sarah Johnson to Folu Taiwo', 'two-persons'],
+    ['unassigned Animation', 'person-minus'],
+  ];
+
+  for (const [summary, icon] of cases) {
+    const fields = parseNotificationFields({ title: 'Animation (Film)', body: `Folu Taiwo ${summary}` });
+    assert.deepEqual(fields, { actorName: 'Folu Taiwo', summary, projectName: 'Film' });
+    assert.equal(activityEntryIconName({ kind: 'asset.updated', summary }), icon);
+  }
+});
+
+test('status summaries render a short-name pill and assignments are personal', () => {
+  assert.deepEqual(activitySummaryParts('changed the status of Animation to [WIP]'), [
+    { text: 'changed the status of Animation to ' },
+    { status: 'WIP', color: '#7696ee' },
+    { text: '' },
+  ]);
+  assert.equal(activitySummaryText('assigned Modelling to you'), 'Modelling was assigned to you');
+  assert.equal(activitySummaryText('assigned Modelling to Sarah'), 'assigned Modelling to Sarah');
+});
+
+test('an activity with a loaded corresponding notification is displayed once', () => {
+  const activityItems = [{ id: 'activity-1', notification_id: 'notice-1', actor_id: 'actor', actor_name: 'James', summary: 'assigned Modelling to you' }];
+  const notifications = [{ id: 'notice-1', title: 'Modelling (Film)', body: 'James assigned Modelling to you', kind: 'asset.updated' }];
+  const groups = groupActivityByUser({ activityItems, notifications });
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].actorId, 'actor');
+  assert.equal(groups[0].items.length, 1);
+  assert.equal(groups[0].items[0].notification, true);
+  assert.equal(groupActivityByUser({ activityItems })[0].items.length, 1);
 });
 
 test('dashboard All rows keep pending operations first and preserve the individual filters', () => {

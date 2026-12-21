@@ -1676,6 +1676,13 @@ export class DashboardActivityItem {
              */
             this["created_at"] = "";
         }
+        if (!("notification_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["notification_id"] = "";
+        }
 
         Object.assign(this, $$source);
     }

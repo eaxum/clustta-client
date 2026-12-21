@@ -168,12 +168,12 @@
                           <img class="activity-actor-avatar" :src="actorAvatarUrl(group.actorId, group.actorName)" :alt="group.actorName" />
                         </template>
                         <template #title>
-                          <span
+                          <DashboardActivitySummary
                             v-if="!isActivityGroupExpanded(group.key)"
                             v-tooltip="`${group.actorName} ${collapsedGroupPreview(group).summary}`"
-                          >
-                            <strong class="activity-actor-name">{{ group.actorName }}</strong> {{ collapsedGroupPreview(group).summary }}
-                          </span>
+                            :actorName="group.actorName"
+                            :summary="collapsedGroupPreview(group).summary"
+                          />
                           <strong v-else class="activity-actor-name">{{ group.actorName }}</strong>
                         </template>
                         <template #meta>
@@ -203,7 +203,7 @@
                                 </div>
                               </template>
                               <template #title>
-                                <span v-tooltip="entry.summary">{{ entry.summary }}</span>
+                                <DashboardActivitySummary v-tooltip="activitySummaryText(entry.summary)" :summary="entry.summary" />
                               </template>
                               <template #meta>{{ formatActivityMeta(entry) }}</template>
                               <template #status>
@@ -317,13 +317,14 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import ContributionGraph from '@/instances/desktop/components/ContributionGraph.vue';
 import DashboardCard from '@/instances/desktop/components/DashboardCard.vue';
 import DashboardListItem from '@/instances/desktop/components/DashboardListItem.vue';
+import DashboardActivitySummary from '@/instances/desktop/components/DashboardActivitySummary.vue';
 import DashboardHeaderWidget from '@/instances/desktop/components/DashboardHeaderWidget.vue';
 import ActivityOperationProgress from '@/instances/desktop/components/ActivityOperationProgress.vue';
 import DashboardSplitter from '@/instances/desktop/components/DashboardSplitter.vue';
 import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { calculateDashboardLayout, DASHBOARD_SPLITTER_HEIGHT } from '@/lib/dashboardLayout';
-import { activityEntryIconName, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
+import { activityEntryIconName, activitySummaryText, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';

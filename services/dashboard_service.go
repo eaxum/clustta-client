@@ -25,18 +25,19 @@ import (
 type DashboardService struct{}
 
 type DashboardActivityItem struct {
-	ID           string `json:"id"`
-	Type         string `json:"type"`
-	StudioID     string `json:"studio_id"`
-	StudioName   string `json:"studio_name"`
-	ProjectID    string `json:"project_id"`
-	ProjectName  string `json:"project_name"`
-	AssetID      string `json:"asset_id"`
-	CheckpointID string `json:"checkpoint_id"`
-	ActorID      string `json:"actor_id"`
-	ActorName    string `json:"actor_name"`
-	Summary      string `json:"summary"`
-	CreatedAt    string `json:"created_at"`
+	ID             string `json:"id"`
+	Type           string `json:"type"`
+	StudioID       string `json:"studio_id"`
+	StudioName     string `json:"studio_name"`
+	ProjectID      string `json:"project_id"`
+	ProjectName    string `json:"project_name"`
+	AssetID        string `json:"asset_id"`
+	CheckpointID   string `json:"checkpoint_id"`
+	ActorID        string `json:"actor_id"`
+	ActorName      string `json:"actor_name"`
+	Summary        string `json:"summary"`
+	CreatedAt      string `json:"created_at"`
+	NotificationID string `json:"notification_id"`
 }
 
 type DashboardContributionDay struct {

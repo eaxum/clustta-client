@@ -1,7 +1,39 @@
 import { isActivityPending } from './activity.js';
 
 const NOTIFICATION_TITLE_PROJECT_PATTERN = /^.+?\s*\(([^()]+)\)$/;
-const NOTIFICATION_BODY_ACTOR_PATTERN = /^(.+?)\s+((?:created|updated|deleted|added|removed|commented|mentioned|assigned|invited|archived|restored|published|uploaded|reverted|renamed|moved|changed|completed|started|joined|left)\b.*)$/i;
+const NOTIFICATION_BODY_ACTOR_PATTERN = /^(.+?)\s+((?:created|updated|deleted|added|removed|commented|mentioned|assigned|reassigned|unassigned|invited|archived|restored|published|uploaded|reverted|renamed|moved|changed|converted|trashed|completed|started|joined|left)\b.*)$/i;
+const STATUS_ACTIVITY_PATTERN = /\bchanged the status of .+? to \[([^\]\r\n]+)\]/i;
+const PERSONAL_ASSIGNMENT_PATTERN = /^assigned (.+) to you$/i;
+const STATUS_COLORS = {
+  TODO: '#c0c0c0',
+  READY: '#f6a000',
+  WIP: '#7696ee',
+  WFA: '#986dd1',
+  RETAKE: '#dd0620',
+  DONE: '#51e064',
+};
+
+export function isPersonalAssignment(summary) {
+  return PERSONAL_ASSIGNMENT_PATTERN.test(summary || '');
+}
+
+export function activitySummaryText(summary) {
+  const assignment = (summary || '').match(PERSONAL_ASSIGNMENT_PATTERN);
+  return assignment ? `${assignment[1]} was assigned to you` : summary || '';
+}
+
+export function activitySummaryParts(summary) {
+  const text = activitySummaryText(summary);
+  const match = text.match(STATUS_ACTIVITY_PATTERN);
+  if (!match) return [{ text }];
+  const status = match[1].toUpperCase();
+  const start = match.index + match[0].length - match[1].length - 2;
+  return [
+    { text: text.slice(0, start) },
+    { status, color: STATUS_COLORS[status] },
+    { text: text.slice(match.index + match[0].length) },
+  ];
+}
 
 export function parseNotificationActionUrl(actionUrl) {
   if (!actionUrl || typeof actionUrl !== 'string') return null;
@@ -62,8 +94,10 @@ export function groupActivityByUser({
     }
   }
 
+  const notificationIds = new Set((notifications || []).map(item => item.id));
   const entries = [];
   for (const item of activityItems || []) {
+    if (item.notification_id && notificationIds.has(item.notification_id)) continue;
     const actorName = (item.actor_name || fallbackActor).trim();
     const actorId = item.actor_id || '';
     entries.push({
@@ -140,6 +174,22 @@ export function groupActivityByUser({
 export function activityEntryIconName(entry) {
   const kind = String(entry?.kind || '').toLowerCase();
   const summary = String(entry?.summary || '').toLowerCase();
+  if (kind === 'checkpoint.created' || summary.startsWith('created checkpoint ')) return 'checkpoint-stone';
+  if (kind.includes('invite') || kind.includes('collaborator') || kind.includes('member')) return 'person-plus';
+  if (kind.includes('comment') || kind.includes('mention')) return 'comment';
+  const status = summary.match(STATUS_ACTIVITY_PATTERN)?.[1].toUpperCase();
+  if (status && Object.hasOwn(STATUS_COLORS, status)) return `status-${status.toLowerCase()}`;
+  if (status || kind === 'status.changed' || summary.startsWith('changed status of ')) return 'status-todo';
+  if (summary.startsWith('changed assignee of ') || summary.startsWith('reassigned ')) return 'two-persons';
+  if (summary.startsWith('unassigned ') || (summary.startsWith('removed ') && summary.includes(' as assignee of '))) return 'person-minus';
+  if (summary.startsWith('assigned ')) return 'person-plus';
+  if (summary.startsWith('deleted ') || summary.startsWith('trashed ') || (summary.startsWith('moved ') && summary.includes(' to trash'))) return 'trash';
+  if (summary.startsWith('restored ')) return 'undo';
+  if (summary.startsWith('moved ')) return 'folder-arrow-in';
+  if (summary.startsWith('changed asset type of ')) return 'four-squares';
+  if (summary.startsWith('converted ') || (summary.startsWith('changed ') && / from (task to resource|resource to task)/.test(summary))) return 'switch';
+  if (summary.startsWith('created ')) return 'file-plus';
+  if (summary.startsWith('renamed ') || summary.startsWith('updated ')) return 'edit';
   const text = `${kind} ${summary}`;
   if (text.includes('checkpoint')) return 'checkpoint-stone';
   if (text.includes('invite') || text.includes('collaborator') || text.includes('member')) return 'person-plus';
