@@ -25,6 +25,10 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// PublishRemoteMetadataHook is registered by package update to avoid an import cycle.
+// When it returns handled=true, PushData/PushAssetData skip the legacy /data POST.
+var PublishRemoteMetadataHook func(ctx context.Context, dbConn *sqlx.DB, projectPath, remoteURL, userID string, data ProjectData) (bool, error)
+
 func PushData(ctx context.Context, projectPath, remoteUrl string, userId string, callback func(int, int, string, string)) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -202,6 +206,34 @@ func PushData(ctx context.Context, projectPath, remoteUrl string, userId string,
 	if utils.IsValidURL(remoteUrl) {
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if PublishRemoteMetadataHook != nil {
+			// Release read tx before PublishRemoteMetadataHook opens short write transactions.
+			_ = tx.Rollback()
+			handled, pubErr := PublishRemoteMetadataHook(ctx, dbConn, projectPath, remoteUrl, userId, data)
+			if handled {
+				if pubErr != nil {
+					return pubErr
+				}
+				if metadataOnlyStorage {
+					if ctx2, cerr := dbConn.Beginx(); cerr == nil {
+						if clrErr := repository.ClearChunkCache(ctx2); clrErr == nil {
+							_ = ctx2.Commit()
+						} else {
+							_ = ctx2.Rollback()
+						}
+					}
+					if err = repository.VacuumIfNeeded(dbConn, projectPath, reclaimProgress); err != nil {
+						log.Printf("Failed to reclaim project archive space: %v", err)
+					}
+				}
+				return nil
+			}
+			var beginErr error
+			tx, beginErr = dbConn.Beginx()
+			if beginErr != nil {
+				return beginErr
+			}
 		}
 		dataUrl := remoteUrl + "/data"
 
@@ -428,6 +460,34 @@ func PushAssetData(projectPath, remoteUrl, userId, assetId string, callback func
 	}
 	compressedData := encoder.EncodeAll(dataByte, nil)
 	encoder.Close()
+
+	if PublishRemoteMetadataHook != nil {
+		_ = tx.Rollback()
+		handled, pubErr := PublishRemoteMetadataHook(context.Background(), dbConn, projectPath, remoteUrl, userId, data)
+		if handled {
+			if pubErr != nil {
+				return pubErr
+			}
+			if metadataOnlyStorage {
+				if ctx2, cerr := dbConn.Beginx(); cerr == nil {
+					if clrErr := repository.ClearSyncedChunkCache(ctx2); clrErr == nil {
+						_ = ctx2.Commit()
+					} else {
+						_ = ctx2.Rollback()
+					}
+				}
+				if err = repository.VacuumIfNeeded(dbConn, projectPath, reclaimProgress); err != nil {
+					log.Printf("Failed to reclaim project archive space: %v", err)
+				}
+			}
+			return nil
+		}
+		var beginErr error
+		tx, beginErr = dbConn.Beginx()
+		if beginErr != nil {
+			return beginErr
+		}
+	}
 
 	dataUrl := remoteUrl + "/data"
 	req, err := http.NewRequest("POST", dataUrl, bytes.NewBuffer(compressedData))

@@ -132,3 +132,28 @@ func TestVersionForURLReturnsNegotiatedAPI(t *testing.T) {
 		t.Fatalf("expected API %s, got %s", compatibility.PreviousAPIVersion, version)
 	}
 }
+
+func TestSupportsReplicaSyncCapabilityGating(t *testing.T) {
+	unregistered := "https://cloud.example/user/u1/proj"
+	if !SupportsReplicaSync(unregistered) {
+		t.Fatal("expected unregistered cloud URL to allow replica sync")
+	}
+
+	partial := "https://partial.example"
+	RegisterAPI(partial, compatibility.APIInfo{
+		DefaultVersion:    compatibility.CurrentAPIVersion,
+		SupportedVersions: []string{compatibility.CurrentAPIVersion},
+		CapabilitiesByVersion: map[string][]string{
+			compatibility.CurrentAPIVersion: {compatibility.DurableTrashCapability},
+		},
+	})
+	if SupportsReplicaSync(partial + "/proj") {
+		t.Fatal("expected host without replica_sync capability to disallow replica sync")
+	}
+
+	full := "https://full.example"
+	RegisterAPI(full, compatibility.Info())
+	if !SupportsReplicaSync(full + "/proj") {
+		t.Fatal("expected full capability host to allow replica sync")
+	}
+}

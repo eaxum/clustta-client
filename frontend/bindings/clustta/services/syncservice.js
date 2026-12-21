@@ -148,6 +148,26 @@ export function ResolveConflicts(projectPath, conflictsJSON) {
 }
 
 /**
+ * StartReplicaWatch activates one SSE/polling watcher for the active remote project.
+ * Switching projects, signing out, or going offline cancels the previous watcher.
+ * @param {string} projectPath
+ * @param {string} remoteURL
+ * @param {string} projectID
+ * @returns {$CancellablePromise<void>}
+ */
+export function StartReplicaWatch(projectPath, remoteURL, projectID) {
+    return $Call.ByID(2968662147, projectPath, remoteURL, projectID);
+}
+
+/**
+ * StopReplicaWatch cancels the active SSE subscription and any in-flight background fetch.
+ * @returns {$CancellablePromise<void>}
+ */
+export function StopReplicaWatch() {
+    return $Call.ByID(2853267855);
+}
+
+/**
  * SyncAsset pushes a single asset and its checkpoints (including chunks and previews) to the server.
  * @param {string} projectPath
  * @param {string} remoteURL
@@ -167,6 +187,17 @@ export function SyncAsset(projectPath, remoteURL, assetId) {
  */
 export function SyncData(projectPath, remoteURL, pullChunk, syncOptions) {
     return $Call.ByID(1941684635, projectPath, remoteURL, pullChunk, syncOptions);
+}
+
+/**
+ * TriggerReplicaRefresh schedules a coalesced background metadata update for the project.
+ * @param {string} projectPath
+ * @param {string} remoteURL
+ * @param {string} projectID
+ * @returns {$CancellablePromise<void>}
+ */
+export function TriggerReplicaRefresh(projectPath, remoteURL, projectID) {
+    return $Call.ByID(2853213971, projectPath, remoteURL, projectID);
 }
 
 /**

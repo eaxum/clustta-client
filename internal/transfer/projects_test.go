@@ -92,3 +92,98 @@ func TestWaitingWriteCanBeCancelled(t *testing.T) {
 		t.Fatal("cancelled writer acquired the lock")
 	}
 }
+
+func TestBackgroundReservationPreemptedByForeground(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "proj.clst")
+
+	bgCtx, releaseBg, ok, err := Background(context.Background(), path)
+	if err != nil || !ok {
+		t.Fatalf("expected background admission, got ok=%v err=%v", ok, err)
+	}
+
+	// Second concurrent background request defers.
+	if _, _, secondOK, err := Background(context.Background(), path); err != nil || secondOK {
+		t.Fatalf("expected second background call deferred, got ok=%v err=%v", secondOK, err)
+	}
+
+	fgAcquired := make(chan func(), 1)
+	go func() {
+		releaseFg, fgErr := Exclusive(path)
+		if fgErr != nil {
+			t.Errorf("foreground exclusive failed: %v", fgErr)
+			return
+		}
+		fgAcquired <- releaseFg
+	}()
+
+	select {
+	case <-bgCtx.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("background context was not cancelled by waiting foreground op")
+	}
+
+	releaseBg()
+
+	select {
+	case releaseFg := <-fgAcquired:
+		// While foreground holds exclusive, background defers.
+		if _, _, busyOK, err := Background(context.Background(), path); err != nil || busyOK {
+			t.Fatalf("expected background deferred under foreground lock, got ok=%v err=%v", busyOK, err)
+		}
+		releaseFg()
+	case <-time.After(2 * time.Second):
+		t.Fatal("foreground operation did not acquire lock after background exit")
+	}
+}
+
+func TestWriteAndRemovalPreemptBackgroundAndWriteWaitCancels(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "proj.clst")
+
+	bgCtx, releaseBg, ok, err := Background(context.Background(), path)
+	if err != nil || !ok {
+		t.Fatalf("expected background admission, got ok=%v err=%v", ok, err)
+	}
+	// Cancelled Write waiting on background exits immediately with context error.
+	waitCtx, cancelWait := context.WithCancel(context.Background())
+	writeErrCh := make(chan error, 1)
+	go func() {
+		rel, werr := Write(waitCtx, path)
+		if rel != nil {
+			rel()
+		}
+		writeErrCh <- werr
+	}()
+	select {
+	case <-bgCtx.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("Write did not preempt active background reservation")
+	}
+	cancelWait()
+	if werr := receive(t, writeErrCh); werr == nil {
+		t.Fatal("expected cancelled Write to return error")
+	}
+	releaseBg()
+
+	// Removal preempts active background reservation.
+	bgCtx2, releaseBg2, ok, err := Background(context.Background(), path)
+	if err != nil || !ok {
+		t.Fatalf("expected second background admission, got ok=%v err=%v", ok, err)
+	}
+	remCh := make(chan func(), 1)
+	go func() {
+		rel, rerr := Removal(path)
+		if rerr != nil {
+			t.Errorf("Removal failed: %v", rerr)
+			return
+		}
+		remCh <- rel
+	}()
+	select {
+	case <-bgCtx2.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("Removal did not preempt active background reservation")
+	}
+	releaseBg2()
+	relRem := receive(t, remCh)
+	relRem()
+}

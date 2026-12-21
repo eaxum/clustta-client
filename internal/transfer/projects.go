@@ -13,6 +13,10 @@ import (
 type projectGate struct {
 	users     int
 	exclusive bool
+	bgActive  bool
+	bgCancel  context.CancelFunc
+	bgDone    chan struct{}
+	fgWaiters int
 	write     chan struct{}
 	cleanup   func()
 }
@@ -73,6 +77,11 @@ func Removal(path string) (func(), error) {
 	}
 	projectMu.Lock()
 	defer projectMu.Unlock()
+	for project, gate := range projects {
+		if pathsOverlap(project, resolved) {
+			_ = waitForBackgroundLocked(context.Background(), gate)
+		}
+	}
 	for root := range destinations {
 		if pathsOverlap(root, resolved) {
 			return nil, errors.New("cannot remove files while this project has active transfers")
@@ -130,16 +139,89 @@ func gateFor(path string) *projectGate {
 	return gate
 }
 
+// Background acquires a low-priority reservation only when idle with no
+// waiting foreground work. Returning ok=false tells the caller to defer.
+func Background(parent context.Context, path string) (context.Context, func(), bool, error) {
+	canonical, err := CanonicalProject(path)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	projectMu.Lock()
+	defer projectMu.Unlock()
+	for removing := range removals {
+		if pathsOverlap(removing, canonical) {
+			return nil, nil, false, nil
+		}
+	}
+	gate := gateFor(canonical)
+	if gate.exclusive || gate.users > 0 || gate.fgWaiters > 0 || gate.bgActive {
+		return nil, nil, false, nil
+	}
+	bgCtx, cancel := context.WithCancel(parent)
+	done := make(chan struct{})
+	gate.bgActive = true
+	gate.bgCancel = cancel
+	gate.bgDone = done
+	var once sync.Once
+	release := func() {
+		once.Do(func() {
+			cancel()
+			projectMu.Lock()
+			if gate.bgDone == done {
+				gate.bgActive = false
+				gate.bgCancel = nil
+				gate.bgDone = nil
+			}
+			close(done)
+			startCleanup(gate)
+			projectMu.Unlock()
+		})
+	}
+	return bgCtx, release, true, nil
+}
+
+// waitForBackgroundLocked cancels any active background job and waits for it
+// to exit while keeping foreground priority atomic with projectMu held.
+func waitForBackgroundLocked(ctx context.Context, gate *projectGate) error {
+	for gate.bgActive {
+		gate.fgWaiters++
+		cancel := gate.bgCancel
+		done := gate.bgDone
+		projectMu.Unlock()
+
+		if cancel != nil {
+			cancel()
+		}
+		var waitErr error
+		if done != nil {
+			select {
+			case <-done:
+			case <-ctx.Done():
+				waitErr = ctx.Err()
+			}
+		}
+
+		projectMu.Lock()
+		gate.fgWaiters--
+		if waitErr != nil {
+			startCleanup(gate)
+			return waitErr
+		}
+	}
+	return nil
+}
+
 // Enter keeps cleanup/exclusive writes out while an active or queued action reserves the project.
 func Enter(path string) (func(), error) {
 	projectMu.Lock()
 	defer projectMu.Unlock()
+	gate := gateFor(path)
+	_ = waitForBackgroundLocked(context.Background(), gate)
 	for removing := range removals {
 		if pathsOverlap(removing, path) {
 			return nil, errors.New("project files are being removed")
 		}
 	}
-	gate := gateFor(path)
 	if gate.exclusive {
 		return nil, errors.New("project is busy; retry after the current operation finishes")
 	}
@@ -161,7 +243,7 @@ func CleanupWhenIdle(path string, cleanup func()) {
 }
 
 func startCleanup(gate *projectGate) {
-	if gate.users != 0 || gate.exclusive || gate.cleanup == nil {
+	if gate.users != 0 || gate.exclusive || gate.bgActive || gate.fgWaiters > 0 || gate.cleanup == nil {
 		return
 	}
 	cleanup := gate.cleanup
@@ -184,6 +266,7 @@ func Exclusive(path string) (func(), error) {
 	projectMu.Lock()
 	defer projectMu.Unlock()
 	gate := gateFor(canonical)
+	_ = waitForBackgroundLocked(context.Background(), gate)
 	if gate.exclusive || gate.users != 0 {
 		return nil, errors.New("project has active transfers; retry when they finish")
 	}
@@ -198,6 +281,10 @@ func Write(ctx context.Context, path string) (func(), error) {
 	}
 	projectMu.Lock()
 	gate := gateFor(canonical)
+	if err := waitForBackgroundLocked(ctx, gate); err != nil {
+		projectMu.Unlock()
+		return nil, err
+	}
 	projectMu.Unlock()
 	select {
 	case gate.write <- struct{}{}:

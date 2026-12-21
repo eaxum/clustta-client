@@ -3111,7 +3111,25 @@ func (t *AssetService) GetSiblingAssetNames(projectPath, collectionId, extension
 		Name string `db:"name"`
 	}
 	names := []assetName{}
-	err = tx.Select(&names, "SELECT name FROM asset WHERE collection_id = ? AND extension = ?", collectionId, extension)
+	query := "SELECT name FROM asset WHERE collection_id = ? AND extension = ?"
+	args := []any{collectionId, extension}
+	if activeUser, uerr := auth_service.GetActiveUser(); uerr == nil && activeUser.Id != "" {
+		var hasReplicaState bool
+		var accessRevoked bool
+		if rerr := tx.QueryRow(`
+			SELECT EXISTS (SELECT 1 FROM replica_state WHERE account_id = ?),
+			       EXISTS (SELECT 1 FROM replica_state WHERE account_id = ? AND access_revoked = 1)
+		`, activeUser.Id, activeUser.Id).Scan(&hasReplicaState, &accessRevoked); rerr == nil {
+			if accessRevoked {
+				return []string{}, nil
+			}
+			if hasReplicaState {
+				query += " AND id IN (SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'asset')"
+				args = append(args, activeUser.Id)
+			}
+		}
+	}
+	err = tx.Select(&names, query, args...)
 	if err != nil {
 		return []string{}, err
 	}

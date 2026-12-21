@@ -129,7 +129,10 @@ export const useProjectStore = defineStore("projects", {
       state.selectedStudio?.api_capabilities || []
     ).includes(capability),
     getActiveProjectUrl: (state) => {
-      if (state.activeProject?.has_remote && state.activeProject?.remote) {
+      if (!state.activeProject) {
+        return null;
+      }
+      if (state.activeProject.has_remote && state.activeProject.remote) {
         return state.activeProject.remote;
       }
       let projectName = state.activeProject.name;

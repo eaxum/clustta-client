@@ -122,6 +122,18 @@ export async function pullData() {
     });
 }
 
+export async function refreshFromReplica() {
+  const projectStore = useProjectStore();
+  const userStore = useUserStore();
+  await projectStore.reloadActiveProject();
+  await userStore.reloadCurrentUser();
+  refreshEntitlements();
+  emitter.emit('refresh-browser', {
+    invalidateVisibleThumbnails: true,
+    preserveScroll: true,
+  });
+}
+
 // Non-destructive background merge used by the polling loop when the
 // experimental UseUpdateSync flag is enabled. Safe to run while the
 // project has unsynced local edits.
@@ -129,19 +141,13 @@ export async function updateProject() {
   if (!checkRemoteAccess()) return;
 
   const projectStore = useProjectStore();
-  const userStore = useUserStore();
 
   await SyncService.UpdateProject(
     projectStore.activeProject.uri,
     projectStore.getActiveProjectUrl
   )
     .then(async () => {
-      await projectStore.reloadActiveProject();
-      await userStore.reloadCurrentUser();
-      refreshEntitlements();
-      emitter.emit('refresh-browser', {
-        invalidateVisibleThumbnails: true,
-      });
+      await refreshFromReplica();
     })
     .catch((error) => {
       console.log(error);

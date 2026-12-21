@@ -320,7 +320,9 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 	}
 
 	// Push data with cancellation
+	pushDone := make(chan struct{})
 	go func() {
+		defer close(pushDone)
 		err := sync_service.PushData(ctx, projectPath, remoteURL, activeUser.Id, pushCallBack)
 		if ctx.Err() == nil { // Only send error if not cancelled
 			errChan <- err
@@ -330,6 +332,7 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 	// Wait for push completion or cancellation
 	select {
 	case err = <-errChan:
+		<-pushDone
 		if err != nil {
 			// Check if it's a sync conflict error
 			if conflictErr, ok := err.(*sync_service.SyncConflictError); ok {
@@ -350,6 +353,7 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 			return err
 		}
 	case <-ctx.Done():
+		<-pushDone
 		close(progressChan) // Stop progress updates
 		return errors.New("cancelled")
 	}
@@ -399,8 +403,13 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 	}
 
 	// Pull data with cancellation
+	pullDone := make(chan struct{})
 	go func() {
+		defer close(pullDone)
 		err := sync_service.PullData(ctx, projectPath, remoteURL, activeUser.Id, pullChunk, syncOptions, pullCallBack)
+		if errors.Is(err, sync_service.ErrProtectedLocalState) {
+			err = update.UpdateProject(ctx, projectPath, remoteURL, activeUser.Id)
+		}
 		if ctx.Err() == nil { // Only send error if not cancelled
 			errChan <- err
 		}
@@ -409,6 +418,7 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 	// Wait for pull completion or cancellation
 	select {
 	case err = <-errChan:
+		<-pullDone
 		if err != nil {
 			if errors.Is(err, syscall.ECONNREFUSED) {
 				return errors.New("syncing failed, connection refused")
@@ -416,9 +426,12 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 			return err
 		}
 	case <-ctx.Done():
+		<-pullDone
 		close(progressChan) // Stop progress updates
 		return errors.New("cancelled")
 	}
+
+	bumpReplicaGenerationForPath(projectPath, activeUser.Id)
 
 	// Final progress update
 	select {
@@ -521,7 +534,9 @@ func (s *SyncService) PullLatestCheckpoints(projectPath, remoteURL string) error
 	}
 
 	// Pull data with cancellation
+	pullDone := make(chan struct{})
 	go func() {
+		defer close(pullDone)
 		err := sync_service.PullLatestCheckpoints(ctx, projectPath, remoteURL, activeUser.Id, pullCallBack)
 		if ctx.Err() == nil { // Only send error if not cancelled
 			errChan <- err
@@ -531,6 +546,7 @@ func (s *SyncService) PullLatestCheckpoints(projectPath, remoteURL string) error
 	// Wait for pull completion or cancellation
 	select {
 	case err = <-errChan:
+		<-pullDone
 		if err != nil {
 			if errors.Is(err, syscall.ECONNREFUSED) {
 				return errors.New("syncing failed, connection refused")
@@ -538,9 +554,12 @@ func (s *SyncService) PullLatestCheckpoints(projectPath, remoteURL string) error
 			return err
 		}
 	case <-ctx.Done():
+		<-pullDone
 		close(progressChan) // Stop progress updates
 		return errors.New("cancelled")
 	}
+
+	bumpReplicaGenerationForPath(projectPath, activeUser.Id)
 
 	// Final progress update
 	select {
@@ -566,11 +585,7 @@ func (s *SyncService) PullLatestCheckpoints(projectPath, remoteURL string) error
 // for polling on a token mismatch, behind the UseUpdateSync experimental
 // flag.
 func (s *SyncService) UpdateProject(projectPath string, remoteURL string) error {
-	activeUser, err := auth_service.GetActiveUser()
-	if err != nil {
-		return err
-	}
-	err = update.UpdateProject(context.Background(), projectPath, remoteURL, activeUser.Id)
+	err := UpdateProjectContext(context.Background(), projectPath, remoteURL)
 	if err != nil {
 		if errors.Is(err, syscall.ECONNREFUSED) {
 			return errors.New("syncing failed, connection refused")
@@ -578,6 +593,27 @@ func (s *SyncService) UpdateProject(projectPath string, remoteURL string) error 
 		return err
 	}
 	return nil
+}
+
+func bumpReplicaGenerationForPath(projectPath, accountID string) {
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
+	projectID, err := utils.GetProjectId(tx)
+	if err != nil || projectID == "" {
+		return
+	}
+	if err := update.BumpReplicaGeneration(tx, accountID, projectID); err != nil {
+		return
+	}
+	_ = tx.Commit()
 }
 
 func (s *SyncService) PullData(projectPath string, remoteURL string, pullChunk bool, syncOptions sync_service.SyncOptions) error {
@@ -620,12 +656,16 @@ func (s *SyncService) PullData(projectPath string, remoteURL string, pullChunk b
 		app.Event.Emit("progress-update", progress)
 	}
 	err = sync_service.PullData(ctx, projectPath, remoteURL, activeUser.Id, pullChunk, syncOptions, pullCallBack)
+	if errors.Is(err, sync_service.ErrProtectedLocalState) {
+		err = update.UpdateProject(ctx, projectPath, remoteURL, activeUser.Id)
+	}
 	if err != nil {
 		if errors.Is(err, syscall.ECONNREFUSED) {
 			return errors.New("syncing failed, connection refused")
 		}
 		return err
 	}
+	bumpReplicaGenerationForPath(projectPath, activeUser.Id)
 
 	progress.Message = "Completing Sync"
 	progress.Current = 1

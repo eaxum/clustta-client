@@ -56,11 +56,24 @@ type User struct {
 // AttachBearerToken adds the Authorization header with the active session token.
 // Safe to call even when not authenticated (no-op if no token available).
 func AttachBearerToken(req *http.Request) {
+	AttachSpecificBearerToken(req, GetActiveBearerToken())
+}
+
+// GetActiveBearerToken returns the current session bearer token string, if any.
+func GetActiveBearerToken() string {
 	token, err := GetToken()
-	if err != nil || token.SessionId == "" {
+	if err != nil {
+		return ""
+	}
+	return token.SessionId
+}
+
+// AttachSpecificBearerToken sets Authorization when a captured token is non-empty.
+func AttachSpecificBearerToken(req *http.Request, bearerToken string) {
+	if bearerToken == "" {
 		return
 	}
-	req.Header.Set("Authorization", "Bearer "+token.SessionId)
+	req.Header.Set("Authorization", "Bearer "+bearerToken)
 }
 
 func GetActiveUser() (User, error) {

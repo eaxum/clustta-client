@@ -1,0 +1,54 @@
+syntax = "proto3";
+package repository;
+
+import "internal/repository/schema.proto";
+
+option go_package = "internal/repository/repositorypb";
+
+message ReplicaEntityKey {
+  string scope = 1;
+  string id = 2;
+}
+
+// Presence of a setting record makes its value authoritative.
+// An absent value within that record explicitly removes the setting.
+message ReplicaSetting {
+  string key = 1;
+  optional bytes value = 2;
+  optional int64 mtime = 3;
+}
+
+message ReplicaSnapshot {
+  uint32 contract_version = 1;
+  string project_id = 2;
+  string visibility_subject = 3;
+  string sync_token = 4;
+  repeated string complete_scopes = 5;
+  ProjectData canonical_data = 6;
+  repeated ReplicaEntityKey visible_entities = 7;
+  repeated Tomb canonical_deletions = 8;
+  repeated ReplicaSetting settings = 9;
+  Role effective_role = 10;
+  string api_version = 11;
+}
+
+message ReplicaPublishRequest {
+  uint32 contract_version = 1;
+  string project_id = 2;
+  string operation_id = 3;
+  string expected_sync_token = 4;
+  ProjectData rows = 5;
+  repeated Tomb deletions = 6;
+  repeated ReplicaSetting settings = 7;
+}
+
+message ReplicaPublishReceipt {
+  uint32 contract_version = 1;
+  string project_id = 2;
+  string operation_id = 3;
+  string previous_sync_token = 4;
+  string sync_token = 5;
+  ProjectData accepted_rows = 6;
+  repeated Tomb accepted_deletions = 7;
+  repeated ReplicaSetting accepted_settings = 8;
+}

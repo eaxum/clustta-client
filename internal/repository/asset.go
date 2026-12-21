@@ -2254,3 +2254,70 @@ func GetCollectionDescendantAssets(tx *sqlx.Tx, collectionId string, includeReso
 	}
 	return assets, nil
 }
+
+// ReplicaVisibilityScope reports whether replica_state is initialized for accountID
+// and whether access to the project has been revoked.
+func ReplicaVisibilityScope(tx *sqlx.Tx, accountID string) (initialized bool, accessRevoked bool, err error) {
+	if accountID == "" {
+		return false, false, nil
+	}
+	projectID, err := utils.GetProjectId(tx)
+	if err != nil {
+		if isMissingReplicaTable(err) {
+			return false, false, nil
+		}
+		return false, false, err
+	}
+	if projectID == "" {
+		return false, false, nil
+	}
+	err = tx.QueryRow(
+		"SELECT access_revoked FROM replica_state WHERE account_id = ? AND project_id = ?",
+		accountID, projectID,
+	).Scan(&accessRevoked)
+	if errors.Is(err, sql.ErrNoRows) || isMissingReplicaTable(err) {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, err
+	}
+	return true, accessRevoked, nil
+}
+
+// FilterVisibleAssets filters assets against replica_visibility when initialized.
+// Unpublished local assets (Synced == false) remain visible unless project access is revoked.
+func FilterVisibleAssets(tx *sqlx.Tx, accountID string, assets []models.Asset) ([]models.Asset, error) {
+	initialized, revoked, err := ReplicaVisibilityScope(tx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	if !initialized {
+		return assets, nil
+	}
+	if revoked {
+		return []models.Asset{}, nil
+	}
+	ids := []string{}
+	if err := tx.Select(
+		&ids,
+		"SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'asset'",
+		accountID,
+	); err != nil && !isMissingReplicaTable(err) {
+		return nil, err
+	}
+	visible := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		visible[id] = true
+	}
+	out := make([]models.Asset, 0, len(assets))
+	for _, a := range assets {
+		if !a.Synced || visible[a.Id] {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func isMissingReplicaTable(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "no such table")
+}

@@ -9,12 +9,35 @@ import (
 	"clustta/internal/settings"
 	"clustta/internal/utils"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 )
+
+// ErrProtectedLocalState is returned when PullData would need to wipe local
+// data while deferred updates, conflicts, pending publishes, or unsynced rows exist.
+var ErrProtectedLocalState = errors.New("protected local state prevents destructive pull")
+
+// HasProtectedLocalState reports whether the local replica holds state that
+// must be reconciled through the protected merge rather than overwritten.
+func HasProtectedLocalState(tx *sqlx.Tx, userID string) (bool, error) {
+	var hasReplicaState bool
+	if err := tx.Get(&hasReplicaState, `
+		SELECT EXISTS (SELECT 1 FROM replica_state WHERE account_id = ? AND (has_deferred_updates = 1 OR access_revoked = 1))
+		    OR EXISTS (SELECT 1 FROM replica_conflict WHERE account_id = ?)
+		    OR EXISTS (SELECT 1 FROM replica_pending_publish WHERE account_id = ?)
+	`, userID, userID, userID); err != nil {
+		return false, err
+	}
+	if hasReplicaState {
+		return true, nil
+	}
+	return IsUnsynced(tx)
+}
 
 func PullData(ctx context.Context, projectPath, remoteUrl string, userId string, pullChunk bool, syncOptions SyncOptions, callback func(int, int, string, string)) error {
 	user, err := auth_service.GetActiveUser()
@@ -57,7 +80,13 @@ func PullData(ctx context.Context, projectPath, remoteUrl string, userId string,
 	isUpToDate := false
 
 	if !syncOptions.Force && projectInfo.SyncToken != "" && projectInfo.SyncToken == syncToken {
-		isUpToDate = true
+		protected, err := HasProtectedLocalState(tx, userId)
+		if err != nil {
+			return err
+		}
+		if !protected {
+			isUpToDate = true
+		}
 	}
 
 	data := ProjectData{}
@@ -109,6 +138,13 @@ func PullData(ctx context.Context, projectPath, remoteUrl string, userId string,
 	}
 
 	if !isUpToDate {
+		protected, err := HasProtectedLocalState(tx, userId)
+		if err != nil {
+			return err
+		}
+		if protected {
+			return ErrProtectedLocalState
+		}
 		err = repository.RecordPendingPathUpdates(tx, data.Collections, data.Assets, false)
 		if err != nil {
 			return err

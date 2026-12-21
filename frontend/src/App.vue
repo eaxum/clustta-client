@@ -16,7 +16,7 @@ import { useAgentScriptActions } from '@/composables/useAgentScriptActions';
 import { Events } from "@wailsio/runtime";
 import emitter from '@/lib/mitt';
 import { navigateToBrowserItem, navigateToBrowserItemById } from '@/lib/itemNavigation';
-import { pullData, updateProject } from '@/lib/sync';
+import { pullData, refreshFromReplica, updateProject } from '@/lib/sync';
 import { isActiveProjectChange, projectDataChangedEvent } from '@/lib/projectDataChanges';
 
 import { useAssetStore } from '@/stores/assets';
@@ -25,7 +25,7 @@ import { useCommonStore } from '@/stores/common';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from './stores/projects';
 import { useStudioStore } from './stores/studio';
-import { AppService, AssetService, AuthService, CollectionService, ProjectService, SettingsService } from "@/services";
+import { AppService, AssetService, AuthService, CollectionService, ProjectService, SettingsService, SyncService } from "@/services";
 import { System } from "@wailsio/runtime";
 import { LogService } from '@/services';
 import { useStageStore } from './stores/stages';
@@ -80,6 +80,9 @@ if (platformStore.isWeb) {
 }
 onBeforeUnmount(() => {
     stopAlertSoundEvents?.();
+    if (!platformStore.isWeb && typeof SyncService.StopReplicaWatch === 'function') {
+        SyncService.StopReplicaWatch().catch(() => {});
+    }
     window.removeEventListener('click', enableNotificationAudio, true);
     window.removeEventListener('keydown', enableNotificationAudio, true);
 });
@@ -93,6 +96,49 @@ watch(
     { immediate: true }
 );
 const accountStore = useAccountStore();
+const replicaWatchActive = ref(false);
+
+function updateReplicaWatch() {
+    if (platformStore.isWeb) return;
+    const project = projectStore.activeProject;
+    const remoteUrl = project ? projectStore.getActiveProjectUrl : null;
+    const canWatch = Boolean(
+        project?.uri &&
+        project?.id &&
+        projectStore.getActiveProject?.is_downloaded &&
+        projectStore.activeProjectCanQuery &&
+        remoteUrl &&
+        userStore.isUserAuthenticated &&
+        !accountStore.isOfflineMode &&
+        projectStore.selectedStudio &&
+        (projectStore.selectedStudio.name !== "Personal" || projectStore.isCloudHosted)
+    );
+    if (canWatch && typeof SyncService.StartReplicaWatch === 'function') {
+        replicaWatchActive.value = true;
+        SyncService.StartReplicaWatch(project.uri, remoteUrl, project.id).catch((err) => {
+            console.error('Failed to start replica watch:', err);
+            replicaWatchActive.value = false;
+        });
+        return;
+    }
+    replicaWatchActive.value = false;
+    if (typeof SyncService.StopReplicaWatch === 'function') {
+        SyncService.StopReplicaWatch().catch(() => {});
+    }
+}
+
+watch(
+    [
+        () => projectStore.activeProject?.uri || null,
+        () => projectStore.activeProject?.id || null,
+        () => projectStore.activeProject ? projectStore.getActiveProjectUrl : null,
+        () => projectStore.getActiveProject?.is_downloaded || false,
+        () => projectStore.activeProjectCanQuery,
+        () => userStore.isUserAuthenticated,
+        () => accountStore.isOfflineMode,
+    ],
+    () => updateReplicaWatch()
+);
 const entitlementStore = useEntitlementStore();
 
 
@@ -471,6 +517,10 @@ function startConnectivityCheckInterval() {
 // Only runs when a non-Personal studio is selected and the app is online.
 function startCheckSycnTokenInterval() {
     function run() {
+        if (replicaWatchActive.value) {
+            setTimeout(run, 5000);
+            return
+        }
         if (!userStore.isUserAuthenticated && !accountStore.isOfflineMode) {
             setTimeout(run, 5000);
             return
@@ -525,13 +575,13 @@ function startCheckSycnTokenInterval() {
 
                 if (!useUpdateSync && projectStore.getActiveProject.is_unsynced) return
 
+                if (useUpdateSync) {
+                    await updateProject();
+                    return;
+                }
                 stageStore.operationActive = true;
                 try {
-                    if (useUpdateSync) {
-                        await updateProject()
-                    } else {
-                        await pullData()
-                    }
+                    await pullData();
                 } finally {
                     stageStore.operationActive = false;
                 }
@@ -573,6 +623,24 @@ onMounted(async () => {
         await settingsStore.initializeOpenTextFilesInClustta();
     }
     if (!platformStore.isWeb) {
+        Events.On('replica-updated', async (event) => {
+            const payload = event?.data?.[0] || event?.data || {};
+            if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
+                return;
+            }
+            await refreshFromReplica();
+        });
+        Events.On('replica-auth-required', () => {
+            userStore.isUserAuthenticated = false;
+        });
+        Events.On('replica-access-revoked', async (event) => {
+            const payload = event?.data?.[0] || event?.data || {};
+            if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
+                return;
+            }
+            await projectStore.reloadActiveProject();
+        });
+        updateReplicaWatch();
         startCheckSycnTokenInterval();
         startConnectivityCheckInterval();
         settingsStore.refreshLocationsHealth();

@@ -205,7 +205,7 @@ func v2_3ProjectSchema(t *testing.T) (current, previous string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	current = string(raw)
+	current = strings.ReplaceAll(string(raw), "\r\n", "\n")
 	previous = current
 	for _, line := range []string{
 		"    version_number INTEGER DEFAULT 0 NOT NULL,\n",
@@ -260,5 +260,60 @@ func TestRunMigrationsFromV2_3(t *testing.T) {
 	}
 	if indexCount != 1 {
 		t.Fatal("version index missing after migration")
+	}
+}
+
+func TestMigrateV2_4CreatesReplicaTablesIdempotently(t *testing.T) {
+	raw, err := os.ReadFile("../schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := sqlx.MustOpen("sqlite3", filepath.Join(t.TempDir(), "project.clst"))
+	defer db.Close()
+	db.MustExec(string(raw))
+	db.MustExec(`INSERT OR REPLACE INTO config (name, value, mtime, synced) VALUES ('version', '2.3', 1, 1), ('sync_token', 'tok-dirty', 1, 0)`)
+
+	if err := RunMigrations(db, "2.3", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	// Run migration helper directly a second time to verify idempotency.
+	tx := db.MustBegin()
+	if err := MigrateV2_4(tx, string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	var version string
+	var token string
+	var synced bool
+	if err := db.Get(&version, "SELECT value FROM config WHERE name = 'version'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Get(&token, "SELECT value FROM config WHERE name = 'sync_token'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Get(&synced, "SELECT synced FROM config WHERE name = 'sync_token'"); err != nil {
+		t.Fatal(err)
+	}
+	if version != "2.4" || token != "tok-dirty" || synced {
+		t.Fatalf("unexpected migrated state: version=%s token=%s synced=%v", version, token, synced)
+	}
+
+	for _, table := range []string{
+		"replica_state",
+		"replica_baseline",
+		"replica_visibility",
+		"replica_conflict",
+		"replica_pending_publish",
+	} {
+		var count int
+		if err := db.Get(&count, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?", table); err != nil {
+			t.Fatal(err)
+		}
+		if count != 1 {
+			t.Fatalf("missing table %s", table)
+		}
 	}
 }

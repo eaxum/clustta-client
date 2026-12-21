@@ -824,8 +824,7 @@ func V1GetLatestAsset(w http.ResponseWriter, r *http.Request) {
 			return nil, errors.New("project does not have a remote Studio")
 		}
 		update("Refreshing project metadata", 10)
-		syncService := &services.SyncService{}
-		if err = syncService.UpdateProject(project.Uri, remoteURL); err != nil {
+		if err = services.UpdateProjectContext(ctx, project.Uri, remoteURL); err != nil {
 			return nil, err
 		}
 		if err = ctx.Err(); err != nil {
@@ -873,7 +872,22 @@ func V1ListAssignedAssets(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
+	_, revoked, err := repository.ReplicaVisibilityScope(tx, user.Id)
+	if err != nil {
+		jsonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if revoked {
+		jsonError(w, http.StatusForbidden, "project_access_revoked")
+		return
+	}
+
 	assets, err := repository.GetUserAssets(tx, user.Id)
+	if err != nil {
+		jsonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	assets, err = repository.FilterVisibleAssets(tx, user.Id, assets)
 	if err != nil {
 		jsonError(w, http.StatusInternalServerError, err.Error())
 		return

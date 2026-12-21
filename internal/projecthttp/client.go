@@ -13,7 +13,10 @@ import (
 	"sync"
 )
 
-var negotiatedAPIs sync.Map
+var (
+	negotiatedAPIs         sync.Map
+	negotiatedCapabilities sync.Map
+)
 
 // Client sends project requests using a versioned API contract.
 type Client struct {
@@ -87,7 +90,7 @@ func containsVersion(versions []string, expected string) bool {
 	return false
 }
 
-// RegisterAPI stores the negotiated API for a Studio origin.
+// RegisterAPI stores the negotiated API and capabilities for a Studio origin.
 func RegisterAPI(studioURL string, info compatibility.APIInfo) {
 	parsed, err := url.Parse(studioURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
@@ -95,6 +98,31 @@ func RegisterAPI(studioURL string, info compatibility.APIInfo) {
 	}
 	api := compatibility.SelectHighestMutual(info)
 	storeAPI(parsed, api.Version)
+	caps := make(map[string]bool, len(api.Capabilities))
+	for _, c := range api.Capabilities {
+		caps[c] = true
+	}
+	negotiatedCapabilities.Store(parsed.Scheme+"://"+parsed.Host, caps)
+}
+
+// HasCapability reports whether the negotiated API for studioURL advertised cap.
+// Unregistered origins (e.g. direct cloud URLs) return true until explicitly registered.
+func HasCapability(studioURL, cap string) bool {
+	parsed, err := url.Parse(studioURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return false
+	}
+	raw, ok := negotiatedCapabilities.Load(parsed.Scheme + "://" + parsed.Host)
+	if !ok {
+		return true
+	}
+	caps, _ := raw.(map[string]bool)
+	return caps[cap]
+}
+
+// SupportsReplicaSync reports whether studioURL advertises the RFC 054 replica sync capability.
+func SupportsReplicaSync(studioURL string) bool {
+	return HasCapability(studioURL, compatibility.ReplicaSyncCapability)
 }
 
 // VersionForURL returns the negotiated API version for a Studio URL.

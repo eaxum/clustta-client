@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS template (
 
 CREATE TRIGGER IF NOT EXISTS template_update AFTER UPDATE ON template
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE template SET synced = 0 WHERE id = NEW.id;
 END;
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS workflow (
 
 CREATE TRIGGER IF NOT EXISTS workflow_update AFTER UPDATE ON workflow
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE workflow SET synced = 0 WHERE id = NEW.id;
 END;
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS workflow_collection (
 
 CREATE TRIGGER IF NOT EXISTS workflow_collection_update AFTER UPDATE ON workflow_collection
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE workflow_collection SET synced = 0 WHERE id = NEW.id;
 END;
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS workflow_asset (
 
 CREATE TRIGGER IF NOT EXISTS workflow_asset_update AFTER UPDATE ON workflow_asset
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE workflow_asset SET synced = 0 WHERE id = NEW.id;
 END;
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS workflow_link (
 
 CREATE TRIGGER IF NOT EXISTS workflow_link_update AFTER UPDATE ON workflow_link
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE workflow_link SET synced = 0 WHERE id = NEW.id;
 END;
@@ -197,7 +197,7 @@ CREATE TABLE IF NOT EXISTS tag (
 
 CREATE TRIGGER IF NOT EXISTS tag_update AFTER UPDATE ON tag
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE tag SET synced = 0 WHERE id = NEW.id;
 END;
@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS collection (
 
 CREATE TRIGGER IF NOT EXISTS collection_update AFTER UPDATE ON collection
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE collection SET synced = 0 WHERE id = NEW.id;
 END;
@@ -301,7 +301,7 @@ CREATE TABLE IF NOT EXISTS collection_assignee (
 
 CREATE TRIGGER IF NOT EXISTS collection_assignee_update AFTER UPDATE ON collection_assignee
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE collection_assignee SET synced = 0 WHERE id = NEW.id;
 END;
@@ -323,7 +323,7 @@ CREATE TABLE IF NOT EXISTS collection_type (
 
 CREATE TRIGGER IF NOT EXISTS collection_type_update AFTER UPDATE ON collection_type
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE collection_type SET synced = 0 WHERE id = NEW.id;
 END;
@@ -365,7 +365,7 @@ CREATE TABLE IF NOT EXISTS asset (
 
 CREATE TRIGGER IF NOT EXISTS asset_update AFTER UPDATE ON asset
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset SET synced = 0 WHERE id = NEW.id;
 END;
@@ -387,7 +387,7 @@ CREATE TABLE IF NOT EXISTS asset_type (
 
 CREATE TRIGGER IF NOT EXISTS asset_type_update AFTER UPDATE ON asset_type
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset_type SET synced = 0 WHERE id = NEW.id;
 END;
@@ -408,7 +408,7 @@ CREATE TABLE IF NOT EXISTS dependency_type (
 
 CREATE TRIGGER IF NOT EXISTS dependency_type_update AFTER UPDATE ON dependency_type
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE dependency_type SET synced = 0 WHERE id = NEW.id;
 END;
@@ -434,7 +434,7 @@ CREATE TABLE IF NOT EXISTS collection_dependency (
 
 CREATE TRIGGER IF NOT EXISTS collection_dependency_update AFTER UPDATE ON collection_dependency
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE collection_dependency SET synced = 0 WHERE id = NEW.id;
 END;
@@ -492,7 +492,7 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS asset_dependency_update AFTER UPDATE ON asset_dependency
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset_dependency SET synced = 0 WHERE id = NEW.id;
 END;
@@ -515,7 +515,7 @@ CREATE TABLE IF NOT EXISTS "status" (
 
 CREATE TRIGGER IF NOT EXISTS status_update AFTER UPDATE ON status
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE status SET synced = 0 WHERE id = NEW.id;
 END;
@@ -539,7 +539,7 @@ CREATE TABLE IF NOT EXISTS asset_tag (
 
 CREATE TRIGGER IF NOT EXISTS asset_tag_update AFTER UPDATE ON asset_tag
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset_tag SET synced = 0 WHERE id = NEW.id;
 END;
@@ -663,7 +663,7 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS asset_checkpoint_tag_sync_update AFTER UPDATE ON asset_checkpoint_tag
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset_checkpoint_tag SET synced = 0 WHERE id = NEW.id;
 END;
@@ -720,7 +720,7 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS asset_checkpoint_update AFTER UPDATE ON asset_checkpoint
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE asset_checkpoint SET synced = 0 WHERE id = NEW.id;
 END;
@@ -828,7 +828,7 @@ CREATE TABLE IF NOT EXISTS "role" (
 
 CREATE TRIGGER IF NOT EXISTS role_update AFTER UPDATE ON role
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE role SET synced = 0 WHERE id = NEW.id;
 END;
@@ -859,7 +859,7 @@ CREATE TABLE IF NOT EXISTS user (
 
 CREATE TRIGGER IF NOT EXISTS user_update AFTER UPDATE ON user
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE user SET synced = 0 WHERE id = NEW.id;
 END;
@@ -904,7 +904,7 @@ CREATE TABLE IF NOT EXISTS integration_project (
 
 CREATE TRIGGER IF NOT EXISTS integration_project_update AFTER UPDATE ON integration_project
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE integration_project SET synced = 0 WHERE id = NEW.id;
 END;
@@ -935,7 +935,7 @@ CREATE TABLE IF NOT EXISTS integration_collection_mapping (
 
 CREATE TRIGGER IF NOT EXISTS integration_collection_mapping_update AFTER UPDATE ON integration_collection_mapping
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE integration_collection_mapping SET synced = 0 WHERE id = NEW.id;
 END;
@@ -968,7 +968,7 @@ CREATE TABLE IF NOT EXISTS integration_asset_mapping (
 
 CREATE TRIGGER IF NOT EXISTS integration_asset_mapping_update AFTER UPDATE ON integration_asset_mapping
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
 BEGIN
     UPDATE integration_asset_mapping SET synced = 0 WHERE id = NEW.id;
 END;
@@ -1179,3 +1179,52 @@ CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_tag_asset ON asset_checkpoint_ta
 CREATE INDEX IF NOT EXISTS idx_asset_checkpoint_tag_tag ON asset_checkpoint_tag(tag_id);
 CREATE INDEX IF NOT EXISTS idx_collection_dependency_asset ON collection_dependency(asset_id);
 CREATE INDEX IF NOT EXISTS idx_collection_parent ON collection(parent_id);
+
+CREATE TABLE IF NOT EXISTS replica_state (
+    account_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    applied_sync_token TEXT NOT NULL DEFAULT '',
+    replica_generation INTEGER NOT NULL DEFAULT 0,
+    has_deferred_updates BOOLEAN NOT NULL DEFAULT 0,
+    effective_role_json TEXT NOT NULL DEFAULT '',
+    access_revoked BOOLEAN NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, project_id)
+);
+
+CREATE TABLE IF NOT EXISTS replica_baseline (
+    account_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    canonical_blob BLOB NOT NULL,
+    canonical_mtime INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, scope, entity_id)
+);
+
+CREATE TABLE IF NOT EXISTS replica_visibility (
+    account_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    PRIMARY KEY (account_id, scope, entity_id)
+);
+
+CREATE TABLE IF NOT EXISTS replica_conflict (
+    account_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    base_blob BLOB,
+    remote_blob BLOB,
+    remote_deleted BOOLEAN NOT NULL DEFAULT 0,
+    recorded_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, scope, entity_id)
+);
+
+CREATE TABLE IF NOT EXISTS replica_pending_publish (
+    account_id TEXT NOT NULL,
+    operation_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    expected_sync_token TEXT NOT NULL,
+    intent_blob BLOB NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, operation_id)
+);

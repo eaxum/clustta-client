@@ -412,6 +412,11 @@ func authorizeSearchSource(tx *sqlx.Tx, source searchSource, accountID string) (
 	if header.ID != source.ProjectID || header.StudioName != source.StudioName || !source.allowed(header.Remote != "") {
 		return header, errProjectNotVisible
 	}
+	var revoked bool
+	_ = tx.Get(&revoked, "SELECT access_revoked FROM replica_state WHERE account_id = ? AND project_id = ?", accountID, header.ID)
+	if revoked {
+		return header, errProjectNotVisible
+	}
 	if header.Name == "" {
 		header.Name = strings.Split(filepath.Base(source.DatabasePath), ".")[0]
 	}
@@ -419,8 +424,23 @@ func authorizeSearchSource(tx *sqlx.Tx, source searchSource, accountID string) (
 }
 
 func searchVisibility(tx *sqlx.Tx, accountID string, viewAll bool) ([]string, []string, error) {
+	var hasReplicaState bool
+	if err := tx.Get(&hasReplicaState, "SELECT EXISTS (SELECT 1 FROM replica_state WHERE account_id = ?)", accountID); err != nil {
+		return nil, nil, err
+	}
 	if viewAll {
-		return nil, nil, nil
+		if !hasReplicaState {
+			return nil, nil, nil
+		}
+		assetIDs := []string{}
+		colIDs := []string{}
+		if err := tx.Select(&assetIDs, "SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'asset'", accountID); err != nil {
+			return nil, nil, err
+		}
+		if err := tx.Select(&colIDs, "SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'collection'", accountID); err != nil {
+			return nil, nil, err
+		}
+		return assetIDs, colIDs, nil
 	}
 	assets, err := repository.GetUserAssetsMinimal(tx, accountID)
 	if err != nil {
@@ -434,7 +454,38 @@ func searchVisibility(tx *sqlx.Tx, accountID string, viewAll bool) ([]string, []
 	for _, asset := range assets {
 		assetIDs = append(assetIDs, asset.Id)
 	}
-	return assetIDs, collections, nil
+	if !hasReplicaState {
+		return assetIDs, collections, nil
+	}
+	allowedAssets := []string{}
+	if err := tx.Select(&allowedAssets, "SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'asset'", accountID); err != nil {
+		return nil, nil, err
+	}
+	allowedAssetSet := make(map[string]bool, len(allowedAssets))
+	for _, id := range allowedAssets {
+		allowedAssetSet[id] = true
+	}
+	filteredAssets := make([]string, 0, len(assetIDs))
+	for _, id := range assetIDs {
+		if allowedAssetSet[id] {
+			filteredAssets = append(filteredAssets, id)
+		}
+	}
+	allowedCols := []string{}
+	if err := tx.Select(&allowedCols, "SELECT entity_id FROM replica_visibility WHERE account_id = ? AND scope = 'collection'", accountID); err != nil {
+		return nil, nil, err
+	}
+	allowedColSet := make(map[string]bool, len(allowedCols))
+	for _, id := range allowedCols {
+		allowedColSet[id] = true
+	}
+	filteredCols := make([]string, 0, len(collections))
+	for _, id := range collections {
+		if allowedColSet[id] {
+			filteredCols = append(filteredCols, id)
+		}
+	}
+	return filteredAssets, filteredCols, nil
 }
 
 const searchItemSQL = `WITH items AS (
