@@ -203,7 +203,7 @@
                                 </div>
                               </template>
                               <template #title>
-                                <DashboardActivitySummary v-tooltip="activitySummaryText(entry.summary)" :summary="entry.summary" />
+                                <DashboardActivitySummary v-tooltip="entry.summary" :summary="entry.summary" />
                               </template>
                               <template #meta>{{ formatActivityMeta(entry) }}</template>
                               <template #status>
@@ -324,7 +324,7 @@ import DashboardSplitter from '@/instances/desktop/components/DashboardSplitter.
 import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { calculateDashboardLayout, DASHBOARD_SPLITTER_HEIGHT } from '@/lib/dashboardLayout';
-import { activityEntryIconName, activitySummaryText, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
+import { activityEntryIconName, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import PageState from '@/instances/common/components/PageState.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   activityEntryIconName,
   activitySummaryParts,
-  activitySummaryText,
   buildDashboardActivityRows,
   groupActivityByUser,
   parseNotificationActionUrl,
@@ -175,8 +174,8 @@ test('status summaries render a short-name pill and assignments are personal', (
     { status: 'WIP', color: '#7696ee' },
     { text: '' },
   ]);
-  assert.equal(activitySummaryText('assigned Modelling to you'), 'Modelling was assigned to you');
-  assert.equal(activitySummaryText('assigned Modelling to Sarah'), 'assigned Modelling to Sarah');
+  assert.deepEqual(activitySummaryParts('assigned Modelling to you'), [{ text: 'assigned Modelling to you' }]);
+  assert.deepEqual(activitySummaryParts('assigned Modelling to Sarah'), [{ text: 'assigned Modelling to Sarah' }]);
 });
 
 test('an activity with a loaded corresponding notification is displayed once', () => {

@@ -1,6 +1,6 @@
 <template>
   <span>
-    <strong v-if="actorName && !isPersonalAssignment(summary)" class="summary-actor">{{ actorName + ' ' }}</strong><template v-for="(part, index) in parts" :key="index">
+    <strong v-if="actorName" class="summary-actor">{{ actorName + ' ' }}</strong><template v-for="(part, index) in parts" :key="index">
       <span v-if="part.status" class="summary-status-pill" :style="part.color ? { backgroundColor: part.color, color: '#000' } : undefined">{{ part.status }}</span><template v-else>{{ part.text }}</template>
     </template>
   </span>
@@ -8,7 +8,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { activitySummaryParts, isPersonalAssignment } from '@/lib/dashboardActivity';
+import { activitySummaryParts } from '@/lib/dashboardActivity';
 
 const props = defineProps({
   summary: { type: String, default: '' },

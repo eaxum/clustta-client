@@ -3,7 +3,6 @@ import { isActivityPending } from './activity.js';
 const NOTIFICATION_TITLE_PROJECT_PATTERN = /^.+?\s*\(([^()]+)\)$/;
 const NOTIFICATION_BODY_ACTOR_PATTERN = /^(.+?)\s+((?:created|updated|deleted|added|removed|commented|mentioned|assigned|reassigned|unassigned|invited|archived|restored|published|uploaded|reverted|renamed|moved|changed|converted|trashed|completed|started|joined|left)\b.*)$/i;
 const STATUS_ACTIVITY_PATTERN = /\bchanged the status of .+? to \[([^\]\r\n]+)\]/i;
-const PERSONAL_ASSIGNMENT_PATTERN = /^assigned (.+) to you$/i;
 const STATUS_COLORS = {
   TODO: '#c0c0c0',
   READY: '#f6a000',
@@ -13,17 +12,8 @@ const STATUS_COLORS = {
   DONE: '#51e064',
 };
 
-export function isPersonalAssignment(summary) {
-  return PERSONAL_ASSIGNMENT_PATTERN.test(summary || '');
-}
-
-export function activitySummaryText(summary) {
-  const assignment = (summary || '').match(PERSONAL_ASSIGNMENT_PATTERN);
-  return assignment ? `${assignment[1]} was assigned to you` : summary || '';
-}
-
 export function activitySummaryParts(summary) {
-  const text = activitySummaryText(summary);
+  const text = summary || '';
   const match = text.match(STATUS_ACTIVITY_PATTERN);
   if (!match) return [{ text }];
   const status = match[1].toUpperCase();
