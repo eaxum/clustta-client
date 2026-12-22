@@ -1582,7 +1582,7 @@
     "configureLlmPre": "LLM プロバイダーを次で設定してください:",
     "configureLlmPost": "設定すると開始できます",
     "agentWorking": "エージェントが作業中です...",
-    "configureLlmInSettings": "設定 > 詳細で LLM を設定",
+    "configureLlmInSettings": "設定 > 統合で LLM を設定",
     "askAnything": "プロジェクトについて何でも質問してください...",
     "agentHelpHintBefore": "入力:",
     "agentHelpHintAfter": "クイックコマンドを表示します。",

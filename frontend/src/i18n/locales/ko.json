@@ -1638,7 +1638,7 @@
     "configureLlmPre": "LLM 프로바이더를",
     "configureLlmPost": "에서 구성하여 시작하세요",
     "agentWorking": "에이전트 작업 중...",
-    "configureLlmInSettings": "설정 > 고급에서 LLM 구성",
+    "configureLlmInSettings": "설정 > 통합에서 LLM 구성",
     "askAnything": "프로젝트에 대해 무엇이든 물어보세요...",
     "agent": "에이전트",
     "bash": "Bash",

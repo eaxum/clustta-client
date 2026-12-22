@@ -1582,7 +1582,7 @@
     "configureLlmPre": "请在以下位置配置 LLM 提供商:",
     "configureLlmPost": "然后开始使用",
     "agentWorking": "代理正在工作...",
-    "configureLlmInSettings": "在设置 > 高级中配置 LLM",
+    "configureLlmInSettings": "在设置 > 集成中配置 LLM",
     "askAnything": "询问有关项目的任何问题...",
     "agentHelpHintBefore": "输入",
     "agentHelpHintAfter": "以查看快捷命令。",

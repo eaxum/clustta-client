@@ -1582,7 +1582,7 @@
     "configureLlmPre": "Configura il provider LLM in",
     "configureLlmPost": "per iniziare",
     "agentWorking": "L'agente sta lavorando...",
-    "configureLlmInSettings": "Configura LLM in Impostazioni > Avanzate",
+    "configureLlmInSettings": "Configura LLM in Impostazioni > Integrazioni",
     "askAnything": "Chiedi qualsiasi cosa sul tuo progetto...",
     "agentHelpHintBefore": "Digita",
     "agentHelpHintAfter": "per visualizzare i comandi rapidi.",

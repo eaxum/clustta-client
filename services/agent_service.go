@@ -199,7 +199,7 @@ func (a *AgentService) SendMessage(projectPath, message, displayMessage, attachm
 	// Load API key
 	cred, err := settings.GetIntegrationCredential(agentIntegrationID)
 	if err != nil || (cred.AccessToken == "" && cred.ApiUrl != "ollama") {
-		app.Event.Emit("agent-error", "No API key configured. Please set your LLM provider in Settings > Advanced.")
+		app.Event.Emit("agent-error", "No API key configured. Please set your LLM provider in Settings > Integrations.")
 		return fmt.Errorf("no API key configured")
 	}
 

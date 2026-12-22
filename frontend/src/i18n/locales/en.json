@@ -1696,7 +1696,7 @@
     "agentWorking": "Agent is working...",
     "projectUpdatedByAgent": "Project updated by agent",
     "agentModel": "Agent model",
-    "configureLlmInSettings": "Configure LLM in Settings > Advanced",
+    "configureLlmInSettings": "Configure LLM in Settings > Integrations",
     "askAnything": "Ask anything about your project...",
     "agent": "Agent",
     "bash": "Bash",

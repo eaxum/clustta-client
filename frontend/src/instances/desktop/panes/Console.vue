@@ -87,7 +87,7 @@
 
         <div v-if="!messages.length && !isApiKeyConfigured" class="console-empty">
           <div class="empty-text">{{ $t('panes.setupAiAgent') }}</div>
-          <div class="empty-subtext">{{ $t('panes.configureLlmPre') }} <a class="console-link" @click="openAdvancedSettings">{{ $t('common.settings') }}</a> {{ $t('panes.configureLlmPost') }}</div>
+          <div class="empty-subtext">{{ $t('panes.configureLlmPre') }} <a class="console-link" @click="openIntegrationsSettings">{{ $t('common.settings') }}</a> {{ $t('panes.configureLlmPost') }}</div>
         </div>
       </div>
 
@@ -651,8 +651,9 @@ const deleteMessage = async (message) => {
   }
 };
 
-const openAdvancedSettings = () => {
-  settings.pendingTab = 'advanced';
+const openIntegrationsSettings = () => {
+  if (props.isModal) modals.setModalVisibility('consoleModal', false);
+  settings.pendingTab = 'userintegrations';
   stage.setStageVisibility('settings', true);
 };
 

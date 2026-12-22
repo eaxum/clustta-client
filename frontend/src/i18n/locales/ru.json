@@ -1582,7 +1582,7 @@
     "configureLlmPre": "Настройте поставщика LLM в разделе",
     "configureLlmPost": "чтобы начать",
     "agentWorking": "Агент работает...",
-    "configureLlmInSettings": "Настройте LLM в Настройки > Дополнительно",
+    "configureLlmInSettings": "Настройте LLM в Настройки > Интеграции",
     "askAnything": "Спросите что-нибудь о своем проекте...",
     "agentHelpHintBefore": "Введите",
     "agentHelpHintAfter": "чтобы увидеть быстрые команды.",

@@ -1582,7 +1582,7 @@
     "configureLlmPre": "अपना LLM प्रदाता यहां कॉन्फिगर करें",
     "configureLlmPost": "और शुरू करें",
     "agentWorking": "एजेंट काम कर रहा है...",
-    "configureLlmInSettings": "सेटिंग्स > एडवांस्ड में LLM कॉन्फिगर करें",
+    "configureLlmInSettings": "सेटिंग्स > एकीकरण में LLM कॉन्फिगर करें",
     "askAnything": "अपने प्रोजेक्ट के बारे में कुछ भी पूछें...",
     "agentHelpHintBefore": "टाइप करें",
     "agentHelpHintAfter": "त्वरित कमांड देखने के लिए।",
