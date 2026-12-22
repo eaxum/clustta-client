@@ -1433,6 +1433,39 @@
       "profileUpdated": "Profil aktualisiert",
       "profileLinkCopied": "Profillink kopiert",
       "updateFailed": "Profil konnte nicht aktualisiert werden"
+    },
+    "replicaConflicts": {
+      "title": "Synchronisierungskonflikte",
+      "description": "Diese Elemente wurden sowohl lokal als auch auf dem Server geändert. Wähle für jedes Element, welche Version behalten werden soll.",
+      "countLabel": "{count} ungelöst",
+      "badgeTooltip": "{count} Synchronisierungskonflikt(e) zu prüfen",
+      "refresh": "Konflikte aktualisieren",
+      "loading": "Synchronisierungskonflikte werden geladen...",
+      "loadError": "Synchronisierungskonflikte konnten nicht geladen werden",
+      "empty": "Alle Synchronisierungskonflikte sind gelöst.",
+      "emptyFiltered": "Keine Konflikte in dieser Kategorie.",
+      "deletedRemotely": "Auf dem Server gelöscht",
+      "deletedRemotelyHint": "Dieses Element wurde auf dem Server entfernt, während du lokale Änderungen hattest. Eigene behalten bewahrt deine Änderung; Ihre verwenden entfernt es lokal.",
+      "yours": "Deine",
+      "theirs": "Ihre",
+      "incoming": "Eingehend",
+      "deletedVersion": "Auf dem Server entfernt",
+      "applySelected": "Auswahl anwenden ({count})",
+      "expandCard": "Details ausklappen",
+      "collapseCard": "Details einklappen",
+      "emptyValue": "(leer)",
+      "keepMine": "Eigene behalten",
+      "useTheirs": "Ihre verwenden",
+      "keepAllMine": "Alle eigenen behalten",
+      "useAllTheirs": "Alle ihren verwenden",
+      "allResolved": "Alle Synchronisierungskonflikte wurden gelöst.",
+      "resolvedCount": "{count} Konflikt(e) gelöst.",
+      "settingBadge": "Einstellung",
+      "tabs": {
+        "assets": "Asset",
+        "collections": "Sammlung",
+        "other": "Sonstige"
+      }
     }
   },
   "menus": {

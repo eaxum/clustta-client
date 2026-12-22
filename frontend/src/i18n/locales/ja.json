@@ -1433,6 +1433,39 @@
       "profileUpdated": "プロフィールを更新しました",
       "profileLinkCopied": "プロフィールリンクをコピーしました",
       "updateFailed": "プロフィールを更新できませんでした"
+    },
+    "replicaConflicts": {
+      "title": "同期の競合",
+      "description": "これらの項目はローカルとサーバーの両方で変更されています。各項目で保持するバージョンを選択してください。",
+      "countLabel": "{count} 件未解決",
+      "badgeTooltip": "確認が必要な同期の競合が {count} 件あります",
+      "refresh": "競合を更新",
+      "loading": "同期の競合を読み込んでいます...",
+      "loadError": "同期の競合を読み込めませんでした",
+      "empty": "すべての同期の競合が解決されました。",
+      "emptyFiltered": "このカテゴリに競合はありません。",
+      "deletedRemotely": "リモートで削除済み",
+      "deletedRemotelyHint": "ローカル編集がある状態でサーバーから削除されました。「自分のものを保持」は編集を保ち、「相手のものを使用」はローカルから削除します。",
+      "yours": "自分",
+      "theirs": "相手",
+      "incoming": "受信",
+      "deletedVersion": "サーバーで削除済み",
+      "applySelected": "選択項目を適用 ({count})",
+      "expandCard": "詳細を展開",
+      "collapseCard": "詳細を折りたたむ",
+      "emptyValue": "(空)",
+      "keepMine": "自分のものを保持",
+      "useTheirs": "相手のものを使用",
+      "keepAllMine": "すべて自分のものを保持",
+      "useAllTheirs": "すべて相手のものを使用",
+      "allResolved": "すべての同期の競合を解決しました。",
+      "resolvedCount": "{count} 件の競合を解決しました。",
+      "settingBadge": "設定",
+      "tabs": {
+        "assets": "アセット",
+        "collections": "コレクション",
+        "other": "その他"
+      }
     }
   },
   "menus": {

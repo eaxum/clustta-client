@@ -1433,6 +1433,39 @@
       "profileUpdated": "Profil mis à jour",
       "profileLinkCopied": "Lien du profil copié",
       "updateFailed": "Impossible de mettre à jour le profil"
+    },
+    "replicaConflicts": {
+      "title": "Conflits de synchronisation",
+      "description": "Ces éléments ont été modifiés à la fois localement et sur le serveur. Choisissez la version à conserver pour chaque élément.",
+      "countLabel": "{count} non résolu(s)",
+      "badgeTooltip": "{count} conflit(s) de synchronisation à vérifier",
+      "refresh": "Actualiser les conflits",
+      "loading": "Chargement des conflits de synchronisation...",
+      "loadError": "Impossible de charger les conflits de synchronisation",
+      "empty": "Tous les conflits de synchronisation sont résolus.",
+      "emptyFiltered": "Aucun conflit dans cette catégorie.",
+      "deletedRemotely": "Supprimé à distance",
+      "deletedRemotelyHint": "Cet élément a été supprimé sur le serveur pendant que vous aviez des modifications locales. Garder ma version conserve votre modification ; Utiliser la leur le supprime localement.",
+      "yours": "La vôtre",
+      "theirs": "La leur",
+      "incoming": "Entrant",
+      "deletedVersion": "Supprimé sur le serveur",
+      "applySelected": "Appliquer la sélection ({count})",
+      "expandCard": "Afficher les détails",
+      "collapseCard": "Masquer les détails",
+      "emptyValue": "(vide)",
+      "keepMine": "Garder ma version",
+      "useTheirs": "Utiliser la leur",
+      "keepAllMine": "Tout garder",
+      "useAllTheirs": "Tout remplacer",
+      "allResolved": "Tous les conflits de synchronisation ont été résolus.",
+      "resolvedCount": "{count} conflit(s) résolu(s).",
+      "settingBadge": "Paramètre",
+      "tabs": {
+        "assets": "Asset",
+        "collections": "Collection",
+        "other": "Autre"
+      }
     }
   },
   "menus": {

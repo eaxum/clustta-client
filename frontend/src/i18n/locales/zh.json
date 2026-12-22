@@ -1433,6 +1433,39 @@
       "profileUpdated": "资料已更新",
       "profileLinkCopied": "资料链接已复制",
       "updateFailed": "无法更新资料"
+    },
+    "replicaConflicts": {
+      "title": "同步冲突",
+      "description": "这些项目在本地和服务器上都发生了更改。请为每个项目选择要保留的版本。",
+      "countLabel": "{count} 项未解决",
+      "badgeTooltip": "有 {count} 项同步冲突需要处理",
+      "refresh": "刷新冲突",
+      "loading": "正在加载同步冲突...",
+      "loadError": "无法加载同步冲突",
+      "empty": "所有同步冲突均已解决。",
+      "emptyFiltered": "此分类下没有冲突。",
+      "deletedRemotely": "已在远程删除",
+      "deletedRemotelyHint": "在您有本地修改期间，此项目已在服务器上被移除。保留我的会保留您的修改；使用对方的会在本地将其移除。",
+      "yours": "你的",
+      "theirs": "对方的",
+      "incoming": "传入",
+      "deletedVersion": "已在服务器上移除",
+      "applySelected": "应用所选 ({count})",
+      "expandCard": "展开详情",
+      "collapseCard": "折叠详情",
+      "emptyValue": "(空)",
+      "keepMine": "保留我的",
+      "useTheirs": "使用对方的",
+      "keepAllMine": "全部保留我的",
+      "useAllTheirs": "全部使用对方的",
+      "allResolved": "所有同步冲突均已解决。",
+      "resolvedCount": "已解决 {count} 项冲突。",
+      "settingBadge": "设置",
+      "tabs": {
+        "assets": "资产",
+        "collections": "集合",
+        "other": "其他"
+      }
     }
   },
   "menus": {

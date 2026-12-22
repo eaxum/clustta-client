@@ -111,6 +111,7 @@ const modalComponents = {
 
   // sync
   syncConflictModal: defineAsyncComponent(() => import('@/instances/desktop/modals/SyncConflictModal.vue')),
+  replicaConflictModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ReplicaConflictModal.vue')),
 
   // plans
   clusttaCloudModal: defineAsyncComponent(() => import('@/instances/desktop/modals/ClusttaCloudModal.vue')),

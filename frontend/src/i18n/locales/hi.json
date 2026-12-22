@@ -1433,6 +1433,39 @@
       "profileUpdated": "प्रोफ़ाइल अपडेट हुई",
       "profileLinkCopied": "प्रोफ़ाइल लिंक कॉपी किया गया",
       "updateFailed": "प्रोफ़ाइल अपडेट नहीं की जा सकी"
+    },
+    "replicaConflicts": {
+      "title": "सिंक विवाद",
+      "description": "ये आइटम स्थानीय और सर्वर दोनों जगह बदल गए हैं। प्रत्येक आइटम के लिए चुनें कि कौन सा संस्करण रखना है।",
+      "countLabel": "{count} अनसुलझे",
+      "badgeTooltip": "समीक्षा के लिए {count} सिंक विवाद",
+      "refresh": "विवाद रीफ्रेश करें",
+      "loading": "सिंक विवाद लोड हो रहे हैं...",
+      "loadError": "सिंक विवाद लोड नहीं किए जा सके",
+      "empty": "सभी सिंक विवाद हल हो गए हैं।",
+      "emptyFiltered": "इस श्रेणी में कोई विवाद नहीं है।",
+      "deletedRemotely": "सर्वर पर हटाया गया",
+      "deletedRemotelyHint": "जब आपके पास स्थानीय संपादन थे तब यह आइटम सर्वर से हटा दिया गया था। मेरा रखें आपका संपादन सुरक्षित रखता है; उनका उपयोग करें इसे स्थानीय रूप से हटाता है।",
+      "yours": "आपका",
+      "theirs": "उनका",
+      "incoming": "आने वाला",
+      "deletedVersion": "सर्वर पर हटा दिया गया",
+      "applySelected": "चयनित लागू करें ({count})",
+      "expandCard": "विवरण फैलाएं",
+      "collapseCard": "विवरण समेटें",
+      "emptyValue": "(खाली)",
+      "keepMine": "मेरा रखें",
+      "useTheirs": "उनका उपयोग करें",
+      "keepAllMine": "मेरे सभी रखें",
+      "useAllTheirs": "उनके सभी उपयोग करें",
+      "allResolved": "सभी सिंक विवाद हल हो गए हैं।",
+      "resolvedCount": "{count} विवाद हल किए गए।",
+      "settingBadge": "सेटिंग",
+      "tabs": {
+        "assets": "एसेट",
+        "collections": "कलेक्शन",
+        "other": "अन्य"
+      }
     }
   },
   "menus": {

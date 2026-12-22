@@ -9,6 +9,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as sync_service$0 from "../internal/repository/sync_service/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as update$0 from "../internal/repository/sync_service/update/models.js";
 
 /**
  * @returns {$CancellablePromise<void>}
@@ -97,6 +100,17 @@ export function GetPendingChanges(projectPath) {
 }
 
 /**
+ * GetReplicaConflicts returns unresolved background replica conflicts for the active account.
+ * @param {string} projectPath
+ * @returns {$CancellablePromise<update$0.ReplicaConflictItem[]>}
+ */
+export function GetReplicaConflicts(projectPath) {
+    return $Call.ByID(731279019, projectPath).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * @param {string} projectPath
  * @returns {$CancellablePromise<boolean>}
  */
@@ -136,6 +150,16 @@ export function PushCheckpoints(projectPath, remoteURL, pullChunk, syncOptions) 
 }
 
 /**
+ * ResolveAllReplicaConflicts resolves every conflict for the active account with one choice.
+ * @param {string} projectPath
+ * @param {string} choice
+ * @returns {$CancellablePromise<number>}
+ */
+export function ResolveAllReplicaConflicts(projectPath, choice) {
+    return $Call.ByID(3818880284, projectPath, choice);
+}
+
+/**
  * ResolveConflicts resolves sync conflicts by remapping local IDs to match server IDs.
  * This should be called after the user accepts the conflict resolution in the UI.
  * Accepts conflicts as a JSON string since Wails binding may have issues with complex slice types.
@@ -145,6 +169,18 @@ export function PushCheckpoints(projectPath, remoteURL, pullChunk, syncOptions) 
  */
 export function ResolveConflicts(projectPath, conflictsJSON) {
     return $Call.ByID(2712524183, projectPath, conflictsJSON);
+}
+
+/**
+ * ResolveReplicaConflict resolves one conflict with choice "keep_local" or "use_remote".
+ * @param {string} projectPath
+ * @param {string} scope
+ * @param {string} entityID
+ * @param {string} choice
+ * @returns {$CancellablePromise<void>}
+ */
+export function ResolveReplicaConflict(projectPath, scope, entityID, choice) {
+    return $Call.ByID(100180170, projectPath, scope, entityID, choice);
 }
 
 /**
@@ -218,3 +254,5 @@ export function UpdateProject(projectPath, remoteURL) {
 
 // Private type creation functions
 const $$createType0 = sync_service$0.ChangeSummary.createFrom;
+const $$createType1 = update$0.ReplicaConflictItem.createFrom;
+const $$createType2 = $Create.Array($$createType1);

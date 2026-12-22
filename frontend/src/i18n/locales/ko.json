@@ -1433,6 +1433,39 @@
       "profileUpdated": "프로필이 업데이트되었습니다",
       "profileLinkCopied": "프로필 링크가 복사되었습니다",
       "updateFailed": "프로필을 업데이트할 수 없습니다"
+    },
+    "replicaConflicts": {
+      "title": "동기화 충돌",
+      "description": "이 항목들은 로컬과 서버 모두에서 변경되었습니다. 각 항목에서 유지할 버전을 선택하세요.",
+      "countLabel": "{count}건 미해결",
+      "badgeTooltip": "검토할 동기화 충돌 {count}건",
+      "refresh": "충돌 새로 고침",
+      "loading": "동기화 충돌을 불러오는 중...",
+      "loadError": "동기화 충돌을 불러올 수 없습니다",
+      "empty": "모든 동기화 충돌이 해결되었습니다.",
+      "emptyFiltered": "이 분류에 충돌이 없습니다.",
+      "deletedRemotely": "원격에서 삭제됨",
+      "deletedRemotelyHint": "로컬에서 편집하는 동안 서버에서 이 항목이 제거되었습니다. 내 버전 유지는 편집 내용을 보존하고, 상대 버전 사용은 로컬에서 제거합니다.",
+      "yours": "내 버전",
+      "theirs": "상대 버전",
+      "incoming": "수신됨",
+      "deletedVersion": "서버에서 제거됨",
+      "applySelected": "선택 항목 적용 ({count})",
+      "expandCard": "세부 정보 펼치기",
+      "collapseCard": "세부 정보 접기",
+      "emptyValue": "(비어 있음)",
+      "keepMine": "내 버전 유지",
+      "useTheirs": "상대 버전 사용",
+      "keepAllMine": "모두 내 버전 유지",
+      "useAllTheirs": "모두 상대 버전 사용",
+      "allResolved": "모든 동기화 충돌이 해결되었습니다.",
+      "resolvedCount": "충돌 {count}건을 해결했습니다.",
+      "settingBadge": "설정",
+      "tabs": {
+        "assets": "에셋",
+        "collections": "컬렉션",
+        "other": "기타"
+      }
     }
   },
   "menus": {

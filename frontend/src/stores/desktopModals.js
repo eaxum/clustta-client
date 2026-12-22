@@ -92,6 +92,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
 
       // sync
       syncConflictModal: false,
+      replicaConflictModal: false,
 
       // plans
       clusttaCloudModal: false,

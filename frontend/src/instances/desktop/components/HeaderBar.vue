@@ -30,6 +30,17 @@
 
 				<div v-if="userStore.canDo('create_asset')" class="actions-divider" ></div>
 				
+				<ActionButton
+					v-if="replicaConflictCount > 0"
+					:buttonFunction="openReplicaConflicts"
+					:icon="getAppIcon('alert')"
+					:useOutline="true"
+					:useAlert="true"
+					:label="String(replicaConflictCount)"
+					:showLabel="true"
+					v-tooltip="$t('modals.replicaConflicts.badgeTooltip', { count: replicaConflictCount })"
+				/>
+
 				<ActionButton :isDisabled="discardButtonDisabled" :buttonFunction="prepDiscardAll" :icon="getAppIcon('revert')"
 					:useOutline="true" :useBackground="false" :useDanger="true" v-tooltip="discardButtonTooltip" />
 
@@ -55,7 +66,7 @@
 
 
 // imports
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Events } from '@wailsio/runtime';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -114,6 +125,36 @@ const projectIsActive = computed(() => { return projectStore.getActiveProject &&
 
 // refs
 const fullAssetPath = ref(true);
+const replicaConflictCount = ref(0);
+
+const loadReplicaConflictCount = async () => {
+	const project = projectStore.activeProject;
+	if (platformStore.isWeb || !project?.uri || !project?.is_downloaded || typeof SyncService.GetReplicaConflicts !== 'function') {
+		replicaConflictCount.value = 0;
+		return;
+	}
+	try {
+		const items = await SyncService.GetReplicaConflicts(project.uri);
+		replicaConflictCount.value = Array.isArray(items) ? items.length : 0;
+	} catch {
+		replicaConflictCount.value = 0;
+	}
+};
+
+const openReplicaConflicts = () => {
+	modals.setModalVisibility('replicaConflictModal', true);
+};
+
+watch(
+	[() => projectStore.activeProject?.uri || null, () => userStore.user?.id || null],
+	() => { void loadReplicaConflictCount(); },
+	{ immediate: true }
+);
+
+const stopReplicaUpdatedForBadge = Events.On('replica-updated', () => {
+	void loadReplicaConflictCount();
+});
+emitter.on('replica-conflicts-changed', loadReplicaConflictCount);
 
 const getAppIcon = (iconName) => {
 	const icon = iconStore.getAppIcon(iconName);
@@ -238,7 +279,11 @@ const syncProject = async () => {
 
 const stopSyncShortcut = Events.On('sync-project', syncProject);
 
-onBeforeUnmount(stopSyncShortcut);
+onBeforeUnmount(() => {
+	stopSyncShortcut();
+	stopReplicaUpdatedForBadge?.();
+	emitter.off('replica-conflicts-changed', loadReplicaConflictCount);
+});
 
 // methods
 
