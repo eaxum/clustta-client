@@ -4,6 +4,7 @@ import (
 	"clustta/internal/auth_service"
 	"clustta/internal/error_service"
 	"clustta/internal/project_index"
+	"clustta/internal/projecthttp"
 	"clustta/internal/repository"
 	"clustta/internal/repository/sync_service"
 	"clustta/internal/repository/sync_service/update"
@@ -407,7 +408,7 @@ func (s *SyncService) SyncData(projectPath, remoteURL string, pullChunk bool, sy
 	go func() {
 		defer close(pullDone)
 		err := sync_service.PullData(ctx, projectPath, remoteURL, activeUser.Id, pullChunk, syncOptions, pullCallBack)
-		if errors.Is(err, sync_service.ErrProtectedLocalState) {
+		if errors.Is(err, sync_service.ErrProtectedLocalState) && projecthttp.SupportsReplicaSync(remoteURL) {
 			err = update.UpdateProject(ctx, projectPath, remoteURL, activeUser.Id)
 		}
 		if ctx.Err() == nil { // Only send error if not cancelled
@@ -656,7 +657,7 @@ func (s *SyncService) PullData(projectPath string, remoteURL string, pullChunk b
 		app.Event.Emit("progress-update", progress)
 	}
 	err = sync_service.PullData(ctx, projectPath, remoteURL, activeUser.Id, pullChunk, syncOptions, pullCallBack)
-	if errors.Is(err, sync_service.ErrProtectedLocalState) {
+	if errors.Is(err, sync_service.ErrProtectedLocalState) && projecthttp.SupportsReplicaSync(remoteURL) {
 		err = update.UpdateProject(ctx, projectPath, remoteURL, activeUser.Id)
 	}
 	if err != nil {

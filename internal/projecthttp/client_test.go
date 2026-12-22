@@ -135,8 +135,8 @@ func TestVersionForURLReturnsNegotiatedAPI(t *testing.T) {
 
 func TestSupportsReplicaSyncCapabilityGating(t *testing.T) {
 	unregistered := "https://cloud.example/user/u1/proj"
-	if !SupportsReplicaSync(unregistered) {
-		t.Fatal("expected unregistered cloud URL to allow replica sync")
+	if SupportsReplicaSync(unregistered) {
+		t.Fatal("unknown hosts must use legacy sync")
 	}
 
 	partial := "https://partial.example"

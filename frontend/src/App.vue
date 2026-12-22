@@ -16,7 +16,7 @@ import { useAgentScriptActions } from '@/composables/useAgentScriptActions';
 import { Events } from "@wailsio/runtime";
 import emitter from '@/lib/mitt';
 import { navigateToBrowserItem, navigateToBrowserItemById } from '@/lib/itemNavigation';
-import { pullData, refreshFromReplica, updateProject } from '@/lib/sync';
+import { pullData, refreshFromReplica } from '@/lib/sync';
 import { isActiveProjectChange, projectDataChangedEvent } from '@/lib/projectDataChanges';
 
 import { useAssetStore } from '@/stores/assets';
@@ -25,7 +25,7 @@ import { useCommonStore } from '@/stores/common';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from './stores/projects';
 import { useStudioStore } from './stores/studio';
-import { AppService, AssetService, AuthService, CollectionService, ProjectService, SettingsService, SyncService } from "@/services";
+import { AppService, AssetService, AuthService, CollectionService, ProjectService, SyncService } from "@/services";
 import { System } from "@wailsio/runtime";
 import { LogService } from '@/services';
 import { useStageStore } from './stores/stages';
@@ -97,6 +97,8 @@ watch(
 );
 const accountStore = useAccountStore();
 const replicaWatchActive = ref(false);
+let replicaWatchChange = Promise.resolve();
+let replicaWatchRevision = 0;
 
 function updateReplicaWatch() {
     if (platformStore.isWeb) return;
@@ -113,22 +115,23 @@ function updateReplicaWatch() {
         projectStore.selectedStudio &&
         (projectStore.selectedStudio.name !== "Personal" || projectStore.isCloudHosted)
     );
-    if (canWatch && typeof SyncService.StartReplicaWatch === 'function') {
-        replicaWatchActive.value = true;
-        SyncService.StartReplicaWatch(project.uri, remoteUrl, project.id).catch((err) => {
-            console.error('Failed to start replica watch:', err);
-            replicaWatchActive.value = false;
-        });
-        return;
-    }
+    const revision = ++replicaWatchRevision;
     replicaWatchActive.value = false;
-    if (typeof SyncService.StopReplicaWatch === 'function') {
-        SyncService.StopReplicaWatch().catch(() => {});
-    }
+    replicaWatchChange = replicaWatchChange.then(async () => {
+        if (revision !== replicaWatchRevision) return;
+        if (!canWatch) {
+            await SyncService.StopReplicaWatch();
+            return;
+        }
+        const started = await SyncService.StartReplicaWatch(project.uri, remoteUrl, project.id);
+        if (revision === replicaWatchRevision) replicaWatchActive.value = started;
+    }).catch((error) => console.error('Failed to update replica watch:', error));
 }
 
 watch(
     [
+        () => projectStore.selectedStudio?.api,
+        () => userStore.user?.id,
         () => projectStore.activeProject?.uri || null,
         () => projectStore.activeProject?.id || null,
         () => projectStore.activeProject ? projectStore.getActiveProjectUrl : null,
@@ -516,12 +519,13 @@ function startConnectivityCheckInterval() {
 // Polls for sync token changes when online.
 // Only runs when a non-Personal studio is selected and the app is online.
 function startCheckSycnTokenInterval() {
-    function run() {
+    async function run() {
+        await replicaWatchChange;
         if (replicaWatchActive.value) {
             setTimeout(run, 5000);
             return
         }
-        if (!userStore.isUserAuthenticated && !accountStore.isOfflineMode) {
+        if (!userStore.isUserAuthenticated || accountStore.isOfflineMode) {
             setTimeout(run, 5000);
             return
         }
@@ -549,6 +553,7 @@ function startCheckSycnTokenInterval() {
             setTimeout(run, 5000);
             return;
         }
+        const revision = replicaWatchRevision;
         const polledProject = projectStore.activeProject;
         const polledRemote = projectStore.getActiveProjectUrl;
         ProjectService.GetSyncToken(polledRemote)
@@ -566,19 +571,7 @@ function startCheckSycnTokenInterval() {
                 await projectStore.refreshActiveProject()
                 if (!projectStore.getActiveProject.is_downloaded) return
 
-                let useUpdateSync = false;
-                try {
-                    useUpdateSync = await SettingsService.GetUseUpdateSync();
-                } catch (err) {
-                    console.log(err);
-                }
-
-                if (!useUpdateSync && projectStore.getActiveProject.is_unsynced) return
-
-                if (useUpdateSync) {
-                    await updateProject();
-                    return;
-                }
+                if (replicaWatchActive.value || revision !== replicaWatchRevision || projectStore.getActiveProject.is_unsynced) return;
                 stageStore.operationActive = true;
                 try {
                     await pullData();

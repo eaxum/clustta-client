@@ -153,7 +153,7 @@ export function ResolveConflicts(projectPath, conflictsJSON) {
  * @param {string} projectPath
  * @param {string} remoteURL
  * @param {string} projectID
- * @returns {$CancellablePromise<void>}
+ * @returns {$CancellablePromise<boolean>}
  */
 export function StartReplicaWatch(projectPath, remoteURL, projectID) {
     return $Call.ByID(2968662147, projectPath, remoteURL, projectID);

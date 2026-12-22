@@ -97,7 +97,9 @@ func RegisterAPI(studioURL string, info compatibility.APIInfo) {
 		return
 	}
 	api := compatibility.SelectHighestMutual(info)
-	storeAPI(parsed, api.Version)
+	if len(info.SupportedVersions) > 0 {
+		storeAPI(parsed, api.Version)
+	}
 	caps := make(map[string]bool, len(api.Capabilities))
 	for _, c := range api.Capabilities {
 		caps[c] = true
@@ -106,7 +108,7 @@ func RegisterAPI(studioURL string, info compatibility.APIInfo) {
 }
 
 // HasCapability reports whether the negotiated API for studioURL advertised cap.
-// Unregistered origins (e.g. direct cloud URLs) return true until explicitly registered.
+// Unknown origins use legacy sync until discovery reports their capabilities.
 func HasCapability(studioURL, cap string) bool {
 	parsed, err := url.Parse(studioURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
@@ -114,7 +116,7 @@ func HasCapability(studioURL, cap string) bool {
 	}
 	raw, ok := negotiatedCapabilities.Load(parsed.Scheme + "://" + parsed.Host)
 	if !ok {
-		return true
+		return false
 	}
 	caps, _ := raw.(map[string]bool)
 	return caps[cap]

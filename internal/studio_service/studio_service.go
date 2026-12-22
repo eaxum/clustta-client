@@ -436,6 +436,14 @@ func GetUserStudios() ([]models.MinimalStudio, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to unmarshal response body: %v", err)
 		}
+		// The directory reports the central host's API on each listing and in Clustta-API-Info for 0-studio users.
+		var hostAPI compatibility.APIInfo
+		if len(studios) > 0 {
+			hostAPI = studios[0].API
+		} else if header := response.Header.Get("Clustta-API-Info"); header != "" {
+			_ = json.Unmarshal([]byte(header), &hostAPI)
+		}
+		projecthttp.RegisterAPI(constants.HOST, hostAPI)
 		return studios, nil
 	}
 
