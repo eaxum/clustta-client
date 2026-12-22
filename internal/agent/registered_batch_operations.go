@@ -433,6 +433,10 @@ func executeBatchDistribute(projectPath string, plan planning.Plan) (planning.Re
 		return planning.Result{}, err
 	}
 	defer tx.Rollback()
+	snapshot, err := agentcommands.CapturePlanActivity(tx, plan)
+	if err != nil {
+		return planning.Result{}, err
+	}
 	result := planning.Result{PlanID: plan.ID, Command: plan.Command, LocalOnly: true, RequiresSync: true}
 	for _, change := range plan.Changes {
 		if !change.Valid {
@@ -448,6 +452,9 @@ func executeBatchDistribute(projectPath string, plan planning.Plan) (planning.Re
 			"type": change.Entity.Type, "id": change.Entity.ID, "name": change.Entity.Name,
 			"entity": change.Entity, "action": change.Action, "status": "applied", "after": change.After,
 		})
+	}
+	if err := snapshot.Record(tx); err != nil {
+		return planning.Result{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return planning.Result{}, err

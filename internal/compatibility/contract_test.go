@@ -29,7 +29,7 @@ func TestNegotiateCurrentAPI(t *testing.T) {
 	if api.Version != CurrentAPIVersion {
 		t.Fatalf("expected API %s, got %s", CurrentAPIVersion, api.Version)
 	}
-	if len(api.Capabilities) != 5 {
+	if len(api.Capabilities) != 6 {
 		t.Fatalf("expected current capabilities, got %v", api.Capabilities)
 	}
 }

@@ -2326,7 +2326,7 @@ func (s *IntegrationService) createAssetsWithProgress(tx *sqlx.Tx, assets []inte
 			}
 
 			if localStatusID, ok := inboundStatusMappings[strings.TrimSpace(asset.ExternalStatus)]; ok {
-				if err := repository.UpdateStatusOnly(tx, createdAsset.Id, localStatusID); err != nil {
+				if err := applyAssetActivity(tx, "integration", "Integration", []string{createdAsset.Id}, func() error { return repository.UpdateStatusOnly(tx, createdAsset.Id, localStatusID) }); err != nil {
 					return nil, err
 				}
 			}

@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"clustta/internal/compatibility"
+	"clustta/internal/projectactivity"
 	"clustta/internal/utils"
 	"fmt"
 	"strconv"
@@ -50,7 +51,18 @@ func RunMigrations(db *sqlx.DB, currentVersion string, schema string) error {
 		return fmt.Errorf("project schema %s is newer than supported schema %s", currentVersion, LatestVersion)
 	}
 	if comparison == 0 {
-		return ensureV2_4ReplicaSchema(db)
+		if err := ensureV2_4ReplicaSchema(db); err != nil || db == nil {
+			return err
+		}
+		tx, err := db.Beginx()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err := projectactivity.PrepareLocal(tx); err != nil {
+			return err
+		}
+		return tx.Commit()
 	}
 	tx, err := db.Beginx()
 	if err != nil {
@@ -90,6 +102,9 @@ func RunMigrations(db *sqlx.DB, currentVersion string, schema string) error {
 		return fmt.Errorf("migrated project failed integrity check: %s", integrity)
 	}
 
+	if err := projectactivity.PrepareLocal(tx); err != nil {
+		return err
+	}
 	err = utils.SetProjectVersion(tx, LatestVersion)
 	if err != nil {
 		return err

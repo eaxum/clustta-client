@@ -111,10 +111,12 @@ func trackAsset(
 				return TrackAssetResult{}, errors.New("file is already tracked and is assigned to another user")
 			}
 			if existingAsset.AssigneeId == "" {
-				if err = repository.ToggleIsTask(tx, existingAsset.Id, true); err != nil {
-					return TrackAssetResult{}, err
-				}
-				if err = repository.AssignAsset(tx, existingAsset.Id, user.Id); err != nil {
+				if err = applyAssetActivity(tx, user.Id, "", []string{existingAsset.Id}, func() error {
+					if err := repository.ToggleIsTask(tx, existingAsset.Id, true); err != nil {
+						return err
+					}
+					return repository.AssignAsset(tx, existingAsset.Id, user.Id)
+				}); err != nil {
 					return TrackAssetResult{}, err
 				}
 				existingAsset, err = repository.GetAsset(tx, existingAsset.Id)
@@ -195,7 +197,7 @@ func trackAsset(
 		return TrackAssetResult{}, err
 	}
 	if options.AssignToCurrentUser {
-		if err = repository.AssignAsset(tx, assetID, user.Id); err != nil {
+		if err = applyAssetActivity(tx, user.Id, "", []string{assetID}, func() error { return repository.AssignAsset(tx, assetID, user.Id) }); err != nil {
 			return TrackAssetResult{}, err
 		}
 	}

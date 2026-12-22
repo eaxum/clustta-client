@@ -325,6 +325,7 @@ const toggleWatchAsset = async () => {
   isAssetWatched.value = nextSubscribed;
   try {
     await DashboardService.SetAssetSubscription(projectId, assetId, nextSubscribed, muted);
+    emitter.emit('activity-subscription-changed', { project_id: projectId });
   } catch (error) {
     isAssetWatched.value = !nextSubscribed;
     notificationStore.errorNotification(t('common.error'), error);

@@ -458,6 +458,10 @@ func executeRename(ctx context.Context, projectPath string, plan planning.Plan) 
 		return planning.Result{}, err
 	}
 	defer tx.Rollback()
+	snapshot, err := CapturePlanActivity(tx, plan)
+	if err != nil {
+		return planning.Result{}, err
+	}
 
 	journal := make([]renameMove, 0, len(changes))
 	staged := map[string]string{}
@@ -520,6 +524,10 @@ func executeRename(ctx context.Context, projectPath string, plan planning.Plan) 
 			}
 		}
 		start = end
+	}
+	if err := snapshot.Record(tx); err != nil {
+		rollbackFiles()
+		return planning.Result{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		rollbackFiles()

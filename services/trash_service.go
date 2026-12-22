@@ -250,7 +250,17 @@ func (t *TrashService) Restore(projectPath, id, itemType string) error {
 	if err = authorizer.authorize(tx, itemType, id); err != nil {
 		return err
 	}
+	var activity localAssetActivity
+	if itemType == trashItemAsset {
+		activity, err = captureLocalAssetActivity(tx, []string{id})
+		if err != nil {
+			return err
+		}
+	}
 	if err = base_service.Restore(tx, itemType, id); err != nil {
+		return err
+	}
+	if err := activity.Record(tx); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {

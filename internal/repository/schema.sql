@@ -1229,3 +1229,27 @@ CREATE TABLE IF NOT EXISTS replica_pending_publish (
     created_at INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (account_id, operation_id)
 );
+
+CREATE TABLE IF NOT EXISTS project_activity (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    checkpoint_id TEXT NOT NULL DEFAULT '',
+    group_id TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL,
+    backfilled BOOLEAN NOT NULL DEFAULT 0,
+    previous_assignee_id TEXT NOT NULL DEFAULT '',
+    assignee_id TEXT NOT NULL DEFAULT '',
+    publisher_id TEXT NOT NULL DEFAULT '',
+    checkpoint_version INTEGER NOT NULL DEFAULT 0,
+    previous_status_id TEXT NOT NULL DEFAULT '',
+    status_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS project_activity_time ON project_activity(created_at DESC, seq DESC);
+CREATE INDEX IF NOT EXISTS project_activity_actor ON project_activity(actor_id, created_at DESC, seq DESC);
+CREATE INDEX IF NOT EXISTS project_activity_target ON project_activity(target_type, target_id, created_at DESC, seq DESC);

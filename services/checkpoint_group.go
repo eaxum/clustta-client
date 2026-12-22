@@ -479,7 +479,7 @@ func applyGroupFile(tx *sqlx.Tx, file groupFile, user models.User, role models.R
 	entry := file.entry
 	var checkpoint models.Checkpoint
 	if entry.Action == "delete" {
-		err := repository.DeleteAsset(tx, entry.AssetID, false, true)
+		err := applyAssetActivity(tx, user.Id, "", []string{entry.AssetID}, func() error { return repository.DeleteAsset(tx, entry.AssetID, false, true) })
 		return entry, checkpoint, err
 	}
 	if entry.Action == "add" || entry.Action == "rename" {
@@ -508,7 +508,9 @@ func applyGroupFile(tx *sqlx.Tx, file groupFile, user models.User, role models.R
 			checkpoint, err = repository.GetLatestCheckpoint(tx, entry.AssetID)
 			return entry, checkpoint, err
 		}
-		if err := base_service.Update(tx, "asset", entry.AssetID, map[string]interface{}{"name": name, "collection_id": collection, "extension": filepath.Ext(entry.Path)}); err != nil {
+		if err := applyAssetActivity(tx, user.Id, "", []string{entry.AssetID}, func() error {
+			return base_service.Update(tx, "asset", entry.AssetID, map[string]interface{}{"name": name, "collection_id": collection, "extension": filepath.Ext(entry.Path)})
+		}); err != nil {
 			return entry, checkpoint, err
 		}
 		if err := base_service.UpdateMtime(tx, "asset", entry.AssetID, utils.GetEpochTime()); err != nil {

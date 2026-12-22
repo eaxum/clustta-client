@@ -259,7 +259,7 @@ func (s *IntegrationService) ImportAYONWorkfile(
 	); err != nil {
 		return AYONWorkfileImportResult{}, err
 	}
-	if err = repository.AssignAsset(tx, assetID, userID); err != nil {
+	if err = applyAssetActivity(tx, userID, "", []string{assetID}, func() error { return repository.AssignAsset(tx, assetID, userID) }); err != nil {
 		return AYONWorkfileImportResult{}, err
 	}
 	if err = createAYONAssetMapping(tx, context, assetID, userID); err != nil {
@@ -403,7 +403,7 @@ func (s *IntegrationService) ResolveOrCreateAYONWorkfile(projectPath string, con
 		}
 	}
 	if asset.AssigneeId == "" {
-		if err := repository.AssignAsset(tx, asset.Id, userID); err != nil {
+		if err := applyAssetActivity(tx, userID, "", []string{asset.Id}, func() error { return repository.AssignAsset(tx, asset.Id, userID) }); err != nil {
 			return AYONWorkfileResult{}, err
 		}
 	} else if asset.AssigneeId != userID {
@@ -528,7 +528,7 @@ func resolveMappedAYONAssetForIntegration(
 		if !role.AssignAsset {
 			return models.Asset{}, false, fmt.Errorf("%w: assign_asset is required", ErrAYONPermissionDenied)
 		}
-		if err := repository.AssignAsset(tx, asset.Id, userID); err != nil {
+		if err := applyAssetActivity(tx, userID, "", []string{asset.Id}, func() error { return repository.AssignAsset(tx, asset.Id, userID) }); err != nil {
 			return models.Asset{}, false, err
 		}
 		asset, err = repository.GetAsset(tx, asset.Id)

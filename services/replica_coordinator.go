@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"math/rand"
 	"net/http"
 	"strings"
@@ -290,6 +291,9 @@ func UpdateProjectContext(ctx context.Context, projectPath, remoteURL string) er
 }
 
 func (c *replicaCoordinator) handleAccessRevoked(key replicaJobKey) {
+	if err := clearActivityCache(key.canonicalPath); err != nil {
+		log.Printf("Clear revoked project activity: %v", err)
+	}
 	if dbConn, err := utils.OpenDb(key.canonicalPath); err == nil {
 		if tx, berr := dbConn.Beginx(); berr == nil {
 			if err := update.SetAccessRevoked(tx, key.accountID, key.projectID, true); err == nil {

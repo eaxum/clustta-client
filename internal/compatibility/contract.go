@@ -24,6 +24,7 @@ const (
 	ProjectRoleScopeCapability      = "project_role_scope"
 	DurableTrashCapability          = "durable_trash"
 	ReplicaSyncCapability           = "replica_sync"
+	ProjectActivityCapability       = "project_activity"
 )
 
 var supportedAPIVersions = []string{LegacyAPIVersion, PreviousAPIVersion, CurrentAPIVersion}
@@ -37,6 +38,7 @@ var capabilitiesByVersion = map[string][]string{
 		ProjectRoleScopeCapability,
 		DurableTrashCapability,
 		ReplicaSyncCapability,
+		ProjectActivityCapability,
 	},
 }
 

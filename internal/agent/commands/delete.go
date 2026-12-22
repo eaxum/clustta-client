@@ -68,6 +68,10 @@ func executeDelete(ctx context.Context, projectPath string, plan planning.Plan) 
 		return planning.Result{}, err
 	}
 	defer tx.Rollback()
+	snapshot, err := CapturePlanActivity(tx, plan)
+	if err != nil {
+		return planning.Result{}, err
+	}
 	workingDir, err := utils.GetProjectWorkingDir(tx)
 	if err != nil {
 		return planning.Result{}, err
@@ -115,6 +119,10 @@ func executeDelete(ctx context.Context, projectPath string, plan planning.Plan) 
 		}
 		result.Applied++
 		result.Items = append(result.Items, resultItem(change, "applied"))
+	}
+	if err := snapshot.Record(tx); err != nil {
+		rollback()
+		return planning.Result{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		rollback()

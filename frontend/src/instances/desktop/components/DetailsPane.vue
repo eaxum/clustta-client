@@ -147,7 +147,7 @@ import Dependencies from "@/instances/desktop/panes/Dependencies.vue";
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import HeaderArea from '@/instances/common/components/HeaderArea.vue';
 import PaneHeaderTabs from '@/instances/common/components/PaneHeaderTabs.vue';
-import ProjectCheckpoints from "@/instances/desktop/panes/ProjectCheckpoints.vue";
+import ProjectTimeline from "@/instances/desktop/panes/ProjectTimeline.vue";
 import ProjectDetails from "@/instances/desktop/panes/ProjectDetails.vue";
 import UntrackedItemDetails from "@/instances/desktop/panes/UntrackedItemDetails.vue";
 
@@ -220,14 +220,14 @@ const paneComponents = {
   collectionDetails: CollectionDetails,
   console: Console,
   dependencies: Dependencies,
-  projectCheckpoints: ProjectCheckpoints,
+  projectCheckpoints: ProjectTimeline,
   projectDetails: ProjectDetails,
   untrackedItemDetails: UntrackedItemDetails
 };
 
 const projectDetailPanes = [
   { name: "Details", nameKey: "panes.detailsTab", tab_name: "projectDetails", icon: "info" },
-  { name: "Checkpoints", nameKey: "panes.checkpointsTab", tab_name: "projectCheckpoints", icon: "checkpoint-stone" },
+  { name: "Timeline", nameKey: "panes.timelineTab", tab_name: "projectCheckpoints", icon: "activity" },
   { name: "Changes", nameKey: "panes.changesTab", tab_name: "changes", icon: "revert" },
   { name: "Collaborators", nameKey: "panes.collaboratorsTab", tab_name: "collaborators", icon: "person" },
   { name: "Console", nameKey: "panes.consoleTab", tab_name: "console", icon: "console" }

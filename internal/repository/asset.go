@@ -11,6 +11,7 @@ import (
 
 	"clustta/internal/base_service"
 	"clustta/internal/error_service"
+	"clustta/internal/projectactivity"
 	"clustta/internal/repository/models"
 	"clustta/internal/utils"
 
@@ -127,7 +128,7 @@ func CreateAssetFast(
 		fmt.Printf("Error creating new asset checkpoint for asset %s: %v\n", assetFilePath, err)
 		return err
 	}
-	return nil
+	return recordLocalAssetCreated(tx, id, name, userId)
 }
 
 func CreateAsset(
@@ -313,6 +314,9 @@ func CreateAsset(
 		if err != nil {
 			return models.Asset{}, err
 		}
+	}
+	if err := recordLocalAssetCreated(tx, asset.Id, asset.Name, userId); err != nil {
+		return models.Asset{}, err
 	}
 	return asset, nil
 }
@@ -2320,4 +2324,13 @@ func FilterVisibleAssets(tx *sqlx.Tx, accountID string, assets []models.Asset) (
 
 func isMissingReplicaTable(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "no such table")
+}
+
+// recordLocalAssetCreated records all ordinary local asset creation paths.
+func recordLocalAssetCreated(tx *sqlx.Tx, id, name, actorID string) error {
+	local, err := projectactivity.IsLocal(tx)
+	if err != nil || !local {
+		return err
+	}
+	return projectactivity.Append(tx, projectactivity.Event{ActorID: actorID, Kind: "asset.created", TargetType: "asset", TargetID: id, Summary: "created " + name})
 }

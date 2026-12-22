@@ -3,6 +3,7 @@ package repository
 import (
 	"clustta/internal/base_service"
 	"clustta/internal/error_service"
+	"clustta/internal/projectactivity"
 	"clustta/internal/repository/models"
 	"clustta/internal/utils"
 	"database/sql"
@@ -258,6 +259,17 @@ func CreateNewAssetCheckpoint(
 	if err != nil {
 		return err
 	}
+	local, err := projectactivity.IsLocal(tx)
+	if err != nil {
+		return err
+	}
+	if local {
+		var checkpointID string
+		if err := tx.Get(&checkpointID, "SELECT id FROM asset_checkpoint WHERE asset_id=? AND version_number=?", assetId, versionNumber); err != nil {
+			return err
+		}
+		return projectactivity.RecordCheckpoint(tx, checkpointID)
+	}
 	return nil
 }
 
@@ -382,6 +394,15 @@ func CreateCheckpoint(
 	// if hasMissingChunks {
 	// 	return models.Checkpoint{}, error_service.ErrCheckpointExists
 	// }
+	local, err := projectactivity.IsLocal(tx)
+	if err != nil {
+		return models.Checkpoint{}, err
+	}
+	if local {
+		if err := projectactivity.RecordCheckpoint(tx, checkpoint.Id); err != nil {
+			return models.Checkpoint{}, err
+		}
+	}
 	return checkpoint, nil
 }
 

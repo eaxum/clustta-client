@@ -2,6 +2,7 @@ package repository
 
 import (
 	"bytes"
+	"clustta/internal/projectactivity"
 	"clustta/internal/projecthttp"
 	"context"
 	"database/sql"
@@ -240,6 +241,9 @@ func InitDB(projectPath string, studioName, workingDir, projectId string, user a
 	}
 	_, err = AddKnownUser(tx, user.Id, user.Email, user.Username, user.FirstName, user.LastName, role.Id, []byte{}, true)
 	if err != nil {
+		return err
+	}
+	if err := projectactivity.Prepare(tx, true); err != nil {
 		return err
 	}
 	err = utils.SetProjectVersion(tx, migrations.LatestVersion)

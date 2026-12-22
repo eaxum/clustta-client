@@ -2732,11 +2732,18 @@ func (e *CollectionService) Assign(projectPath, collectionId, userId string) (Me
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	activitySnapshot, activityErr := captureLocalCollectionActivity(tx, []string{collectionId})
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	err = repository.AssignCollection(tx, collectionId, userId)
 	if err != nil {
 		tx.Rollback()
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := activitySnapshot.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -2814,11 +2821,18 @@ func (e *CollectionService) Unassign(projectPath, collectionId, userId string) (
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	activitySnapshot, activityErr := captureLocalCollectionActivity(tx, []string{collectionId})
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	err = repository.UnAssignCollection(tx, collectionId, userId)
 	if err != nil {
 		tx.Rollback()
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := activitySnapshot.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -2924,12 +2938,20 @@ func (e *CollectionService) UnassignCollections(projectPath string, collectionId
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	activitySnapshot, activityErr := captureLocalCollectionActivity(tx, collectionIds)
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
+
 	for _, patch := range patches {
 		for _, userId := range patch.RemoveAssigneeIds {
 			if err = repository.UnAssignCollection(tx, patch.Id, userId); err != nil {
 				return MetadataUpdateResult{}, err
 			}
 		}
+	}
+	if activityErr := activitySnapshot.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	if err = tx.Commit(); err != nil {
 		return MetadataUpdateResult{}, err

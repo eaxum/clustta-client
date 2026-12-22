@@ -186,6 +186,10 @@ func executeAssignment(projectPath string, plan planning.Plan, assigning bool) (
 		return planning.Result{}, err
 	}
 	defer tx.Rollback()
+	snapshot, err := CapturePlanActivity(tx, plan)
+	if err != nil {
+		return planning.Result{}, err
+	}
 
 	result := planning.Result{PlanID: plan.ID, Command: plan.Command, LocalOnly: true, RequiresSync: true}
 	for _, change := range plan.Changes {
@@ -232,6 +236,9 @@ func executeAssignment(projectPath string, plan planning.Plan, assigning bool) (
 		}
 		result.Applied++
 		result.Items = append(result.Items, resultItem(change, "applied"))
+	}
+	if err := snapshot.Record(tx); err != nil {
+		return planning.Result{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return planning.Result{}, err

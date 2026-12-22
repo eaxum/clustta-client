@@ -8,6 +8,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as projectactivity$0 from "../internal/projectactivity/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as repository$0 from "../internal/repository/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -242,6 +245,21 @@ export function GetLatestCheckpoint(projectPath, assetId) {
 }
 
 /**
+ * @param {string} projectPath
+ * @param {string} remoteURL
+ * @param {string} mode
+ * @param {string} actor
+ * @param {string} search
+ * @param {string} cursor
+ * @returns {$CancellablePromise<projectactivity$0.Page>}
+ */
+export function GetProjectActivity(projectPath, remoteURL, mode, actor, search, cursor) {
+    return $Call.ByID(3570174629, projectPath, remoteURL, mode, actor, search, cursor).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType7($result);
+    }));
+}
+
+/**
  * GetTimeline retrieves the project timeline showing checkpoint history.
  * Returns the timeline data or an error if the operation fails.
  * @param {string} projectPath
@@ -249,7 +267,7 @@ export function GetLatestCheckpoint(projectPath, assetId) {
  */
 export function GetTimeline(projectPath) {
     return $Call.ByID(3258604816, projectPath).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType9($result);
     }));
 }
 
@@ -262,7 +280,7 @@ export function GetTimeline(projectPath) {
  */
 export function ReadCodeCheckpoint(projectPath, assetId, checkpointId) {
     return $Call.ByID(658231278, projectPath, assetId, checkpointId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType10($result);
     }));
 }
 
@@ -287,7 +305,7 @@ export function ResolveCheckpointSource(projectPath, assetId, checkpointId) {
  */
 export function Revert(projectPath, remoteUrl, assetIds) {
     return $Call.ByID(3999685591, projectPath, remoteUrl, assetIds).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -335,7 +353,7 @@ export function RevertToCheckpoint(projectPath, remoteUrl, assetId, checkpointId
  */
 export function RevertUnmodified(projectPath, remoteUrl, assetIds) {
     return $Call.ByID(2347537687, projectPath, remoteUrl, assetIds).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -417,7 +435,8 @@ const $$createType3 = models$0.DependencyBuildResult.createFrom;
 const $$createType4 = $Create.Map($Create.Any, $Create.Any);
 const $$createType5 = models$0.AssetCheckpointTag.createFrom;
 const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = repository$0.CompatTimeline.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $models.CodeCheckpointDocument.createFrom;
-const $$createType10 = $models.FetchResult.createFrom;
+const $$createType7 = projectactivity$0.Page.createFrom;
+const $$createType8 = repository$0.CompatTimeline.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $models.CodeCheckpointDocument.createFrom;
+const $$createType11 = $models.FetchResult.createFrom;

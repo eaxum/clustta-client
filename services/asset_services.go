@@ -7,6 +7,7 @@ import (
 	"clustta/internal/constants"
 	"clustta/internal/error_service"
 	"clustta/internal/ignore"
+	"clustta/internal/projectactivity"
 	"clustta/internal/projecthttp"
 	"clustta/internal/repository"
 	"clustta/internal/repository/models"
@@ -437,6 +438,10 @@ func (t *AssetService) DuplicateAsset(projectPath, sourceAssetId, targetCollecti
 		return models.Asset{}, err
 	}
 	defer tx.Rollback()
+	activity, err := captureLocalAssetActivity(tx, nil)
+	if err != nil {
+		return models.Asset{}, err
+	}
 
 	// Get the source asset
 	sourceAsset, err := repository.GetAsset(tx, sourceAssetId)
@@ -554,6 +559,9 @@ func (t *AssetService) DuplicateAsset(projectPath, sourceAssetId, targetCollecti
 		return models.Asset{}, err
 	}
 
+	if err := recordLocalAssetCopy(tx, duplicatedAsset, activity.actorID); err != nil {
+		return models.Asset{}, err
+	}
 	err = tx.Commit()
 	if err != nil {
 		return models.Asset{}, err
@@ -593,6 +601,10 @@ func (t *AssetService) CopyAssetToProject(sourceProjectPath, sourceAssetId, targ
 		return models.Asset{}, err
 	}
 	defer targetTx.Rollback()
+	activity, err := captureLocalAssetActivity(targetTx, nil)
+	if err != nil {
+		return models.Asset{}, err
+	}
 	if err := authorizeAssetCollectionTx(targetTx, assetActionCreate, targetCollectionId); err != nil {
 		return models.Asset{}, err
 	}
@@ -825,6 +837,9 @@ func (t *AssetService) CopyAssetToProject(sourceProjectPath, sourceAssetId, targ
 	}
 
 	// Commit target transaction
+	if err := recordLocalAssetCopy(targetTx, newAsset, activity.actorID); err != nil {
+		return models.Asset{}, err
+	}
 	err = targetTx.Commit()
 	if err != nil {
 		return models.Asset{}, fmt.Errorf("failed to commit changes: %w", err)
@@ -889,6 +904,10 @@ func (t *AssetService) ChangeStatus(projectPath string, assetIds []string, statu
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	requiresSync := remoteFailure != nil
 	applyLocal := !remoteConfirmed
@@ -913,6 +932,9 @@ func (t *AssetService) ChangeStatus(projectPath string, assetIds []string, statu
 				return MetadataUpdateResult{}, err
 			}
 		}
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -986,6 +1008,11 @@ func (t *AssetService) ChangeAssetCollection(projectPath string, assetIds []stri
 		return err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return activityErr
+	}
+
 	if err := authorizeAssetActionTx(tx, assetActionUpdate, assetIds); err != nil {
 		return err
 	}
@@ -1017,6 +1044,9 @@ func (t *AssetService) ChangeAssetCollection(projectPath string, assetIds []stri
 	for _, assetId := range assetIds {
 		repository.ChangeCollection(tx, assetId, collectionId)
 	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return activityErr
+	}
 	err = tx.Commit()
 	if err != nil {
 		return err
@@ -1039,6 +1069,10 @@ func (t *AssetService) MoveAssetsToCollection(projectPath string, assetIds []str
 		return err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return activityErr
+	}
 
 	if err := authorizeAssetActionTx(tx, assetActionUpdate, assetIds); err != nil {
 		return err
@@ -1125,6 +1159,9 @@ func (t *AssetService) MoveAssetsToCollection(projectPath string, assetIds []str
 		repository.ChangeCollection(tx, asset.Id, targetCollectionId)
 	}
 
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return activityErr
+	}
 	err = tx.Commit()
 	if err != nil {
 		return err
@@ -1149,6 +1186,11 @@ func (t *AssetService) DeleteAsset(projectPath, assetId string, removeFiles bool
 		return err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return activityErr
+	}
+
 	if err := authorizeAssetActionTx(tx, assetActionDelete, []string{assetId}); err != nil {
 		return err
 	}
@@ -1157,6 +1199,9 @@ func (t *AssetService) DeleteAsset(projectPath, assetId string, removeFiles bool
 	if err != nil {
 		tx.Rollback()
 		return err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1176,6 +1221,11 @@ func (t *AssetService) UpdateAsset(projectPath, assetId, name, assetTypeId strin
 		return models.Asset{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return models.Asset{}, activityErr
+	}
+
 	if err := authorizeAssetActionTx(tx, assetActionUpdate, []string{assetId}); err != nil {
 		return models.Asset{}, err
 	}
@@ -1184,6 +1234,9 @@ func (t *AssetService) UpdateAsset(projectPath, assetId, name, assetTypeId strin
 	if err != nil {
 		tx.Rollback()
 		return models.Asset{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return models.Asset{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1313,8 +1366,16 @@ func (t *AssetService) ChangeAssetType(projectPath, assetId, assetTypeId string)
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
+
 	if err = repository.ChangeAssetType(tx, assetId, assetTypeId); err != nil {
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	if err = tx.Commit(); err != nil {
 		return MetadataUpdateResult{}, err
@@ -1395,10 +1456,17 @@ func (t *AssetService) BulkToggleIsTask(projectPath string, assetIds []string, i
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	err = repository.BulkToggleIsTask(tx, assetIds, isTask)
 	if err != nil {
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1419,6 +1487,11 @@ func (t *AssetService) RenameAsset(projectPath, assetId, name string) (models.As
 		return models.Asset{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return models.Asset{}, activityErr
+	}
+
 	if err := authorizeAssetActionTx(tx, assetActionUpdate, []string{assetId}); err != nil {
 		return models.Asset{}, err
 	}
@@ -1427,6 +1500,9 @@ func (t *AssetService) RenameAsset(projectPath, assetId, name string) (models.As
 	if err != nil {
 		tx.Rollback()
 		return models.Asset{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return models.Asset{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1446,6 +1522,10 @@ func (t *AssetService) AddPreview(projectPath, assetId, previewPath string) (mod
 		return models.Asset{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return models.Asset{}, activityErr
+	}
 
 	preview, err := repository.CreatePreview(tx, previewPath)
 	if err != nil {
@@ -1462,6 +1542,9 @@ func (t *AssetService) AddPreview(projectPath, assetId, previewPath string) (mod
 		return models.Asset{}, err
 	}
 
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return models.Asset{}, activityErr
+	}
 	err = tx.Commit()
 	if err != nil {
 		return models.Asset{}, err
@@ -1545,6 +1628,10 @@ func (t *AssetService) AssignAssets(projectPath string, assetIds []string, userI
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	for _, assetId := range assetIds {
 		asset, err := repository.GetAsset(tx, assetId)
@@ -1559,6 +1646,9 @@ func (t *AssetService) AssignAssets(projectPath string, assetIds []string, userI
 		if err = repository.AssignAsset(tx, assetId, userId); err != nil {
 			return MetadataUpdateResult{}, err
 		}
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1627,11 +1717,18 @@ func (t *AssetService) UnassignAsset(projectPath, assetId string) (MetadataUpdat
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, []string{assetId})
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	err = repository.UnAssignAsset(tx, assetId)
 	if err != nil {
 		tx.Rollback()
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -1707,11 +1804,18 @@ func (t *AssetService) UnassignAssets(projectPath string, assetIds []string) (Me
 		return MetadataUpdateResult{}, err
 	}
 	defer tx.Rollback()
+	localActivity, activityErr := captureLocalAssetActivity(tx, assetIds)
+	if activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
+	}
 
 	err = repository.UnAssignAssets(tx, assetIds)
 	if err != nil {
 		tx.Rollback()
 		return MetadataUpdateResult{}, err
+	}
+	if activityErr := localActivity.Record(tx); activityErr != nil {
+		return MetadataUpdateResult{}, activityErr
 	}
 	err = tx.Commit()
 	if err != nil {
@@ -3139,4 +3243,23 @@ func (t *AssetService) GetSiblingAssetNames(projectPath, collectionId, extension
 		result[i] = n.Name
 	}
 	return result, nil
+}
+
+func recordLocalAssetCopy(tx *sqlx.Tx, asset models.Asset, actorID string) error {
+	if actorID == "" {
+		return nil
+	}
+	if err := projectactivity.Append(tx, projectactivity.Event{ActorID: actorID, Kind: "asset.created", TargetType: "asset", TargetID: asset.Id, Summary: "created " + asset.Name}); err != nil {
+		return err
+	}
+	var ids []string
+	if err := tx.Select(&ids, "SELECT id FROM asset_checkpoint WHERE asset_id=?", asset.Id); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := projectactivity.Append(tx, projectactivity.Event{ActorID: actorID, Kind: "checkpoint.created", CheckpointID: id}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
