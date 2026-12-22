@@ -17,6 +17,7 @@ import (
 	"clustta/internal/repository"
 	pb "clustta/internal/repository/repositorypb"
 	"clustta/internal/repository/sync_service"
+	"clustta/internal/settings"
 	"clustta/internal/utils"
 
 	"github.com/google/uuid"
@@ -37,6 +38,9 @@ func publishRemoteMetadata(
 	data sync_service.ProjectData,
 ) (bool, error) {
 	if !projecthttp.SupportsReplicaSync(remoteURL) {
+		return false, nil
+	}
+	if enabled, err := settings.GetUseUpdateSync(); err != nil || !enabled {
 		return false, nil
 	}
 	rtx, err := dbConn.Beginx()

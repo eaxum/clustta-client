@@ -18,6 +18,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ToggleSwitch from '@/instances/common/components/ToggleSwitch.vue';
 import SettingsCard from '@/instances/desktop/settings/components/SettingsCard.vue';
+import emitter from '@/lib/mitt';
 import { SettingsService } from '@/services';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
@@ -31,11 +32,12 @@ const { t } = useI18n();
 
 const getAppIcon = (iconName) => iconStore.getAppIcon(iconName);
 
-const updateSetting = async ({ currentValue, failureKey, labelKey, save, successKey }) => {
+const updateSetting = async ({ currentValue, failureKey, labelKey, onSuccess, save, successKey }) => {
   const newValue = !currentValue.value;
   try {
     await save(newValue);
     currentValue.value = newValue;
+    onSuccess?.(newValue);
     notificationStore.addNotification(t(labelKey), t(successKey, { status: newValue ? 'enabled' : 'disabled' }), 'success');
   } catch (error) {
     console.error(error);
@@ -55,6 +57,7 @@ const toggleUseUpdateSync = () => updateSetting({
   currentValue: useUpdateSync,
   failureKey: 'notifications.failedToUpdateUseUpdateSync',
   labelKey: 'settings.useUpdateSync',
+  onSuccess: () => emitter.emit('use-update-sync-changed'),
   save: SettingsService.SetUseUpdateSync,
   successKey: 'notifications.useUpdateSyncToggled',
 });

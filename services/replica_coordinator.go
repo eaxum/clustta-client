@@ -19,6 +19,7 @@ import (
 	"clustta/internal/repository"
 	"clustta/internal/repository/sync_service"
 	"clustta/internal/repository/sync_service/update"
+	"clustta/internal/settings"
 	"clustta/internal/transfer"
 	"clustta/internal/utils"
 
@@ -75,10 +76,18 @@ func (c *replicaCoordinator) emit(name string, data any) {
 	}
 }
 
+func replicaSyncEnabled(remoteURL string) bool {
+	if !projecthttp.SupportsReplicaSync(remoteURL) {
+		return false
+	}
+	enabled, err := settings.GetUseUpdateSync()
+	return err == nil && enabled
+}
+
 // StartReplicaWatch activates one SSE/polling watcher for the active remote project.
 // Switching projects, signing out, or going offline cancels the previous watcher.
 func (s *SyncService) StartReplicaWatch(projectPath, remoteURL, projectID string) (bool, error) {
-	if !projecthttp.SupportsReplicaSync(remoteURL) {
+	if !replicaSyncEnabled(remoteURL) {
 		defaultReplicaCoordinator.stopWatch()
 		return false, nil
 	}
@@ -101,7 +110,7 @@ func (s *SyncService) StopReplicaWatch() {
 
 // TriggerReplicaRefresh schedules a coalesced background metadata update for the project.
 func (s *SyncService) TriggerReplicaRefresh(projectPath, remoteURL, projectID string) error {
-	if !projecthttp.SupportsReplicaSync(remoteURL) {
+	if !replicaSyncEnabled(remoteURL) {
 		return update.ErrUnsupportedRoute
 	}
 	user, err := auth_service.GetActiveUser()
@@ -273,7 +282,7 @@ func UpdateProjectContext(ctx context.Context, projectPath, remoteURL string) er
 			dbConn.Close()
 		}
 	}
-	if !projecthttp.SupportsReplicaSync(remoteURL) {
+	if !replicaSyncEnabled(remoteURL) {
 		return sync_service.PullData(ctx, canonical, remoteURL, user.Id, false, sync_service.SyncOptions{}, nil)
 	}
 	_, err = update.UpdateProjectWithResult(ctx, canonical, remoteURL, user.Id)

@@ -80,6 +80,7 @@ if (platformStore.isWeb) {
 }
 onBeforeUnmount(() => {
     stopAlertSoundEvents?.();
+    emitter.off('use-update-sync-changed', updateReplicaWatch);
     if (!platformStore.isWeb && typeof SyncService.StopReplicaWatch === 'function') {
         SyncService.StopReplicaWatch().catch(() => {});
     }
@@ -633,6 +634,7 @@ onMounted(async () => {
             }
             await projectStore.reloadActiveProject();
         });
+        emitter.on('use-update-sync-changed', updateReplicaWatch);
         updateReplicaWatch();
         startCheckSycnTokenInterval();
         startConnectivityCheckInterval();
