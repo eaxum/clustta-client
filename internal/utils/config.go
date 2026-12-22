@@ -33,7 +33,7 @@ func SetRowsSynced(tx *sqlx.Tx, table string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	query, args, err := sqlx.In(fmt.Sprintf("UPDATE %s SET synced = 1 WHERE id IN (?)", table), ids)
+	query, args, err := sqlx.In(fmt.Sprintf("UPDATE %s SET synced = 1 WHERE id IN (?) AND synced != 1", table), ids)
 	if err != nil {
 		return err
 	}

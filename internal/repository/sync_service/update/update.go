@@ -32,21 +32,33 @@ var (
 	ErrUnauthorized     = errors.New("authentication required")
 	ErrAccessRevoked    = errors.New("project access revoked")
 	ErrProjectNotFound  = errors.New("project not found")
-	ErrUnsupportedRoute = errors.New("snapshot endpoint not supported")
+	ErrUnsupportedRoute = errors.New("changes endpoint not supported")
 )
 
-// SyncOptions configures an atomic snapshot fetch-and-apply cycle.
+// SyncOptions configures an atomic /sync/changes fetch-and-apply cycle.
 type SyncOptions struct {
-	BearerToken   string
-	ExpectedToken string
-	ExpectedGen   int64
-	Admit         func(context.Context, string) (context.Context, func(), bool, error)
-	ShouldApply   func() bool
+	BearerToken string
+	Admit       func(context.Context, string) (context.Context, func(), bool, error)
+	ShouldApply func() bool
 }
 
-// SnapshotURL converts a project URL into its RFC 054 snapshot endpoint.
-func SnapshotURL(remoteURL string) (string, error) {
-	return projectSyncURL(remoteURL, "snapshot")
+// ChangesURL converts a project URL into its RFC 053 incremental changes endpoint.
+func ChangesURL(remoteURL, cursor string) (string, error) {
+	base, err := projectSyncURL(remoteURL, "changes")
+	if err != nil {
+		return "", err
+	}
+	if cursor == "" {
+		return base, nil
+	}
+	parsed, err := url.Parse(base)
+	if err != nil {
+		return "", err
+	}
+	q := parsed.Query()
+	q.Set("cursor", cursor)
+	parsed.RawQuery = q.Encode()
+	return parsed.String(), nil
 }
 
 // PublishURL converts a project URL into its RFC 054 publish endpoint.
@@ -73,13 +85,13 @@ func SyncEventsURL(remoteURL string) (string, error) {
 	return parsed.String(), nil
 }
 
-// UpdateProject fetches an authorized snapshot and merges it safely into the local replica.
+// UpdateProject fetches incremental changes (or a snapshot) from /sync/changes and merges them safely.
 func UpdateProject(ctx context.Context, projectPath, remoteUrl, userId string) error {
 	_, err := UpdateProjectWithResult(ctx, projectPath, remoteUrl, userId)
 	return err
 }
 
-// UpdateProjectWithResult runs a metadata-only RFC 054 snapshot merge cycle.
+// UpdateProjectWithResult runs a metadata-only /sync/changes merge cycle.
 func UpdateProjectWithResult(ctx context.Context, projectPath, remoteUrl, userId string) (ApplyResult, error) {
 	result, _, err := SyncProjectOnce(ctx, projectPath, remoteUrl, userId, SyncOptions{
 		BearerToken: auth_service.GetActiveBearerToken(),
@@ -87,8 +99,8 @@ func UpdateProjectWithResult(ctx context.Context, projectPath, remoteUrl, userId
 	return result, err
 }
 
-// SyncProjectOnce fetches a snapshot outside locks, optionally acquires admission
-// for the SQLite commit phase, and applies the 3-way baseline merge.
+// SyncProjectOnce captures the local marker once, fetches /sync/changes outside
+// locks, validates response identity, and commits the 3-way merge atomically.
 func SyncProjectOnce(
 	ctx context.Context,
 	projectPath, remoteURL, userID string,
@@ -97,12 +109,23 @@ func SyncProjectOnce(
 	if err = ctx.Err(); err != nil {
 		return ApplyResult{}, false, err
 	}
-	snap, err := FetchSnapshotWithToken(ctx, remoteURL, opts.BearerToken)
+	projectID, capturedToken, cursor, capturedGen, err := readLocalMarker(projectPath, userID)
+	if err != nil {
+		return ApplyResult{}, false, err
+	}
+
+	changesResp, err := FetchChangesWithToken(ctx, remoteURL, opts.BearerToken, cursor)
 	if err != nil {
 		if errors.Is(err, ErrAccessRevoked) {
 			markProjectAccessRevoked(projectPath, userID)
 		}
 		return ApplyResult{}, false, err
+	}
+	if err = validateChangesResponse(changesResp, userID, projectID); err != nil {
+		return ApplyResult{}, false, err
+	}
+	if changesResp.Mode == pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_UP_TO_DATE && changesResp.SyncToken == capturedToken {
+		return ApplyResult{SyncToken: changesResp.SyncToken, Generation: capturedGen}, false, nil
 	}
 	if err = ctx.Err(); err != nil {
 		return ApplyResult{}, false, err
@@ -137,11 +160,15 @@ func SyncProjectOnce(
 	if (opts.ShouldApply != nil && !opts.ShouldApply()) || applyCtx.Err() != nil {
 		return ApplyResult{}, false, applyCtx.Err()
 	}
-	projectID, err := utils.GetProjectId(tx)
+	currentProjectID, err := utils.GetProjectId(tx)
 	if err != nil {
 		return ApplyResult{}, false, err
 	}
-	result, err = ApplySnapshot(applyCtx, tx, userID, projectID, snap, opts.ExpectedToken, opts.ExpectedGen)
+	result, err = ApplyChanges(applyCtx, tx, userID, currentProjectID, changesResp, ExpectedMarker{
+		Check:      true,
+		SyncToken:  capturedToken,
+		Generation: capturedGen,
+	})
 	if err != nil {
 		return ApplyResult{}, false, err
 	}
@@ -151,16 +178,44 @@ func SyncProjectOnce(
 	return result, false, nil
 }
 
-func FetchSnapshot(ctx context.Context, remoteURL string) (*pb.ReplicaSnapshot, error) {
-	return FetchSnapshotWithToken(ctx, remoteURL, auth_service.GetActiveBearerToken())
+func readLocalMarker(projectPath, accountID string) (projectID, token, cursor string, generation int64, err error) {
+	dbConn, err := utils.OpenDbReadOnly(projectPath)
+	if err != nil {
+		return "", "", "", 0, err
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return "", "", "", 0, err
+	}
+	defer tx.Rollback()
+	projectID, err = utils.GetProjectId(tx)
+	if err != nil {
+		return "", "", "", 0, err
+	}
+	token, err = utils.GetProjectSyncToken(tx)
+	if err != nil {
+		return "", "", "", 0, err
+	}
+	if projectID == "" {
+		return "", token, "", 0, nil
+	}
+	state, found, err := LoadReplicaState(tx, accountID, projectID)
+	if err != nil {
+		return "", "", "", 0, err
+	}
+	if found && !state.HasDeferredUpdates && !state.AccessRevoked {
+		cursor = state.AppliedCursor
+	}
+	return projectID, token, cursor, state.ReplicaGeneration, nil
 }
 
-func FetchSnapshotWithToken(ctx context.Context, remoteURL, bearerToken string) (*pb.ReplicaSnapshot, error) {
-	snapshotURL, err := SnapshotURL(remoteURL)
+func FetchChangesWithToken(ctx context.Context, remoteURL, bearerToken, cursor string) (*pb.ReplicaChangesResponse, error) {
+	changesURL, err := ChangesURL(remoteURL, cursor)
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, snapshotURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, changesURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +241,7 @@ func FetchSnapshotWithToken(ctx context.Context, remoteURL, bearerToken string) 
 	case http.StatusOK:
 	default:
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("snapshot request failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, fmt.Errorf("changes request failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
 	raw, err := readBoundedBody(resp.Body, MaxMetadataBytes)
@@ -199,11 +254,11 @@ func FetchSnapshotWithToken(ctx context.Context, remoteURL, bearerToken string) 
 			return nil, err
 		}
 	}
-	snapshot := &pb.ReplicaSnapshot{}
-	if err := proto.Unmarshal(raw, snapshot); err != nil {
-		return nil, fmt.Errorf("invalid snapshot protobuf: %w", err)
+	changes := &pb.ReplicaChangesResponse{}
+	if err := proto.Unmarshal(raw, changes); err != nil {
+		return nil, fmt.Errorf("invalid changes protobuf: %w", err)
 	}
-	return snapshot, nil
+	return changes, nil
 }
 
 func markProjectAccessRevoked(projectPath, accountID string) {

@@ -54,6 +54,7 @@ type ReplicaState struct {
 	AccountID          string `db:"account_id"`
 	ProjectID          string `db:"project_id"`
 	AppliedSyncToken   string `db:"applied_sync_token"`
+	AppliedCursor      string `db:"applied_cursor"`
 	ReplicaGeneration  int64  `db:"replica_generation"`
 	HasDeferredUpdates bool   `db:"has_deferred_updates"`
 	EffectiveRoleJSON  string `db:"effective_role_json"`
@@ -62,13 +63,12 @@ type ReplicaState struct {
 }
 
 type ApplyResult struct {
-	Applied       bool
-	Skipped       int
-	Conflicts     int
-	Deferred      bool
-	AccessRevoked bool
-	SyncToken     string
-	Generation    int64
+	Applied    bool
+	Skipped    int
+	Conflicts  int
+	Deferred   bool
+	SyncToken  string
+	Generation int64
 }
 
 type colSpec struct {
@@ -116,9 +116,10 @@ func LoadReplicaState(tx *sqlx.Tx, accountID, projectID string) (ReplicaState, b
 func BumpReplicaGeneration(tx *sqlx.Tx, accountID, projectID string) error {
 	now := utils.GetEpochTime()
 	_, err := tx.Exec(`
-		INSERT INTO replica_state (account_id, project_id, replica_generation, updated_at)
-		VALUES (?, ?, 1, ?)
+		INSERT INTO replica_state (account_id, project_id, applied_cursor, replica_generation, updated_at)
+		VALUES (?, ?, '', 1, ?)
 		ON CONFLICT(account_id, project_id) DO UPDATE SET
+			applied_cursor = '',
 			replica_generation = replica_state.replica_generation + 1,
 			updated_at = excluded.updated_at
 	`, accountID, projectID, now)
@@ -163,17 +164,24 @@ func HasDeferredOrPendingState(tx *sqlx.Tx, accountID, projectID string) (bool, 
 	return count > 0, nil
 }
 
-// ApplySnapshot performs a 3-way baseline merge of an authorized snapshot into
-// the local SQLite replica without touching last_sync_time or moving files.
-func ApplySnapshot(
+// ExpectedMarker guards ApplyChanges against concurrent local token or generation changes,
+// including when Generation is 0 (initial sync).
+type ExpectedMarker struct {
+	Check      bool
+	SyncToken  string
+	Generation int64
+}
+
+// ApplyChanges applies an up-to-date marker, full snapshot fallback, or
+// incremental changelog batch atomically with cursor advancement.
+func ApplyChanges(
 	ctx context.Context,
 	tx *sqlx.Tx,
 	accountID, projectID string,
-	snap *pb.ReplicaSnapshot,
-	expectedLocalToken string,
-	expectedGeneration int64,
+	resp *pb.ReplicaChangesResponse,
+	expected ExpectedMarker,
 ) (ApplyResult, error) {
-	if err := validateSnapshot(snap, accountID, projectID); err != nil {
+	if err := validateChangesResponse(resp, accountID, projectID); err != nil {
 		return ApplyResult{}, err
 	}
 	state, _, err := LoadReplicaState(tx, accountID, projectID)
@@ -184,27 +192,48 @@ func ApplySnapshot(
 	if err != nil {
 		return ApplyResult{}, err
 	}
-	if expectedGeneration > 0 && state.ReplicaGeneration != expectedGeneration {
-		return ApplyResult{}, ErrStaleReplica
-	}
-	if expectedLocalToken != "" && localToken != expectedLocalToken {
-		return ApplyResult{}, ErrStaleReplica
-	}
-
-	result := ApplyResult{SyncToken: snap.SyncToken}
-	completeScopes := map[string]bool{}
-	for _, s := range snap.CompleteScopes {
-		completeScopes[s] = true
-	}
-	visibleByScope := map[string]map[string]bool{}
-	for _, key := range snap.VisibleEntities {
-		if visibleByScope[key.Scope] == nil {
-			visibleByScope[key.Scope] = map[string]bool{}
+	if expected.Check {
+		if state.ReplicaGeneration != expected.Generation {
+			return ApplyResult{}, ErrStaleReplica
 		}
-		visibleByScope[key.Scope][key.Id] = true
+		if expected.SyncToken != "" && localToken != expected.SyncToken {
+			return ApplyResult{}, ErrStaleReplica
+		}
 	}
 
-	// Track accepted asset/collection edits so pending_path_update only records accepted rows.
+	isSnapshot := false
+	switch resp.Mode {
+	case pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_UP_TO_DATE:
+		if resp.SyncToken == localToken {
+			return ApplyResult{SyncToken: resp.SyncToken, Generation: state.ReplicaGeneration}, nil
+		}
+		if err := utils.SetProjectSyncToken(tx, resp.SyncToken); err != nil {
+			return ApplyResult{}, err
+		}
+		nextGen := state.ReplicaGeneration + 1
+		now := utils.GetEpochTime()
+		if _, err := tx.Exec(`
+			INSERT INTO replica_state (
+				account_id, project_id, applied_sync_token, applied_cursor, replica_generation,
+				has_deferred_updates, effective_role_json, access_revoked, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+			ON CONFLICT(account_id, project_id) DO UPDATE SET
+				applied_sync_token = excluded.applied_sync_token,
+				replica_generation = excluded.replica_generation,
+				access_revoked = 0,
+				updated_at = excluded.updated_at
+		`, accountID, projectID, resp.SyncToken, state.AppliedCursor, nextGen, boolInt(state.HasDeferredUpdates), state.EffectiveRoleJSON, now); err != nil {
+			return ApplyResult{}, err
+		}
+		return ApplyResult{SyncToken: resp.SyncToken, Generation: nextGen, Deferred: state.HasDeferredUpdates}, nil
+	case pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT:
+		isSnapshot = true
+	case pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_INCREMENTAL:
+	default:
+		return ApplyResult{}, fmt.Errorf("%w: unsupported changes mode %v", ErrInvalidSnapshot, resp.Mode)
+	}
+
+	result := ApplyResult{SyncToken: resp.SyncToken}
 	acceptedCollections := []models.Collection{}
 	acceptedAssets := []models.Asset{}
 	deferred := map[string]map[string]bool{}
@@ -214,11 +243,11 @@ func ApplySnapshot(
 		}
 		deferred[scope][id] = true
 	}
-	canonicalData := snap.CanonicalData
-	if canonicalData == nil {
-		canonicalData = &pb.ProjectData{}
+	payload := resp.Data
+	if payload == nil {
+		payload = &pb.ProjectData{}
 	}
-	dataMsg := canonicalData.ProtoReflect()
+	dataMsg := payload.ProtoReflect()
 
 	for _, t := range syncTables {
 		field := dataMsg.Descriptor().Fields().ByNumber(t.field)
@@ -240,6 +269,14 @@ func ApplySnapshot(
 				return ApplyResult{}, err
 			}
 			id := item.Get(item.Descriptor().Fields().ByName("id")).String()
+			if !isSnapshot {
+				if _, err := tx.Exec(
+					"INSERT OR IGNORE INTO replica_visibility (account_id, scope, entity_id) VALUES (?, ?, ?)",
+					accountID, t.name, id,
+				); err != nil {
+					return ApplyResult{}, err
+				}
+			}
 			if hasDeferredParent(t.name, item, deferred) {
 				markDeferred(t.name, id)
 				result.Skipped++
@@ -263,16 +300,39 @@ func ApplySnapshot(
 		}
 	}
 
-	if err := applyRemoteDeletions(ctx, tx, accountID, snap.CanonicalDeletions, &result); err != nil {
+	if err := applyRemoteDeletions(ctx, tx, accountID, resp.Deletions, &result); err != nil {
 		return ApplyResult{}, err
 	}
-	if err := applyVisibilityReconciliation(ctx, tx, accountID, completeScopes, visibleByScope, &result); err != nil {
-		return ApplyResult{}, err
+	if isSnapshot {
+		completeScopes := make(map[string]bool, len(resp.CompleteScopes))
+		for _, s := range resp.CompleteScopes {
+			completeScopes[s] = true
+		}
+		visibleByScope := map[string]map[string]bool{}
+		for _, key := range resp.VisibleEntities {
+			if visibleByScope[key.Scope] == nil {
+				visibleByScope[key.Scope] = map[string]bool{}
+			}
+			visibleByScope[key.Scope][key.Id] = true
+		}
+		if err := applyVisibilityReconciliation(ctx, tx, accountID, completeScopes, visibleByScope, &result); err != nil {
+			return ApplyResult{}, err
+		}
+	} else {
+		for _, d := range resp.Deletions {
+			if _, err := tx.Exec(
+				"DELETE FROM replica_visibility WHERE account_id = ? AND scope = ? AND entity_id = ?",
+				accountID, d.TableName, d.Id,
+			); err != nil {
+				return ApplyResult{}, err
+			}
+		}
 	}
-	if err := applySnapshotSettings(tx, accountID, snap.Settings, &result); err != nil {
-		return ApplyResult{}, err
+	if len(resp.Settings) > 0 {
+		if err := applySnapshotSettings(tx, accountID, resp.Settings, &result); err != nil {
+			return ApplyResult{}, err
+		}
 	}
-
 	if len(acceptedCollections) > 0 || len(acceptedAssets) > 0 {
 		if err := repository.RecordPendingPathUpdates(tx, acceptedCollections, acceptedAssets, false); err != nil {
 			return ApplyResult{}, err
@@ -281,64 +341,81 @@ func ApplySnapshot(
 	if err := repository.ReconcilePendingPathUpdates(tx); err != nil {
 		return ApplyResult{}, err
 	}
-
-	if err := utils.SetProjectSyncToken(tx, snap.SyncToken); err != nil {
+	if err := utils.SetProjectSyncToken(tx, resp.SyncToken); err != nil {
 		return ApplyResult{}, err
 	}
-	roleJSON := ""
-	if snap.EffectiveRole != nil {
-		if b, err := json.Marshal(snap.EffectiveRole); err == nil {
+	preservedRoleJSON := ""
+	if !isSnapshot && resp.EffectiveRole == nil {
+		preservedRoleJSON = state.EffectiveRoleJSON
+	}
+	if err := saveReplicaState(tx, accountID, projectID, resp.SyncToken, resp.Cursor, resp.EffectiveRole, preservedRoleJSON, state.ReplicaGeneration+1, &result); err != nil {
+		return ApplyResult{}, err
+	}
+	return result, nil
+}
+
+func validateChangesResponse(resp *pb.ReplicaChangesResponse, accountID, projectID string) error {
+	if resp == nil || resp.ContractVersion != ContractVersion {
+		return fmt.Errorf("%w: unsupported contract version", ErrInvalidSnapshot)
+	}
+	if resp.ProjectId == "" || resp.SyncToken == "" {
+		return fmt.Errorf("%w: missing project id or sync token", ErrInvalidSnapshot)
+	}
+	if projectID != "" && resp.ProjectId != projectID {
+		return fmt.Errorf("%w: project mismatch", ErrInvalidSnapshot)
+	}
+	if accountID != "" && resp.VisibilitySubject != "" && resp.VisibilitySubject != accountID {
+		return fmt.Errorf("%w: visibility subject mismatch", ErrInvalidSnapshot)
+	}
+	if resp.Mode == pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT {
+		live := map[string]map[string]bool{}
+		for _, k := range resp.VisibleEntities {
+			if live[k.Scope] == nil {
+				live[k.Scope] = map[string]bool{}
+			}
+			live[k.Scope][k.Id] = true
+		}
+		for _, d := range resp.Deletions {
+			if live[d.TableName][d.Id] {
+				return fmt.Errorf("%w: contradictory live row and deletion for %s/%s", ErrInvalidSnapshot, d.TableName, d.Id)
+			}
+		}
+	}
+	return nil
+}
+
+func saveReplicaState(
+	tx *sqlx.Tx,
+	accountID, projectID, syncToken, cursor string,
+	effectiveRole *pb.Role,
+	preservedRoleJSON string,
+	generation int64,
+	result *ApplyResult,
+) error {
+	roleJSON := preservedRoleJSON
+	if effectiveRole != nil {
+		if b, err := json.Marshal(effectiveRole); err == nil {
 			roleJSON = string(b)
 		}
 	}
 	result.Deferred = result.Skipped > 0
-	result.Generation = state.ReplicaGeneration + 1
+	result.Generation = generation
 	now := utils.GetEpochTime()
-	if _, err := tx.Exec(`
+	_, err := tx.Exec(`
 		INSERT INTO replica_state (
-			account_id, project_id, applied_sync_token, replica_generation,
+			account_id, project_id, applied_sync_token, applied_cursor, replica_generation,
 			has_deferred_updates, effective_role_json, access_revoked, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
 		ON CONFLICT(account_id, project_id) DO UPDATE SET
 			applied_sync_token = excluded.applied_sync_token,
+			applied_cursor = excluded.applied_cursor,
 			replica_generation = excluded.replica_generation,
 			has_deferred_updates = excluded.has_deferred_updates,
 			effective_role_json = excluded.effective_role_json,
 			access_revoked = 0,
 			updated_at = excluded.updated_at
-	`, accountID, projectID, snap.SyncToken, result.Generation, boolInt(result.Deferred), roleJSON, now); err != nil {
-		return ApplyResult{}, err
-	}
-
-	return result, nil
-}
-
-func validateSnapshot(snap *pb.ReplicaSnapshot, accountID, projectID string) error {
-	if snap == nil || snap.ContractVersion != ContractVersion {
-		return fmt.Errorf("%w: unsupported contract version", ErrInvalidSnapshot)
-	}
-	if snap.ProjectId == "" || snap.SyncToken == "" {
-		return fmt.Errorf("%w: missing project id or sync token", ErrInvalidSnapshot)
-	}
-	if projectID != "" && snap.ProjectId != projectID {
-		return fmt.Errorf("%w: project mismatch", ErrInvalidSnapshot)
-	}
-	if accountID != "" && snap.VisibilitySubject != "" && snap.VisibilitySubject != accountID {
-		return fmt.Errorf("%w: visibility subject mismatch", ErrInvalidSnapshot)
-	}
-	live := map[string]map[string]bool{}
-	for _, k := range snap.VisibleEntities {
-		if live[k.Scope] == nil {
-			live[k.Scope] = map[string]bool{}
-		}
-		live[k.Scope][k.Id] = true
-	}
-	for _, d := range snap.CanonicalDeletions {
-		if live[d.TableName][d.Id] {
-			return fmt.Errorf("%w: contradictory live row and deletion for %s/%s", ErrInvalidSnapshot, d.TableName, d.Id)
-		}
-	}
-	return nil
+	`, accountID, projectID, syncToken, cursor, result.Generation, boolInt(result.Deferred), roleJSON, now)
+	return err
 }
 
 func mergeRow(ctx context.Context, tx *sqlx.Tx, accountID string, t tableSpec, remote protoreflect.Message, result *ApplyResult) (applied bool, skipped bool, err error) {
@@ -608,6 +685,50 @@ func applyRemoteDeletions(ctx context.Context, tx *sqlx.Tx, accountID string, de
 	return nil
 }
 
+func removeHiddenRow(tx *sqlx.Tx, accountID, scope, id string, synced bool, result *ApplyResult) error {
+	if !synced {
+		// Retain protected local edits for recovery/Pending Changes; hidden by replica_visibility.
+		result.Skipped++
+		return nil
+	}
+	if hasDirty, err := hasUnsyncedDependents(tx, scope, id); err != nil {
+		return err
+	} else if hasDirty {
+		result.Skipped++
+		return nil
+	}
+	// Record whether an unsynced local tomb existed prior to delete so trigger cleanup never erases it.
+	var hadUnsyncedTomb bool
+	var tombSynced bool
+	if err := tx.Get(&tombSynced, "SELECT synced FROM tomb WHERE id = ? AND table_name = ?", id, scope); err == nil && !tombSynced {
+		hadUnsyncedTomb = true
+	}
+	var cascadedTagID string
+	var cascadedTagHadUnsyncedTomb bool
+	if scope == "asset_checkpoint_tag" {
+		cascadedTagID, cascadedTagHadUnsyncedTomb = inspectCheckpointTagCascade(tx, id)
+	}
+	if _, err := tx.Exec("DELETE FROM "+scope+" WHERE id = ?", id); err != nil {
+		result.Skipped++
+		return nil
+	}
+	if !hadUnsyncedTomb {
+		if _, err := tx.Exec("DELETE FROM tomb WHERE id = ? AND table_name = ?", id, scope); err != nil {
+			return err
+		}
+	}
+	if cascadedTagID != "" && !cascadedTagHadUnsyncedTomb {
+		if _, err := tx.Exec("DELETE FROM tomb WHERE id = ? AND table_name = 'asset_tag'", cascadedTagID); err != nil {
+			return err
+		}
+	}
+	if err := deleteBaseline(tx, accountID, scope, id); err != nil {
+		return err
+	}
+	result.Applied = true
+	return nil
+}
+
 func applyVisibilityReconciliation(
 	ctx context.Context,
 	tx *sqlx.Tx,
@@ -648,46 +769,9 @@ func applyVisibilityReconciliation(
 			if visible[row.ID] {
 				continue
 			}
-			if !row.Synced {
-				// Retain protected local edits for recovery/Pending Changes; hidden by replica_visibility.
-				result.Skipped++
-				continue
-			}
-			if hasDirty, err := hasUnsyncedDependents(tx, scope, row.ID); err != nil {
-				return err
-			} else if hasDirty {
-				result.Skipped++
-				continue
-			}
-			// Record whether an unsynced local tomb existed prior to delete so trigger cleanup never erases it.
-			var hadUnsyncedTomb bool
-			var tombSynced bool
-			if err := tx.Get(&tombSynced, "SELECT synced FROM tomb WHERE id = ? AND table_name = ?", row.ID, scope); err == nil && !tombSynced {
-				hadUnsyncedTomb = true
-			}
-			var cascadedTagID string
-			var cascadedTagHadUnsyncedTomb bool
-			if scope == "asset_checkpoint_tag" {
-				cascadedTagID, cascadedTagHadUnsyncedTomb = inspectCheckpointTagCascade(tx, row.ID)
-			}
-			if _, err := tx.Exec("DELETE FROM "+scope+" WHERE id = ?", row.ID); err != nil {
-				result.Skipped++
-				continue
-			}
-			if !hadUnsyncedTomb {
-				if _, err := tx.Exec("DELETE FROM tomb WHERE id = ? AND table_name = ?", row.ID, scope); err != nil {
-					return err
-				}
-			}
-			if cascadedTagID != "" && !cascadedTagHadUnsyncedTomb {
-				if _, err := tx.Exec("DELETE FROM tomb WHERE id = ? AND table_name = 'asset_tag'", cascadedTagID); err != nil {
-					return err
-				}
-			}
-			if err := deleteBaseline(tx, accountID, scope, row.ID); err != nil {
+			if err := removeHiddenRow(tx, accountID, scope, row.ID, row.Synced, result); err != nil {
 				return err
 			}
-			result.Applied = true
 		}
 	}
 	return nil

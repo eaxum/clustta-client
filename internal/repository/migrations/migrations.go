@@ -50,7 +50,7 @@ func RunMigrations(db *sqlx.DB, currentVersion string, schema string) error {
 		return fmt.Errorf("project schema %s is newer than supported schema %s", currentVersion, LatestVersion)
 	}
 	if comparison == 0 {
-		return nil
+		return ensureV2_4ReplicaSchema(db)
 	}
 	tx, err := db.Beginx()
 	if err != nil {

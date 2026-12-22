@@ -317,3 +317,92 @@ func TestMigrateV2_4CreatesReplicaTablesIdempotently(t *testing.T) {
 		}
 	}
 }
+
+func TestRunMigrationsPreparesExistingV2_4WithoutAppliedCursor(t *testing.T) {
+	raw, err := os.ReadFile("../schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldV2_4 := strings.Replace(strings.ReplaceAll(string(raw), "\r\n", "\n"), "    applied_cursor TEXT NOT NULL DEFAULT '',\n", "", 1)
+	db := sqlx.MustOpen("sqlite3", filepath.Join(t.TempDir(), "project.clst"))
+	defer db.Close()
+	db.MustExec(oldV2_4)
+	db.MustExec(`INSERT OR REPLACE INTO config (name, value, mtime, synced) VALUES ('version', '2.4', 1, 1)`)
+	db.MustExec(`INSERT INTO replica_state (account_id, project_id, applied_sync_token, replica_generation, updated_at) VALUES ('u-1', 'p-1', 'tok-1', 2, 10)`)
+
+	if err := RunMigrations(db, "2.4", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	// Second open is a safe no-op.
+	if err := RunMigrations(db, "2.4", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+
+	var colCount int
+	if err := db.Get(&colCount, "SELECT COUNT(*) FROM pragma_table_info('replica_state') WHERE name = 'applied_cursor'"); err != nil {
+		t.Fatal(err)
+	}
+	if colCount != 1 {
+		t.Fatalf("expected applied_cursor column added on existing 2.4 DB")
+	}
+	var tok, cur string
+	if err := db.QueryRow("SELECT applied_sync_token, applied_cursor FROM replica_state WHERE account_id = 'u-1' AND project_id = 'p-1'").Scan(&tok, &cur); err != nil {
+		t.Fatal(err)
+	}
+	if tok != "tok-1" || cur != "" {
+		t.Fatalf("unexpected preserved state: token=%q cursor=%q", tok, cur)
+	}
+}
+
+func TestRunMigrationsRepairsCollectionUpdateTriggerOnExistingV2_4(t *testing.T) {
+	raw, err := os.ReadFile("../schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := sqlx.MustOpen("sqlite3", filepath.Join(t.TempDir(), "project.clst"))
+	defer db.Close()
+	db.MustExec(string(raw))
+	db.MustExec(`INSERT OR REPLACE INTO config (name, value, mtime, synced) VALUES ('version', '2.4', 1, 1)`)
+	// Simulate an existing v2.4 database that already has applied_cursor but still carries the old trigger.
+	db.MustExec(`DROP TRIGGER IF EXISTS collection_update`)
+	db.MustExec(`CREATE TRIGGER collection_update AFTER UPDATE ON collection FOR EACH ROW WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1) BEGIN UPDATE collection SET synced = 0 WHERE id = NEW.id; END`)
+
+	if err := RunMigrations(db, "2.4", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	if err := RunMigrations(db, "2.4", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+
+	var version string
+	if err := db.Get(&version, "SELECT value FROM config WHERE name = 'version'"); err != nil {
+		t.Fatal(err)
+	}
+	if version != "2.4" {
+		t.Fatalf("expected version to stay 2.4, got %s", version)
+	}
+
+	db.MustExec(`
+		INSERT INTO collection_type (id, mtime, name, icon, synced) VALUES ('generic-collection', 1, 'generic', 'folder', 1);
+		INSERT INTO collection (id, created_at, mtime, name, description, collection_type_id, parent_id, synced) VALUES
+			('assets', '2026-10-29', 1, 'Assets', '', 'generic-collection', '', 1),
+			('character', '2026-10-29', 2, 'character', '', 'generic-collection', 'assets', 0),
+			('billy', '2026-10-29', 3, 'billy', '', 'generic-collection', 'character', 0),
+			('publish', '2026-10-29', 4, 'publish', '', 'generic-collection', 'billy', 0);
+	`)
+
+	var rootSynced bool
+	if err := db.Get(&rootSynced, "SELECT synced FROM collection WHERE id = 'assets'"); err != nil {
+		t.Fatal(err)
+	}
+	if !rootSynced {
+		t.Fatalf("expected root collection assets to remain synced after path trigger")
+	}
+	var dirtyIDs []string
+	if err := db.Select(&dirtyIDs, "SELECT id FROM collection WHERE synced = 0 ORDER BY mtime"); err != nil {
+		t.Fatal(err)
+	}
+	if len(dirtyIDs) != 3 || dirtyIDs[0] != "character" || dirtyIDs[1] != "billy" || dirtyIDs[2] != "publish" {
+		t.Fatalf("unexpected dirty collections: %v", dirtyIDs)
+	}
+}

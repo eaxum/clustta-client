@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"math/rand"
 	"net/http"
 	"strings"
@@ -211,18 +210,10 @@ func (c *replicaCoordinator) runJob(ctx context.Context, entry *replicaEntry, ke
 		}
 	}()
 
-	// Capture local token and replica generation before network I/O.
-	capturedToken, capturedGen, err := readLocalReplicaMarker(key.canonicalPath, key.accountID, key.projectID)
-	if err != nil {
-		log.Printf("replica coordinator: read marker failed: %v", err)
-		return
-	}
 	result, busy, syncErr := update.SyncProjectOnce(ctx, key.canonicalPath, key.remoteURL, key.accountID, update.SyncOptions{
-		BearerToken:   key.bearerToken,
-		ExpectedToken: capturedToken,
-		ExpectedGen:   capturedGen,
-		Admit:         transfer.Background,
-		ShouldApply:   func() bool { return c.isCurrent(key) },
+		BearerToken: key.bearerToken,
+		Admit:       transfer.Background,
+		ShouldApply: func() bool { return c.isCurrent(key) },
 	})
 	if busy {
 		return
@@ -293,28 +284,6 @@ func (c *replicaCoordinator) handleAccessRevoked(key replicaJobKey) {
 		"project_path": key.canonicalPath,
 		"project_id":   key.projectID,
 	})
-}
-
-func readLocalReplicaMarker(projectPath, accountID, projectID string) (string, int64, error) {
-	dbConn, err := utils.OpenDbReadOnly(projectPath)
-	if err != nil {
-		return "", 0, err
-	}
-	defer dbConn.Close()
-	tx, err := dbConn.Beginx()
-	if err != nil {
-		return "", 0, err
-	}
-	defer tx.Rollback()
-	token, err := utils.GetProjectSyncToken(tx)
-	if err != nil {
-		return "", 0, err
-	}
-	state, _, err := update.LoadReplicaState(tx, accountID, projectID)
-	if err != nil {
-		return "", 0, err
-	}
-	return token, state.ReplicaGeneration, nil
 }
 
 func (c *replicaCoordinator) runStreamLoop(ctx context.Context, key replicaJobKey) {

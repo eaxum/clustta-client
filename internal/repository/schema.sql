@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS collection (
 
 CREATE TRIGGER IF NOT EXISTS collection_update AFTER UPDATE ON collection
 FOR EACH ROW
-WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)
+WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1 AND OLD.collection_path = NEW.collection_path)
 BEGIN
     UPDATE collection SET synced = 0 WHERE id = NEW.id;
 END;
@@ -1184,6 +1184,7 @@ CREATE TABLE IF NOT EXISTS replica_state (
     account_id TEXT NOT NULL,
     project_id TEXT NOT NULL,
     applied_sync_token TEXT NOT NULL DEFAULT '',
+    applied_cursor TEXT NOT NULL DEFAULT '',
     replica_generation INTEGER NOT NULL DEFAULT 0,
     has_deferred_updates BOOLEAN NOT NULL DEFAULT 0,
     effective_role_json TEXT NOT NULL DEFAULT '',

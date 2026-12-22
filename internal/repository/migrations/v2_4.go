@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"clustta/internal/utils"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -11,6 +12,7 @@ CREATE TABLE IF NOT EXISTS replica_state (
     account_id TEXT NOT NULL,
     project_id TEXT NOT NULL,
     applied_sync_token TEXT NOT NULL DEFAULT '',
+    applied_cursor TEXT NOT NULL DEFAULT '',
     replica_generation INTEGER NOT NULL DEFAULT 0,
     has_deferred_updates BOOLEAN NOT NULL DEFAULT 0,
     effective_role_json TEXT NOT NULL DEFAULT '',
@@ -145,6 +147,9 @@ func MigrateV2_4(tx *sqlx.Tx, _ string) error {
 	if _, err := tx.Exec(replicaTablesSQL); err != nil {
 		return err
 	}
+	if err := utils.AddColumnIfNotExist(tx, "replica_state", "applied_cursor", "TEXT", "''", false); err != nil {
+		return err
+	}
 	for _, spec := range syncUpdateTriggers {
 		var exists int
 		if err := tx.Get(&exists, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?", spec.table); err != nil {
@@ -156,8 +161,12 @@ func MigrateV2_4(tx *sqlx.Tx, _ string) error {
 		if _, err := tx.Exec("DROP TRIGGER IF EXISTS " + spec.trigger); err != nil {
 			return err
 		}
+		when := "OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)"
+		if spec.table == "collection" {
+			when = "OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1 AND OLD.collection_path = NEW.collection_path)"
+		}
 		stmt := "CREATE TRIGGER " + spec.trigger + " AFTER UPDATE ON " + spec.table +
-			" FOR EACH ROW WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1)" +
+			" FOR EACH ROW WHEN " + when +
 			" BEGIN UPDATE " + spec.table + " SET synced = 0 WHERE id = NEW.id; END"
 		if _, err := tx.Exec(stmt); err != nil {
 			return err
@@ -165,4 +174,65 @@ func MigrateV2_4(tx *sqlx.Tx, _ string) error {
 	}
 
 	return nil
+}
+
+// ensureV2_4ReplicaSchema idempotently adds replica tables/applied_cursor and
+// repairs the collection_update trigger on existing v2.4 databases without
+// disturbing rows, edits, tombs, or version.
+func ensureV2_4ReplicaSchema(db *sqlx.DB) error {
+	if db == nil {
+		return nil
+	}
+	needsReplicaSchema := true
+	var hasReplicaState int
+	if err := db.Get(&hasReplicaState, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'replica_state'"); err != nil {
+		return err
+	}
+	if hasReplicaState > 0 {
+		var hasCursor int
+		if err := db.Get(&hasCursor, "SELECT COUNT(*) FROM pragma_table_info('replica_state') WHERE name = 'applied_cursor'"); err != nil {
+			return err
+		}
+		needsReplicaSchema = hasCursor == 0
+	}
+
+	needsCollectionTrigger := false
+	var hasCollection int
+	if err := db.Get(&hasCollection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'collection'"); err != nil {
+		return err
+	}
+	if hasCollection > 0 {
+		var triggerSQL string
+		err := db.Get(&triggerSQL, "SELECT COALESCE(sql, '') FROM sqlite_master WHERE type = 'trigger' AND name = 'collection_update'")
+		if err != nil || !strings.Contains(triggerSQL, "OLD.collection_path = NEW.collection_path") {
+			needsCollectionTrigger = true
+		}
+	}
+
+	if !needsReplicaSchema && !needsCollectionTrigger {
+		return nil
+	}
+
+	tx, err := db.Beginx()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if needsReplicaSchema {
+		if _, err := tx.Exec(replicaTablesSQL); err != nil {
+			return err
+		}
+		if err := utils.AddColumnIfNotExist(tx, "replica_state", "applied_cursor", "TEXT", "''", false); err != nil {
+			return err
+		}
+	}
+	if needsCollectionTrigger {
+		if _, err := tx.Exec("DROP TRIGGER IF EXISTS collection_update"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`CREATE TRIGGER collection_update AFTER UPDATE ON collection FOR EACH ROW WHEN OLD.mtime != NEW.mtime OR (OLD.synced = 1 AND NEW.synced = 1 AND OLD.collection_path = NEW.collection_path) BEGIN UPDATE collection SET synced = 0 WHERE id = NEW.id; END`); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }

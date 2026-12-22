@@ -21,6 +21,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ReplicaChangesMode int32
+
+const (
+	ReplicaChangesMode_REPLICA_CHANGES_MODE_UNSPECIFIED ReplicaChangesMode = 0
+	ReplicaChangesMode_REPLICA_CHANGES_MODE_UP_TO_DATE  ReplicaChangesMode = 1
+	ReplicaChangesMode_REPLICA_CHANGES_MODE_INCREMENTAL ReplicaChangesMode = 2
+	ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT    ReplicaChangesMode = 3
+)
+
+// Enum value maps for ReplicaChangesMode.
+var (
+	ReplicaChangesMode_name = map[int32]string{
+		0: "REPLICA_CHANGES_MODE_UNSPECIFIED",
+		1: "REPLICA_CHANGES_MODE_UP_TO_DATE",
+		2: "REPLICA_CHANGES_MODE_INCREMENTAL",
+		3: "REPLICA_CHANGES_MODE_SNAPSHOT",
+	}
+	ReplicaChangesMode_value = map[string]int32{
+		"REPLICA_CHANGES_MODE_UNSPECIFIED": 0,
+		"REPLICA_CHANGES_MODE_UP_TO_DATE":  1,
+		"REPLICA_CHANGES_MODE_INCREMENTAL": 2,
+		"REPLICA_CHANGES_MODE_SNAPSHOT":    3,
+	}
+)
+
+func (x ReplicaChangesMode) Enum() *ReplicaChangesMode {
+	p := new(ReplicaChangesMode)
+	*p = x
+	return p
+}
+
+func (x ReplicaChangesMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReplicaChangesMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_internal_repository_replica_proto_enumTypes[0].Descriptor()
+}
+
+func (ReplicaChangesMode) Type() protoreflect.EnumType {
+	return &file_internal_repository_replica_proto_enumTypes[0]
+}
+
+func (x ReplicaChangesMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReplicaChangesMode.Descriptor instead.
+func (ReplicaChangesMode) EnumDescriptor() ([]byte, []int) {
+	return file_internal_repository_replica_proto_rawDescGZIP(), []int{0}
+}
+
 type ReplicaEntityKey struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
@@ -135,37 +187,38 @@ func (x *ReplicaSetting) GetMtime() int64 {
 	return 0
 }
 
-type ReplicaSnapshot struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	ContractVersion    uint32                 `protobuf:"varint,1,opt,name=contract_version,json=contractVersion,proto3" json:"contract_version,omitempty"`
-	ProjectId          string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
-	VisibilitySubject  string                 `protobuf:"bytes,3,opt,name=visibility_subject,json=visibilitySubject,proto3" json:"visibility_subject,omitempty"`
-	SyncToken          string                 `protobuf:"bytes,4,opt,name=sync_token,json=syncToken,proto3" json:"sync_token,omitempty"`
-	CompleteScopes     []string               `protobuf:"bytes,5,rep,name=complete_scopes,json=completeScopes,proto3" json:"complete_scopes,omitempty"`
-	CanonicalData      *ProjectData           `protobuf:"bytes,6,opt,name=canonical_data,json=canonicalData,proto3" json:"canonical_data,omitempty"`
-	VisibleEntities    []*ReplicaEntityKey    `protobuf:"bytes,7,rep,name=visible_entities,json=visibleEntities,proto3" json:"visible_entities,omitempty"`
-	CanonicalDeletions []*Tomb                `protobuf:"bytes,8,rep,name=canonical_deletions,json=canonicalDeletions,proto3" json:"canonical_deletions,omitempty"`
-	Settings           []*ReplicaSetting      `protobuf:"bytes,9,rep,name=settings,proto3" json:"settings,omitempty"`
-	EffectiveRole      *Role                  `protobuf:"bytes,10,opt,name=effective_role,json=effectiveRole,proto3" json:"effective_role,omitempty"`
-	ApiVersion         string                 `protobuf:"bytes,11,opt,name=api_version,json=apiVersion,proto3" json:"api_version,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+type ReplicaChangesResponse struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ContractVersion   uint32                 `protobuf:"varint,1,opt,name=contract_version,json=contractVersion,proto3" json:"contract_version,omitempty"`
+	ProjectId         string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	VisibilitySubject string                 `protobuf:"bytes,3,opt,name=visibility_subject,json=visibilitySubject,proto3" json:"visibility_subject,omitempty"`
+	SyncToken         string                 `protobuf:"bytes,4,opt,name=sync_token,json=syncToken,proto3" json:"sync_token,omitempty"`
+	Cursor            string                 `protobuf:"bytes,5,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Mode              ReplicaChangesMode     `protobuf:"varint,6,opt,name=mode,proto3,enum=repository.ReplicaChangesMode" json:"mode,omitempty"`
+	Data              *ProjectData           `protobuf:"bytes,7,opt,name=data,proto3" json:"data,omitempty"`
+	Deletions         []*Tomb                `protobuf:"bytes,8,rep,name=deletions,proto3" json:"deletions,omitempty"`
+	Settings          []*ReplicaSetting      `protobuf:"bytes,9,rep,name=settings,proto3" json:"settings,omitempty"`
+	EffectiveRole     *Role                  `protobuf:"bytes,10,opt,name=effective_role,json=effectiveRole,proto3" json:"effective_role,omitempty"`
+	CompleteScopes    []string               `protobuf:"bytes,11,rep,name=complete_scopes,json=completeScopes,proto3" json:"complete_scopes,omitempty"`
+	VisibleEntities   []*ReplicaEntityKey    `protobuf:"bytes,12,rep,name=visible_entities,json=visibleEntities,proto3" json:"visible_entities,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
-func (x *ReplicaSnapshot) Reset() {
-	*x = ReplicaSnapshot{}
+func (x *ReplicaChangesResponse) Reset() {
+	*x = ReplicaChangesResponse{}
 	mi := &file_internal_repository_replica_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReplicaSnapshot) String() string {
+func (x *ReplicaChangesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReplicaSnapshot) ProtoMessage() {}
+func (*ReplicaChangesResponse) ProtoMessage() {}
 
-func (x *ReplicaSnapshot) ProtoReflect() protoreflect.Message {
+func (x *ReplicaChangesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_internal_repository_replica_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -177,86 +230,93 @@ func (x *ReplicaSnapshot) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReplicaSnapshot.ProtoReflect.Descriptor instead.
-func (*ReplicaSnapshot) Descriptor() ([]byte, []int) {
+// Deprecated: Use ReplicaChangesResponse.ProtoReflect.Descriptor instead.
+func (*ReplicaChangesResponse) Descriptor() ([]byte, []int) {
 	return file_internal_repository_replica_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ReplicaSnapshot) GetContractVersion() uint32 {
+func (x *ReplicaChangesResponse) GetContractVersion() uint32 {
 	if x != nil {
 		return x.ContractVersion
 	}
 	return 0
 }
 
-func (x *ReplicaSnapshot) GetProjectId() string {
+func (x *ReplicaChangesResponse) GetProjectId() string {
 	if x != nil {
 		return x.ProjectId
 	}
 	return ""
 }
 
-func (x *ReplicaSnapshot) GetVisibilitySubject() string {
+func (x *ReplicaChangesResponse) GetVisibilitySubject() string {
 	if x != nil {
 		return x.VisibilitySubject
 	}
 	return ""
 }
 
-func (x *ReplicaSnapshot) GetSyncToken() string {
+func (x *ReplicaChangesResponse) GetSyncToken() string {
 	if x != nil {
 		return x.SyncToken
 	}
 	return ""
 }
 
-func (x *ReplicaSnapshot) GetCompleteScopes() []string {
+func (x *ReplicaChangesResponse) GetCursor() string {
 	if x != nil {
-		return x.CompleteScopes
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ReplicaChangesResponse) GetMode() ReplicaChangesMode {
+	if x != nil {
+		return x.Mode
+	}
+	return ReplicaChangesMode_REPLICA_CHANGES_MODE_UNSPECIFIED
+}
+
+func (x *ReplicaChangesResponse) GetData() *ProjectData {
+	if x != nil {
+		return x.Data
 	}
 	return nil
 }
 
-func (x *ReplicaSnapshot) GetCanonicalData() *ProjectData {
+func (x *ReplicaChangesResponse) GetDeletions() []*Tomb {
 	if x != nil {
-		return x.CanonicalData
+		return x.Deletions
 	}
 	return nil
 }
 
-func (x *ReplicaSnapshot) GetVisibleEntities() []*ReplicaEntityKey {
-	if x != nil {
-		return x.VisibleEntities
-	}
-	return nil
-}
-
-func (x *ReplicaSnapshot) GetCanonicalDeletions() []*Tomb {
-	if x != nil {
-		return x.CanonicalDeletions
-	}
-	return nil
-}
-
-func (x *ReplicaSnapshot) GetSettings() []*ReplicaSetting {
+func (x *ReplicaChangesResponse) GetSettings() []*ReplicaSetting {
 	if x != nil {
 		return x.Settings
 	}
 	return nil
 }
 
-func (x *ReplicaSnapshot) GetEffectiveRole() *Role {
+func (x *ReplicaChangesResponse) GetEffectiveRole() *Role {
 	if x != nil {
 		return x.EffectiveRole
 	}
 	return nil
 }
 
-func (x *ReplicaSnapshot) GetApiVersion() string {
+func (x *ReplicaChangesResponse) GetCompleteScopes() []string {
 	if x != nil {
-		return x.ApiVersion
+		return x.CompleteScopes
 	}
-	return ""
+	return nil
+}
+
+func (x *ReplicaChangesResponse) GetVisibleEntities() []*ReplicaEntityKey {
+	if x != nil {
+		return x.VisibleEntities
+	}
+	return nil
 }
 
 type ReplicaPublishRequest struct {
@@ -465,23 +525,23 @@ const file_internal_repository_replica_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\fH\x00R\x05value\x88\x01\x01\x12\x19\n" +
 	"\x05mtime\x18\x03 \x01(\x03H\x01R\x05mtime\x88\x01\x01B\b\n" +
 	"\x06_valueB\b\n" +
-	"\x06_mtime\"\xb0\x04\n" +
-	"\x0fReplicaSnapshot\x12)\n" +
+	"\x06_mtime\"\xd7\x04\n" +
+	"\x16ReplicaChangesResponse\x12)\n" +
 	"\x10contract_version\x18\x01 \x01(\rR\x0fcontractVersion\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x02 \x01(\tR\tprojectId\x12-\n" +
 	"\x12visibility_subject\x18\x03 \x01(\tR\x11visibilitySubject\x12\x1d\n" +
 	"\n" +
-	"sync_token\x18\x04 \x01(\tR\tsyncToken\x12'\n" +
-	"\x0fcomplete_scopes\x18\x05 \x03(\tR\x0ecompleteScopes\x12>\n" +
-	"\x0ecanonical_data\x18\x06 \x01(\v2\x17.repository.ProjectDataR\rcanonicalData\x12G\n" +
-	"\x10visible_entities\x18\a \x03(\v2\x1c.repository.ReplicaEntityKeyR\x0fvisibleEntities\x12A\n" +
-	"\x13canonical_deletions\x18\b \x03(\v2\x10.repository.TombR\x12canonicalDeletions\x126\n" +
+	"sync_token\x18\x04 \x01(\tR\tsyncToken\x12\x16\n" +
+	"\x06cursor\x18\x05 \x01(\tR\x06cursor\x122\n" +
+	"\x04mode\x18\x06 \x01(\x0e2\x1e.repository.ReplicaChangesModeR\x04mode\x12+\n" +
+	"\x04data\x18\a \x01(\v2\x17.repository.ProjectDataR\x04data\x12.\n" +
+	"\tdeletions\x18\b \x03(\v2\x10.repository.TombR\tdeletions\x126\n" +
 	"\bsettings\x18\t \x03(\v2\x1a.repository.ReplicaSettingR\bsettings\x127\n" +
 	"\x0eeffective_role\x18\n" +
-	" \x01(\v2\x10.repository.RoleR\reffectiveRole\x12\x1f\n" +
-	"\vapi_version\x18\v \x01(\tR\n" +
-	"apiVersion\"\xc9\x02\n" +
+	" \x01(\v2\x10.repository.RoleR\reffectiveRole\x12'\n" +
+	"\x0fcomplete_scopes\x18\v \x03(\tR\x0ecompleteScopes\x12G\n" +
+	"\x10visible_entities\x18\f \x03(\v2\x1c.repository.ReplicaEntityKeyR\x0fvisibleEntitiesJ\x04\b\r\x10\x0eR\x13visibility_removals\"\xc9\x02\n" +
 	"\x15ReplicaPublishRequest\x12)\n" +
 	"\x10contract_version\x18\x01 \x01(\rR\x0fcontractVersion\x12\x1d\n" +
 	"\n" +
@@ -501,7 +561,12 @@ const file_internal_repository_replica_proto_rawDesc = "" +
 	"sync_token\x18\x05 \x01(\tR\tsyncToken\x12<\n" +
 	"\raccepted_rows\x18\x06 \x01(\v2\x17.repository.ProjectDataR\facceptedRows\x12?\n" +
 	"\x12accepted_deletions\x18\a \x03(\v2\x10.repository.TombR\x11acceptedDeletions\x12G\n" +
-	"\x11accepted_settings\x18\b \x03(\v2\x1a.repository.ReplicaSettingR\x10acceptedSettingsB\"Z internal/repository/repositorypbb\x06proto3"
+	"\x11accepted_settings\x18\b \x03(\v2\x1a.repository.ReplicaSettingR\x10acceptedSettings*\xa8\x01\n" +
+	"\x12ReplicaChangesMode\x12$\n" +
+	" REPLICA_CHANGES_MODE_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fREPLICA_CHANGES_MODE_UP_TO_DATE\x10\x01\x12$\n" +
+	" REPLICA_CHANGES_MODE_INCREMENTAL\x10\x02\x12!\n" +
+	"\x1dREPLICA_CHANGES_MODE_SNAPSHOT\x10\x03B\"Z internal/repository/repositorypbb\x06proto3"
 
 var (
 	file_internal_repository_replica_proto_rawDescOnce sync.Once
@@ -515,34 +580,37 @@ func file_internal_repository_replica_proto_rawDescGZIP() []byte {
 	return file_internal_repository_replica_proto_rawDescData
 }
 
+var file_internal_repository_replica_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_internal_repository_replica_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_internal_repository_replica_proto_goTypes = []any{
-	(*ReplicaEntityKey)(nil),      // 0: repository.ReplicaEntityKey
-	(*ReplicaSetting)(nil),        // 1: repository.ReplicaSetting
-	(*ReplicaSnapshot)(nil),       // 2: repository.ReplicaSnapshot
-	(*ReplicaPublishRequest)(nil), // 3: repository.ReplicaPublishRequest
-	(*ReplicaPublishReceipt)(nil), // 4: repository.ReplicaPublishReceipt
-	(*ProjectData)(nil),           // 5: repository.ProjectData
-	(*Tomb)(nil),                  // 6: repository.Tomb
-	(*Role)(nil),                  // 7: repository.Role
+	(ReplicaChangesMode)(0),        // 0: repository.ReplicaChangesMode
+	(*ReplicaEntityKey)(nil),       // 1: repository.ReplicaEntityKey
+	(*ReplicaSetting)(nil),         // 2: repository.ReplicaSetting
+	(*ReplicaChangesResponse)(nil), // 3: repository.ReplicaChangesResponse
+	(*ReplicaPublishRequest)(nil),  // 4: repository.ReplicaPublishRequest
+	(*ReplicaPublishReceipt)(nil),  // 5: repository.ReplicaPublishReceipt
+	(*ProjectData)(nil),            // 6: repository.ProjectData
+	(*Tomb)(nil),                   // 7: repository.Tomb
+	(*Role)(nil),                   // 8: repository.Role
 }
 var file_internal_repository_replica_proto_depIdxs = []int32{
-	5,  // 0: repository.ReplicaSnapshot.canonical_data:type_name -> repository.ProjectData
-	0,  // 1: repository.ReplicaSnapshot.visible_entities:type_name -> repository.ReplicaEntityKey
-	6,  // 2: repository.ReplicaSnapshot.canonical_deletions:type_name -> repository.Tomb
-	1,  // 3: repository.ReplicaSnapshot.settings:type_name -> repository.ReplicaSetting
-	7,  // 4: repository.ReplicaSnapshot.effective_role:type_name -> repository.Role
-	5,  // 5: repository.ReplicaPublishRequest.rows:type_name -> repository.ProjectData
-	6,  // 6: repository.ReplicaPublishRequest.deletions:type_name -> repository.Tomb
-	1,  // 7: repository.ReplicaPublishRequest.settings:type_name -> repository.ReplicaSetting
-	5,  // 8: repository.ReplicaPublishReceipt.accepted_rows:type_name -> repository.ProjectData
-	6,  // 9: repository.ReplicaPublishReceipt.accepted_deletions:type_name -> repository.Tomb
-	1,  // 10: repository.ReplicaPublishReceipt.accepted_settings:type_name -> repository.ReplicaSetting
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	0,  // 0: repository.ReplicaChangesResponse.mode:type_name -> repository.ReplicaChangesMode
+	6,  // 1: repository.ReplicaChangesResponse.data:type_name -> repository.ProjectData
+	7,  // 2: repository.ReplicaChangesResponse.deletions:type_name -> repository.Tomb
+	2,  // 3: repository.ReplicaChangesResponse.settings:type_name -> repository.ReplicaSetting
+	8,  // 4: repository.ReplicaChangesResponse.effective_role:type_name -> repository.Role
+	1,  // 5: repository.ReplicaChangesResponse.visible_entities:type_name -> repository.ReplicaEntityKey
+	6,  // 6: repository.ReplicaPublishRequest.rows:type_name -> repository.ProjectData
+	7,  // 7: repository.ReplicaPublishRequest.deletions:type_name -> repository.Tomb
+	2,  // 8: repository.ReplicaPublishRequest.settings:type_name -> repository.ReplicaSetting
+	6,  // 9: repository.ReplicaPublishReceipt.accepted_rows:type_name -> repository.ProjectData
+	7,  // 10: repository.ReplicaPublishReceipt.accepted_deletions:type_name -> repository.Tomb
+	2,  // 11: repository.ReplicaPublishReceipt.accepted_settings:type_name -> repository.ReplicaSetting
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_internal_repository_replica_proto_init() }
@@ -557,13 +625,14 @@ func file_internal_repository_replica_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_repository_replica_proto_rawDesc), len(file_internal_repository_replica_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_internal_repository_replica_proto_goTypes,
 		DependencyIndexes: file_internal_repository_replica_proto_depIdxs,
+		EnumInfos:         file_internal_repository_replica_proto_enumTypes,
 		MessageInfos:      file_internal_repository_replica_proto_msgTypes,
 	}.Build()
 	File_internal_repository_replica_proto = out.File

@@ -18,18 +18,28 @@ message ReplicaSetting {
   optional int64 mtime = 3;
 }
 
-message ReplicaSnapshot {
+enum ReplicaChangesMode {
+  REPLICA_CHANGES_MODE_UNSPECIFIED = 0;
+  REPLICA_CHANGES_MODE_UP_TO_DATE = 1;
+  REPLICA_CHANGES_MODE_INCREMENTAL = 2;
+  REPLICA_CHANGES_MODE_SNAPSHOT = 3;
+}
+
+message ReplicaChangesResponse {
   uint32 contract_version = 1;
   string project_id = 2;
   string visibility_subject = 3;
   string sync_token = 4;
-  repeated string complete_scopes = 5;
-  ProjectData canonical_data = 6;
-  repeated ReplicaEntityKey visible_entities = 7;
-  repeated Tomb canonical_deletions = 8;
+  string cursor = 5;
+  ReplicaChangesMode mode = 6;
+  ProjectData data = 7;
+  repeated Tomb deletions = 8;
   repeated ReplicaSetting settings = 9;
   Role effective_role = 10;
-  string api_version = 11;
+  repeated string complete_scopes = 11;
+  repeated ReplicaEntityKey visible_entities = 12;
+  reserved 13;
+  reserved "visibility_removals";
 }
 
 message ReplicaPublishRequest {
