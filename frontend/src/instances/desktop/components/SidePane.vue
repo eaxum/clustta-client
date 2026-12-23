@@ -10,26 +10,39 @@
 				<TabButton v-else :icon="getAppIcon('home')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
 					:isActive="stage.activeStage === 'dashboard'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.dashboard')"
 						:buttonFunction="doNothing" />
-				<TabButton v-if="canSeeProjects" :class="{ 'sidebar-nav-tab': isDashboardExpanded }" :icon="getAppIcon('four-squares')" v-tooltip="$t('components.sidePane.allProjects')" @click="goToProjects"
-					:isActive="stage.activeStage === 'projects'" :showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.allProjects')"
+				<TabButton v-if="canSeeProjects && !isDashboardExpanded" :icon="getAppIcon('four-squares')" v-tooltip="$t('components.sidePane.allProjects')" @click="goToProjects"
+					:isActive="stage.activeStage === 'projects'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.allProjects')"
 						:buttonFunction="doNothing" />
 				<TabButton v-if="canDiscoverTalent" :class="{ 'sidebar-nav-tab': isDashboardExpanded }" :icon="getAppIcon('person-search')" v-tooltip="$t('components.sidePane.discover')" @click="goToDiscover"
 					:isActive="stage.activeStage === 'discover'" :showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.discover')"
 						:buttonFunction="doNothing" />
 
-					<div v-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio)" class="studios-sidebar-section" :class="{ 'is-expanded': expandedSidebarSection === 'studios' }">
-						<div class="studios-section-header" role="button" tabindex="0"
-							:aria-expanded="expandedSidebarSection === 'studios'"
-							@click="toggleSidebarSection('studios')"
-							@keydown.enter.self.prevent="toggleSidebarSection('studios')"
-							@keydown.space.self.prevent="toggleSidebarSection('studios')">
+					<div v-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio || canConnectStudio)" class="studios-sidebar-section">
+						<div class="studios-section-header">
 							<span>{{ $t('components.sidePane.studios') }}</span>
-							<div class="sidebar-section-actions" v-stop-propagation>
-								<ActionButton v-if="canCreateStudio" :icon="getAppIcon('plus-circle')" :ariaLabel="$t('components.titleBar.newStudio')" v-tooltip="$t('components.titleBar.newStudio')" :buttonFunction="openCreateStudio" />
-								<ActionButton class="sidebar-section-chevron" :icon="getAppIcon('chevron-right')" :ariaLabel="$t('components.sidePane.studios')" :aria-expanded="expandedSidebarSection === 'studios'" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('studios')" />
-							</div>
 						</div>
-						<div :inert="expandedSidebarSection !== 'studios'" class="studios-sidebar-list app-scrollbar">
+						<div v-if="canCreateStudio || canConnectStudio" class="studio-sidebar-actions">
+							<ActionButton
+								v-if="canCreateStudio"
+								:icon="getAppIcon('plus-circle')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('common.create')"
+								v-tooltip="$t('components.sidePane.createStudio')"
+								:buttonFunction="openCreateStudio"
+							/>
+							<ActionButton
+								v-if="canConnectStudio"
+								:icon="getAppIcon('website-link')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('auth.login.connectButton')"
+								v-tooltip="$t('components.sidePane.connectToStudio')"
+								:buttonFunction="openConnectStudio"
+							/>
+						</div>
+						<div v-if="visibleStudios.length > 0 && (canCreateStudio || canConnectStudio)" class="menu-divider studio-actions-divider"></div>
+						<div v-if="visibleStudios.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="studio in visibleStudios"
 								:key="studio.id || studio.name"
@@ -44,41 +57,6 @@
 										:ariaLabel="$t('components.sidePane.openStudio')"
 										v-tooltip="$t('components.sidePane.openStudio')"
 										:buttonFunction="() => openStudio(studio)"
-									/>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<div v-if="isDashboardExpanded && (dashboardStore.pinnedProjects.length > 0 || canSeeProjects)" class="studios-sidebar-section" :class="{ 'is-expanded': expandedSidebarSection === 'projects' }">
-						<div class="studios-section-header" role="button" tabindex="0"
-							:aria-expanded="expandedSidebarSection === 'projects'"
-							@click="toggleSidebarSection('projects')"
-							@keydown.enter.self.prevent="toggleSidebarSection('projects')"
-							@keydown.space.self.prevent="toggleSidebarSection('projects')">
-							<span>{{ $t('components.sidePane.projects') }}</span>
-							<div class="sidebar-section-actions" v-stop-propagation>
-								<ActionButton v-if="canSeeProjects" :icon="getAppIcon('plus-circle')" :isDisabled="!canCreateProject" :ariaLabel="$t('stages.newProject')"
-									v-tooltip="$t(entitlementStore.isStudioActive ? 'stages.newProject' : 'notifications.studioInactive')" :buttonFunction="openCreateProject" />
-								<ActionButton class="sidebar-section-chevron" :icon="getAppIcon('chevron-right')" :ariaLabel="$t('components.sidePane.projects')" :aria-expanded="expandedSidebarSection === 'projects'" :allowDeactivate="true" :buttonFunction="() => toggleSidebarSection('projects')" />
-							</div>
-						</div>
-						<div :inert="expandedSidebarSection !== 'projects'" class="studios-sidebar-list app-scrollbar">
-							<div
-								v-for="entry in dashboardStore.pinnedProjects"
-								:key="`${entry.studio_name}:${entry.id}`"
-								class="studio-sidebar-row pinned-project-row"
-								v-tooltip="entry.studio_name"
-								@click="openPinnedProject(entry)"
-							>
-								<DashboardProjectIcon class="pinned-project-icon" :icon="entry.icon" />
-								<span class="studio-sidebar-name">{{ entry.name }}</span>
-								<div class="studio-row-actions" v-stop-propagation>
-									<ActionButton
-										:icon="getAppIcon('short-arrow-right-up')"
-										:ariaLabel="$t('components.sidePane.openProject')"
-										v-tooltip="$t('components.sidePane.openProject')"
-										:buttonFunction="() => openPinnedProject(entry)"
 									/>
 								</div>
 							</div>
@@ -114,17 +92,15 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import { generateAvatar } from '@/lib/avatar';
 
 // services
 import { AuthService, SettingsService } from "@/services";
-import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { useStudioCreation } from '@/composables/useStudioCreation';
 
 // stores
 import { useProjectStore } from '@/stores/projects';
-import { useDashboardStore } from '@/stores/dashboard';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useIconStore } from '@/stores/icons';
@@ -136,14 +112,12 @@ import { useMenu } from '@/stores/menu';
 import { usePlatformStore } from '@/stores/platform';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useAccountStore } from '@/stores/accounts';
-import { useStudioStore } from '@/stores/studio';
 
 // imports
 const stage = useStageStore();
 const panes = usePaneStore();
 const trayStates = useTrayStates();
 const projectStore = useProjectStore();
-const dashboardStore = useDashboardStore();
 const userStore = useUserStore();
 const modals = useDesktopModalStore();
 const notificationStore = useNotificationStore();
@@ -152,7 +126,6 @@ const menu = useMenu();
 const platformStore = usePlatformStore();
 const entitlementStore = useEntitlementStore();
 const accountStore = useAccountStore();
-const studioStore = useStudioStore();
 
 // props
 const props = defineProps({
@@ -162,7 +135,6 @@ const props = defineProps({
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import DashboardAccountSwitcher from '@/instances/desktop/components/DashboardAccountSwitcher.vue';
-import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import TabButton from '@/instances/desktop/components/TabButton.vue';
 import ProjectList from '@/instances/desktop/components/ProjectList.vue'
 
@@ -172,11 +144,6 @@ const sidePaneIsOpen = ref(false);
 const sidePaneIsPinned = ref(false);
 const projectListClosed = ref(false);
 const projectListPinned = ref(false);
-const expandedSidebarSection = ref('studios');
-
-const toggleSidebarSection = (section) => {
-	expandedSidebarSection.value = expandedSidebarSection.value === section ? '' : section;
-};
 
 const fullWidth = '240px';
 const collapsedWidth = '50px';
@@ -190,12 +157,12 @@ const isDashboardExpanded = computed(() => isDashboardStage.value);
 const computedSidePaneWidth = computed(() => (isDashboardExpanded.value ? fullWidth : sidePaneWidth.value));
 const canSeeProjects = computed(() => !platformStore.isWeb || projectStore.hasWebAccessibleStudios);
 const canCreateStudio = computed(() => userStore.user && !accountStore.isOfflineMode && !accountStore.isStudioAuth);
-const canCreateProject = computed(() => studioStore.isStudioAdmin && entitlementStore.isStudioActive);
+const canConnectStudio = computed(() => platformStore.isDesktop);
 const openCreateStudio = useStudioCreation();
-const openCreateProject = () => {
-	if (!canCreateProject.value) return;
-	goToProjects();
-	modals.setModalVisibility('addProjectModal', true);
+const openConnectStudio = () => {
+	menu.disableAllMenus();
+	accountStore.isAdditionalAccount = !accountStore.isOfflineMode && Boolean(userStore.user);
+	modals.openLoginModal('studio-connect');
 };
 const canDiscoverTalent = computed(() => platformStore.isWeb && entitlementStore.hasEffectiveFeature('talent_discovery'));
 const visibleStudios = computed(() => (
@@ -265,35 +232,6 @@ const openStudio = (studio) => {
 			console.error('Error switching studio:', error);
 		});
 	}
-};
-
-watch(
-	[isDashboardExpanded, visibleStudios],
-	([expanded, studios]) => {
-		if (expanded && dashboardStore.pinnedProjects.length === 0) {
-			dashboardStore.loadPinnedProjects(studios);
-		}
-	},
-	{ immediate: true, deep: true },
-);
-
-watch(
-	() => projectStore.pinnedProjects,
-	(pinnedIds) => {
-		if (projectStore.selectedStudio && projectStore.projects?.length > 0) {
-			dashboardStore.syncStudioPinnedProjects(
-				projectStore.selectedStudio,
-				projectStore.projects,
-				pinnedIds,
-			);
-		}
-	},
-	{ deep: true },
-);
-
-const openPinnedProject = async (entry) => {
-	menu.disableAllMenus();
-	await openDashboardProject(entry);
 };
 
 const goToProjects = () => {
@@ -573,33 +511,20 @@ onBeforeUnmount(() => {
 }
 
 .studios-sidebar-section {
-	display: grid;
-	grid-template-rows: max-content 0fr;
-	gap: 0;
-	margin-top: .35rem;
-	min-height: 0;
-	flex: 0 1 auto;
-	overflow: hidden;
-	transition: grid-template-rows var(--motion-duration-layout) var(--motion-easing-layout),
-		gap var(--motion-duration-layout) var(--motion-easing-layout);
-}
-
-.studios-sidebar-section.is-expanded {
-	grid-template-rows: max-content 1fr;
+	display: flex;
+	flex-direction: column;
 	gap: .25rem;
-}
-
-.sidebar-section-chevron :deep(img) {
-	transition: transform var(--motion-duration-standard) ease;
-}
-
-.studios-sidebar-section.is-expanded .sidebar-section-chevron :deep(img) {
-	transform: rotate(90deg);
+	margin-top: .35rem;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	min-height: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
 }
 
 .studios-section-header {
 	display: flex;
-	align-self: start;
 	align-items: center;
 	justify-content: space-between;
 	min-height: 32px;
@@ -611,50 +536,20 @@ onBeforeUnmount(() => {
 	letter-spacing: 0.05em;
 	padding: .2rem .65rem;
 	border-radius: var(--small-radius);
-	cursor: pointer;
 	user-select: none;
-	transition: background-color var(--motion-duration-fast) ease;
-}
-
-.studios-section-header:hover {
-	background-color: var(--surface-2);
-}
-
-.sidebar-section-actions {
-	display: flex;
-	align-items: center;
-	gap: .15rem;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--motion-duration-fast) ease;
-}
-
-.side-pane:hover .sidebar-section-actions,
-.side-pane:focus-within .sidebar-section-actions {
-	opacity: 1;
-	pointer-events: auto;
-}
-
-@media (hover: none) {
-	.sidebar-section-actions {
-		opacity: 1;
-		pointer-events: auto;
-	}
 }
 
 .studios-sidebar-list {
 	display: flex;
 	flex-direction: column;
 	gap: 0;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	overflow-x: hidden;
 	overflow-y: auto;
 	min-height: 0;
 	padding-right: .2rem;
-	opacity: 0;
-	transition: opacity var(--motion-duration-standard) ease;
-}
-
-.studios-sidebar-section.is-expanded .studios-sidebar-list {
-	opacity: 1;
 }
 
 .studio-sidebar-row {
@@ -673,10 +568,6 @@ onBeforeUnmount(() => {
 	transition: background-color var(--motion-duration-fast) ease;
 }
 
-.pinned-project-icon {
-	--project-icon-size: 18px;
-}
-
 .studio-sidebar-icon {
 	display: grid;
 	place-items: center;
@@ -686,6 +577,20 @@ onBeforeUnmount(() => {
 	border-radius: var(--small-radius);
 	background: var(--surface-3);
 	font-size: calc(var(--font-size-interface) - 2px);
+}
+
+.studio-actions-divider {
+	width: auto;
+	margin: .25rem .45rem;
+}
+
+.studio-sidebar-actions {
+	display: flex;
+	flex-direction: column;
+	gap: .1rem;
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
 }
 
 .studio-sidebar-row:hover {

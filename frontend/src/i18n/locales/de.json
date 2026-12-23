@@ -2171,7 +2171,9 @@
       "studios": "Studios",
       "projects": "Projekte",
       "openStudio": "Studio öffnen",
-      "openProject": "Projekt öffnen"
+      "openProject": "Projekt öffnen",
+      "createStudio": "Studio erstellen",
+      "connectToStudio": "Mit Studio verbinden"
     },
     "trashItem": {
       "restore": "Wiederherstellen",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "Offline-Modus konnte nicht aktiviert werden. Versuchen Sie es erneut.",
       "offlineModeErrorTitle": "Fehler im Offline-Modus",
       "offlineModeErrorMessage": "Offline-Modus konnte nicht aktiviert werden",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "Mit einem Studio-Server verbinden",
+      "connectToStudioDescription": "Gib die URL eines Studios ein, das du erstellt hast oder zu dem du eingeladen wurdest.",
+      "connectButton": "Verbinden",
+      "connectionFailed": "Dieser Server konnte nicht erreicht werden. Überprüfe die URL und versuche es erneut.",
+      "changeServer": "Server wechseln",
+      "loginToCloud": "Bei Clustta Cloud anmelden",
+      "signUpToStudio": "Bei diesem Studio registrieren",
       "forgotStudioPassword": "Passwort vergessen?",
-      "haveStudioInvite": "Hast du einen Einladungslink oder -code?"
+      "haveStudioInvite": "Hast du einen Einladungslink oder -code?",
+      "localLoginDisabled": "Die lokale Passwortanmeldung ist für dieses Studio deaktiviert. Melde dich stattdessen mit SSO an."
     },
     "signUp": {
       "title": "Bei Clustta registrieren",

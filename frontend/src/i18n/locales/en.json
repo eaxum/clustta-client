@@ -2229,7 +2229,9 @@
       "studios": "Studios",
       "projects": "Projects",
       "openStudio": "Open studio",
-      "openProject": "Open project"
+      "openProject": "Open project",
+      "createStudio": "Create Studio",
+      "connectToStudio": "Connect to Studio"
     },
     "trashItem": {
       "restore": "Restore",
@@ -2686,6 +2688,7 @@
       "checkCredentials": "Please check your credentials and try again",
       "connectingToStudio": "Connecting to a studio server?",
       "connectToStudio": "Connect to a studio server",
+      "connectToStudioDescription": "Enter the URL of a studio you created or were invited to.",
       "connectButton": "Connect",
       "connectionFailed": "Could not reach this server. Check the URL and try again.",
       "changeServer": "Change server",
@@ -2693,6 +2696,7 @@
       "signUpToStudio": "Sign up to this studio",
       "forgotStudioPassword": "Forgot password?",
       "haveStudioInvite": "Have an invite link or token?",
+      "localLoginDisabled": "Local password login is disabled on this studio. Sign in with SSO instead.",
       "enablingOfflineMode": "Enabling offline mode...",
       "offlineModeTitle": "Offline Mode",
       "offlineModeMessage": "You're now using Clustta in offline mode. Some features will be limited.",

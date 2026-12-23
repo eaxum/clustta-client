@@ -2171,7 +2171,9 @@
       "studios": "스튜디오",
       "projects": "프로젝트",
       "openStudio": "스튜디오 열기",
-      "openProject": "프로젝트 열기"
+      "openProject": "프로젝트 열기",
+      "createStudio": "스튜디오 만들기",
+      "connectToStudio": "스튜디오에 연결"
     },
     "trashItem": {
       "restore": "복원",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "오프라인 모드를 활성화하지 못했습니다. 다시 시도해 주세요.",
       "offlineModeErrorTitle": "오프라인 모드 오류",
       "offlineModeErrorMessage": "오프라인 모드를 활성화하지 못했습니다",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "스튜디오 서버에 연결",
+      "connectToStudioDescription": "직접 만든 스튜디오 또는 초대받은 스튜디오의 URL을 입력하세요.",
+      "connectButton": "연결",
+      "connectionFailed": "이 서버에 연결할 수 없습니다. URL을 확인하고 다시 시도하세요.",
+      "changeServer": "서버 변경",
+      "loginToCloud": "Clustta Cloud에 로그인",
+      "signUpToStudio": "이 스튜디오에 가입",
       "forgotStudioPassword": "비밀번호를 잊으셨나요?",
-      "haveStudioInvite": "초대 링크 또는 코드가 있나요?"
+      "haveStudioInvite": "초대 링크 또는 코드가 있나요?",
+      "localLoginDisabled": "이 스튜디오에서는 로컬 비밀번호 로그인이 비활성화되어 있습니다. 대신 SSO로 로그인하세요."
     },
     "signUp": {
       "title": "Clustta 가입",

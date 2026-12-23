@@ -130,6 +130,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
 
     activeModal: null,
     modalMaskVisible: false,
+    loginModalInitialMode: "",
     createCollectionParentId: "",
 
     // Image viewer payload (thumbnail src + title + source file) for imageViewerModal.
@@ -155,6 +156,9 @@ export const useDesktopModalStore = defineStore("desktopModals", {
         this.modalStates[modalName] = value;
         this.activeModal = value ? modalName : null;
         this.modalMaskVisible = this.isAnyModalActive();
+        if (modalName === "loginModal" && !value) {
+          this.loginModalInitialMode = "";
+        }
       }
     },
     disableAllModals() {
@@ -163,6 +167,7 @@ export const useDesktopModalStore = defineStore("desktopModals", {
       }
       this.activeModal = null;
       this.modalMaskVisible = false;
+      this.loginModalInitialMode = "";
       this.createCollectionParentId = "";
       this.authenticationProvider = null;
       this.notificationChannel = null;
@@ -179,6 +184,10 @@ export const useDesktopModalStore = defineStore("desktopModals", {
     openDependencyBuildPlan(rootAssetId, plan = null) {
       this.dependencyBuildPlan = { rootAssetId, plan };
       this.setModalVisibility("dependencyBuildPlanModal", true);
+    },
+    openLoginModal(initialMode = "") {
+      this.loginModalInitialMode = initialMode || "";
+      this.setModalVisibility("loginModal", true);
     },
     openCreateCollectionModal(parentId = "") {
       this.createCollectionParentId = parentId || "";

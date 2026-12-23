@@ -2171,7 +2171,9 @@
       "studios": "Studios",
       "projects": "Projets",
       "openStudio": "Ouvrir le studio",
-      "openProject": "Ouvrir le projet"
+      "openProject": "Ouvrir le projet",
+      "createStudio": "Créer un studio",
+      "connectToStudio": "Se connecter à un studio"
     },
     "trashItem": {
       "restore": "Restaurer",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "Échec de l'activation du mode hors ligne. Veuillez réessayer.",
       "offlineModeErrorTitle": "Erreur du mode hors ligne",
       "offlineModeErrorMessage": "Échec de l'activation du mode hors ligne",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "Se connecter à un serveur de studio",
+      "connectToStudioDescription": "Saisissez l'URL d'un studio que vous avez créé ou auquel vous avez été invité.",
+      "connectButton": "Se connecter",
+      "connectionFailed": "Impossible de joindre ce serveur. Vérifiez l'URL et réessayez.",
+      "changeServer": "Changer de serveur",
+      "loginToCloud": "Se connecter à Clustta Cloud",
+      "signUpToStudio": "S'inscrire à ce studio",
       "forgotStudioPassword": "Mot de passe oublié ?",
-      "haveStudioInvite": "Vous avez un lien ou un code d'invitation ?"
+      "haveStudioInvite": "Vous avez un lien ou un code d'invitation ?",
+      "localLoginDisabled": "La connexion par mot de passe local est désactivée sur ce studio. Connectez-vous avec le SSO."
     },
     "signUp": {
       "title": "S'inscrire à Clustta",

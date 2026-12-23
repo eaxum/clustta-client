@@ -2171,7 +2171,9 @@
       "studios": "Estudios",
       "projects": "Proyectos",
       "openStudio": "Abrir estudio",
-      "openProject": "Abrir proyecto"
+      "openProject": "Abrir proyecto",
+      "createStudio": "Crear estudio",
+      "connectToStudio": "Conectar a estudio"
     },
     "trashItem": {
       "restore": "Restaurar",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "Error al habilitar el modo sin conexión. Por favor, intenta de nuevo.",
       "offlineModeErrorTitle": "Error de modo sin conexión",
       "offlineModeErrorMessage": "Error al habilitar el modo sin conexión",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "Conectar a un servidor de estudio",
+      "connectToStudioDescription": "Introduce la URL de un estudio que creaste o al que te invitaron.",
+      "connectButton": "Conectar",
+      "connectionFailed": "No se pudo conectar con este servidor. Comprueba la URL e inténtalo de nuevo.",
+      "changeServer": "Cambiar servidor",
+      "loginToCloud": "Iniciar sesión en Clustta Cloud",
+      "signUpToStudio": "Registrarse en este estudio",
       "forgotStudioPassword": "¿Olvidaste tu contraseña?",
-      "haveStudioInvite": "¿Tienes un enlace o código de invitación?"
+      "haveStudioInvite": "¿Tienes un enlace o código de invitación?",
+      "localLoginDisabled": "El inicio de sesión con contraseña local está deshabilitado en este estudio. Inicia sesión con SSO."
     },
     "signUp": {
       "title": "Registrarse en Clustta",

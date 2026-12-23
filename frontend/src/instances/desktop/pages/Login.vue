@@ -283,10 +283,13 @@ const connectToServer = async () => {
     connectedServerName.value = info.name || normalizedUrl;
     connectedStudioId.value = info.id || '';
     studioMailConfigured.value = !!info.capabilities?.mail?.configured;
-    studioAuthentication.value = info.capabilities?.authentication || {
-      local_login_enabled: true,
-      registration_enabled: true,
-      providers: [],
+    const auth = info.capabilities?.authentication;
+    const providers = Array.isArray(auth?.providers) ? auth.providers : [];
+    studioAuthentication.value = {
+      local_login_enabled: providers.length === 0 ? true : (auth?.local_login_enabled ?? true),
+      registration_enabled: auth?.registration_enabled ?? true,
+      default_provider_id: auth?.default_provider_id || '',
+      providers,
     };
     studioUrl.value = normalizedUrl;
     loginMode.value = 'studio-login';

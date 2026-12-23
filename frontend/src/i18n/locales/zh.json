@@ -2171,7 +2171,9 @@
       "studios": "工作室",
       "projects": "项目",
       "openStudio": "打开工作室",
-      "openProject": "打开项目"
+      "openProject": "打开项目",
+      "createStudio": "创建工作室",
+      "connectToStudio": "连接到工作室"
     },
     "trashItem": {
       "restore": "恢复",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "启用离线模式失败。请重试。",
       "offlineModeErrorTitle": "离线模式错误",
       "offlineModeErrorMessage": "启用离线模式失败",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "连接到工作室服务器",
+      "connectToStudioDescription": "请输入您创建或受邀加入的工作室 URL。",
+      "connectButton": "连接",
+      "connectionFailed": "无法连接到此服务器。请检查 URL 后重试。",
+      "changeServer": "更换服务器",
+      "loginToCloud": "登录 Clustta Cloud",
+      "signUpToStudio": "注册此工作室",
       "forgotStudioPassword": "忘记密码？",
-      "haveStudioInvite": "已有邀请链接或邀请码？"
+      "haveStudioInvite": "已有邀请链接或邀请码？",
+      "localLoginDisabled": "此工作室已禁用本地密码登录，请改用 SSO 登录。"
     },
     "signUp": {
       "title": "注册 Clustta",

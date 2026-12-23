@@ -2171,7 +2171,9 @@
       "studios": "Студии",
       "projects": "Проекты",
       "openStudio": "Открыть студию",
-      "openProject": "Открыть проект"
+      "openProject": "Открыть проект",
+      "createStudio": "Создать студию",
+      "connectToStudio": "Подключиться к студии"
     },
     "trashItem": {
       "restore": "Восстановить",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "Не удалось включить автономный режим. Попробуйте снова.",
       "offlineModeErrorTitle": "Ошибка автономного режима",
       "offlineModeErrorMessage": "Не удалось включить автономный режим",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "Подключиться к серверу студии",
+      "connectToStudioDescription": "Введите URL студии, которую вы создали или в которую вас пригласили.",
+      "connectButton": "Подключиться",
+      "connectionFailed": "Не удалось подключиться к этому серверу. Проверьте URL и повторите попытку.",
+      "changeServer": "Сменить сервер",
+      "loginToCloud": "Войти в Clustta Cloud",
+      "signUpToStudio": "Зарегистрироваться в этой студии",
       "forgotStudioPassword": "Забыли пароль?",
-      "haveStudioInvite": "Есть ссылка или код приглашения?"
+      "haveStudioInvite": "Есть ссылка или код приглашения?",
+      "localLoginDisabled": "Локальный вход по паролю отключен в этой студии. Войдите через SSO."
     },
     "signUp": {
       "title": "Регистрация в Clustta",

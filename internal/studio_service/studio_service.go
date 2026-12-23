@@ -176,7 +176,14 @@ func GetStudioInfo(studioUrl string) (StudioInfo, error) {
 			return StudioInfo{}, fmt.Errorf("error reading response body: %v", err)
 		}
 
-		var info StudioInfo
+		info := StudioInfo{
+			Capabilities: StudioCapabilities{
+				Authentication: AuthenticationCapabilities{
+					LocalLoginEnabled:   true,
+					RegistrationEnabled: true,
+				},
+			},
+		}
 		err = json.Unmarshal(body, &info)
 		if err != nil {
 			return StudioInfo{}, fmt.Errorf("failed to parse studio info: %v", err)

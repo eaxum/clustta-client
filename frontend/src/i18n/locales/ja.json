@@ -2171,7 +2171,9 @@
       "studios": "スタジオ",
       "projects": "プロジェクト",
       "openStudio": "スタジオを開く",
-      "openProject": "プロジェクトを開く"
+      "openProject": "プロジェクトを開く",
+      "createStudio": "スタジオを作成",
+      "connectToStudio": "スタジオに接続"
     },
     "trashItem": {
       "restore": "復元",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "オフラインモードの有効化に失敗しました。もう一度お試しください。",
       "offlineModeErrorTitle": "オフラインモードエラー",
       "offlineModeErrorMessage": "オフラインモードの有効化に失敗しました",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "スタジオサーバーに接続",
+      "connectToStudioDescription": "作成したスタジオ、または招待されたスタジオのURLを入力してください。",
+      "connectButton": "接続",
+      "connectionFailed": "このサーバーに接続できませんでした。URLを確認して再試行してください。",
+      "changeServer": "サーバーを変更",
+      "loginToCloud": "Clustta Cloudにログイン",
+      "signUpToStudio": "このスタジオに登録",
       "forgotStudioPassword": "パスワードをお忘れですか？",
-      "haveStudioInvite": "招待リンクまたはコードをお持ちですか？"
+      "haveStudioInvite": "招待リンクまたはコードをお持ちですか？",
+      "localLoginDisabled": "このスタジオではローカルパスワードログインが無効になっています。代わりにSSOでサインインしてください。"
     },
     "signUp": {
       "title": "Clusttaに登録",

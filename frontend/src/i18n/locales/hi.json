@@ -2171,7 +2171,9 @@
       "studios": "स्टूडियो",
       "projects": "प्रोजेक्ट्स",
       "openStudio": "स्टूडियो खोलें",
-      "openProject": "प्रोजेक्ट खोलें"
+      "openProject": "प्रोजेक्ट खोलें",
+      "createStudio": "स्टूडियो बनाएं",
+      "connectToStudio": "स्टूडियो से कनेक्ट करें"
     },
     "trashItem": {
       "restore": "पुनर्स्थापित करें",
@@ -2627,14 +2629,16 @@
       "offlineModeFailed": "ऑफ़लाइन मोड सक्षम करने में विफल। कृपया पुनः प्रयास करें।",
       "offlineModeErrorTitle": "ऑफ़लाइन मोड त्रुटि",
       "offlineModeErrorMessage": "ऑफ़लाइन मोड सक्षम करने में विफल",
-      "connectToStudio": "Connect to a studio server",
-      "connectButton": "Connect",
-      "connectionFailed": "Could not reach this server. Check the URL and try again.",
-      "changeServer": "Change server",
-      "loginToCloud": "Login to Clustta Cloud",
-      "signUpToStudio": "Sign up to this studio",
+      "connectToStudio": "स्टूडियो सर्वर से कनेक्ट करें",
+      "connectToStudioDescription": "उस स्टूडियो का URL दर्ज करें जिसे आपने बनाया है या जिसमें आपको आमंत्रित किया गया है।",
+      "connectButton": "कनेक्ट करें",
+      "connectionFailed": "इस सर्वर तक नहीं पहुंचा जा सका। URL जांचें और पुनः प्रयास करें।",
+      "changeServer": "सर्वर बदलें",
+      "loginToCloud": "Clustta Cloud में लॉगिन करें",
+      "signUpToStudio": "इस स्टूडियो में साइन अप करें",
       "forgotStudioPassword": "पासवर्ड भूल गए?",
-      "haveStudioInvite": "क्या आपके पास आमंत्रण लिंक या कोड है?"
+      "haveStudioInvite": "क्या आपके पास आमंत्रण लिंक या कोड है?",
+      "localLoginDisabled": "इस स्टूडियो पर स्थानीय पासवर्ड लॉगिन अक्षम है। इसके बजाय SSO से साइन इन करें।"
     },
     "signUp": {
       "title": "Clustta के लिए साइन अप करें",
