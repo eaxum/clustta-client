@@ -45,7 +45,7 @@
             <button v-for="project in visibleRecentProjects" :key="`${project.studio_id || project.studio_name}:${project.id}`"
               type="button" class="recent-project-card" :aria-label="project.name" v-tooltip="project.name"
               @click="openDashboardProject(project)">
-              <DashboardProjectIcon :icon="project.icon" />
+              <DashboardProjectIcon :icon="project.icon" :preview="getRecentProjectPreview(project)" />
               <div class="project-meta">
                 <strong>{{ project.name }}</strong>
                 <span>{{ project.studio_name }}<template v-if="project.opened_at"> - {{ formatRelativeTime(project.opened_at) }}</template></span>
@@ -488,6 +488,64 @@ const resizeActivity = (delta) => {
 const fileIcons = ref({});
 const actorPhotos = reactive({});
 const pendingActorPhotos = new Set();
+const recentProjectPreviews = reactive({});
+const pendingProjectPreviews = new Set();
+
+const matchesSelectedStudio = (project) => {
+  const studio = projectStore.selectedStudio;
+  if (!studio || !project) return false;
+  if (project.studio_id && studio.id) return project.studio_id === studio.id;
+  return project.studio_name === studio.name;
+};
+
+const findLoadedProject = (project) => {
+  if (!project) return null;
+  return projectStore.projects.find((item) => (
+    (project.uri && item.uri === project.uri)
+    || (item.id === project.id && matchesSelectedStudio(project))
+  )) || null;
+};
+
+const getRecentProjectPreview = (project) => {
+  if (!project) return '';
+  if (project.preview) return project.preview;
+  const loaded = findLoadedProject(project);
+  if (loaded?.preview) return loaded.preview;
+  return (project.uri && recentProjectPreviews[project.uri]) || '';
+};
+
+const loadRecentProjectPreviews = (projects) => {
+  if (!platformStore.isDesktop) return;
+  for (const project of projects || []) {
+    const uri = project?.uri;
+    if (!uri) continue;
+    const loaded = findLoadedProject(project);
+    if (loaded?.preview) {
+      recentProjectPreviews[uri] = loaded.preview;
+      continue;
+    }
+    if (Object.prototype.hasOwnProperty.call(recentProjectPreviews, uri) || pendingProjectPreviews.has(uri)) {
+      continue;
+    }
+    pendingProjectPreviews.add(uri);
+    projectStore.loadProjectPreview({
+      uri,
+      preview_id: loaded?.preview_id || '',
+      is_downloaded: true,
+    })
+      .then((preview) => {
+        recentProjectPreviews[uri] = preview || '';
+      })
+      .catch(() => {
+        recentProjectPreviews[uri] = '';
+      })
+      .finally(() => {
+        pendingProjectPreviews.delete(uri);
+      });
+  }
+};
+
+watch(visibleRecentProjects, loadRecentProjectPreviews, { immediate: true });
 
 const itemFilterTabs = [
   { id: 'all', nameKey: 'common.all', icon: 'list' },
@@ -1039,7 +1097,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: .7rem;
-  padding: .6rem .75rem;
+  padding: .5rem .75rem;
   min-width: 0;
   height: 56px;
   box-sizing: border-box;
