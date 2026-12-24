@@ -617,6 +617,16 @@ func (s *SettingsService) SetThemeTint(tint string) error {
 	return settings.SetThemeTint(tint)
 }
 
+// GetCornerStyle retrieves the selected interface edge style.
+func (s *SettingsService) GetCornerStyle() (string, error) {
+	return settings.GetCornerStyle()
+}
+
+// SetCornerStyle sets the selected interface edge style.
+func (s *SettingsService) SetCornerStyle(style string) error {
+	return settings.SetCornerStyle(style)
+}
+
 // GetInterfaceFont retrieves the selected interface font.
 func (s *SettingsService) GetInterfaceFont() (string, error) {
 	return settings.GetInterfaceFont()

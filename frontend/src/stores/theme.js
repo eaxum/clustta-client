@@ -53,10 +53,18 @@ export const useThemeStore = defineStore('theme', {
       await this.setTheme(mode);
     },
 
-    setCornerStyle(style) {
+    async setCornerStyle(style) {
       if (!CORNER_STYLES.includes(style)) return;
       this.cornerStyle = style;
       applyCornerStyle(style);
+      if (typeof SettingsService.SetCornerStyle === 'function') {
+        try {
+          await SettingsService.SetCornerStyle(style);
+          return;
+        } catch (e) {
+          console.error(e);
+        }
+      }
       try {
         localStorage.setItem(CORNER_STYLE_STORAGE_KEY, style);
       } catch (e) {
@@ -70,13 +78,18 @@ export const useThemeStore = defineStore('theme', {
       if (storedTheme || storedTint) {
         this.theme = migrateLegacyTheme(storedTheme, storedTint);
       }
-      try {
-        const storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY);
-        if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
-          this.cornerStyle = storedCorner;
+      const prefCorner = prefs?.corner_style;
+      if (prefCorner && CORNER_STYLES.includes(prefCorner)) {
+        this.cornerStyle = prefCorner;
+      } else if (typeof SettingsService.GetCornerStyle !== 'function') {
+        try {
+          const storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY);
+          if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
+            this.cornerStyle = storedCorner;
+          }
+        } catch (e) {
+          console.error(e);
         }
-      } catch (e) {
-        console.error(e);
       }
       this.apply();
       this.initialized = true;
@@ -104,13 +117,22 @@ export const useThemeStore = defineStore('theme', {
         this.theme = migrateLegacyTheme(storedTheme, storedTint);
       }
 
-      try {
-        const storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY);
-        if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
-          this.cornerStyle = storedCorner;
+      let storedCorner = '';
+      if (typeof SettingsService.GetCornerStyle === 'function') {
+        try {
+          storedCorner = await SettingsService.GetCornerStyle();
+        } catch (e) {
+          console.error(e);
         }
-      } catch (e) {
-        console.error(e);
+      } else {
+        try {
+          storedCorner = localStorage.getItem(CORNER_STYLE_STORAGE_KEY) || '';
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      if (storedCorner && CORNER_STYLES.includes(storedCorner)) {
+        this.cornerStyle = storedCorner;
       }
 
       this.apply();

@@ -106,6 +106,7 @@ type Studio struct {
 	Url           string                            `json:"url"`
 	Usage         string                            `json:"usage"`
 	HostingMode   string                            `json:"hosting_mode"`
+	OwnerId       string                            `json:"owner_id,omitempty"`
 	ProjectSchema string                            `json:"project_schema"`
 	API           compatibility.APIInfo             `json:"api"`
 	Capabilities  studio_service.StudioCapabilities `json:"capabilities"`
@@ -213,6 +214,7 @@ type Settings struct {
 	IconScheme             string                 `json:"icon_scheme"`
 	Theme                  string                 `json:"theme"`
 	ThemeTint              string                 `json:"theme_tint"`
+	CornerStyle            string                 `json:"corner_style,omitempty"`
 	InterfaceFont          string                 `json:"interface_font,omitempty"`
 	InterfaceTextSize      int                    `json:"interface_text_size,omitempty"`
 	Language               string                 `json:"language"` // User's language preference (e.g., "en", "es", "fr")
@@ -433,6 +435,7 @@ type StartupPreferences struct {
 	LastStudio             string `json:"last_studio"`
 	Theme                  string `json:"theme"`
 	ThemeTint              string `json:"theme_tint"`
+	CornerStyle            string `json:"corner_style"`
 	StartupView            string `json:"startup_view"`
 	InterfaceFont          string `json:"interface_font"`
 	InterfaceTextSize      int    `json:"interface_text_size"`
@@ -454,6 +457,7 @@ func GetStartupPreferences() (StartupPreferences, error) {
 		ShowUntrackedProjects: true,
 		Theme:                 "dark",
 		ThemeTint:             "neutral",
+		CornerStyle:           defaultCornerStyle,
 		StartupView:           StartupViewDashboard,
 		InterfaceFont:         defaultInterfaceFont,
 		InterfaceTextSize:     defaultInterfaceTextSize,
@@ -470,6 +474,7 @@ func GetStartupPreferences() (StartupPreferences, error) {
 		keyLastStudio,
 		keyTheme,
 		keyThemeTint,
+		keyCornerStyle,
 		keyStartupView,
 		keyInterfaceFont,
 		keyInterfaceTextSize,
@@ -502,6 +507,9 @@ func GetStartupPreferences() (StartupPreferences, error) {
 	}
 	if settings.ThemeTint != "" {
 		prefs.ThemeTint = settings.ThemeTint
+	}
+	if isValidCornerStyle(settings.CornerStyle) {
+		prefs.CornerStyle = settings.CornerStyle
 	}
 	if settings.StartupView == StartupViewRecentStudio {
 		prefs.StartupView = StartupViewRecentStudio
@@ -620,6 +628,38 @@ func GetThemeTint() (string, error) {
 func SetThemeTint(tint string) error {
 	return updateUserSettings([]string{keyThemeTint}, func(settings *Settings) error {
 		settings.ThemeTint = tint
+		return nil
+	})
+}
+
+const (
+	defaultCornerStyle = "rounded"
+	cornerStyleSquare  = "square"
+)
+
+func isValidCornerStyle(style string) bool {
+	return style == defaultCornerStyle || style == cornerStyleSquare
+}
+
+// GetCornerStyle returns the user's interface edge style, defaulting to "rounded".
+func GetCornerStyle() (string, error) {
+	settings, err := loadUserSettings(keyCornerStyle)
+	if err != nil {
+		return defaultCornerStyle, err
+	}
+	if !isValidCornerStyle(settings.CornerStyle) {
+		return defaultCornerStyle, nil
+	}
+	return settings.CornerStyle, nil
+}
+
+// SetCornerStyle persists the selected interface edge style.
+func SetCornerStyle(style string) error {
+	if !isValidCornerStyle(style) {
+		return fmt.Errorf("unsupported corner style %q", style)
+	}
+	return updateUserSettings([]string{keyCornerStyle}, func(settings *Settings) error {
+		settings.CornerStyle = style
 		return nil
 	})
 }
@@ -1686,6 +1726,20 @@ func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 			Id: studio.Id, Name: studio.Name, Url: studio.URL, AltUrl: studio.AltURL,
 			Active: flexBool(studio.Active), HostingMode: studio.HostingMode, API: studio.API,
 		})
+	}
+	if sharedOwners, sharedErr := studio_service.GetSharedPersonalStudios(); sharedErr != nil {
+		log.Printf("Failed to discover shared personal studios: %v", sharedErr)
+	} else {
+		for _, owner := range sharedOwners {
+			studios = append(studios, Studio{
+				Id:          "shared-user:" + owner.OwnerId,
+				Name:        owner.OwnerName,
+				Url:         projectsPath,
+				Active:      true,
+				HostingMode: "shared_personal",
+				OwnerId:     owner.OwnerId,
+			})
+		}
 	}
 	return studios, nil
 }

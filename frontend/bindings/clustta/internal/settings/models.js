@@ -777,6 +777,13 @@ export class StartupPreferences {
              */
             this["theme_tint"] = "";
         }
+        if (!("corner_style" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["corner_style"] = "";
+        }
         if (!("startup_view" in $$source)) {
             /**
              * @member
@@ -910,6 +917,13 @@ export class Studio {
              */
             this["hosting_mode"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["owner_id"] = undefined;
+        }
         if (!("project_schema" in $$source)) {
             /**
              * @member
@@ -948,18 +962,18 @@ export class Studio {
      * @returns {Studio}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType4;
-        const $$createField9_0 = $$createType5;
-        const $$createField10_0 = $$createType7;
+        const $$createField9_0 = $$createType4;
+        const $$createField10_0 = $$createType5;
+        const $$createField11_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
-            $$parsedSource["api"] = $$createField8_0($$parsedSource["api"]);
+            $$parsedSource["api"] = $$createField9_0($$parsedSource["api"]);
         }
         if ("capabilities" in $$parsedSource) {
-            $$parsedSource["capabilities"] = $$createField9_0($$parsedSource["capabilities"]);
+            $$parsedSource["capabilities"] = $$createField10_0($$parsedSource["capabilities"]);
         }
         if ("Users" in $$parsedSource) {
-            $$parsedSource["Users"] = $$createField10_0($$parsedSource["Users"]);
+            $$parsedSource["Users"] = $$createField11_0($$parsedSource["Users"]);
         }
         return new Studio(/** @type {Partial<Studio>} */($$parsedSource));
     }

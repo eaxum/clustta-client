@@ -226,6 +226,14 @@ export function GetCodeEditorSession(projectId) {
 }
 
 /**
+ * GetCornerStyle retrieves the selected interface edge style.
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetCornerStyle() {
+    return $Call.ByID(1729332956);
+}
+
+/**
  * GetCurrentVersion retrieves the current application version number.
  * @returns {$CancellablePromise<string>}
  */
@@ -812,6 +820,15 @@ export function SetCodeEditorPreferences(preferences) {
  */
 export function SetCodeEditorSession(projectId, session) {
     return $Call.ByID(4080360898, projectId, session);
+}
+
+/**
+ * SetCornerStyle sets the selected interface edge style.
+ * @param {string} style
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetCornerStyle(style) {
+    return $Call.ByID(1567060256, style);
 }
 
 /**

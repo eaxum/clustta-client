@@ -271,12 +271,25 @@ func TestGetStartupPreferencesDefaultsAndPersistedValues(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetStartupPreferences defaults failed: %v", err)
 	}
-	if defaults.Theme != "dark" || defaults.IconScheme != "solid" || defaults.StartupView != StartupViewDashboard || !defaults.ShowUntracked {
+	if defaults.Theme != "dark" || defaults.CornerStyle != defaultCornerStyle || defaults.IconScheme != "solid" || defaults.StartupView != StartupViewDashboard || !defaults.ShowUntracked {
 		t.Fatalf("unexpected defaults: %#v", defaults)
 	}
 
 	if err := SetTheme("light"); err != nil {
 		t.Fatal(err)
+	}
+	if err := SetCornerStyle(cornerStyleSquare); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetCornerStyle("invalid"); err == nil {
+		t.Fatal("expected error for invalid corner style")
+	}
+	cornerStyle, err := GetCornerStyle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cornerStyle != cornerStyleSquare {
+		t.Fatalf("expected corner style %q, got %q", cornerStyleSquare, cornerStyle)
 	}
 	if err := SetLastStudio("MyStudio"); err != nil {
 		t.Fatal(err)
@@ -295,7 +308,7 @@ func TestGetStartupPreferencesDefaultsAndPersistedValues(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetStartupPreferences persisted failed: %v", err)
 	}
-	if got.Theme != "light" || got.LastStudio != "MyStudio" || got.StartupView != StartupViewRecentStudio || got.ShowTypeIcons || got.ProjectDirectory != root {
+	if got.Theme != "light" || got.CornerStyle != cornerStyleSquare || got.LastStudio != "MyStudio" || got.StartupView != StartupViewRecentStudio || got.ShowTypeIcons || got.ProjectDirectory != root {
 		t.Fatalf("unexpected persisted preferences: %#v", got)
 	}
 }

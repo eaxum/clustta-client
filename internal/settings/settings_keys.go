@@ -4,6 +4,7 @@ const (
 	keyIconScheme                  = "icon_scheme"
 	keyTheme                       = "theme"
 	keyThemeTint                   = "theme_tint"
+	keyCornerStyle                 = "corner_style"
 	keyInterfaceFont               = "interface_font"
 	keyInterfaceTextSize           = "interface_text_size"
 	keyLanguage                    = "language"
