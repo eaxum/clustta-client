@@ -24,7 +24,6 @@
 				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t(platformStore.isDesktop ? 'powerSearch.placeholder' : 'stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded || searchLoading" @input="updateSearch" @clear="clearSearch" />
 			</div>
 		<div class="view-options">
-            <ActionButton v-if="selectedTimelineProject" :icon="getAppIcon('activity')" :ariaLabel="$t('panes.timelineTab')" v-tooltip="$t('panes.timelineTab')" :buttonFunction="() => showTimeline(selectedTimelineProject)" />
 			<ActionButton v-if="projectStore.selectedStudio?.name === 'Personal'" :isDisabled="!untrackedProjects.length || operationsActive" :icon="getAppIcon(projectStore.showUntrackedProjects ? 'eye-cancel' : 'eye')" v-tooltip="projectStore.showUntrackedProjects ? $t('stages.hideUntrackedProjects') : $t('stages.showUntrackedProjects')"
 				:buttonFunction="toggleShowUntrackedProjects" />
 			<ActionButton :isDisabled="!projects.length || operationsActive" :icon="getAppIcon(cardView ? 'list' : 'four-squares')" :v-tooltip="cardView ? $t('stages.list') : $t('stages.cards')"
@@ -32,8 +31,7 @@
 		</div>
 	</div>
 
-		<div class="project-list-with-timeline">
-        <div ref="projectListContainer" class="project-list-root" 
+		<div ref="projectListContainer" class="project-list-root" 
 		:class="{ 'project-list-root-hover-drop': isHovered }">
 
 			<ProjectListSkeleton :cardView="cardView" v-if="!projectStore.projectsLoaded" />
@@ -41,13 +39,13 @@
 			<div v-else-if="(openProjects.length || closedProjects.length) || (projectStore.showUntrackedProjects && untrackedProjects.length) || searchActive" class="project-list-container app-scrollbar" ref="openProjectsContainer" @scroll="disableAllMenus">
 				<div v-if="openProjects.length" class="project-list" :class="{ 'project-list-cards': cardView }">
 					<ProjectItem class="project-item" v-for="(project, index) in pinnedProjects" :key="project.id"
-						:project="project" @timeline="showTimeline" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
+						:project="project" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
 						:style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
 					<ProjectItem class="project-item" v-for="(project, index) in unpinnedProjects" :key="project.id"
-						:project="project" @timeline="showTimeline" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
+						:project="project" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
 						:style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
 					<ProjectItem class="project-item" v-for="(project, index) in undownloadedProjects" :key="project.id"
-						:project="project" @timeline="showTimeline" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
+						:project="project" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
 						:style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
 				</div>
 
@@ -62,7 +60,7 @@
 				<div v-if="closedProjects.length && closedProjectsVisible" class="project-list"
 					:class="{ 'project-list-cards': cardView }">
 					<ProjectItem class="project-item" v-for="(project, index) in closedProjects" :key="project.id"
-						:project="project" @timeline="showTimeline" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
+						:project="project" :index="index" :cardView="cardView" :allTrackedProjects="allTrackedProjects"
 						:style="{ animationDelay: index < 12 ? `${(index - 1) * 0.03}s` : '0s' }" />
 				</div>
 
@@ -102,14 +100,6 @@
 			
 
 		</div>
-        <aside v-if="timelineOpen && timelineProject" class="selected-project-timeline">
-            <div class="selected-project-timeline-title">
-                <h3>{{ timelineProject.name }} - {{ $t('panes.timelineTab') }}</h3>
-                <ActionButton :icon="getAppIcon('close')" :ariaLabel="$t('common.cancel')" :buttonFunction="() => timelineOpen = false" />
-            </div>
-            <ProjectTimeline :project="timelineProject" />
-        </aside>
-        </div>
 	</div>
 </template>
 
@@ -136,7 +126,6 @@ import { useStudioStore } from '@/stores/studio';
 import { useTrayStates } from '@/stores/TrayStates';
 
 
-import ProjectTimeline from "@/instances/desktop/panes/ProjectTimeline.vue";
 import ProjectItem from '@/instances/desktop/blocks/ProjectItem.vue'
 import PageState from '@/instances/common/components/PageState.vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue'
@@ -161,25 +150,6 @@ const trayStates = useTrayStates();
 const { t } = useI18n();
 
 const projectListContainer = ref(null);
-const timelineOpen = ref(false);
-const timelineProjectId = ref('');
-const timelineProjectFallback = ref(null);
-const timelineProject = computed(() => {
-    if (!timelineProjectId.value) return null;
-    return projectStore.projects.find(project => project.id === timelineProjectId.value) || timelineProjectFallback.value;
-});
-const selectedTimelineProject = computed(() => projectStore.selectedProjects.length === 1 && projectStore.selectedProjects[0].is_tracked ? projectStore.selectedProjects[0] : null);
-const showTimeline = project => {
-    const closing = timelineOpen.value && timelineProjectId.value === project.id;
-    timelineOpen.value = !closing;
-    timelineProjectId.value = closing ? '' : project.id;
-    timelineProjectFallback.value = closing ? null : project;
-};
-watch([() => projectStore.selectedStudio?.id, () => userStore.user?.id], () => {
-    timelineOpen.value = false;
-    timelineProjectId.value = '';
-    timelineProjectFallback.value = null;
-});
 const projectListRoot = ref(null);
 const projectListDivider = ref(null);
 const untrackedProjectsDivider = ref(null);
@@ -710,27 +680,6 @@ onUnmounted(() => {
 	width: 100%;
 }
 
-.project-list-with-timeline {
- display: flex;
- flex: 1;
- min-height: 0;
- width: 100%;
-}
-.selected-project-timeline-title {
- display: flex;
- align-items: center;
- justify-content: space-between;
-}
-.selected-project-timeline {
- display: flex;
- flex-direction: column;
- width: 320px;
- max-width: 45%;
- padding: .5rem;
- box-sizing: border-box;
- border-left: 1px solid var(--border);
- min-height: 0;
-}
 .project-list-root {
 	/* z-index: 5; */
 	position: relative;

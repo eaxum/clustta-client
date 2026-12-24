@@ -60,7 +60,6 @@
 
         <div v-if="!isEditing" class="project-item-actions">
           <div class="project-item-actions-hover">
-            <ActionButton v-if="project.is_tracked !== false" :icon="getAppIcon('activity')" :ariaLabel="$t('panes.timelineTab')" v-tooltip="$t('panes.timelineTab')" :buttonFunction="() => emit('timeline', project)" @keydown.enter.stop />
             <ActionButton v-if="!platformStore.isWeb && !project.has_remote" :icon="getAppIcon('folder-arrow-up-right')"
               v-tooltip="$t('notifications.openFolder')" @click="revealInExplorer" />
             <ActionButton v-else-if="!platformStore.isWeb && project.is_downloaded" :icon="getAppIcon('folder-arrow-up-right')"
@@ -132,8 +131,6 @@ const props = defineProps({
   cardView: { type: Boolean, default: true },
   allTrackedProjects: { type: Array, default: () => [] }
 });
-
-const emit = defineEmits(['timeline']);
 
 // refs
 const rootEl = ref(null);

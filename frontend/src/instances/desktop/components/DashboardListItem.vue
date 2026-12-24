@@ -33,6 +33,7 @@ defineProps({
   flex-direction: column;
   justify-content: center;
   gap: .25rem;
+  color: var(--text);
   background: transparent;
   border-radius: var(--small-radius);
   box-sizing: border-box;
@@ -75,6 +76,7 @@ defineProps({
 }
 
 .dashboard-list-item-title {
+  color: var(--text);
   font-size: var(--font-size-interface);
   font-weight: 500;
   line-height: 1.35;

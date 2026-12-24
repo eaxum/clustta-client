@@ -490,6 +490,7 @@ onUnmounted(() => {
 <style scoped>
 .project-timeline {
   --dashboard-row-height: 44px;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   height: 100%;
