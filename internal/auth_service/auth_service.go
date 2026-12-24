@@ -348,6 +348,28 @@ func Login(username string, password string) (Token, error) {
 	return LoginWithHost(username, password, DefaultAuthHost, AuthModeGlobal, "")
 }
 
+func parseAuthErrorMessage(body []byte, statusCode int) string {
+	var parsed struct {
+		Message string `json:"message"`
+		Error   string `json:"error"`
+		Detail  string `json:"detail"`
+	}
+	if err := json.Unmarshal(body, &parsed); err == nil {
+		for _, candidate := range []string{parsed.Message, parsed.Error, parsed.Detail} {
+			if trimmed := strings.TrimSpace(candidate); trimmed != "" {
+				return trimmed
+			}
+		}
+	}
+	if trimmed := strings.TrimSpace(string(body)); trimmed != "" {
+		return trimmed
+	}
+	if statusText := http.StatusText(statusCode); statusText != "" {
+		return statusText
+	}
+	return fmt.Sprintf("Request failed (%d)", statusCode)
+}
+
 // LoginWithHost authenticates a user against a specified authentication host
 func LoginWithHost(username string, password string, authHost string, authMode AuthMode, studioId string) (Token, error) {
 	if authHost == "" {
@@ -374,7 +396,7 @@ func LoginWithHost(username string, password string, authHost string, authMode A
 		if err != nil {
 			return Token{}, err
 		}
-		return Token{}, errors.New(string(body))
+		return Token{}, errors.New(parseAuthErrorMessage(body, response.StatusCode))
 	}
 
 	body, err := io.ReadAll(response.Body)
@@ -540,7 +562,7 @@ func RegisterWithHost(firstName, lastName, username, email, password, confirmPas
 		if err != nil {
 			return User{}, err
 		}
-		return User{}, errors.New(string(body))
+		return User{}, errors.New(parseAuthErrorMessage(body, response.StatusCode))
 	}
 
 	body, err := io.ReadAll(response.Body)
@@ -588,7 +610,7 @@ func UpdateUser(firstName, lastName, username, email string) (User, error) {
 		if err != nil {
 			return User{}, err
 		}
-		return User{}, errors.New(string(body))
+		return User{}, errors.New(parseAuthErrorMessage(body, response.StatusCode))
 	}
 
 	body, err := io.ReadAll(response.Body)
@@ -983,7 +1005,7 @@ func ResetPassword(email string) error {
 		if err != nil {
 			return err
 		}
-		return errors.New(string(body))
+		return errors.New(parseAuthErrorMessage(body, response.StatusCode))
 	}
 
 	return nil

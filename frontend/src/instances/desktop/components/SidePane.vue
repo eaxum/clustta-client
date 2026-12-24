@@ -1,15 +1,79 @@
 <template>
-	<div class="side-pane" :class="{ 'side-pane-expanded': isDashboardExpanded }" ref="sidePane" :style="{ width: computedSidePaneWidth }">
+	<div class="side-pane" :class="{ 'side-pane-expanded': isDashboardExpanded, 'side-pane-with-rail': showAccountRail }" ref="sidePane" :style="{ width: computedSidePaneWidth }">
+		<nav v-if="showAccountRail" class="account-rail" :aria-label="$t('settings.navigation.account')">
+			<button
+				type="button"
+				class="rail-item rail-home"
+				:aria-label="$t('components.sidePane.dashboard')"
+				v-tooltip="$t('components.sidePane.dashboard')"
+				@click="goToDashboard"
+			>
+				<img class="extra-large-icons" :src="getAppIcon('home')" alt="" />
+			</button>
+
+			<div class="rail-divider"></div>
+
+			<div class="account-rail-items">
+				<button
+					v-for="account in cloudRailAccounts"
+					:key="account.id"
+					type="button"
+					class="rail-item"
+					:class="{ 'is-active': account.id === activeAccountId }"
+					:disabled="stage.operationActive"
+					:aria-label="accountTooltip(account)"
+					v-tooltip="accountTooltip(account)"
+					@click="selectRailAccount(account.id)"
+				>
+					<span class="rail-avatar" :style="{ backgroundColor: profileColor(account.id) }">
+						<img v-if="account.photo" class="profile-img" :src="account.photo" alt="" />
+						<img v-else class="profile-img" :src="generateAvatar(account.id)" alt="" />
+					</span>
+					<span v-if="unreadBadgeLabel(account.id)" class="rail-unread-badge" aria-hidden="true">{{ unreadBadgeLabel(account.id) }}</span>
+				</button>
+
+				<div v-if="cloudRailAccounts.length > 0 && studioRailGroups.length > 0" class="rail-divider"></div>
+
+				<button
+					v-for="group in studioRailGroups"
+					:key="group.key"
+					type="button"
+					class="rail-item rail-item-studio"
+					:class="{ 'is-active': group.isActive }"
+					:disabled="stage.operationActive"
+					:aria-label="studioGroupTooltip(group)"
+					v-tooltip="studioGroupTooltip(group)"
+					@click="selectRailAccount(group.primaryAccount.id)"
+				>
+					<span class="rail-avatar rail-avatar-studio">
+						<img class="profile-img no-filter" :src="railStudioAvatar(group.primaryAccount)" alt="" />
+					</span>
+					<span v-if="formatUnreadBadge(group.unreadCount)" class="rail-unread-badge" aria-hidden="true">{{ formatUnreadBadge(group.unreadCount) }}</span>
+				</button>
+
+				<button
+					type="button"
+					class="rail-add-button"
+					:aria-label="$t('components.sidePane.connectToStudio')"
+					v-tooltip="$t('components.sidePane.connectToStudio')"
+					@click="openConnectStudio"
+				>
+					<img class="small-icons" :src="getAppIcon('website-link')" alt="" />
+				</button>
+			</div>
+		</nav>
+
 		<div class="side-pane-content">
 			<div class="project-section">
 				<div class="project-list-items" :class="{ 'project-list-items-expanded': isDashboardExpanded }">
 				<header v-if="isDashboardExpanded" class="dashboard-sidebar-header">
-					<img class="small-icons dashboard-header-icon" :src="getAppIcon('home')" alt="" />
-					<div class="dashboard-header-title">{{ $t('components.sidePane.dashboard') }}</div>
+					<img v-if="!showAccountRail" class="small-icons dashboard-header-icon" :src="getAppIcon('home')" alt="" />
+					<div class="dashboard-header-title">{{ dashboardHeaderTitle }}</div>
 				</header>
 				<TabButton v-else :icon="getAppIcon('home')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
 					:isActive="stage.activeStage === 'dashboard'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.dashboard')"
 						:buttonFunction="doNothing" />
+
 				<TabButton v-if="canSeeProjects && !isDashboardExpanded" :icon="getAppIcon('four-squares')" v-tooltip="$t('components.sidePane.allProjects')" @click="goToProjects"
 					:isActive="stage.activeStage === 'projects'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.allProjects')"
 						:buttonFunction="doNothing" />
@@ -17,13 +81,55 @@
 					:isActive="stage.activeStage === 'discover'" :showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.discover')"
 						:buttonFunction="doNothing" />
 
-					<div v-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio || canConnectStudio)" class="studios-sidebar-section">
+					<!-- Private studio: show studio projects list -->
+					<div v-if="isDashboardExpanded && isPrivateStudioContext" class="studios-sidebar-section">
+						<div class="studios-section-header">
+							<span>{{ $t('components.sidePane.projects') }}</span>
+						</div>
+						<div v-if="canCreateProject || studioProjects.length > 0" class="studio-sidebar-actions">
+							<ActionButton
+								v-if="canCreateProject"
+								:icon="getAppIcon('plus-circle')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('stages.newProject')"
+								v-tooltip="$t('stages.newProject')"
+								:buttonFunction="openCreateProject"
+							/>
+							<ActionButton
+								v-if="studioProjects.length > 0"
+								:icon="getAppIcon('four-squares')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('components.sidePane.allProjects')"
+								v-tooltip="$t('components.sidePane.allProjects')"
+								:buttonFunction="goToProjects"
+							/>
+						</div>
+						<div v-if="(canCreateProject || studioProjects.length > 0) && (studioProjects.length > 0 || !projectStore.projectsLoaded)" class="menu-divider studio-actions-divider"></div>
+						<div v-if="studioProjects.length > 0" class="studios-sidebar-list app-scrollbar">
+							<div
+								v-for="project in studioProjects"
+								:key="project.id || project.uri || project.name"
+								class="studio-sidebar-row"
+								@click="openPrivateProject(project)"
+							>
+								<DashboardProjectIcon class="sidebar-project-icon" :icon="project.icon" />
+								<span class="studio-sidebar-name">{{ project.name }}</span>
+							</div>
+						</div>
+						<div v-else-if="projectStore.projectsLoaded" class="sidebar-empty-hint">
+							{{ $t('stages.noProjects') }}
+						</div>
+					</div>
+
+					<!-- Clustta Cloud: show connected studios list -->
+					<div v-else-if="isDashboardExpanded && (visibleStudios.length > 0 || canCreateStudio)" class="studios-sidebar-section">
 						<div class="studios-section-header">
 							<span>{{ $t('components.sidePane.studios') }}</span>
 						</div>
-						<div v-if="canCreateStudio || canConnectStudio" class="studio-sidebar-actions">
+						<div v-if="canCreateStudio" class="studio-sidebar-actions">
 							<ActionButton
-								v-if="canCreateStudio"
 								:icon="getAppIcon('plus-circle')"
 								:showLabel="true"
 								:fullWidth="true"
@@ -31,17 +137,8 @@
 								v-tooltip="$t('components.sidePane.createStudio')"
 								:buttonFunction="openCreateStudio"
 							/>
-							<ActionButton
-								v-if="canConnectStudio"
-								:icon="getAppIcon('website-link')"
-								:showLabel="true"
-								:fullWidth="true"
-								:label="$t('auth.login.connectButton')"
-								v-tooltip="$t('components.sidePane.connectToStudio')"
-								:buttonFunction="openConnectStudio"
-							/>
 						</div>
-						<div v-if="visibleStudios.length > 0 && (canCreateStudio || canConnectStudio)" class="menu-divider studio-actions-divider"></div>
+						<div v-if="visibleStudios.length > 0 && canCreateStudio" class="menu-divider studio-actions-divider"></div>
 						<div v-if="visibleStudios.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="studio in visibleStudios"
@@ -69,7 +166,7 @@
 			<div class="pane-options" :class="{ 'pane-options-minimized': !isDashboardExpanded, 'pane-options-expanded': isDashboardExpanded }">
 				<div class="menu-divider"></div>
 
-				<DashboardAccountSwitcher v-if="isDashboardExpanded" />
+				<DashboardAccountSwitcher v-if="isDashboardExpanded" :compactSwitcher="showAccountRail" />
 				<div v-else v-stop-propagation @click="showUserAccountMenu" class="user-avatar" role="button" :aria-label="$t('settings.navigation.account')">
 					<span v-tooltip="userFullName" class="single-action-button">
 						<div class="profile-picture" :style="{ backgroundColor: profileColor(user?.id) }">
@@ -93,14 +190,17 @@
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
-import { generateAvatar } from '@/lib/avatar';
+import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
 
 // services
 import { AuthService, SettingsService } from "@/services";
+import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
+import { useAccountActions } from '@/composables/useAccountActions';
 import { useStudioCreation } from '@/composables/useStudioCreation';
 
 // stores
 import { useProjectStore } from '@/stores/projects';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useUserStore } from '@/stores/users';
 import { useIconStore } from '@/stores/icons';
@@ -112,12 +212,14 @@ import { useMenu } from '@/stores/menu';
 import { usePlatformStore } from '@/stores/platform';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useAccountStore } from '@/stores/accounts';
+import { useStudioStore } from '@/stores/studio';
 
 // imports
 const stage = useStageStore();
 const panes = usePaneStore();
 const trayStates = useTrayStates();
 const projectStore = useProjectStore();
+const dashboardStore = useDashboardStore();
 const userStore = useUserStore();
 const modals = useDesktopModalStore();
 const notificationStore = useNotificationStore();
@@ -126,6 +228,8 @@ const menu = useMenu();
 const platformStore = usePlatformStore();
 const entitlementStore = useEntitlementStore();
 const accountStore = useAccountStore();
+const studioStore = useStudioStore();
+const { switchToAccount } = useAccountActions();
 
 // props
 const props = defineProps({
@@ -135,6 +239,7 @@ const props = defineProps({
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import DashboardAccountSwitcher from '@/instances/desktop/components/DashboardAccountSwitcher.vue';
+import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
 import TabButton from '@/instances/desktop/components/TabButton.vue';
 import ProjectList from '@/instances/desktop/components/ProjectList.vue'
 
@@ -146,6 +251,7 @@ const projectListClosed = ref(false);
 const projectListPinned = ref(false);
 
 const fullWidth = '240px';
+const expandedWithRailWidth = '292px';
 const collapsedWidth = '50px';
 
 const sidePaneWidth = ref(collapsedWidth);
@@ -154,20 +260,77 @@ const sidePaneWidth = ref(collapsedWidth);
 const user = computed(() => { return userStore.user });
 const isDashboardStage = computed(() => stage.activeStage === 'dashboard');
 const isDashboardExpanded = computed(() => isDashboardStage.value);
-const computedSidePaneWidth = computed(() => (isDashboardExpanded.value ? fullWidth : sidePaneWidth.value));
+const isPrivateStudioContext = computed(() => accountStore.isStudioAuth);
+const activeAccountId = computed(() => accountStore.currentAccount?.id || accountStore.activeAccount?.user?.id || userStore.user?.id || '');
+const railAccounts = computed(() => accountStore.accounts.filter((account) => account.id !== 'offline-user'));
+const cloudRailAccounts = computed(() => railAccounts.value.filter((account) => account.auth_mode !== 'studio'));
+const studioRailAccounts = computed(() => railAccounts.value.filter((account) => account.auth_mode === 'studio'));
+const studioAccountGroupKey = (account) => {
+	if (account.studio_id) return account.studio_id;
+	const host = (account.auth_host || '').trim().replace(/\/+$/, '').toLowerCase();
+	return host || account.id;
+};
+const studioRailGroups = computed(() => {
+	const groups = new Map();
+	for (const account of studioRailAccounts.value) {
+		const key = studioAccountGroupKey(account);
+		if (!groups.has(key)) {
+			groups.set(key, { key, accounts: [] });
+		}
+		groups.get(key).accounts.push(account);
+	}
+	return [...groups.values()].map((group) => {
+		const activeMember = group.accounts.find((account) => account.id === activeAccountId.value);
+		const unreadCount = group.accounts.reduce(
+			(sum, account) => sum + dashboardStore.unreadCountForAccount(account.id),
+			0,
+		);
+		return {
+			key: group.key,
+			accounts: group.accounts,
+			primaryAccount: activeMember || group.accounts[0],
+			isActive: Boolean(activeMember),
+			unreadCount,
+		};
+	});
+});
+const showAccountRail = computed(() => isDashboardExpanded.value && platformStore.isDesktop && railAccounts.value.length >= 2);
+const computedSidePaneWidth = computed(() => {
+	if (!isDashboardExpanded.value) return sidePaneWidth.value;
+	return showAccountRail.value ? expandedWithRailWidth : fullWidth;
+});
 const canSeeProjects = computed(() => !platformStore.isWeb || projectStore.hasWebAccessibleStudios);
 const canCreateStudio = computed(() => userStore.user && !accountStore.isOfflineMode && !accountStore.isStudioAuth);
-const canConnectStudio = computed(() => platformStore.isDesktop);
+const canCreateProject = computed(() => studioStore.isStudioAdmin && entitlementStore.isStudioActive);
 const openCreateStudio = useStudioCreation();
 const openConnectStudio = () => {
 	menu.disableAllMenus();
 	accountStore.isAdditionalAccount = !accountStore.isOfflineMode && Boolean(userStore.user);
 	modals.openLoginModal('studio-connect');
 };
+const openCreateProject = () => {
+	if (!canCreateProject.value) return;
+	goToProjects();
+	modals.setModalVisibility('addProjectModal', true);
+};
 const canDiscoverTalent = computed(() => platformStore.isWeb && entitlementStore.hasEffectiveFeature('talent_discovery'));
 const visibleStudios = computed(() => (
 	platformStore.isWeb ? projectStore.webAccessibleStudios : projectStore.studios
 ));
+const activePrivateStudio = computed(() => {
+	if (!isPrivateStudioContext.value) return null;
+	return projectStore.selectedStudio || visibleStudios.value[0] || null;
+});
+const studioProjects = computed(() => {
+	if (!isPrivateStudioContext.value) return [];
+	return Array.isArray(projectStore.projects) ? projectStore.projects : [];
+});
+const dashboardHeaderTitle = computed(() => {
+	if (isPrivateStudioContext.value) {
+		return activePrivateStudio.value?.name || accountStore.currentAccount?.studio_name || 'Dashboard';
+	}
+	return 'Dashboard';
+});
 
 const sidePaneActive = computed(() => { return sidePaneIsOpen.value || sidePaneIsPinned.value || isDashboardExpanded.value });
 
@@ -183,12 +346,69 @@ const getAppIcon = (iconName) => {
 };
 
 const profileColor = (uuid) => {
-	let accountUser = user.value;
-	if (!accountUser) {
-		return 'black'
+	if (!uuid) {
+		return 'var(--surface-3)';
 	}
 	const parts = uuid.split('-');
 	return '#' + parts[0];
+};
+
+const formatUnreadBadge = (count) => {
+	if (!count || count <= 0) return '';
+	return count > 9 ? '9+' : String(count);
+};
+
+const unreadBadgeLabel = (accountId) => {
+	return formatUnreadBadge(dashboardStore.unreadCountForAccount(accountId));
+};
+
+const accountTooltip = (account) => {
+	const fullName = `${account.first_name || ''} ${account.last_name || ''}`.trim() || account.username || 'Account';
+	if (account.auth_mode === 'studio') {
+		const studioName = (account.id === activeAccountId.value ? activePrivateStudio.value?.name : '') || account.studio_name || '';
+		return studioName ? `${studioName} - ${fullName}` : fullName;
+	}
+	return account.email ? `${fullName} - ${account.email}` : fullName;
+};
+
+const studioGroupTooltip = (group) => {
+	const account = group.primaryAccount;
+	const fullName = `${account.first_name || ''} ${account.last_name || ''}`.trim() || account.username || 'Account';
+	const studioName = (group.isActive ? activePrivateStudio.value?.name : '')
+		|| group.accounts.find((member) => member.studio_name)?.studio_name
+		|| '';
+	if (!studioName) return fullName;
+	const extraCount = group.accounts.length - 1;
+	return extraCount > 0 ? `${studioName} - ${fullName} (+${extraCount})` : `${studioName} - ${fullName}`;
+};
+
+const railStudioAvatar = (account) => {
+	const seed = (account.id === activeAccountId.value ? activePrivateStudio.value?.id : '')
+		|| account.studio_id
+		|| account.studio_name
+		|| account.id;
+	return generateStudioAvatar(seed) || generateAvatar(account.id);
+};
+
+const selectRailAccount = async (accountId) => {
+	if (!accountId || accountId === activeAccountId.value || stage.operationActive) return;
+	menu.disableAllMenus();
+	await switchToAccount(accountId);
+};
+
+const openPrivateProject = async (project) => {
+	if (!project) return;
+	menu.disableAllMenus();
+	const studio = activePrivateStudio.value;
+	await openDashboardProject({
+		id: project.id,
+		name: project.name,
+		icon: project.icon,
+		uri: project.uri,
+		studio_id: studio?.id || '',
+		studio_name: studio?.name || '',
+		has_remote: project.has_remote,
+	});
 };
 
 const userFullName = computed(() => {
@@ -286,6 +506,9 @@ const logUserIn = () => {
 };
 
 onMounted(() => {
+	if (!accountStore.isLoaded) {
+		accountStore.initialize();
+	}
 	document.addEventListener('click', handleClickOutside);
 });
 
@@ -373,6 +596,165 @@ onBeforeUnmount(() => {
 	/* background-color: forestgreen; */
 }
 
+.side-pane.side-pane-with-rail {
+	flex-direction: row;
+	align-items: stretch;
+	max-width: 292px;
+	padding: 0;
+	background-color: var(--surface-1);
+}
+
+.account-rail {
+	width: 52px;
+	height: 100%;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: .75rem 0 .5rem;
+	gap: .4rem;
+	box-sizing: border-box;
+	background-color: var(--surface-1);
+}
+
+.account-rail-items {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: .4rem;
+	width: 100%;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: none;
+	padding-bottom: .25rem;
+}
+
+.account-rail-items::-webkit-scrollbar {
+	display: none;
+}
+
+.rail-divider {
+	width: 24px;
+	height: 1px;
+	background-color: var(--surface-3);
+	flex-shrink: 0;
+	margin: .1rem 0;
+}
+
+.rail-item {
+	position: relative;
+	width: 34px;
+	height: 34px;
+	border: 0;
+	padding: 0;
+	background: transparent;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	flex-shrink: 0;
+	color: var(--text);
+}
+
+.rail-item::before {
+	content: "";
+	position: absolute;
+	left: -9px;
+	width: 3px;
+	height: 0;
+	border-radius: 0 3px 3px 0;
+	background-color: var(--text);
+	transition: height var(--motion-duration-fast) ease;
+}
+
+.rail-item:hover::before {
+	height: 10px;
+}
+
+.rail-item.is-active::before {
+	height: 22px;
+}
+
+.rail-item:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+}
+
+.rail-home {
+	border-radius: var(--normal-radius);
+	background-color: var(--surface-2-5);
+}
+
+.rail-home::before {
+	display: none;
+}
+
+.rail-avatar {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.rail-avatar-studio {
+	border-radius: var(--small-radius);
+}
+
+.rail-unread-badge {
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	min-width: 15px;
+	height: 15px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: var(--pill-radius);
+	background-color: var(--danger);
+	border: 2px solid var(--surface-1);
+	color: #fff;
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 1;
+	display: grid;
+	place-items: center;
+}
+
+.rail-add-button {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: 1px dashed var(--surface-4);
+	background: transparent;
+	color: var(--text-muted);
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	flex-shrink: 0;
+	padding: 0;
+	transition: background-color var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease;
+}
+
+.rail-add-button:hover {
+	border-style: solid;
+	border-color: var(--surface-5);
+	background-color: var(--hover);
+}
+
+.sidebar-project-icon {
+	--project-icon-size: 18px;
+}
+
+.sidebar-empty-hint {
+	padding: .45rem .65rem;
+	font-size: var(--font-size-compact);
+	color: var(--text-muted);
+}
+
 .side-pane-content {
 	/* background-color: greenyellow; */
 	display: flex;
@@ -382,10 +764,23 @@ onBeforeUnmount(() => {
 	overflow: hidden;
 	/* padding: 1rem .1rem; */
 	/* padding-bottom: 1rem; */
+	flex: 1;
+	min-width: 0;
 	width: 100%;
 	height: 100%;
 	transition: all 0.1s cubic-bezier(0.6, 0.05, 0.01, 0.99);
 	/* flex: 1 1 100%; */
+}
+
+.side-pane.side-pane-with-rail .side-pane-content {
+	background-color: var(--surface-2);
+	border-top-left-radius: var(--large-radius);
+}
+
+.side-pane-with-rail .studio-sidebar-row:hover,
+.side-pane-with-rail .sidebar-nav-tab:hover,
+.side-pane-with-rail :deep(.dashboard-account-trigger:hover) {
+	background-color: var(--surface-2-5);
 }
 
 .pane-options {
@@ -486,8 +881,8 @@ onBeforeUnmount(() => {
 	display: flex;
 	align-items: center;
 	gap: .45rem;
-	min-height: 36px;
-	margin: 0 .2rem .4rem;
+	min-height: 28px;
+	margin: 0 .2rem .05rem;
 	padding: 0 .45rem;
 	box-sizing: border-box;
 	user-select: none;
@@ -514,7 +909,7 @@ onBeforeUnmount(() => {
 	display: flex;
 	flex-direction: column;
 	gap: .25rem;
-	margin-top: .35rem;
+	margin-top: 0;
 	width: 100%;
 	max-width: 100%;
 	box-sizing: border-box;

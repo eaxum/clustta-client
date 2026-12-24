@@ -475,6 +475,21 @@ const returnToStudioLogin = () => {
   loginMode.value = 'studio-login';
 };
 
+const extractErrorMessage = (err, fallback = '') => {
+  const raw = String(err?.message || err?.response?.data?.message || err || '').trim();
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    const extracted = parsed?.message || parsed?.error || parsed?.detail;
+    if (typeof extracted === 'string' && extracted.trim()) {
+      return extracted.trim();
+    }
+  } catch {
+    // Plain text error message
+  }
+  return raw;
+};
+
 const loadInviteDetails = async () => {
   if (!inviteToken.value.trim() || isLoadingInvite.value) return;
   isLoadingInvite.value = true;
@@ -499,7 +514,7 @@ const loadInviteDetails = async () => {
     registerForm.email = details.email || '';
     inviteLoaded.value = true;
   } catch (err) {
-    error.value = err?.message || String(err);
+    error.value = extractErrorMessage(err, t('auth.login.connectionFailed'));
   } finally {
     isLoadingInvite.value = false;
   }
@@ -551,7 +566,7 @@ const handleStudioRegister = async () => {
     loginMode.value = 'studio-login';
   } catch (err) {
     console.log(err);
-    const errorMessage = err?.message || err?.response?.data?.message || t('auth.signUp.registrationFailedDefault');
+    const errorMessage = extractErrorMessage(err, t('auth.signUp.registrationFailedDefault'));
     error.value = errorMessage;
     notificationStore.errorNotification(t('auth.signUp.registrationFailed'), errorMessage);
   } finally {
@@ -688,7 +703,9 @@ const logUserIn = async (usernameValue, passwordValue) => {
     .catch((err) => {
       console.log(err);
       isAwaitingResponse.value = false;
-      notificationStore.errorNotification(t('notifications.errorLoggingIn'), err);
+      const errorMessage = extractErrorMessage(err, t('auth.login.checkCredentials'));
+      error.value = errorMessage;
+      notificationStore.errorNotification(t('notifications.errorLoggingIn'), errorMessage);
     });
 };
 

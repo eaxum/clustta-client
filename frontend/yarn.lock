@@ -46,17 +46,15 @@
   resolved "https://registry.yarnpkg.com/@dagrejs/graphlib/-/graphlib-2.2.4.tgz#d77bfa9ff49e2307c0c6e6b8b26b5dd3c05816c4"
   integrity sha512-mepCf/e9+SKYy1d02/UkvSy6+6MoyXhVxP8lLDfA7BPE1X1d4dR0sZznmbM8/XVJ1GPM+Svnx7Xj6ZweByWUkw==
 
-"@dicebear/big-smile@^9.3.2":
-  version "9.3.2"
-  resolved "https://registry.yarnpkg.com/@dicebear/big-smile/-/big-smile-9.3.2.tgz#dd8e3c394533ccf30c1a5ea85b492c1486607c17"
-  integrity sha512-0rhz2+0enHCv9+NWw4XcAQdIN9UzY4e6BNKuYY3+4YwQTi3YnKf6w1ZcmmUAXSflFwtg6Yxby+6BftpJFR8WUQ==
+"@dicebear/core@^11.2.1":
+  version "11.2.1"
+  resolved "https://registry.yarnpkg.com/@dicebear/core/-/core-11.2.1.tgz#0585d6734021906a35d3a12de03b297ed63aee3d"
+  integrity sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg==
 
-"@dicebear/core@^9.4.3":
-  version "9.4.3"
-  resolved "https://registry.yarnpkg.com/@dicebear/core/-/core-9.4.3.tgz#e450781e4ef86402cb59702447f92eb29fbeb6ad"
-  integrity sha512-9ITrQI57k3p5hKuU8HZJ1d0kPdrmTKEJDOdlKQ8CpaChbtmnD1R+dtWmNz5IesYThXM8F64pJ0ZvJ2rsY8Hciw==
-  dependencies:
-    "@types/json-schema" "^7.0.15"
+"@dicebear/styles@^11.2.1":
+  version "11.2.1"
+  resolved "https://registry.yarnpkg.com/@dicebear/styles/-/styles-11.2.1.tgz#2ca72cac93f866da2b8b56c19706bb0ee8a24719"
+  integrity sha512-cPtytQkm2WwnniTjePWZI2jcdFVCGbQj1OLUnSr19MwF18/1ZfM/3W2freOoHguEK7ex1jFJ8KTjFGbMuLKSnQ==
 
 "@epic-web/invariant@^1.0.0":
   version "1.0.0"
@@ -409,11 +407,6 @@
   version "1.0.9"
   resolved "https://registry.yarnpkg.com/@types/estree/-/estree-1.0.9.tgz#cf3f0e876d7bee15a93ab925b82bf570a3904a24"
   integrity sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==
-
-"@types/json-schema@^7.0.15":
-  version "7.0.15"
-  resolved "https://registry.yarnpkg.com/@types/json-schema/-/json-schema-7.0.15.tgz#596a1747233694d50f6ad8a7869fcb6f56cf5841"
-  integrity sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==
 
 "@types/node@>=13.7.0":
   version "22.15.19"

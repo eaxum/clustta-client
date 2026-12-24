@@ -14,14 +14,14 @@
     >
       <div class="account-item">
         <div class="account-avatar">
-          <div class="profile-picture" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
+          <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(currentAccount, true) }" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
             <img v-if="currentAccount?.photo" class="profile-img" :src="currentAccount.photo" />
             <img v-else class="profile-img" :src="generateAvatar(currentAccount?.id)" />
           </div>
         </div>
         <div class="account-info">
           <div class="account-name">{{ displayName }}</div>
-          <div v-if="!isOfflineMode && currentAccount?.email" class="account-email">{{ currentAccount.email }}</div>
+          <div v-if="!isOfflineMode && getAccountSubtitle(currentAccount, true)" class="account-email">{{ getAccountSubtitle(currentAccount, true) }}</div>
         </div>
         <div class="account-status">
           <span v-if="isOfflineMode" class="status-indicator offline" v-tooltip="$t('menus.offlineModeTooltip')">●</span>
@@ -74,24 +74,24 @@
           />
         </div>
 
-        <span v-if="additionalAccounts.length > 0" class="menu-divider"></span>
+        <span v-if="visibleAdditionalAccounts.length > 0" class="menu-divider"></span>
 
-        <div v-if="additionalAccounts.length > 0" class="additional-accounts-section app-scrollbar">
+        <div v-if="visibleAdditionalAccounts.length > 0" class="additional-accounts-section app-scrollbar">
           <div
-            v-for="account in additionalAccounts"
+            v-for="account in visibleAdditionalAccounts"
             :key="account.id"
             class="account-item-container"
           >
             <div class="account-item clickable-account" @click="switchToAccount(account.id)">
               <div class="account-avatar">
-                <div class="profile-picture" :style="{ backgroundColor: profileColor(account.id) }">
+                <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(account) }" :style="{ backgroundColor: profileColor(account.id) }">
                   <img v-if="account.photo" class="profile-img" :src="account.photo" />
                   <img v-else class="profile-img" :src="generateAvatar(account.id)" />
                 </div>
               </div>
               <div class="account-info">
                 <div class="account-name">{{ account.first_name }} {{ account.last_name }}</div>
-                <div class="account-email">{{ account.email }}</div>
+                <div v-if="getAccountSubtitle(account)" class="account-email">{{ getAccountSubtitle(account) }}</div>
               </div>
             </div>
             <div v-stop-propagation class="account-actions-reveal" @click.stop>
@@ -112,14 +112,14 @@
           <div class="account-item-container current-account-container">
             <div class="account-item current-account" @click="closePopover">
               <div class="account-avatar">
-                <div class="profile-picture" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
+                <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(currentAccount, true) }" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
                   <img v-if="currentAccount?.photo" class="profile-img" :src="currentAccount.photo" />
                   <img v-else class="profile-img" :src="generateAvatar(currentAccount?.id)" />
                 </div>
               </div>
               <div class="account-info">
                 <div class="account-name">{{ displayName }}</div>
-                <div v-if="!isOfflineMode && currentAccount?.email" class="account-email">{{ currentAccount.email }}</div>
+                <div v-if="!isOfflineMode && getAccountSubtitle(currentAccount, true)" class="account-email">{{ getAccountSubtitle(currentAccount, true) }}</div>
               </div>
               <div class="account-status">
                 <span v-if="isOfflineMode" class="status-indicator offline" v-tooltip="$t('menus.offlineModeTooltip')">●</span>
@@ -154,6 +154,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { generateAvatar } from '@/lib/avatar';
 import { useAccountActions } from '@/composables/useAccountActions';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import { useAccountStore } from '@/stores/accounts';
 import { useIconStore } from '@/stores/icons';
 
 const POPOVER_PAD_X = 6;
@@ -161,6 +162,11 @@ const POPOVER_PAD_Y = 6;
 const VIEWPORT_MARGIN = 8;
 const MIN_POPOVER_MAX_HEIGHT = 160;
 
+const props = defineProps({
+  compactSwitcher: { type: Boolean, default: false }
+});
+
+const accountStore = useAccountStore();
 const iconStore = useIconStore();
 
 const triggerRef = ref(null);
@@ -182,6 +188,8 @@ const {
   currentAccount,
   isOfflineMode,
   profileColor,
+  isStudioAccount,
+  getAccountSubtitle,
   ensureAccountsLoaded,
   addAccount,
   openAccountSettings,
@@ -196,6 +204,25 @@ const {
 const displayName = computed(() => {
   if (!currentAccount.value) return 'No User';
   return `${currentAccount.value.first_name || ''} ${currentAccount.value.last_name || ''}`.trim() || 'No User';
+});
+
+const studioGroupKey = (account) => {
+  if (!account) return '';
+  if (account.studio_id) return account.studio_id;
+  return (account.auth_host || '').trim().replace(/\/+$/, '').toLowerCase();
+};
+
+const visibleAdditionalAccounts = computed(() => {
+  if (!props.compactSwitcher) return additionalAccounts.value;
+  if (!isStudioAccount(currentAccount.value, true)) return [];
+  const activeKey = studioGroupKey({
+    studio_id: accountStore.currentAccount?.studio_id || currentAccount.value?.studio_id || '',
+    auth_host: accountStore.authHost || accountStore.currentAccount?.auth_host || currentAccount.value?.auth_host || '',
+  });
+  if (!activeKey) return [];
+  return additionalAccounts.value.filter(
+    (account) => account.auth_mode === 'studio' && studioGroupKey(account) === activeKey,
+  );
 });
 
 const popoverStyle = computed(() => ({
@@ -401,6 +428,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.profile-picture.is-studio-avatar {
+  border-radius: var(--small-radius);
 }
 
 .profile-img {

@@ -393,6 +393,21 @@ const goToStudioSignUp = () => {
   });
 };
 
+const extractErrorMessage = (err, fallback = '') => {
+  const raw = String(err?.message || err || '').trim();
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    const extracted = parsed?.message || parsed?.error || parsed?.detail;
+    if (typeof extracted === 'string' && extracted.trim()) {
+      return extracted.trim();
+    }
+  } catch {
+    // Plain text error message
+  }
+  return raw;
+};
+
 // Handles the login form submission.
 const handleLogin = async () => {
   isAwaitingResponse.value = true;
@@ -455,7 +470,7 @@ const handleLogin = async () => {
     isInitializing.value = false;
     loadingStatus.value = '';
 
-    const errorMessage = err.message || err.toString();
+    const errorMessage = extractErrorMessage(err, t('auth.login.studioConnectionError'));
     const isUnverifiedUser = errorMessage.toLowerCase().includes('please verify your email before logging in') ||
                              errorMessage.toLowerCase().includes('account not verified');
 
@@ -465,10 +480,11 @@ const handleLogin = async () => {
       AuthService.ResendToken(loginForm.email).catch(() => {});
       router.push('/verify-email');
     } else if (isStudioLogin) {
-      notificationStore.errorNotification(t('auth.login.studioLoginFailed'), errorMessage || t('auth.login.studioConnectionError'));
-      error.value = errorMessage || t('auth.login.studioConnectionError');
+      notificationStore.errorNotification(t('auth.login.studioLoginFailed'), errorMessage);
+      error.value = errorMessage;
     } else {
       notificationStore.errorNotification(t('auth.login.errorLoggingIn'), t('auth.login.checkCredentials'));
+      error.value = extractErrorMessage(err, t('auth.login.checkCredentials'));
     }
   }
 };
@@ -610,6 +626,20 @@ onMounted(async () => {
   opacity: 0.7;
   margin-top: 0.5rem;
   animation: pulse 1.5s ease-in-out infinite;
+}
+
+.error-message {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--normal-radius);
+  background-color: color-mix(in srgb, var(--danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  color: var(--danger);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .server-badge {

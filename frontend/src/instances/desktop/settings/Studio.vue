@@ -7,7 +7,8 @@
       <ProfileCard :title="$t('settings.studioInfo')" :showEditButton="!isCloudHosted" @toggleEdit="launchUpdateStudioModal()">
         <div class="header-layout">
           <div class="studio-avatar">
-            <img class="studio-avatar-icon large-icons" :src="getAppIcon('stall')">
+            <img v-if="studioLogoUrl" class="studio-avatar-img no-filter" :src="studioLogoUrl" alt="" />
+            <img v-else class="studio-avatar-icon large-icons" :src="getAppIcon('stall')" alt="" />
           </div>
 
           <div class="header-info">
@@ -94,6 +95,7 @@ import { StudioService } from "@/services";
 import { Browser } from "@wailsio/runtime";
 
 // services
+import { generateStudioAvatar } from '@/lib/avatar';
 import utils from '@/services/utils';
 
 // components
@@ -157,6 +159,12 @@ const collaboratorsLabel = computed(() => {
 // Returns whether the studio is cloud-hosted.
 const isCloudHosted = computed(() => {
   return studioInfo.value?.hosting_mode === 'cloud';
+});
+
+const studioLogoUrl = computed(() => {
+  const custom = studioInfo.value?.logo || studioInfo.value?.photo || studioInfo.value?.image;
+  if (custom) return custom;
+  return generateStudioAvatar(studioInfo.value?.id || studioInfo.value?.name) || '';
 });
 
 // Returns the project count.
@@ -442,11 +450,18 @@ onMounted(async () => {
   width: 80px;
   height: 80px;
   min-width: 80px;
-  border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: var(--large-radius);
+  overflow: hidden;
+  background-color: var(--surface-2);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.studio-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .studio-avatar-icon {

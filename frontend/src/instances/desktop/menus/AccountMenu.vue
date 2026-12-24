@@ -5,14 +5,14 @@
       <div class="account-item-container">
         <div class="account-item current-account">
           <div class="account-avatar">
-            <div class="profile-picture" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
+            <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(currentAccount, true) }" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
               <img v-if="currentAccount?.photo" class="profile-img" :src="currentAccount.photo">
               <img v-else class="profile-img" :src="generateAvatar(currentAccount?.id)">
             </div>
           </div>
           <div class="account-info">
             <div class="account-name">{{ currentAccount?.first_name }} {{ currentAccount?.last_name }}</div>
-            <div v-if="!isOfflineMode" class="account-email">{{ currentAccount?.email }}</div>
+            <div v-if="!isOfflineMode && getAccountSubtitle(currentAccount, true)" class="account-email">{{ getAccountSubtitle(currentAccount, true) }}</div>
           </div>
           <div class="account-status">
             <span v-if="isOfflineMode" class="status-indicator offline" v-tooltip="$t('menus.offlineModeTooltip')">●</span>
@@ -42,14 +42,14 @@
           @click="switchToAccount(account.id)"
         >
           <div class="account-avatar">
-            <div class="profile-picture" :style="{ backgroundColor: profileColor(account.id) }">
+            <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(account) }" :style="{ backgroundColor: profileColor(account.id) }">
               <img v-if="account.photo" class="profile-img" :src="account.photo">
               <img v-else class="profile-img" :src="generateAvatar(account.id)">
             </div>
           </div>
           <div class="account-info">
             <div class="account-name">{{ account.first_name }} {{ account.last_name }}</div>
-            <div class="account-email">{{ account.email }}</div>
+            <div v-if="getAccountSubtitle(account)" class="account-email">{{ getAccountSubtitle(account) }}</div>
           </div>
         </div>
         <div class="account-remove">
@@ -87,6 +87,8 @@ const {
   currentAccount,
   isOfflineMode,
   profileColor,
+  isStudioAccount,
+  getAccountSubtitle,
   ensureAccountsLoaded,
   addAccount,
   openAccountSettings,
@@ -199,6 +201,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.profile-picture.is-studio-avatar {
+  border-radius: var(--small-radius);
 }
 
 .profile-img {

@@ -7,7 +7,7 @@
 		<ModalView v-if="modals.activeModal" />
 		<div class="desktop-container">
 			<div ref="desktopBody" id="desktop-body" class="desktop-body tray-root">
-				<SidebarFrame v-if="sidebarVisible" v-show="!panelMaximized" :expanded="expandedSidebarVisible">
+				<SidebarFrame v-if="sidebarVisible" v-show="!panelMaximized" :expanded="expandedSidebarVisible" :expandedWidth="expandedSidebarWidth">
 					<SettingsSidebar v-if="settingsSidebarVisible" />
 					<TrashSidebar v-else-if="trashSidebarVisible" />
 					<SidePane
@@ -21,7 +21,7 @@
 						v-show="!panelMaximized"
 						ref="mainAreaContainer"
 						class="main-area"
-						:class="{ 'main-area-expanded-radius': !['browser', 'codeEditor', 'projects'].includes(stage.activeStage) }"
+						:class="{ 'main-area-expanded-radius': !['browser', 'codeEditor', 'projects'].includes(stage.activeStage), 'main-area-flat-top-left': showDashboardRail }"
 					>
 						<CenterStage />
 					</div>
@@ -62,6 +62,7 @@ import { useProjectStore } from '@/stores/projects';
 import { useDndStore } from '@/stores/dnd';
 import { usePlatformStore } from '@/stores/platform';
 import { useCodeEditorStore } from '@/stores/codeEditor';
+import { useAccountStore } from '@/stores/accounts';
 import { Events } from "@wailsio/runtime";
 import { markStartup } from '@/lib/startupTiming';
 
@@ -80,6 +81,7 @@ const dndStore = useDndStore();
 const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const codeEditor = useCodeEditorStore();
+const accountStore = useAccountStore();
 const isDevelopment = import.meta.env.DEV;
 
 // computed properties
@@ -94,6 +96,11 @@ const expandedSidebarVisible = computed(() => (
 	|| trashSidebarVisible.value
 	|| stage.activeStage === 'dashboard'
 ));
+const showDashboardRail = computed(() => {
+	const hasRailAccounts = accountStore.accounts.filter((account) => account.id !== 'offline-user').length >= 2;
+	return stage.activeStage === 'dashboard' && platformStore.isDesktop && hasRailAccounts;
+});
+const expandedSidebarWidth = computed(() => (showDashboardRail.value ? 292 : 240));
 const sidebarVisible = computed(() => {
 	return (
 		settingsSidebarVisible.value
@@ -244,6 +251,10 @@ onBeforeUnmount(async () => {
 
 .main-area-expanded-radius {
 	border-radius: var(--very-large-radius) var(--very-large-radius) 0 0;
+}
+
+.main-area-flat-top-left {
+	border-top-left-radius: 0;
 }
 </style>
 

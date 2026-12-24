@@ -22,6 +22,7 @@ export const useDashboardStore = defineStore('dashboard', {
     notifications: [],
     notificationsAccountId: '',
     unreadCount: 0,
+    unreadByAccountId: {},
     selectedYear: new Date().getUTCFullYear(),
     contributions: {
       year: new Date().getUTCFullYear(),
@@ -33,6 +34,14 @@ export const useDashboardStore = defineStore('dashboard', {
     loading: false,
     loaded: false,
   }),
+
+  getters: {
+    unreadCountForAccount: (state) => (accountId) => {
+      if (!accountId) return 0;
+      if (state.notificationsAccountId === accountId) return state.unreadCount || 0;
+      return state.unreadByAccountId[accountId] || 0;
+    },
+  },
 
   actions: {
     async loadRecentProjects() {
@@ -344,6 +353,7 @@ export const useDashboardStore = defineStore('dashboard', {
       this.notifications = items;
       this.notificationsAccountId = accountId;
       this.unreadCount = result?.unread_count || 0;
+      this.unreadByAccountId[accountId] = this.unreadCount;
       if (hasNewUnread) useNotificationStore().playAlertSound();
     },
 
@@ -354,6 +364,9 @@ export const useDashboardStore = defineStore('dashboard', {
       if (target && !target.read_at) {
         target.read_at = new Date().toISOString();
         this.unreadCount = Math.max(0, this.unreadCount - 1);
+        if (this.notificationsAccountId) {
+          this.unreadByAccountId[this.notificationsAccountId] = this.unreadCount;
+        }
       }
     },
 
@@ -365,6 +378,9 @@ export const useDashboardStore = defineStore('dashboard', {
         read_at: item.read_at || now,
       }));
       this.unreadCount = 0;
+      if (this.notificationsAccountId) {
+        this.unreadByAccountId[this.notificationsAccountId] = 0;
+      }
     },
 
     async refreshAll() {

@@ -38,6 +38,20 @@ export const useAccountActions = (options = {}) => {
     return '#' + (parts[0] || '000000').substring(0, 6);
   };
 
+  const isStudioAccount = (account, isCurrent = false) => {
+    return (isCurrent && accountStore.isStudioAuth) || account?.auth_mode === 'studio';
+  };
+
+  const getAccountSubtitle = (account, isCurrent = false) => {
+    if (isStudioAccount(account, isCurrent)) {
+      const studioName = isCurrent
+        ? (projectStore.selectedStudio?.name || projectStore.studios[0]?.name || accountStore.currentAccount?.studio_name)
+        : account?.studio_name;
+      return studioName || '';
+    }
+    return account?.email || '';
+  };
+
   const ensureAccountsLoaded = () => {
     if (!accountStore.isLoaded) {
       accountStore.initialize();
@@ -158,6 +172,8 @@ export const useAccountActions = (options = {}) => {
     currentAccount,
     isOfflineMode,
     profileColor,
+    isStudioAccount,
+    getAccountSubtitle,
     ensureAccountsLoaded,
     addAccount,
     openAccountSettings,

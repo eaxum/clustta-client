@@ -1,5 +1,13 @@
 import { defineStore } from 'pinia';
-import { AccountService, AuthService, SettingsService } from "@/services";
+import { AccountService, AuthService, SettingsService, StudioService } from "@/services";
+
+const STUDIO_NAME_CACHE_KEY = 'clustta_studio_account_names';
+const readStudioNameCache = () => {
+  try { return JSON.parse(localStorage.getItem(STUDIO_NAME_CACHE_KEY) || '{}'); } catch { return {}; }
+};
+const writeStudioNameCache = (cache) => {
+  try { localStorage.setItem(STUDIO_NAME_CACHE_KEY, JSON.stringify(cache)); } catch {}
+};
 import { useUserStore } from '@/stores/users';
 import { useProjectStore } from '@/stores/projects';
 import { useTrayStates } from '@/stores/TrayStates';
@@ -108,30 +116,41 @@ export const useAccountStore = defineStore('accounts', {
         await this.loadAuthContext();
         
         // Get all stored accounts and active account
-        const [accountsData, activeAccountData] = await Promise.all([
+        const hasContextApi = typeof AccountService.GetAllAccountsWithContext === 'function';
+        const [accountsData, activeAccountData, accountsContextData] = await Promise.all([
           AccountService.GetAllAccounts(),
-          AccountService.GetActiveAccount()
+          AccountService.GetActiveAccount(),
+          hasContextApi ? AccountService.GetAllAccountsWithContext().catch(() => ({})) : Promise.resolve({})
         ]);
 
 
         // Convert to array format expected by the UI
-        const accountArray = Object.values(accountsData).map(token => ({
-          id: token.user.id,
-          first_name: token.user.first_name,
-          last_name: token.user.last_name,
-          email: token.user.email,
-          username: token.user.username,
-          photo: token.user.photo,
-          session_id: token.session_id,
-          last_used: new Date(), // Could be enhanced to track actual last used time
-          expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-          is_active: token.user.id === activeAccountData?.user?.id
-        }));
+        const studioNameCache = readStudioNameCache();
+        const accountArray = Object.values(accountsData).map(token => {
+          const context = accountsContextData?.[token.user.id];
+          return {
+            id: token.user.id,
+            first_name: token.user.first_name,
+            last_name: token.user.last_name,
+            email: token.user.email,
+            username: token.user.username,
+            photo: token.user.photo,
+            session_id: token.session_id,
+            auth_mode: context?.auth_mode || 'global',
+            auth_host: context?.auth_host || '',
+            studio_id: context?.studio_id || (typeof studioNameCache[token.user.id] === 'object' ? studioNameCache[token.user.id]?.id : '') || '',
+            studio_name: (typeof studioNameCache[token.user.id] === 'object' ? studioNameCache[token.user.id]?.name : studioNameCache[token.user.id]) || '',
+            last_used: new Date(), // Could be enhanced to track actual last used time
+            expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+            is_active: token.user.id === activeAccountData?.user?.id
+          };
+        });
 
         this.accounts = accountArray;
         this.activeAccount = activeAccountData;
         this.isLoaded = true;
         this.lastUpdated = new Date();
+        this.resolveStudioAccountNames();
 
       } catch (error) {
         this.accounts = [];
@@ -139,6 +158,34 @@ export const useAccountStore = defineStore('accounts', {
       } finally {
         this.isLoading = false;
       }
+    },
+
+    async resolveStudioAccountNames() {
+      if (typeof StudioService?.GetStudioInfo !== 'function') return;
+      const studioAccounts = this.accounts.filter(a => a.auth_mode === 'studio' && a.auth_host);
+      if (!studioAccounts.length) return;
+      const hosts = [...new Set(studioAccounts.map(a => a.auth_host))];
+      const results = await Promise.allSettled(hosts.map(async (host) => {
+        const info = await StudioService.GetStudioInfo(host);
+        return { host, name: info?.name || '', id: info?.id || '' };
+      }));
+      const infoByHost = {};
+      for (const r of results) {
+        if (r.status === 'fulfilled' && (r.value.name || r.value.id)) {
+          infoByHost[r.value.host] = { name: r.value.name, id: r.value.id };
+        }
+      }
+      if (!Object.keys(infoByHost).length) return;
+      const cache = readStudioNameCache();
+      for (const account of this.accounts) {
+        const resolved = infoByHost[account.auth_host];
+        if (account.auth_mode === 'studio' && resolved) {
+          if (resolved.name) account.studio_name = resolved.name;
+          if (resolved.id && !account.studio_id) account.studio_id = resolved.id;
+          cache[account.id] = { name: account.studio_name, id: account.studio_id };
+        }
+      }
+      writeStudioNameCache(cache);
     },
 
     // Add new account after login
