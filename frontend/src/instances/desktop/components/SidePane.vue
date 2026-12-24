@@ -8,7 +8,7 @@
 				v-tooltip="$t('components.sidePane.dashboard')"
 				@click="goToDashboard"
 			>
-				<img class="extra-large-icons" :src="getAppIcon('home')" alt="" />
+				<img class="extra-large-icons" :src="getAppIcon('bento')" alt="" />
 			</button>
 
 			<div class="rail-divider"></div>
@@ -58,7 +58,7 @@
 					v-tooltip="$t('components.sidePane.connectToStudio')"
 					@click="openConnectStudio"
 				>
-					<img class="small-icons" :src="getAppIcon('website-link')" alt="" />
+					<img class="small-icons" :src="getAppIcon('web-plus')" alt="" />
 				</button>
 			</div>
 		</nav>
@@ -67,10 +67,19 @@
 			<div class="project-section">
 				<div class="project-list-items" :class="{ 'project-list-items-expanded': isDashboardExpanded }">
 				<header v-if="isDashboardExpanded" class="dashboard-sidebar-header">
-					<img v-if="!showAccountRail" class="small-icons dashboard-header-icon" :src="getAppIcon('home')" alt="" />
-					<div class="dashboard-header-title">{{ dashboardHeaderTitle }}</div>
+					<div class="dashboard-header-main">
+						<img v-if="!showAccountRail" class="small-icons dashboard-header-icon" :src="getAppIcon('bento')" alt="" />
+						<div class="dashboard-header-title">{{ dashboardHeaderTitle }}</div>
+					</div>
+					<ActionButton
+						v-if="isPrivateStudioContext && studioStore.isStudioAdmin && activePrivateStudio && activePrivateStudio.name !== 'Personal' && activePrivateStudio.hosting_mode !== 'shared_personal'"
+						:icon="getAppIcon('cog')"
+						:ariaLabel="$t('components.titleBar.studioSettings')"
+						v-tooltip="$t('components.titleBar.studioSettings')"
+						:buttonFunction="() => openStudioSettings(activePrivateStudio)"
+					/>
 				</header>
-				<TabButton v-else :icon="getAppIcon('home')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
+				<TabButton v-else :icon="getAppIcon('bento')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
 					:isActive="stage.activeStage === 'dashboard'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.dashboard')"
 						:buttonFunction="doNothing" />
 
@@ -133,7 +142,7 @@
 								:icon="getAppIcon('plus-circle')"
 								:showLabel="true"
 								:fullWidth="true"
-								:label="$t('common.create')"
+								:label="$t('components.sidePane.createStudio')"
 								v-tooltip="$t('components.sidePane.createStudio')"
 								:buttonFunction="openCreateStudio"
 							/>
@@ -143,17 +152,28 @@
 							<div
 								v-for="studio in visibleStudios"
 								:key="studio.id || studio.name"
-								class="studio-sidebar-row"
-								@click="openStudio(studio)"
+								class="studio-sidebar-row studio-sidebar-row-cloud"
 							>
-								<span class="studio-sidebar-icon" aria-hidden="true">{{ studio.name?.charAt(0).toUpperCase() }}</span>
-								<span class="studio-sidebar-name">{{ studio.name }}</span>
+								<div class="studio-row-main" @click="openStudio(studio)">
+									<span v-if="studio.hosting_mode === 'shared_personal'" class="studio-sidebar-avatar" :style="{ backgroundColor: profileColor(studio.owner_id) }" aria-hidden="true">
+										<img class="profile-img" :src="generateAvatar(studio.owner_id || studio.id)" alt="" />
+									</span>
+									<span v-else class="studio-sidebar-icon" aria-hidden="true">{{ studio.name?.charAt(0).toUpperCase() }}</span>
+									<span class="studio-sidebar-name">{{ studio.name }}</span>
+								</div>
 								<div class="studio-row-actions" v-stop-propagation>
 									<ActionButton
 										:icon="getAppIcon('short-arrow-right-up')"
 										:ariaLabel="$t('components.sidePane.openStudio')"
 										v-tooltip="$t('components.sidePane.openStudio')"
 										:buttonFunction="() => openStudio(studio)"
+									/>
+									<ActionButton
+										v-if="isAdminForStudio(studio)"
+										:icon="getAppIcon('cog')"
+										:ariaLabel="$t('components.titleBar.studioSettings')"
+										v-tooltip="$t('components.titleBar.studioSettings')"
+										:buttonFunction="() => openStudioSettings(studio)"
 									/>
 								</div>
 							</div>
@@ -189,11 +209,11 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
 
 // services
-import { AuthService, SettingsService } from "@/services";
+import { AuthService, SettingsService, StudioService } from "@/services";
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { useAccountActions } from '@/composables/useAccountActions';
 import { useStudioCreation } from '@/composables/useStudioCreation';
@@ -255,6 +275,7 @@ const expandedWithRailWidth = '292px';
 const collapsedWidth = '50px';
 
 const sidePaneWidth = ref(collapsedWidth);
+const studioAdminByKey = reactive({});
 
 // computed properties
 const user = computed(() => { return userStore.user });
@@ -454,6 +475,56 @@ const openStudio = (studio) => {
 	}
 };
 
+const isAdminForStudio = (studio) => {
+	if (!studio || studio.name === 'Personal' || studio.hosting_mode === 'shared_personal') return false;
+	if (!userStore.user || !userStore.isUserAuthenticated) return false;
+	const isSelected = (studio.id && projectStore.selectedStudio?.id === studio.id)
+		|| projectStore.selectedStudio?.name === studio.name;
+	if (isSelected) return studioStore.isStudioAdmin;
+	if (studio.owner_id && studio.owner_id === userStore.user.id) return true;
+	return Boolean(studioAdminByKey[`${userStore.user.id}:${studio.id}`]);
+};
+
+const refreshStudioAdminRoles = async () => {
+	if (isPrivateStudioContext.value || !isDashboardExpanded.value || !userStore.isUserAuthenticated) return;
+	const userId = userStore.user?.id;
+	if (!userId) return;
+	const pendingStudios = visibleStudios.value.filter((studio) => {
+		if (!studio?.id || studio.name === 'Personal' || studio.hosting_mode === 'shared_personal') return false;
+		return !(`${userId}:${studio.id}` in studioAdminByKey);
+	});
+	if (pendingStudios.length === 0) return;
+	const results = await Promise.allSettled(
+		pendingStudios.map((studio) => StudioService.GetStudioUsers(studio.id)),
+	);
+	results.forEach((result, index) => {
+		const studio = pendingStudios[index];
+		const key = `${userId}:${studio.id}`;
+		if (result.status !== 'fulfilled') {
+			console.error(`Failed to load studio users for ${studio.id}:`, result.reason);
+			return;
+		}
+		const users = Array.isArray(result.value) ? result.value : [];
+		studioAdminByKey[key] = users.some((member) => member.id === userId && member.role_name === 'admin');
+	});
+};
+
+const openStudioSettings = async (studio) => {
+	menu.disableAllMenus();
+	if (studio && projectStore.selectedStudio?.name !== studio.name) {
+		await projectStore.selectStudio(studio);
+	}
+	stage.setStageVisibility('studioSettings', true);
+};
+
+watch(
+	[isDashboardExpanded, visibleStudios, () => userStore.user?.id],
+	() => {
+		refreshStudioAdminRoles();
+	},
+	{ immediate: true },
+);
+
 const goToProjects = () => {
 	stage.setStageVisibility('projects', true);
 	stage.markedItems = [];
@@ -612,7 +683,7 @@ onBeforeUnmount(() => {
 	flex-direction: column;
 	align-items: center;
 	padding: .75rem 0 .5rem;
-	gap: .4rem;
+	gap: .85rem;
 	box-sizing: border-box;
 	background-color: var(--surface-1);
 }
@@ -621,7 +692,7 @@ onBeforeUnmount(() => {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: .4rem;
+	gap: .85rem;
 	width: 100%;
 	flex: 1;
 	min-height: 0;
@@ -640,7 +711,7 @@ onBeforeUnmount(() => {
 	height: 1px;
 	background-color: var(--surface-3);
 	flex-shrink: 0;
-	margin: .1rem 0;
+	margin: .2rem 0;
 }
 
 .rail-item {
@@ -880,12 +951,21 @@ onBeforeUnmount(() => {
 .dashboard-sidebar-header {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
 	gap: .45rem;
 	min-height: 28px;
 	margin: 0 .2rem .05rem;
 	padding: 0 .45rem;
 	box-sizing: border-box;
 	user-select: none;
+}
+
+.dashboard-header-main {
+	display: flex;
+	align-items: center;
+	gap: .45rem;
+	min-width: 0;
+	flex: 1;
 }
 
 .dashboard-header-icon {
@@ -963,6 +1043,20 @@ onBeforeUnmount(() => {
 	transition: background-color var(--motion-duration-fast) ease;
 }
 
+.studio-sidebar-row-cloud {
+	cursor: default;
+}
+
+.studio-row-main {
+	flex: 1;
+	min-width: 0;
+	min-height: 26px;
+	display: flex;
+	align-items: center;
+	gap: .35rem;
+	cursor: pointer;
+}
+
 .studio-sidebar-icon {
 	display: grid;
 	place-items: center;
@@ -972,6 +1066,17 @@ onBeforeUnmount(() => {
 	border-radius: var(--small-radius);
 	background: var(--surface-3);
 	font-size: calc(var(--font-size-interface) - 2px);
+}
+
+.studio-sidebar-avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	overflow: hidden;
 }
 
 .studio-actions-divider {

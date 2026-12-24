@@ -38,8 +38,7 @@
         />
       </div>
       <div v-else ref="workspace" class="dashboard-workspace" :style="workspaceStyle" @keydown.esc="expandedCard = ''">
-        <DashboardCard class="jump-card" :title="$t('dashboard.jumpBackIn')" :expandable="false" :inert="Boolean(expandedCard)">
-          <template #summary><span class="card-summary">{{ $t('components.projectList.recentProjects') }}</span></template>
+        <DashboardCard class="jump-card" :title="$t('components.projectList.recentProjects')" :expandable="false" :inert="Boolean(expandedCard)">
           <div v-if="!visibleRecentProjects.length" class="empty-state project-empty">{{ $t('dashboard.emptyRecentProjects') }}</div>
           <div v-else class="recent-project-grid">
             <button v-for="project in visibleRecentProjects" :key="`${project.studio_id || project.studio_name}:${project.id}`"

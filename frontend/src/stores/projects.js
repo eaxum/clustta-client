@@ -25,6 +25,8 @@ import { useEntitlementStore } from "./entitlements";
 import { t } from "@/i18n";
 
 const WEB_PRIVATE_STUDIOS_FEATURE = "private_studio_web";
+const isSharedPersonalStudio = (studio) => studio?.hosting_mode === "shared_personal";
+const isPersonalLikeStudio = (studio) => Boolean(studio && (studio.name === "Personal" || isSharedPersonalStudio(studio)));
 
 const studioUrlRequests = new Map();
 const studioCapabilityRequests = new Map();
@@ -143,22 +145,23 @@ export const useProjectStore = defineStore("projects", {
       return state.studioUrl;
     },
     isCloudHosted: (state) => {
+      if (isSharedPersonalStudio(state.selectedStudio)) return true;
       if (state.selectedStudio?.name === 'Personal' && !!state.activeProject?.has_remote && !!state.activeProject?.remote) return true;
       if (state.selectedStudio?.hosting_mode === 'cloud') return true;
       return false;
     },
     isPersonalRemote: (state) => {
-      return state.selectedStudio?.name === 'Personal'
+      return isPersonalLikeStudio(state.selectedStudio)
         && !!state.activeProject?.has_remote
         && !!state.activeProject?.remote;
     },
     supportsIntegrations: (state) => {
-      return state.selectedStudio?.name !== 'Personal';
+      return !isPersonalLikeStudio(state.selectedStudio);
     },
     webAccessibleStudios: (state) => {
       const entitlementStore = useEntitlementStore();
       return (state.studios || []).filter((studio) => {
-        if (!studio || studio.name === 'Personal' || studio.id === 'personal') return false;
+        if (!studio || studio.name === 'Personal' || studio.id === 'personal' || isSharedPersonalStudio(studio)) return false;
         if (studio.hosting_mode === 'cloud') return true;
         return Boolean(studio.hosting_mode) && entitlementStore.hasEffectiveFeature(WEB_PRIVATE_STUDIOS_FEATURE);
       });
@@ -178,7 +181,7 @@ export const useProjectStore = defineStore("projects", {
     },
 
     async resolveStudioUrl(studio = this.selectedStudio, { force = false } = {}) {
-      if (!studio || studio.name === "Personal") return studio?.url || "";
+      if (!studio || isPersonalLikeStudio(studio)) return studio?.url || "";
 
       const key = studioCacheKey(studio);
       if (!force && this.studioUrlKey === key && this.studioUrl) {
@@ -211,7 +214,7 @@ export const useProjectStore = defineStore("projects", {
       return request;
     },
     async ensureStudioCapabilities(studio = this.selectedStudio, { force = false } = {}) {
-      if (!studio || studio.name === "Personal" || studio.hosting_mode === "cloud") {
+      if (!studio || isPersonalLikeStudio(studio) || studio.hosting_mode === "cloud") {
         if (studio && !studio.api_version) this.applyStudioAPI(studio, currentAPIInfo());
         return studio?.capabilities || null;
       }
@@ -605,7 +608,7 @@ export const useProjectStore = defineStore("projects", {
         import('./studio').then(({ useStudioStore }) => {
           if (!isCurrent()) return;
           const studioStore = useStudioStore();
-          if (studio.name !== 'Personal') {
+          if (!isPersonalLikeStudio(studio)) {
             studioStore.checkStudioReachability();
           }
         });
@@ -857,7 +860,7 @@ export const useProjectStore = defineStore("projects", {
         if (hasValidStudioCapabilities(previous?.capabilities)) {
           studio.capabilities = previous.capabilities;
         }
-        const managedAPI = studio.name === 'Personal' || studio.hosting_mode === 'cloud'
+        const managedAPI = isPersonalLikeStudio(studio) || studio.hosting_mode === 'cloud'
           ? currentAPIInfo()
           : undefined;
         if (managedAPI && !studio.project_schema) {
@@ -901,8 +904,8 @@ export const useProjectStore = defineStore("projects", {
         .then(async (data) => {
           this.applyStudios(data);
 
-          // Fetch studio users for non-Personal studios so permissions are available immediately
-          if (this.selectedStudio?.name !== 'Personal') {
+          // Fetch studio users for managed studios so permissions are available immediately
+          if (!isPersonalLikeStudio(this.selectedStudio)) {
             const loadUsers = async () => {
               const { useStudioStore } = await import('./studio');
               await useStudioStore().getStudioUsers();

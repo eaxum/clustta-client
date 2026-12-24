@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-slot="icon" height="24" width="24" viewBox="0 0 24 24"><title>logout</title><g fill="#ffffff" class="nc-icon-wrapper"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15" class="nc-icon-wrapper" fill="none" stroke="#ffffff" stroke-width="1.5"></path></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 24 24" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;">
+    <g transform="matrix(-1,0,0,1,22.5,0)">
+        <path d="M8.25,9L8.25,5.25C8.25,4.016 9.266,3 10.5,3L16.5,3C17.734,3 18.75,4.016 18.75,5.25L18.75,18.75C18.75,19.984 17.734,21 16.5,21L10.5,21C9.266,21 8.25,19.984 8.25,18.75L8.25,15M5.25,15L2.25,12M2.25,12L5.25,9M2.25,12L15,12" style="fill:none;fill-rule:nonzero;stroke:white;stroke-width:1.5px;"/>
+    </g>
+</svg>

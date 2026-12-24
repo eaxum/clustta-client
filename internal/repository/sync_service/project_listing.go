@@ -24,9 +24,69 @@ import (
 )
 
 const (
-	maxListingWorkers = 6
-	listingTimeout    = 20 * time.Second
+	maxListingWorkers         = 6
+	listingTimeout            = 20 * time.Second
+	sharedPersonalHostingMode = "shared_personal"
+	sharedPersonalIDPrefix    = "shared-user:"
 )
+
+func sharedOwnerIDFromStudio(hostingMode, studioID string) string {
+	if hostingMode != sharedPersonalHostingMode {
+		return ""
+	}
+	return strings.TrimPrefix(studioID, sharedPersonalIDPrefix)
+}
+
+func personalRemoteOwnerID(remoteURL string) string {
+	trimmed := strings.TrimSpace(remoteURL)
+	if trimmed == "" {
+		return ""
+	}
+	const marker = "/user/"
+	idx := strings.Index(trimmed, marker)
+	if idx == -1 {
+		return ""
+	}
+	rest := trimmed[idx+len(marker):]
+	slash := strings.IndexByte(rest, '/')
+	if slash <= 0 {
+		return ""
+	}
+	return rest[:slash]
+}
+
+func filterLocalListingsForPersonalScope(listings []projectindex.LocalListing, userID, sharedOwnerID string) []projectindex.LocalListing {
+	filtered := make([]projectindex.LocalListing, 0, len(listings))
+	for _, entry := range listings {
+		ownerID := personalRemoteOwnerID(entry.Project.Remote)
+		if sharedOwnerID != "" {
+			if ownerID == sharedOwnerID {
+				filtered = append(filtered, entry)
+			}
+			continue
+		}
+		if ownerID == "" || ownerID == userID {
+			filtered = append(filtered, entry)
+		}
+	}
+	return filtered
+}
+
+func filterDiscoveredPersonalProjects(discovered []serverProject, userID, sharedOwnerID string) []serverProject {
+	filtered := make([]serverProject, 0, len(discovered))
+	for _, project := range discovered {
+		if sharedOwnerID != "" {
+			if project.OwnerId == sharedOwnerID {
+				filtered = append(filtered, project)
+			}
+			continue
+		}
+		if project.OwnerId == "" || project.OwnerId == userID {
+			filtered = append(filtered, project)
+		}
+	}
+	return filtered
+}
 
 type remoteListing struct {
 	projects []repository.ProjectInfo
@@ -51,7 +111,9 @@ func RefreshStudioProjects(ctx context.Context, user auth_service.User, studioUR
 	if err != nil {
 		return projectindex.StudioProjectsSnapshot{}, err
 	}
-	root, err := studioProjectDirectory(studioName)
+	sharedOwnerID := sharedOwnerIDFromStudio(hostingMode, studioID)
+	isPersonalScope := studioName == "Personal" || sharedOwnerID != ""
+	root, err := studioProjectDirectory(studioName, hostingMode)
 	if err != nil {
 		return projectindex.StudioProjectsSnapshot{}, err
 	}
@@ -61,9 +123,15 @@ func RefreshStudioProjects(ctx context.Context, user auth_service.User, studioUR
 	}
 	remoteResult := make(chan remoteListing, 1)
 	go func() {
-		remoteResult <- fetchRemoteListing(ctx, account, studioName, remoteBaseURL, root)
+		remoteResult <- fetchRemoteListing(ctx, account, studioName, hostingMode, studioID, remoteBaseURL, root)
 	}()
 	local, localErr := scanLocalListings(ctx, root, remoteBaseURL, studioName, user, previous)
+	if err = ctx.Err(); err != nil {
+		return projectindex.StudioProjectsSnapshot{}, err
+	}
+	if isPersonalScope {
+		local = filterLocalListingsForPersonalScope(local, user.Id, sharedOwnerID)
+	}
 	remote := <-remoteResult
 	if err = ctx.Err(); err != nil {
 		return projectindex.StudioProjectsSnapshot{}, err
@@ -80,7 +148,7 @@ func RefreshStudioProjects(ctx context.Context, user auth_service.User, studioUR
 	if err != nil {
 		return snapshot, err
 	}
-	if studioName == "Personal" {
+	if studioName == "Personal" && sharedOwnerID == "" {
 		untracked, err := untrackedPersonalProjects(snapshot.Projects)
 		if err != nil {
 			log.Printf("Failed to list untracked projects: %v", err)
@@ -91,8 +159,8 @@ func RefreshStudioProjects(ctx context.Context, user auth_service.User, studioUR
 	return snapshot, nil
 }
 
-func studioProjectDirectory(studioName string) (string, error) {
-	if studioName == "Personal" {
+func studioProjectDirectory(studioName, hostingMode string) (string, error) {
+	if studioName == "Personal" || hostingMode == sharedPersonalHostingMode {
 		return settings.GetProjectDirectory()
 	}
 	if !filepath.IsLocal(studioName) || filepath.Base(studioName) != studioName || studioName == "." {
@@ -116,8 +184,9 @@ type serverProject struct {
 	Role        string `json:"role"`
 }
 
-func fetchRemoteListing(ctx context.Context, account auth_service.AccountToken, studioName, remoteBaseURL, root string) remoteListing {
-	personal := studioName == "Personal"
+func fetchRemoteListing(ctx context.Context, account auth_service.AccountToken, studioName, hostingMode, studioID, remoteBaseURL, root string) remoteListing {
+	sharedOwnerID := sharedOwnerIDFromStudio(hostingMode, studioID)
+	personal := studioName == "Personal" || sharedOwnerID != ""
 	if personal && account.IsOffline() {
 		return remoteListing{}
 	}
@@ -151,7 +220,7 @@ func fetchRemoteListing(ctx context.Context, account auth_service.AccountToken, 
 		if err = decoder.Decode(&discovered); err != nil {
 			return remoteListing{err: err}
 		}
-		for _, project := range discovered {
+		for _, project := range filterDiscoveredPersonalProjects(discovered, account.User.Id, sharedOwnerID) {
 			projects = append(projects, repository.ProjectInfo{
 				Id: project.ProjectId, Name: project.ProjectName, OwnerName: project.OwnerName, Role: project.Role,
 				Remote: constants.HOST + "/user/" + project.OwnerId + "/" + project.ProjectName,

@@ -16,6 +16,7 @@ const sharedKeys = [
   'components.searchBar.clearSearch',
   'components.sidePane.createStudio',
   'components.sidePane.connectToStudio',
+  'components.titleBar.studioSettings',
   'auth.login.connectToStudio',
   'auth.login.connectToStudioDescription',
   'auth.login.connectButton',

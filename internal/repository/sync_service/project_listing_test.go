@@ -57,17 +57,17 @@ func TestRemoteListingDistinguishesRevocationFromServerError(t *testing.T) {
 	account := auth_service.AccountToken{SessionId: "test-session"}
 	root := t.TempDir()
 
-	success := fetchRemoteListing(context.Background(), account, "Studio", server.URL, root)
+	success := fetchRemoteListing(context.Background(), account, "Studio", "", "", server.URL, root)
 	if success.err != nil || success.revoked || len(success.projects) != 0 {
 		t.Fatalf("invalid empty authoritative response: %#v", success)
 	}
 	status.Store(http.StatusServiceUnavailable)
-	failed := fetchRemoteListing(context.Background(), account, "Studio", server.URL, root)
+	failed := fetchRemoteListing(context.Background(), account, "Studio", "", "", server.URL, root)
 	if failed.err == nil || failed.revoked {
 		t.Fatalf("server failure was treated as revocation: %#v", failed)
 	}
 	status.Store(http.StatusForbidden)
-	revoked := fetchRemoteListing(context.Background(), account, "Studio", server.URL, root)
+	revoked := fetchRemoteListing(context.Background(), account, "Studio", "", "", server.URL, root)
 	if revoked.err == nil || !revoked.revoked {
 		t.Fatalf("confirmed denial was not marked as revoked: %#v", revoked)
 	}

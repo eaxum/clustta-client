@@ -11,11 +11,11 @@
 				<ActionButton v-if="canBulkRemove" :isDisabled="operationsActive" :icon="getAppIcon('minus-circle')" v-tooltip="$t('menus.removeProject')" :buttonFunction="bulkRemove" />
 			</div>
 			<div v-else class="create-menu" >
-				<ActionButton :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive" :icon="getAppIcon('briefcase-plus')" 
+				<ActionButton v-if="projectStore.selectedStudio?.hosting_mode !== 'shared_personal'" :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive" :icon="getAppIcon('briefcase-plus')" 
 					:ariaLabel="$t('stages.newProject')" @click="createProject" v-tooltip="{ text: studioInactive ? $t('notifications.studioInactive') : $t('stages.newProject'), shortcut: 'newProject' }" :buttonFunction="doNothing" />
 				<ActionButton v-if="projectStore.selectedStudio?.name === 'Personal'" :isDisabled="operationsActive" :icon="getAppIcon('data-download')" 
 					:ariaLabel="$t('stages.importProject')" v-tooltip="$t('stages.importProject')" :buttonFunction="importProject" />
-				<ActionButton v-else :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"  :icon="getAppIcon('data-download')" 
+				<ActionButton v-else-if="projectStore.selectedStudio?.hosting_mode !== 'shared_personal'" :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"  :icon="getAppIcon('data-download')" 
 					:ariaLabel="$t('stages.uploadProject')" v-tooltip="studioInactive ? $t('notifications.studioInactive') : $t('stages.uploadProject')" :buttonFunction="uploadProject" />
 				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon(projectStore.projectListingError ? 'cloud-error' : 'refresh')"
 					v-tooltip="{ text: refreshTooltip, shortcut: 'refresh' }" :buttonFunction="refresh" />

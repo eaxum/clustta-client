@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
@@ -462,6 +463,75 @@ func GetUserStudios() ([]models.MinimalStudio, error) {
 	bodyData := string(body)
 
 	return nil, fmt.Errorf("error loading studios: code - %d: body - %s", response.StatusCode, bodyData)
+}
+
+type SharedPersonalOwner struct {
+	OwnerId   string `json:"owner_id"`
+	OwnerName string `json:"owner_name"`
+}
+
+// GetSharedPersonalStudios discovers distinct users who have shared personal projects with the active global account.
+func GetSharedPersonalStudios() ([]SharedPersonalOwner, error) {
+	if !isGlobalMode() {
+		return nil, nil
+	}
+	account, err := auth_service.GetActiveAccountToken()
+	if err != nil {
+		return nil, err
+	}
+	if account.IsOffline() || account.User.Id == "" {
+		return nil, nil
+	}
+	req, err := http.NewRequest(http.MethodGet, constants.HOST+"/user/projects", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Clustta-Agent", constants.USER_AGENT)
+	if account.SessionId != "" {
+		req.Header.Set("Authorization", "Bearer "+account.SessionId)
+	}
+	client := projecthttp.New(&http.Client{Timeout: studioHTTPTimeout})
+	response, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("shared personal project listing returned HTTP %d", response.StatusCode)
+	}
+
+	var discovered []struct {
+		OwnerId   string `json:"owner_id"`
+		OwnerName string `json:"owner_name"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&discovered); err != nil {
+		return nil, err
+	}
+
+	seen := make(map[string]SharedPersonalOwner)
+	for _, project := range discovered {
+		ownerID := strings.TrimSpace(project.OwnerId)
+		if ownerID == "" || ownerID == account.User.Id {
+			continue
+		}
+		if _, exists := seen[ownerID]; exists {
+			continue
+		}
+		ownerName := strings.TrimSpace(project.OwnerName)
+		if ownerName == "" {
+			ownerName = ownerID
+		}
+		seen[ownerID] = SharedPersonalOwner{OwnerId: ownerID, OwnerName: ownerName}
+	}
+
+	owners := make([]SharedPersonalOwner, 0, len(seen))
+	for _, owner := range seen {
+		owners = append(owners, owner)
+	}
+	sort.Slice(owners, func(i, j int) bool {
+		return strings.ToLower(owners[i].OwnerName) < strings.ToLower(owners[j].OwnerName)
+	})
+	return owners, nil
 }
 
 // GetUserPhoto fetches a user's photo from the current auth server.

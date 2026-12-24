@@ -32,7 +32,7 @@
           </DropDownBox>
         </div>
 
-          <ActionButton v-if="studioStore.isStudioAdmin && projectStore.selectedStudio?.name !== 'Personal'" :icon="getAppIcon('stall-cog')" :ariaLabel="$t('components.titleBar.studioSettings')" v-tooltip="$t('components.titleBar.studioSettings')" :buttonFunction="studioSettings" />
+          <ActionButton v-if="studioStore.isStudioAdmin && projectStore.selectedStudio?.name !== 'Personal' && projectStore.selectedStudio?.hosting_mode !== 'shared_personal'" :icon="getAppIcon('stall-cog')" :ariaLabel="$t('components.titleBar.studioSettings')" v-tooltip="$t('components.titleBar.studioSettings')" :buttonFunction="studioSettings" />
           <ActionButton :icon="getAppIcon('refresh')" v-tooltip="$t('components.titleBar.reloadStudio')" :buttonFunction="reloadStudio" />
       </div>
 
@@ -340,7 +340,7 @@ const selectStudio = async (studio) => {
   projectStore.untrackedFolders = []
   studioStore.studioUsers = []
 
-  if(projectStore.selectedStudio?.name !== 'Personal'){
+  if(projectStore.selectedStudio?.name !== 'Personal' && projectStore.selectedStudio?.hosting_mode !== 'shared_personal'){
     await studioStore.getStudioUsers();
   }
 
