@@ -10,13 +10,8 @@
           @tagAdded="addUser" @tagRemoved="removeUser" />
       </div>
 
-      <div v-if="!isCloudHosted" class="horizontal-flex">
+      <div v-if="!isPersonalRemote" class="horizontal-flex">
         <DropDownBox :items="userStore.getRolesNames" :onSelect="selectRole"
-          :selectedItem="collaboratorRole" :placeHolder="$t('common.none')" :fullWidth="true" />
-      </div>
-
-      <div v-if="isCloudHosted" class="horizontal-flex">
-        <DropDownBox :items="personalRemoteRoles" :onSelect="selectRole"
           :selectedItem="collaboratorRole" :placeHolder="$t('common.none')" :fullWidth="true" />
       </div>
 
@@ -106,7 +101,7 @@ import { useUserStore } from '@/stores/users';
 const emit = defineEmits(['addedCollaborator']);
 
 // constants
-const personalRemoteRoles = ['admin', 'artist'];
+const PERSONAL_COLLABORATOR_ROLE = 'artist';
 const placeholder = t('placeholders.nameOrEmailSeparated');
 const showSearch = false;
 const title = t('modals.manageCollaborators');
@@ -114,8 +109,8 @@ const title = t('modals.manageCollaborators');
 // refs
 const allProjectCollaborators = ref([]);
 const collaboratorRole = ref(
-  projectStore.isCloudHosted
-    ? 'artist'
+  projectStore.isPersonalRemote
+    ? PERSONAL_COLLABORATOR_ROLE
     : userStore.getRolesNames[userStore.getRolesNames.length - 1]
 );
 const isAwaitingResponse = ref(false);
@@ -126,6 +121,7 @@ const unregisteredUserEmails = ref([]);
 // computed
 // Whether the active project is a cloud-hosted remote project.
 const isCloudHosted = computed(() => projectStore.isCloudHosted);
+const isPersonalRemote = computed(() => projectStore.isPersonalRemote);
 
 // Whether the active project is a studio project (cloud or private).
 const isStudioProject = computed(() => {
@@ -290,11 +286,11 @@ const addPersonalRemoteCollaborators = async () => {
   }
 
   if (resolvedUserIds.length > 0) {
-    await CollaboratorService.AddCollaborators(remoteUrl, resolvedUserIds, collaboratorRole.value);
+    await CollaboratorService.AddCollaborators(remoteUrl, resolvedUserIds, PERSONAL_COLLABORATOR_ROLE);
 
     for (const email of registeredEmails) {
       try {
-        await ProjectService.AddUserSynced(projectUri, email, collaboratorRole.value);
+        await ProjectService.AddUserSynced(projectUri, email, PERSONAL_COLLABORATOR_ROLE);
       } catch (error) {
         console.error('Error adding user to project:', error);
       }
@@ -388,23 +384,25 @@ const addStudioProjectCollaborators = async () => {
     notificationStore.addNotification(t('notifications.usersAddedSuccessfully', { count: resolvedUserIds.length }), "", "success");
   }
 
-  // Send invitation emails to all added users (registered and new)
+  // Send invitation emails only for cloud studios; private studios manage invites locally.
   const allInvitees = [...studioUsersList, ...globalUsers, ...newUsersList];
-  for (const user of allInvitees) {
-    try {
-      await AuthService.SendInvitationEmail(
-        user.email,
-        projectStore.selectedStudio.name || 'Clustta Studio',
-        projectStore.activeProject.name || 'Project'
-      );
-    } catch (error) {
-      console.error('Error sending invitation:', error);
-      notificationStore.errorNotification(t('notifications.errorSendingInvitation'), error);
+  if (projectStore.isCloudHosted) {
+    for (const user of allInvitees) {
+      try {
+        await AuthService.SendInvitationEmail(
+          user.email,
+          projectStore.selectedStudio.name || 'Clustta Studio',
+          projectStore.activeProject.name || 'Project'
+        );
+      } catch (error) {
+        console.error('Error sending invitation:', error);
+        notificationStore.errorNotification(t('notifications.errorSendingInvitation'), error);
+      }
     }
-  }
 
-  if (allInvitees.length > 0) {
-    notificationStore.addNotification(t('notifications.invitationsSent', { count: allInvitees.length }), "", "info");
+    if (allInvitees.length > 0) {
+      notificationStore.addNotification(t('notifications.invitationsSent', { count: allInvitees.length }), "", "info");
+    }
   }
 
   await userStore.reloadUsers();

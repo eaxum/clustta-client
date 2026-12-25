@@ -33,6 +33,8 @@ type projectCollaborator struct {
 	LastName  string `json:"last_name"`
 	Username  string `json:"username"`
 	Email     string `json:"email"`
+	RoleName  string `json:"role_name,omitempty"`
+	RoleId    string `json:"role_id,omitempty"`
 }
 
 // resolveRemoteUrl opens the project DB and reads its remote URL.
@@ -191,6 +193,9 @@ func execAddProjectCollaborator(projectPath string, args map[string]interface{})
 	email := strings.TrimSpace(getStringArg(args, "email", ""))
 	userID := strings.TrimSpace(getStringArg(args, "user_id", ""))
 	role := strings.TrimSpace(getStringArg(args, "role", ""))
+	if role == "" {
+		role = "artist"
+	}
 	if email == "" && userID == "" {
 		return ToolResult{Success: false, Error: "either email or user_id is required"}
 	}

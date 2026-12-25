@@ -58,8 +58,42 @@ const PRIVATE_STUDIO_BUNDLE = Object.freeze({
   features: Object.freeze(['sync', 'collaboration', 'custom_roles', 'integrations']),
 });
 
+const SHARED_PERSONAL_BUNDLE = Object.freeze({
+  plan: 'shared_personal',
+  plan_type: 'individual',
+  status: 'active',
+  limits: Object.freeze({
+    storage_bytes: -1,
+    max_remote_projects: 0,
+    max_collaborators: 0,
+    ai_credits_monthly: 0,
+  }),
+  usage: Object.freeze({ storage_bytes: 0, project_count: 0, ai_credits_used: 0 }),
+  features: Object.freeze([
+    'sync',
+    'share_link',
+    'dependencies',
+    'status',
+    'checkpoints',
+    'workflows',
+    'project_templates',
+    'kanban',
+    'tags',
+    'ignore_list',
+    'resumable_transfers',
+  ]),
+});
+
+function isSharedPersonalStudio(studio) {
+  return !!studio && studio.hosting_mode === 'shared_personal';
+}
+
 function isPrivateStudio(studio) {
-  return !!studio && studio.name !== 'Personal' && studio.hosting_mode && studio.hosting_mode !== 'cloud';
+  return !!studio
+    && studio.name !== 'Personal'
+    && studio.hosting_mode
+    && studio.hosting_mode !== 'cloud'
+    && studio.hosting_mode !== 'shared_personal';
 }
 
 export const useEntitlementStore = defineStore("entitlements", {
@@ -101,6 +135,7 @@ export const useEntitlementStore = defineStore("entitlements", {
     activeBundle() {
       const projectStore = useProjectStore();
       const studio = projectStore.selectedStudio;
+      if (isSharedPersonalStudio(studio)) return SHARED_PERSONAL_BUNDLE;
       if (isPrivateStudio(studio)) return this.studioEntitlements[studio.id] || PRIVATE_STUDIO_BUNDLE;
       if (studio && studio.name !== 'Personal' && studio.id) {
         return this.studioEntitlements[studio.id] || { features: [], limits: this.limits, usage: this.usage };

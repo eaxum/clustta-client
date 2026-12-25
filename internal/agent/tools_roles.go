@@ -4,7 +4,16 @@ import (
 	"clustta/internal/repository"
 	"clustta/internal/repository/models"
 	"clustta/internal/utils"
+	"strings"
 )
+
+func resolveProjectRemoteURL(projectPath string) string {
+	url, err := resolveRemoteUrl(projectPath)
+	if err != nil {
+		return ""
+	}
+	return url
+}
 
 // execListRoles returns all project roles with their permission attributes.
 func execListRoles(projectPath string) ToolResult {
@@ -44,6 +53,11 @@ func execChangeCollaboratorRole(projectPath string, args map[string]interface{})
 		return ToolResult{Success: false, Error: err.Error()}
 	}
 	defer tx.Rollback()
+
+	remoteURL := resolveProjectRemoteURL(projectPath)
+	if strings.Contains(remoteURL, "/user/") && !strings.EqualFold(strings.TrimSpace(roleName), "artist") {
+		return ToolResult{Success: false, Error: "Personal cloud projects only allow the artist role for collaborators"}
+	}
 
 	if err := repository.ChangeUserRoleByName(tx, userID, roleName); err != nil {
 		return ToolResult{Success: false, Error: err.Error()}
@@ -130,6 +144,10 @@ func execUpdateRole(projectPath string, args map[string]interface{}) ToolResult 
 		return ToolResult{Success: false, Error: err.Error()}
 	}
 	defer tx.Rollback()
+
+	if strings.Contains(resolveProjectRemoteURL(projectPath), "/user/") {
+		return ToolResult{Success: false, Error: "Custom roles cannot be modified on personal cloud projects"}
+	}
 
 	updated, err := repository.UpdateRole(tx, id, name, attrs)
 	if err != nil {

@@ -80,20 +80,23 @@ const activeUserId = computed(() => {
   return userStore.user?.id;
 });
 
+const isSharedPersonalStudio = computed(() => projectStore.selectedStudio?.hosting_mode === 'shared_personal');
+
 const availableRoles = computed(() => {
+  if (projectStore.isPersonalRemote) return ['artist'];
   return userStore.getRolesNames;
 });
 
 const canAddUser = computed(() => {
-  return userStore.canDo('add_user');
+  return !isSharedPersonalStudio.value && userStore.canDo('add_user');
 });
 
 const canChangeRole = computed(() => {
-  return userStore.canDo('change_role');
+  return !isSharedPersonalStudio.value && !projectStore.isPersonalRemote && userStore.canDo('change_role');
 });
 
 const canRemoveUser = computed(() => {
-  return userStore.canDo('remove_user');
+  return !isSharedPersonalStudio.value && userStore.canDo('remove_user');
 });
 
 // Returns filtered project collaborators based on search query.

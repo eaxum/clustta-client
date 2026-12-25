@@ -3,7 +3,7 @@
     <div class="settings-component-container">
       <div class="asset-header">
         <div class="create-menu">
-          <ActionButton v-if="projectStore.isCloudHosted || userStore.canDo('add_user')" :isDisabled="studioInactive || personalCollaboratorLimitReached" :icon="getAppIcon('person-plus')" :label="$t('settings.addCollaborator')" :showLabel="true"
+          <ActionButton v-if="canAddUser" :isDisabled="studioInactive || personalCollaboratorLimitReached" :icon="getAppIcon('person-plus')" :label="$t('settings.addCollaborator')" :showLabel="true"
             @click="addCollaborator" v-tooltip="addCollaboratorTooltip" />
           <ActionButton :icon="getAppIcon('refresh')" :label="$t('common.refresh')" v-tooltip="$t('common.refresh')"
             :buttonFunction="refresh" />
@@ -118,23 +118,24 @@ const isStudioProject = computed(() => {
   return projectStore.selectedStudio && projectStore.selectedStudio.name !== 'Personal';
 });
 
+const isSharedPersonalStudio = computed(() => projectStore.selectedStudio?.hosting_mode === 'shared_personal');
+
 const isLastAdmin = computed(() => {
-  if (projectStore.isCloudHosted) return false;
-  let projectUsers = userStore.getProjectCollaborators;
-  const projectRoles = projectUsers.map((user) => user.role.name);
-  const isLastAdmin = projectRoles.filter(roleName => roleName === 'admin').length < 2;
-  return isLastAdmin
+  const projectUsers = userStore.getProjectCollaborators;
+  const projectRoles = projectUsers.map((user) => (user.role?.name || '').toLowerCase());
+  return projectRoles.filter(roleName => roleName === 'admin').length < 2;
 });
 
 const activeUserId = computed(() => {
   return userStore.user?.id;
 });
 
-const canRemoveUser = computed(() => { return projectStore.isCloudHosted || userStore.canDo('remove_user') });
-const canChangeRole = computed(() => { return projectStore.isCloudHosted || userStore.canDo('change_role') });
+const canAddUser = computed(() => !isSharedPersonalStudio.value && userStore.canDo('add_user'));
+const canRemoveUser = computed(() => !isSharedPersonalStudio.value && userStore.canDo('remove_user'));
+const canChangeRole = computed(() => !isSharedPersonalStudio.value && !projectStore.isPersonalRemote && userStore.canDo('change_role'));
 
 const availableRoles = computed(() => {
-  if (projectStore.isPersonalRemote) return ['admin', 'artist'];
+  if (projectStore.isPersonalRemote) return ['artist'];
   return userStore.getRolesNames;
 });
 
@@ -165,7 +166,7 @@ const projectCollaborators = computed(() => {
       id: user.id,
       avatarColor: userStore.userProfileColor(user.id),
       can_edit: user.id !== activeUserId.value && canChangeRole.value,
-      can_delete: !assignedUserIds.includes(user.id) && user.id !== activeUserId.value && (projectStore.isCloudHosted || (user.role?.name !== 'admin' || !isLastAdmin.value)) && canRemoveUser.value,
+      can_delete: !assignedUserIds.includes(user.id) && user.id !== activeUserId.value && ((user.role?.name || '').toLowerCase() !== 'admin' || !isLastAdmin.value) && canRemoveUser.value,
     };
   });
   return utils.sortAlphabetically(users);

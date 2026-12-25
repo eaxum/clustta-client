@@ -435,6 +435,9 @@ func prepareProjectForRemoteUpload(projectPath, projectId, remoteUrl, workingDir
 	if err != nil {
 		return err
 	}
+	if err := markMappedDefaultRolesSynced(tx, mappings.RoleMappings, remoteRoles); err != nil {
+		return err
+	}
 	if err := reconcileUploadUser(tx, remoteUsers, userId); err != nil {
 		return err
 	}
@@ -450,6 +453,71 @@ func prepareProjectForRemoteUpload(projectPath, projectId, remoteUrl, workingDir
 // PrepareProjectForUpload shares non-destructive preparation with cloud studio uploads.
 func PrepareProjectForUpload(projectPath string, remoteProjectInfo repository.ProjectInfo, remoteUrl string, workingDirectory string, userId string) error {
 	return prepareProjectForRemoteUpload(projectPath, remoteProjectInfo.Id, remoteUrl, workingDirectory, userId)
+}
+
+func roleDefinitionsEqual(local, remote models.Role) bool {
+	return local.Name == remote.Name &&
+		local.ViewCollection == remote.ViewCollection &&
+		local.CreateCollection == remote.CreateCollection &&
+		local.UpdateCollection == remote.UpdateCollection &&
+		local.DeleteCollection == remote.DeleteCollection &&
+		local.ViewAsset == remote.ViewAsset &&
+		local.CreateAsset == remote.CreateAsset &&
+		local.UpdateAsset == remote.UpdateAsset &&
+		local.DeleteAsset == remote.DeleteAsset &&
+		local.ViewTemplate == remote.ViewTemplate &&
+		local.CreateTemplate == remote.CreateTemplate &&
+		local.UpdateTemplate == remote.UpdateTemplate &&
+		local.DeleteTemplate == remote.DeleteTemplate &&
+		local.ViewCheckpoint == remote.ViewCheckpoint &&
+		local.CreateCheckpoint == remote.CreateCheckpoint &&
+		local.DeleteCheckpoint == remote.DeleteCheckpoint &&
+		local.PullChunk == remote.PullChunk &&
+		local.AssignAsset == remote.AssignAsset &&
+		local.UnassignAsset == remote.UnassignAsset &&
+		local.AddUser == remote.AddUser &&
+		local.RemoveUser == remote.RemoveUser &&
+		local.ChangeRole == remote.ChangeRole &&
+		local.ChangeStatus == remote.ChangeStatus &&
+		local.SetDoneAsset == remote.SetDoneAsset &&
+		local.SetRetakeAsset == remote.SetRetakeAsset &&
+		local.ViewDoneAsset == remote.ViewDoneAsset &&
+		local.ManageDependencies == remote.ManageDependencies &&
+		local.ManageShareLinks == remote.ManageShareLinks &&
+		local.ManageCollectionTypes == remote.ManageCollectionTypes &&
+		local.ManageAssetTypes == remote.ManageAssetTypes &&
+		local.ManageDependencyTypes == remote.ManageDependencyTypes &&
+		local.ManageStatuses == remote.ManageStatuses &&
+		local.ManageTags == remote.ManageTags &&
+		local.ManageWorkflows == remote.ManageWorkflows &&
+		local.ManageIntegrations == remote.ManageIntegrations &&
+		local.ManageProjectSettings == remote.ManageProjectSettings &&
+		local.ManageRoles == remote.ManageRoles &&
+		local.ProjectWideScope == remote.ProjectWideScope &&
+		local.PurgeTrash == remote.PurgeTrash
+}
+
+func markMappedDefaultRolesSynced(tx *sqlx.Tx, roleMappings []TypeMapping, remoteRoles []models.Role) error {
+	remoteByID := make(map[string]models.Role, len(remoteRoles))
+	for _, r := range remoteRoles {
+		remoteByID[r.Id] = r
+	}
+	for _, m := range roleMappings {
+		remote, ok := remoteByID[m.RemoteID]
+		if !ok {
+			continue
+		}
+		var local models.Role
+		if err := tx.Get(&local, "SELECT * FROM role WHERE id = ?", m.RemoteID); err != nil {
+			continue
+		}
+		if roleDefinitionsEqual(local, remote) {
+			if _, err := tx.Exec("UPDATE role SET synced = 1 WHERE id = ?", m.RemoteID); err != nil {
+				return fmt.Errorf("failed to mark mapped role %s synced: %w", m.RemoteID, err)
+			}
+		}
+	}
+	return nil
 }
 
 func validateUploadIcon(tx *sqlx.Tx, table, remoteName, remoteIcon string) error {

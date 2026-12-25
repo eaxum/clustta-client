@@ -137,7 +137,7 @@ const addCollaboratorTooltip = computed(() => {
 });
 
 // Studio roles
-const studioRoles = computed(() => ['Admin', 'User']);
+const studioRoles = computed(() => ['Admin', 'User', 'Guest']);
 
 // Check if current user can edit/delete collaborators
 const canEditCollaborator = (collaborator) => {

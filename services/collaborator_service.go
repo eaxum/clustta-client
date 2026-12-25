@@ -23,6 +23,8 @@ type Collaborator struct {
 	LastName  string `json:"last_name"`
 	Username  string `json:"username"`
 	Email     string `json:"email"`
+	RoleName  string `json:"role_name,omitempty"`
+	RoleId    string `json:"role_id,omitempty"`
 }
 
 // GetCollaborators fetches all collaborators for a personal remote project.
