@@ -524,3 +524,107 @@ func TestApplyChangesModesAndSafety(t *testing.T) {
 		t.Fatalf("expected ErrStaleReplica for generation 0 mismatch, got %v", err)
 	}
 }
+
+func TestApplySnapshotInitializesBaselineIgnoringTimestamps(t *testing.T) {
+	db := openMergeTestDB(t)
+	ctx := context.Background()
+
+	// Seed clean local rows with drifted download timestamps and no replica_baseline.
+	db.MustExec(`INSERT INTO role (id, mtime, name, synced) VALUES ('r-1', 100, 'admin', 1)`)
+	db.MustExec(`INSERT INTO user (id, mtime, added_at, first_name, last_name, username, email, role_id, synced) VALUES ('u-1', 100, '2026-01-01', 'A', 'B', 'ab', 'a@b.com', 'r-1', 1)`)
+	db.MustExec(`INSERT INTO asset_type (id, mtime, name, icon, synced) VALUES ('at-1', 9999, 'Model', 'box', 1)`)
+	db.MustExec(`INSERT INTO collection_type (id, mtime, name, icon, synced) VALUES ('ct-1', 9999, 'Seq', 'folder', 1)`)
+	db.MustExec(`INSERT INTO status (id, mtime, name, short_name, color, synced) VALUES ('s-1', 9999, 'WIP', 'WIP', '#111111', 1)`)
+	db.MustExec(`INSERT INTO dependency_type (id, mtime, name, synced) VALUES ('dt-1', 9999, 'linked', 1)`)
+	db.MustExec(`INSERT INTO collection (id, created_at, mtime, name, collection_path, description, collection_type_id, parent_id, trashed, preview_id, is_shared, synced) VALUES ('c-1', '2026-12-25T03:21:51+01:00', 9999, 'Episodes', '/Episodes/', '', 'ct-1', '', 0, '', 0, 1)`)
+	db.MustExec(`INSERT INTO asset (id, created_at, mtime, name, description, extension, is_resource, is_link, pointer, status_id, asset_type_id, collection_id, assignee_id, assigner_id, preview_id, trashed, synced) VALUES ('a-ts', '2026-12-25T03:21:51+01:00', 9999, 'Props', '', '.blend', 0, 0, '', 's-1', 'at-1', 'c-1', '', '', '', 0, 1)`)
+	db.MustExec(`INSERT INTO asset (id, created_at, mtime, name, description, extension, is_resource, is_link, pointer, status_id, asset_type_id, collection_id, assignee_id, assigner_id, preview_id, trashed, synced) VALUES ('a-diff', '2026-12-23T18:08:33+01:00', 10, 'Room', '', '.blend', 0, 0, '', 's-1', 'at-1', 'c-1', 'u-1', '', '', 0, 1)`)
+
+	// Pre-seed a stale timestamp-only conflict to verify self-healing.
+	db.MustExec(`INSERT INTO replica_conflict (account_id, scope, entity_id, base_blob, remote_blob, remote_deleted, recorded_at) VALUES ('u-1', 'asset_type', 'at-1', NULL, X'01', 0, 50)`)
+
+	snap := &pb.ReplicaChangesResponse{
+		ContractVersion:   ContractVersion,
+		ProjectId:         "proj-1",
+		VisibilitySubject: "u-1",
+		SyncToken:         "tok-1",
+		Mode:              pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT,
+		Data: &pb.ProjectData{
+			Roles:           []*pb.Role{{Id: "r-1", Mtime: 10, Name: "admin"}},
+			Users:           []*pb.User{{Id: "u-1", Mtime: 10, AddedAt: "2026-01-01", FirstName: "A", LastName: "B", Username: "ab", Email: "a@b.com", RoleId: "r-1"}},
+			AssetTypes:      []*pb.AssetType{{Id: "at-1", Mtime: 10, Name: "Model", Icon: "box"}},
+			CollectionTypes: []*pb.CollectionType{{Id: "ct-1", Mtime: 10, Name: "Seq", Icon: "folder"}},
+			Statuses:        []*pb.Status{{Id: "s-1", Mtime: 10, Name: "WIP", ShortName: "WIP", Color: "#111111"}},
+			DependencyTypes: []*pb.DependencyType{{Id: "dt-1", Mtime: 10, Name: "linked"}},
+			Collections:     []*pb.Collection{{Id: "c-1", CreatedAt: "2026-12-23T18:18:58+01:00", Mtime: 10, Name: "Episodes", CollectionTypeId: "ct-1", ParentId: ""}},
+			Assets: []*pb.Asset{
+				{Id: "a-ts", CreatedAt: "2026-12-23T18:08:33+01:00", Mtime: 10, Name: "Props", Extension: ".blend", StatusId: "s-1", AssetTypeId: "at-1", CollectionId: "c-1"},
+				{Id: "a-diff", CreatedAt: "2026-12-23T18:08:33+01:00", Mtime: 10, Name: "Room", Extension: ".blend", StatusId: "s-1", AssetTypeId: "at-1", CollectionId: "c-1", AssigneeId: "u-1", AssignerId: "u-1"},
+			},
+		},
+	}
+
+	tx := db.MustBegin()
+	res, err := ApplyChanges(ctx, tx, "u-1", "proj-1", snap, ExpectedMarker{Check: true, SyncToken: "tok-0", Generation: 0})
+	if err != nil {
+		t.Fatalf("apply snapshot failed: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Only a-diff (real assigner_id mismatch) should conflict.
+	if res.Conflicts != 1 {
+		t.Fatalf("expected 1 conflict (a-diff only), got %+v", res)
+	}
+	var conflictKeys []string
+	if err := db.Select(&conflictKeys, `SELECT scope || ':' || entity_id FROM replica_conflict WHERE account_id = 'u-1' ORDER BY scope, entity_id`); err != nil {
+		t.Fatal(err)
+	}
+	if len(conflictKeys) != 1 || conflictKeys[0] != "asset:a-diff" {
+		t.Fatalf("unexpected conflicts: %v", conflictKeys)
+	}
+
+	// Baselines must be seeded for all semantically matching rows (including stale-conflict at-1 and child a-ts).
+	for _, key := range []struct{ scope, id string }{
+		{"asset_type", "at-1"},
+		{"collection_type", "ct-1"},
+		{"status", "s-1"},
+		{"dependency_type", "dt-1"},
+		{"collection", "c-1"},
+		{"asset", "a-ts"},
+	} {
+		var cnt int
+		if err := db.Get(&cnt, `SELECT COUNT(*) FROM replica_baseline WHERE account_id = 'u-1' AND scope = ? AND entity_id = ?`, key.scope, key.id); err != nil {
+			t.Fatal(err)
+		}
+		if cnt != 1 {
+			t.Fatalf("expected baseline for %s/%s", key.scope, key.id)
+		}
+	}
+
+	// Local timestamps must be normalized to canonical server values.
+	var colMtime int64
+	var colCreatedAt string
+	if err := db.QueryRow(`SELECT mtime, created_at FROM collection WHERE id = 'c-1'`).Scan(&colMtime, &colCreatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if colMtime != 10 || colCreatedAt != "2026-12-23T18:18:58+01:00" {
+		t.Fatalf("expected canonical collection timestamps, got mtime=%d created_at=%q", colMtime, colCreatedAt)
+	}
+	var assetMtime int64
+	var assetCreatedAt string
+	if err := db.QueryRow(`SELECT mtime, created_at FROM asset WHERE id = 'a-ts'`).Scan(&assetMtime, &assetCreatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if assetMtime != 10 || assetCreatedAt != "2026-12-23T18:08:33+01:00" {
+		t.Fatalf("expected canonical asset timestamps, got mtime=%d created_at=%q", assetMtime, assetCreatedAt)
+	}
+	var atMtime int64
+	if err := db.Get(&atMtime, `SELECT mtime FROM asset_type WHERE id = 'at-1'`); err != nil {
+		t.Fatal(err)
+	}
+	if atMtime != 10 {
+		t.Fatalf("expected canonical asset_type mtime 10, got %d", atMtime)
+	}
+}

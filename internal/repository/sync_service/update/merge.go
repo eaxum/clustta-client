@@ -505,7 +505,7 @@ func mergeRow(ctx context.Context, tx *sqlx.Tx, accountID string, t tableSpec, r
 		if rerr != nil {
 			return false, false, rerr
 		}
-		if exists && bytes.Equal(localBlob, remoteBlob) {
+		if exists && rowsSemanticallyEqual(t, localBlob, remoteBlob) {
 			if err := writeCanonicalRow(ctx, tx, scope, remote); err != nil {
 				return false, false, err
 			}
@@ -522,7 +522,7 @@ func mergeRow(ctx context.Context, tx *sqlx.Tx, accountID string, t tableSpec, r
 			return false, false, cerr
 		}
 		// Keep unresolved intent if a conflict exists even when server reverts to the original base.
-		if !hasConflict && hasBase && bytes.Equal(baseBlob, remoteBlob) {
+		if !hasConflict && hasBase && rowsSemanticallyEqual(t, baseBlob, remoteBlob) {
 			result.Skipped++
 			return false, true, nil
 		}
@@ -544,8 +544,20 @@ func mergeRow(ctx context.Context, tx *sqlx.Tx, accountID string, t tableSpec, r
 		if rerr != nil {
 			return false, false, rerr
 		}
-		if exists && bytes.Equal(localBlob, remoteBlob) {
+		if exists && rowsSemanticallyEqual(t, localBlob, remoteBlob) {
+			if !bytes.Equal(localBlob, remoteBlob) {
+				if err := writeCanonicalRow(ctx, tx, scope, remote); err != nil {
+					if isDeferrableConstraintError(err) {
+						result.Skipped++
+						return false, true, nil
+					}
+					return false, false, err
+				}
+			}
 			if err := saveBaseline(tx, accountID, scope, id, remoteBlob, remoteMtime); err != nil {
+				return false, false, err
+			}
+			if err := clearConflict(tx, accountID, scope, id); err != nil {
 				return false, false, err
 			}
 			return false, false, nil
@@ -1188,4 +1200,35 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+func normalizeBlobForCompare(t tableSpec, blob []byte) ([]byte, error) {
+	msg, err := unmarshalRowForScope(t, blob)
+	if err != nil {
+		return nil, err
+	}
+	fields := msg.Descriptor().Fields()
+	for i := 0; i < fields.Len(); i++ {
+		f := fields.Get(i)
+		col := columnName(t.name, string(f.Name()))
+		if col == "" || ignoredDiffFields[col] {
+			msg.Clear(f)
+		}
+	}
+	return proto.MarshalOptions{Deterministic: true}.Marshal(msg.Interface())
+}
+
+func rowsSemanticallyEqual(t tableSpec, blobA, blobB []byte) bool {
+	if bytes.Equal(blobA, blobB) {
+		return true
+	}
+	normA, err := normalizeBlobForCompare(t, blobA)
+	if err != nil {
+		return false
+	}
+	normB, err := normalizeBlobForCompare(t, blobB)
+	if err != nil {
+		return false
+	}
+	return bytes.Equal(normA, normB)
 }

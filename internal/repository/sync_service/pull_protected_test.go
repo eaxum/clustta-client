@@ -2,6 +2,7 @@ package sync_service
 
 import (
 	"clustta/internal/repository"
+	"clustta/internal/repository/models"
 	"testing"
 
 	"github.com/jmoiron/sqlx"
@@ -59,5 +60,54 @@ func TestHasProtectedLocalStateDetectsAllProtectedCases(t *testing.T) {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestOverWriteProjectDataPreservesAssignerID(t *testing.T) {
+	db := openProtectedPullDB(t)
+	tx := db.MustBegin()
+	defer tx.Rollback()
+
+	data := ProjectData{
+		Roles: []models.Role{{Id: "r-1", Name: "admin", MTime: 10}},
+		Users: []models.User{
+			{Id: "u-assigner", FirstName: "Admin", LastName: "User", Username: "admin", Email: "admin@example.com", RoleId: "r-1", MTime: 10},
+			{Id: "u-assignee", FirstName: "Artist", LastName: "User", Username: "artist", Email: "artist@example.com", RoleId: "r-1", MTime: 10},
+		},
+		CollectionTypes: []models.CollectionType{{Id: "ct-1", Name: "generic", Icon: "folder", MTime: 10}},
+		AssetTypes:      []models.AssetType{{Id: "at-1", Name: "Model", Icon: "box", MTime: 10}},
+		Statuses:        []models.Status{{Id: "s-1", Name: "WIP", ShortName: "WIP", Color: "#111111", MTime: 10}},
+		Collections:     []models.Collection{{Id: "c-1", Name: "Episodes", CollectionTypeId: "ct-1", MTime: 10}},
+		CollectionAssignees: []models.CollectionAssignee{
+			{Id: "ca-1", MTime: 42, CollectionId: "c-1", AssigneeId: "u-assignee", AssignerId: "u-assigner"},
+		},
+		Assets: []models.Asset{
+			{
+				Id: "a-1", Name: "Room", Extension: ".blend", CreatedAt: "2026-12-23T18:08:33+01:00", MTime: 42,
+				StatusId: "s-1", AssetTypeId: "at-1", CollectionId: "c-1",
+				AssigneeId: "u-assignee", AssignerId: "u-assigner",
+			},
+		},
+	}
+
+	if err := OverWriteProjectData(tx, data); err != nil {
+		t.Fatalf("OverWriteProjectData failed: %v", err)
+	}
+
+	var assetAssigner string
+	if err := tx.Get(&assetAssigner, `SELECT assigner_id FROM asset WHERE id = 'a-1'`); err != nil {
+		t.Fatal(err)
+	}
+	if assetAssigner != "u-assigner" {
+		t.Fatalf("expected asset assigner_id 'u-assigner', got %q", assetAssigner)
+	}
+
+	var colAssigner string
+	var colMtime int
+	if err := tx.QueryRow(`SELECT assigner_id, mtime FROM collection_assignee WHERE id = 'ca-1'`).Scan(&colAssigner, &colMtime); err != nil {
+		t.Fatal(err)
+	}
+	if colAssigner != "u-assigner" || colMtime != 42 {
+		t.Fatalf("expected collection_assignee assigner_id='u-assigner' mtime=42, got assigner_id=%q mtime=%d", colAssigner, colMtime)
 	}
 }

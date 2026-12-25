@@ -975,8 +975,10 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 	}
 
 	for _, collectionAssignee := range data.CollectionAssignees {
-		err = repository.AddAssignee(
-			tx, collectionAssignee.Id, collectionAssignee.CollectionId, collectionAssignee.AssigneeId)
+		_, err = tx.Exec(
+			`INSERT OR IGNORE INTO collection_assignee (id, mtime, collection_id, assignee_id, assigner_id, synced) VALUES (?,?,?,?,?,1)`,
+			collectionAssignee.Id, collectionAssignee.MTime, collectionAssignee.CollectionId, collectionAssignee.AssigneeId, collectionAssignee.AssignerId,
+		)
 		if err != nil {
 			return err
 		}
@@ -993,8 +995,8 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 
 	createAssetQuery := `
 		INSERT INTO asset 
-		(id, assignee_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id, trashed)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+		(id, assignee_id, assigner_id, mtime, created_at, name, description, extension, asset_type_id, collection_id, is_resource, status_id, pointer, is_link, preview_id, trashed)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
 	`
 	createAssetStmt, err := tx.Prepare(createAssetQuery)
 	if err != nil {
@@ -1002,7 +1004,7 @@ func OverWriteProjectData(tx *sqlx.Tx, data ProjectData) error {
 	}
 
 	for _, asset := range data.Assets {
-		_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId, asset.Trashed)
+		_, err := createAssetStmt.Exec(asset.Id, asset.AssigneeId, asset.AssignerId, asset.MTime, asset.CreatedAt, asset.Name, asset.Description, asset.Extension, asset.AssetTypeId, asset.CollectionId, asset.IsResource, asset.StatusId, asset.Pointer, asset.IsLink, asset.PreviewId, asset.Trashed)
 		if err != nil {
 			return err
 		}
