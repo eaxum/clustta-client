@@ -129,7 +129,7 @@ func savedPrivateStudioSessions() []privateStudioSession {
 	return sessions
 }
 
-func (d *DashboardService) resolveEndpoint(globalPath string, studioPath string) (string, bool) {
+func (d *DashboardService) resolveEndpoint(path string) (string, bool) {
 	mode := auth_service.GetActiveAuthMode()
 	if mode == auth_service.AuthModeOffline {
 		return "", false
@@ -139,9 +139,9 @@ func (d *DashboardService) resolveEndpoint(globalPath string, studioPath string)
 		if host == "" {
 			return "", false
 		}
-		return host + studioPath, true
+		return host + path, true
 	}
-	return strings.TrimRight(constants.HOST, "/") + globalPath, true
+	return strings.TrimRight(constants.HOST, "/") + path, true
 }
 
 func doDashboardRequestWithClient(client *http.Client, method, targetURL, bearerToken string, payload interface{}, out interface{}) error {
@@ -284,7 +284,7 @@ func (d *DashboardService) GetActivity(limit int, studioId string) ([]DashboardA
 		}
 	}
 
-	if targetURL, ok := d.resolveEndpoint("/api/me/activity"+qs, "/v1/activity"+qs); ok {
+	if targetURL, ok := d.resolveEndpoint("/api/me/activity" + qs); ok {
 		var result struct {
 			Items []DashboardActivityItem `json:"items"`
 		}
@@ -309,7 +309,7 @@ func (d *DashboardService) GetActivity(limit int, studioId string) ([]DashboardA
 					if err := doDashboardRequestWithClient(
 						dashboardFanoutHTTPClient,
 						http.MethodGet,
-						sess.host+"/v1/activity"+qs,
+						sess.host + "/api/me/activity" + qs,
 						sess.sessionID,
 						nil,
 						&result,
@@ -344,7 +344,7 @@ func (d *DashboardService) GetContributions(year int) (DashboardContributions, e
 	projectsCount := 0
 	studiosCount := 0
 
-	if targetURL, ok := d.resolveEndpoint("/api/me/contributions"+qs, "/v1/contributions"+qs); ok {
+	if targetURL, ok := d.resolveEndpoint("/api/me/contributions" + qs); ok {
 		var result DashboardContributions
 		if err := doDashboardRequest(http.MethodGet, targetURL, &result); err == nil {
 			mergeContributionDays(dayCounts, result.Days)
@@ -377,7 +377,7 @@ func (d *DashboardService) GetContributions(year int) (DashboardContributions, e
 				err := doDashboardRequestWithClient(
 					dashboardFanoutHTTPClient,
 					http.MethodGet,
-					sess.host+"/v1/contributions"+qs,
+					sess.host + "/api/me/contributions" + qs,
 					sess.sessionID,
 					nil,
 					&studioRes,
@@ -452,7 +452,7 @@ func (d *DashboardService) GetNotifications(unreadOnly bool, limit int) (Dashboa
 		}
 	}
 
-	if targetURL, ok := d.resolveEndpoint("/api/me/notifications"+qs, "/v1/me/notifications"+qs); ok {
+	if targetURL, ok := d.resolveEndpoint("/api/me/notifications" + qs); ok {
 		var result DashboardNotificationsResponse
 		if err := doDashboardRequest(http.MethodGet, targetURL, &result); err == nil {
 			appendNotifications(result.Items, nil)
@@ -473,7 +473,7 @@ func (d *DashboardService) GetNotifications(unreadOnly bool, limit int) (Dashboa
 				if err := doDashboardRequestWithClient(
 					dashboardFanoutHTTPClient,
 					http.MethodGet,
-					sess.host+"/v1/me/notifications"+qs,
+					sess.host + "/api/me/notifications" + qs,
 					sess.sessionID,
 					nil,
 					&result,
@@ -513,14 +513,14 @@ func (d *DashboardService) MarkNotificationRead(id string) error {
 			return doDashboardRequestWithClient(
 				dashboardFanoutHTTPClient,
 				http.MethodPost,
-				sess.host+"/v1/me/notifications/"+escaped+"/read",
+				sess.host + "/api/me/notifications/" + escaped + "/read",
 				sess.sessionID,
 				nil,
 				nil,
 			)
 		}
 	}
-	targetURL, ok := d.resolveEndpoint("/api/me/notifications/"+escaped+"/read", "/v1/me/notifications/"+escaped+"/read")
+	targetURL, ok := d.resolveEndpoint("/api/me/notifications/" + escaped + "/read")
 	if !ok {
 		return nil
 	}
@@ -530,7 +530,7 @@ func (d *DashboardService) MarkNotificationRead(id string) error {
 // MarkAllNotificationsRead marks all notifications read for the current user.
 func (d *DashboardService) MarkAllNotificationsRead() error {
 	var firstErr error
-	if targetURL, ok := d.resolveEndpoint("/api/me/notifications/read-all", "/v1/me/notifications/read-all"); ok {
+	if targetURL, ok := d.resolveEndpoint("/api/me/notifications/read-all"); ok {
 		firstErr = doDashboardRequest(http.MethodPost, targetURL, nil)
 	}
 	if sessions := savedPrivateStudioSessions(); len(sessions) > 0 {
@@ -542,7 +542,7 @@ func (d *DashboardService) MarkAllNotificationsRead() error {
 				_ = doDashboardRequestWithClient(
 					dashboardFanoutHTTPClient,
 					http.MethodPost,
-					sess.host+"/v1/me/notifications/read-all",
+					sess.host + "/api/me/notifications/read-all",
 					sess.sessionID,
 					nil,
 					nil,
@@ -556,7 +556,7 @@ func (d *DashboardService) MarkAllNotificationsRead() error {
 
 // GetNotificationChannels fetches notification channel preferences for the active account.
 func (d *DashboardService) GetNotificationChannels() ([]NotificationChannelPref, error) {
-	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels", "/v1/me/notification-channels")
+	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels")
 	if !ok {
 		return []NotificationChannelPref{}, nil
 	}
@@ -575,7 +575,7 @@ func (d *DashboardService) GetNotificationChannels() ([]NotificationChannelPref,
 // SaveNotificationChannel updates a user's channel preference (handle, enabled, event mask).
 func (d *DashboardService) SaveNotificationChannel(channel string, handle string, enabled bool, eventMask string) (NotificationChannelPref, error) {
 	escaped := url.PathEscape(strings.TrimSpace(channel))
-	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/"+escaped, "/v1/me/notification-channels/"+escaped)
+	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/" + escaped)
 	if !ok {
 		return NotificationChannelPref{}, fmt.Errorf("offline mode does not support notification channels")
 	}
@@ -598,7 +598,7 @@ func (d *DashboardService) SaveNotificationChannel(channel string, handle string
 // RequestChannelVerification sends a 6-digit Studio Bot verification DM to the user's handle.
 func (d *DashboardService) RequestChannelVerification(channel string, handle string, studioId string) error {
 	escaped := url.PathEscape(strings.TrimSpace(channel))
-	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/"+escaped+"/verify", "/v1/me/notification-channels/"+escaped+"/verify")
+	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/" + escaped + "/verify")
 	if !ok {
 		return fmt.Errorf("offline mode does not support channel verification")
 	}
@@ -618,7 +618,7 @@ func (d *DashboardService) RequestChannelVerification(channel string, handle str
 // ConfirmChannelVerification validates the 6-digit verification code for Discord/Slack.
 func (d *DashboardService) ConfirmChannelVerification(channel string, code string) (NotificationChannelPref, error) {
 	escaped := url.PathEscape(strings.TrimSpace(channel))
-	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/"+escaped+"/confirm", "/v1/me/notification-channels/"+escaped+"/confirm")
+	targetURL, ok := d.resolveEndpoint("/api/me/notification-channels/" + escaped + "/confirm")
 	if !ok {
 		return NotificationChannelPref{}, fmt.Errorf("offline mode does not support channel verification")
 	}
@@ -640,7 +640,7 @@ func (d *DashboardService) GetAssetSubscription(projectId string, assetId string
 		return AssetSubscriptionState{}, nil
 	}
 	path := fmt.Sprintf("/subscriptions/%s/%s", url.PathEscape(projectId), url.PathEscape(assetId))
-	targetURL, ok := d.resolveEndpoint("/api/me"+path, "/v1/me"+path)
+	targetURL, ok := d.resolveEndpoint("/api/me" + path)
 	if !ok {
 		return AssetSubscriptionState{ProjectID: projectId, AssetID: assetId}, nil
 	}
@@ -654,7 +654,7 @@ func (d *DashboardService) GetAssetSubscription(projectId string, assetId string
 // SetAssetSubscription creates, updates, or removes an asset watch/mute override.
 func (d *DashboardService) SetAssetSubscription(projectId string, assetId string, subscribed bool, muted bool) (AssetSubscriptionState, error) {
 	path := fmt.Sprintf("/subscriptions/%s/%s", url.PathEscape(projectId), url.PathEscape(assetId))
-	targetURL, ok := d.resolveEndpoint("/api/me"+path, "/v1/me"+path)
+	targetURL, ok := d.resolveEndpoint("/api/me" + path)
 	if !ok {
 		return AssetSubscriptionState{}, fmt.Errorf("offline mode does not support asset subscriptions")
 	}
