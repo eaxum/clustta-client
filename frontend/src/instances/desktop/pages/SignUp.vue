@@ -3,12 +3,19 @@
     
     <!-- responsive root -->
     <div class="auth-root">
+      <button v-if="!platformStore.isWeb" type="button" class="back-nav" @click="goBackToWelcome">
+        <img :src="getAppIcon('chevron-left')" class="back-nav-icon small-icons" alt="" />
+        <span>{{ $t('auth.studioSetup.backToWelcome') }}</span>
+      </button>
 
       <!-- header -->
       <div class="header-container">
         <ClusttaLogo :colored="true" :inverted="true" />
         <div class="auth-header">
           {{ $t('auth.signUp.title') }}
+        </div>
+        <div v-if="accountStore.onboardingIntent === 'studio'" class="auth-intent-hint">
+          {{ $t('auth.signUp.studioIntentHint') }}
         </div>
       </div>
 
@@ -85,11 +92,11 @@
 
         <!-- toggle -->
         <div v-if="!isInitializing" class="additional-actions">
-          <div v-if="!platformStore.isWeb && !accountStore.onboardingIntent" @click="goToStudioSignUp" class="login-toggle">{{ $t('auth.signUp.signUpToStudio') }}</div>
+          <button type="button" v-if="!platformStore.isWeb && !accountStore.onboardingIntent" @click="goToStudioSignUp" class="login-toggle auth-link-button">{{ $t('auth.signUp.signUpToStudio') }}</button>
 
-          <div @click="toggleLogin" class="login-toggle">
+          <button type="button" @click="toggleLogin" class="login-toggle auth-link-button">
             {{ $t('auth.signUp.haveAccount') }}&nbsp;<span class="bold">{{ $t('auth.signUp.loginLink') }}</span>
-          </div>
+          </button>
         </div>
 
         <!-- legal agreement -->
@@ -429,6 +436,11 @@ const openTermsOfService = () => {
   Browser.OpenURL('https://clustta.com/terms-of-service');
 };
 
+const goBackToWelcome = () => {
+  accountStore.onboardingIntent = null;
+  router.push('/auth/welcome');
+};
+
 // Navigates to the login page.
 const toggleLogin = () => {
   router.push('/auth/login')
@@ -444,6 +456,47 @@ onBeforeMount(async () => {
 </script>
 
 <style scoped>
+
+.back-nav {
+  position: absolute;
+  top: 0px;
+  left: .5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 300;
+  opacity: 0.65;
+  transition: opacity 0.2s;
+}
+
+.back-nav:hover {
+  opacity: 1;
+}
+
+.back-nav-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.auth-intent-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.auth-link-button {
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
 
 .additional-actions {
   display: flex;

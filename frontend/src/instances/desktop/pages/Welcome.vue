@@ -32,9 +32,9 @@
 
         <!-- existing account link -->
         <div class="welcome-footer">
-          <div @click="goToLogin" class="signin-link">
+          <button type="button" @click="goToLogin" class="signin-link">
             {{ $t('auth.welcome.haveAccount') }}&nbsp;<span class="bold">{{ $t('auth.welcome.signInLink') }}</span>
-          </div>
+          </button>
         </div>
 
         <!-- loading status -->
@@ -232,6 +232,9 @@ const goToSelfHosted = () => {
 }
 
 .signin-link {
+  background: transparent;
+  border: 0;
+  font-family: inherit;
   color: var(--text);
   font-size: 14px;
   font-weight: 300;

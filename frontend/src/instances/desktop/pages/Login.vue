@@ -3,6 +3,11 @@
 
     <!-- responsive root -->
     <div class="auth-root">
+      <button v-if="!platformStore.isWeb" type="button" class="back-nav" @click="goBackToWelcome">
+        <img :src="getAppIcon('chevron-left')" class="back-nav-icon small-icons" alt="" />
+        <span>{{ $t('auth.studioSetup.backToWelcome') }}</span>
+      </button>
+
       <!-- header -->
       <div class="header-container">
         <ClusttaLogo :colored="true" :inverted="true" />
@@ -24,9 +29,9 @@
 
               <FormInput v-model="loginForm.password" :placeholder="$t('auth.login.passwordPlaceholder')" isSecret @keydown.enter="handleEnterKey" />
 
-              <div @click="showResetPassword" class="forgot-password-link">
+              <button type="button" @click="showResetPassword" class="forgot-password-link auth-link-button">
                 {{ $t('auth.login.forgotPassword') }}
-              </div>
+              </button>
 
               <button type="submit" class="submit-button display-font" :class="{ 'button-inactive': !isLoginFormFilled }">
                 <div v-if="!isAwaitingResponse">{{ $t('auth.login.loginButton') }}</div>
@@ -42,13 +47,13 @@
           </div>
 
           <div v-if="!platformStore.isWeb && !isAwaitingResponse" class="additional-actions">
-            <div @click="setLoginMode('studio-connect')" class="studio-reveal-link">{{ $t('auth.login.connectToStudio') }}</div>
+            <button type="button" @click="setLoginMode('studio-connect')" class="studio-reveal-link auth-link-button">{{ $t('auth.login.connectToStudio') }}</button>
           </div>
 
           <div v-if="!isAwaitingResponse" class="additional-actions">
-            <div @click="toggleLogin" class="signup-toggle">
+            <button type="button" @click="toggleLogin" class="signup-toggle auth-link-button">
               {{ $t('auth.login.noAccount') }}&nbsp;<span class="bold">{{ $t('auth.login.signUpLink') }}</span>
-            </div>
+            </button>
           </div>
           </template>
         </template>
@@ -67,7 +72,7 @@
           </div>
 
           <div class="additional-actions">
-            <div @click="setLoginMode('cloud')" class="back-link">{{ $t('auth.login.loginToCloud') }}</div>
+            <button type="button" @click="setLoginMode('cloud')" class="back-link auth-link-button">{{ $t('auth.login.loginToCloud') }}</button>
           </div>
         </template>
 
@@ -82,7 +87,7 @@
                   <span class="server-badge-url">{{ studioUrl }}</span>
                 </div>
               </div>
-              <div @click="disconnectServer" class="server-change-link">{{ $t('auth.login.changeServer') }}</div>
+              <button type="button" @click="disconnectServer" class="server-change-link auth-link-button">{{ $t('auth.login.changeServer') }}</button>
             </div>
 
             <form v-if="studioAuthentication.local_login_enabled" @submit.prevent="handleLogin" class="auth-form">
@@ -113,19 +118,19 @@
           </div>
 
           <div v-if="!isAwaitingResponse" class="additional-actions">
-            <div v-if="studioAuthentication.registration_enabled" @click="goToStudioSignUp" class="back-link">
+            <button type="button" v-if="studioAuthentication.registration_enabled" @click="goToStudioSignUp" class="back-link auth-link-button">
               {{ $t('auth.login.signUpToStudio') }}
-            </div>
+            </button>
 
-            <div v-if="studioAuthentication.local_login_enabled" @click="showStudioResetPassword" class="back-link">
+            <button type="button" v-if="studioAuthentication.local_login_enabled" @click="showStudioResetPassword" class="back-link auth-link-button">
               {{ $t('auth.login.forgotStudioPassword') }}
-            </div>
+            </button>
 
-            <div v-if="studioAuthentication.local_login_enabled" @click="goToStudioInvite" class="back-link">
+            <button type="button" v-if="studioAuthentication.local_login_enabled" @click="goToStudioInvite" class="back-link auth-link-button">
               {{ $t('auth.login.haveStudioInvite') }}
-            </div>
+            </button>
 
-            <div @click="backToCloudLogin" class="back-link">{{ $t('auth.login.loginToCloud') }}</div>
+            <button type="button" @click="backToCloudLogin" class="back-link auth-link-button">{{ $t('auth.login.loginToCloud') }}</button>
           </div>
         </template>
 
@@ -232,6 +237,11 @@ const isUrlValid = computed(() => {
 });
 
 // methods
+
+const goBackToWelcome = () => {
+  accountStore.onboardingIntent = null;
+  router.push('/auth/welcome');
+};
 
 // Navigates back to cloud login, clearing studio state.
 const backToCloudLogin = () => {
@@ -362,7 +372,7 @@ const handleSSOSuccess = async (data) => {
     console.log(err);
     isInitializing.value = false;
     loadingStatus.value = '';
-    error.value = 'Failed to initialize after sign-in. Please try again.';
+    error.value = t('auth.login.initAfterSignInFailed');
   }
 };
 
@@ -570,6 +580,46 @@ onMounted(async () => {
 
 
 <style scoped>
+
+.back-nav {
+  position: absolute;
+  top: 0px;
+  left: .5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 300;
+  opacity: 0.65;
+  transition: opacity 0.2s;
+}
+
+.back-nav:hover {
+  opacity: 1;
+}
+
+.back-nav-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.auth-link-button {
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  padding: 0;
+}
+
+.forgot-password-link.auth-link-button {
+  width: 100%;
+}
 
 .additional-actions {
   display: flex;

@@ -97,8 +97,19 @@ const expandedSidebarVisible = computed(() => (
 	|| stage.activeStage === 'dashboard'
 ));
 const showDashboardRail = computed(() => {
-	const hasRailAccounts = accountStore.accounts.filter((account) => account.id !== 'offline-user').length >= 2;
-	return stage.activeStage === 'dashboard' && platformStore.isDesktop && hasRailAccounts;
+	if (stage.activeStage !== 'dashboard' || !platformStore.isDesktop) return false;
+	const nonOffline = accountStore.accounts.filter((account) => account.id !== 'offline-user');
+	const cloudCount = nonOffline.filter((account) => account.auth_mode !== 'studio').length;
+	const studioKeys = new Set(
+		nonOffline
+			.filter((account) => account.auth_mode === 'studio')
+			.map((account) => {
+				if (account.studio_id) return account.studio_id;
+				const host = (account.auth_host || '').trim().replace(/\/+$/, '').toLowerCase();
+				return host || account.id;
+			}),
+	);
+	return cloudCount + studioKeys.size >= 2;
 });
 const expandedSidebarWidth = computed(() => (showDashboardRail.value ? 292 : 240));
 const sidebarVisible = computed(() => {

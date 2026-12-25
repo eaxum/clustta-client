@@ -13,7 +13,8 @@
     "truncated": "Refine your search to view additional matches.",
     "project": "Project",
     "asset": "Asset",
-    "collection": "Collection"
+    "collection": "Collection",
+    "placeholderInStudio": "Search in {studio}"
   },
   "agentChanges": {
     "editedFiles": "Changed 1 file | Changed {count} files",
@@ -1631,7 +1632,12 @@
     "star": "Star",
     "unstar": "Unstar",
     "watch": "Watch",
-    "unwatch": "Unwatch"
+    "unwatch": "Unwatch",
+    "pinProjects": "Pin Projects",
+    "unpinProjects": "Unpin Projects",
+    "archiveProjects": "Archive Projects",
+    "unarchiveProjects": "Unarchive Projects",
+    "removeProjects": "Remove Projects"
   },
   "panes": {
     "type": "Type",
@@ -1995,7 +2001,8 @@
     "profileLinkCopiedMessage": "Profile link copied to clipboard",
     "noTemplates": "This project has no Asset templates",
     "manageTemplates": "Manage templates",
-    "addTemplates": "Add templates"
+    "addTemplates": "Add templates",
+    "projectsSelected": "{count} projects selected"
   },
   "checkpointGroups": {
     "today": "Today",
@@ -2656,7 +2663,11 @@
       "salesSubmitFailed": "Failed to submit. Please try again.",
       "salesSuccessTitle": "Thanks for reaching out!",
       "salesSuccessDescription": "Our team will get back to you shortly with everything you need to get started.",
-      "getStartedPersonal": "Get started with a Personal account"
+      "getStartedPersonal": "Get started with a Personal account",
+      "loadingPlans": "Loading plans...",
+      "selectPlan": "Select a plan",
+      "monthly": "Monthly",
+      "yearlySave": "Yearly (Save 24%)"
     },
     "login": {
       "title": "Login to Clustta",
@@ -2702,7 +2713,8 @@
       "offlineModeMessage": "You're now using Clustta in offline mode. Some features will be limited.",
       "offlineModeFailed": "Failed to enable offline mode. Please try again.",
       "offlineModeErrorTitle": "Offline Mode Error",
-      "offlineModeErrorMessage": "Failed to enable offline mode"
+      "offlineModeErrorMessage": "Failed to enable offline mode",
+      "initAfterSignInFailed": "Failed to initialize after sign-in. Please try again."
     },
     "signUp": {
       "title": "Sign up for Clustta",
@@ -2741,7 +2753,8 @@
       "checkEmailForCode": "Please check your email for a verification code.",
       "registrationFailed": "Registration Failed",
       "registrationFailedDefault": "Registration failed",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "Create your Clustta account first, then set up your studio."
     },
     "resetPassword": {
       "title": "Reset Password",

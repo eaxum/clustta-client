@@ -6,6 +6,7 @@ import { resetStoreInitialization } from '@/router';
 import { useAccountStore } from '@/stores/accounts';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useNotificationStore } from '@/stores/notifications';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
@@ -20,6 +21,7 @@ export const useAccountActions = (options = {}) => {
   const accountStore = useAccountStore();
   const modals = useDesktopModalStore();
   const notificationStore = useNotificationStore();
+  const platformStore = usePlatformStore();
   const projectStore = useProjectStore();
   const router = useRouter();
   const settingsStore = useSettingsStore();
@@ -33,7 +35,7 @@ export const useAccountActions = (options = {}) => {
   const isOfflineMode = computed(() => accountStore.isOfflineMode);
 
   const profileColor = (uuid) => {
-    if (!uuid) return '#000000';
+    if (!uuid) return 'var(--surface-3)';
     const parts = uuid.split('-');
     return '#' + (parts[0] || '000000').substring(0, 6);
   };
@@ -136,7 +138,7 @@ export const useAccountActions = (options = {}) => {
         userStore.isUserAuthenticated = false;
         notificationStore.addNotification(t('notifications.signedOut'), t('notifications.allAccountsSignedOut'), 'info');
         resetStoreInitialization();
-        router.push('/auth/login');
+        router.push(platformStore.isWeb ? '/auth/login' : '/auth/welcome');
       }
 
       onClose();

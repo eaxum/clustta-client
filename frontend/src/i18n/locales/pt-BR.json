@@ -1570,7 +1570,12 @@
     "star": "Marcar com estrela",
     "unstar": "Remover estrela",
     "watch": "Acompanhar",
-    "unwatch": "Deixar de acompanhar"
+    "unwatch": "Deixar de acompanhar",
+    "pinProjects": "Fixar projetos",
+    "unpinProjects": "Desafixar projetos",
+    "archiveProjects": "Arquivar projetos",
+    "unarchiveProjects": "Desarquivar projetos",
+    "removeProjects": "Remover projetos"
   },
   "panes": {
     "attachFile": "Anexar arquivo",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "Link do perfil copiado para a área de transferência",
     "noTemplates": "Este projeto não tem modelos de Ativo",
     "manageTemplates": "Gerenciar modelos",
-    "addTemplates": "Adicionar modelos"
+    "addTemplates": "Adicionar modelos",
+    "projectsSelected": "{count} projetos selecionados"
   },
   "checkpointGroups": {
     "today": "Hoje",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "Aceitar convite do estúdio",
       "inviteTokenPlaceholder": "Cole o link ou código de convite",
       "loadInviteButton": "Continuar com o convite",
-      "inviteAccountCreated": "Convite aceito em {url}. Agora você pode entrar."
+      "inviteAccountCreated": "Convite aceito em {url}. Agora você pode entrar.",
+      "loadingPlans": "Carregando planos...",
+      "selectPlan": "Selecione um plano",
+      "monthly": "Mensal",
+      "yearlySave": "Anual (Economize 24%)"
     },
     "login": {
       "title": "Entrar no Clustta",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "Cadastrar-se neste estúdio",
       "forgotStudioPassword": "Esqueceu a senha?",
       "haveStudioInvite": "Tem um link ou código de convite?",
-      "localLoginDisabled": "O login com senha local está desativado neste estúdio. Entre com SSO."
+      "localLoginDisabled": "O login com senha local está desativado neste estúdio. Entre com SSO.",
+      "initAfterSignInFailed": "Falha ao inicializar após o login. Tente novamente."
     },
     "signUp": {
       "title": "Cadastrar no Clustta",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "Verifique seu e-mail para obter o código de verificação.",
       "registrationFailed": "Falha no Cadastro",
       "registrationFailedDefault": "Falha no cadastro",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "Crie sua conta Clustta primeiro e depois configure seu estúdio."
     },
     "resetPassword": {
       "title": "Redefinir Senha",
@@ -2917,7 +2929,8 @@
     "truncated": "Refine a pesquisa para ver outros resultados.",
     "project": "Projeto",
     "asset": "Asset",
-    "collection": "Coleção"
+    "collection": "Coleção",
+    "placeholderInStudio": "Pesquisar em {studio}"
   },
   "dashboardWidgets": {
     "chooseWidget": "Escolher widget do painel",

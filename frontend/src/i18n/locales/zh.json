@@ -1570,7 +1570,12 @@
     "star": "???",
     "unstar": "????",
     "watch": "关注",
-    "unwatch": "取消关注"
+    "unwatch": "取消关注",
+    "pinProjects": "置顶项目",
+    "unpinProjects": "取消置顶项目",
+    "archiveProjects": "归档项目",
+    "unarchiveProjects": "取消归档项目",
+    "removeProjects": "移除项目"
   },
   "panes": {
     "attachFile": "附加文件",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "个人资料链接已复制到剪贴板",
     "noTemplates": "此项目没有资产模板",
     "manageTemplates": "管理模板",
-    "addTemplates": "添加模板"
+    "addTemplates": "添加模板",
+    "projectsSelected": "已选择 {count} 个项目"
   },
   "checkpointGroups": {
     "today": "今天",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "接受工作室邀请",
       "inviteTokenPlaceholder": "粘贴邀请链接或邀请码",
       "loadInviteButton": "使用邀请继续",
-      "inviteAccountCreated": "已接受 {url} 的邀请。您现在可以登录。"
+      "inviteAccountCreated": "已接受 {url} 的邀请。您现在可以登录。",
+      "loadingPlans": "正在加载方案...",
+      "selectPlan": "选择方案",
+      "monthly": "按月",
+      "yearlySave": "按年（省 24%）"
     },
     "login": {
       "title": "登录到 Clustta",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "注册此工作室",
       "forgotStudioPassword": "忘记密码？",
       "haveStudioInvite": "已有邀请链接或邀请码？",
-      "localLoginDisabled": "此工作室已禁用本地密码登录，请改用 SSO 登录。"
+      "localLoginDisabled": "此工作室已禁用本地密码登录，请改用 SSO 登录。",
+      "initAfterSignInFailed": "登录后初始化失败，请重试。"
     },
     "signUp": {
       "title": "注册 Clustta",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "请检查您的电子邮箱获取验证码。",
       "registrationFailed": "注册失败",
       "registrationFailedDefault": "注册失败",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "请先创建您的 Clustta 账户，然后再设置工作室。"
     },
     "resetPassword": {
       "title": "重置密码",
@@ -2917,7 +2929,8 @@
     "truncated": "缩小搜索范围可查看更多匹配结果。",
     "project": "项目",
     "asset": "资产",
-    "collection": "集合"
+    "collection": "集合",
+    "placeholderInStudio": "在 {studio} 中搜索"
   },
   "dashboardWidgets": {
     "chooseWidget": "选择仪表盘小组件",

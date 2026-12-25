@@ -1570,7 +1570,12 @@
     "star": "???????",
     "unstar": "??????",
     "watch": "ウォッチ",
-    "unwatch": "ウォッチ解除"
+    "unwatch": "ウォッチ解除",
+    "pinProjects": "プロジェクトをピン留め",
+    "unpinProjects": "ピン留めを解除",
+    "archiveProjects": "プロジェクトをアーカイブ",
+    "unarchiveProjects": "アーカイブを解除",
+    "removeProjects": "プロジェクトを削除"
   },
   "panes": {
     "attachFile": "ファイルを添付",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "プロフィールリンクがクリップボードにコピーされました",
     "noTemplates": "このプロジェクトにはアセットテンプレートがありません",
     "manageTemplates": "テンプレートを管理",
-    "addTemplates": "テンプレートを追加"
+    "addTemplates": "テンプレートを追加",
+    "projectsSelected": "{count} 件のプロジェクトを選択中"
   },
   "checkpointGroups": {
     "today": "今日",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "スタジオへの招待を承諾",
       "inviteTokenPlaceholder": "招待リンクまたはコードを貼り付け",
       "loadInviteButton": "招待で続行",
-      "inviteAccountCreated": "{url} への招待を承諾しました。ログインできます。"
+      "inviteAccountCreated": "{url} への招待を承諾しました。ログインできます。",
+      "loadingPlans": "プランを読み込み中...",
+      "selectPlan": "プランを選択",
+      "monthly": "月額",
+      "yearlySave": "年額（24%お得）"
     },
     "login": {
       "title": "Clusttaにログイン",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "このスタジオに登録",
       "forgotStudioPassword": "パスワードをお忘れですか？",
       "haveStudioInvite": "招待リンクまたはコードをお持ちですか？",
-      "localLoginDisabled": "このスタジオではローカルパスワードログインが無効になっています。代わりにSSOでサインインしてください。"
+      "localLoginDisabled": "このスタジオではローカルパスワードログインが無効になっています。代わりにSSOでサインインしてください。",
+      "initAfterSignInFailed": "サインイン後の初期化に失敗しました。もう一度お試しください。"
     },
     "signUp": {
       "title": "Clusttaに登録",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "確認コードについてメールを確認してください。",
       "registrationFailed": "登録に失敗しました",
       "registrationFailedDefault": "登録に失敗しました",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "まずClusttaアカウントを作成し、その後スタジオを設定してください。"
     },
     "resetPassword": {
       "title": "パスワードのリセット",
@@ -2917,7 +2929,8 @@
     "truncated": "検索条件を絞り込むと、さらに結果を表示できます。",
     "project": "プロジェクト",
     "asset": "アセット",
-    "collection": "コレクション"
+    "collection": "コレクション",
+    "placeholderInStudio": "{studio} 内を検索"
   },
   "dashboardWidgets": {
     "chooseWidget": "ダッシュボードウィジェットを選択",

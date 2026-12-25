@@ -12,6 +12,7 @@
             :buttonFunction="() => stage.setStageVisibility('discover', true)"
           />
           <ActionButton
+            v-if="!previewStudio"
             :icon="getAppIcon('refresh')"
             :isDisabled="dashboardStore.loading"
             :ariaLabel="$t('dashboard.refresh')"
@@ -22,7 +23,7 @@
       </header>
 
       <div v-if="platformStore.isDesktop" class="dashboard-search-bar">
-        <SearchBar ref="powerSearchBar" v-model="powerSearchQuery" :placeholder="$t('powerSearch.placeholder') + ' [F3]'" :isLoading="searchLoading" size="large" :showSearchIcon="true" />
+        <SearchBar ref="powerSearchBar" v-model="powerSearchQuery" :placeholder="powerSearchPlaceholder" :isLoading="searchLoading" size="large" :showSearchIcon="true" />
       </div>
       <div v-if="searchActive" class="dashboard-search-results app-scrollbar">
         <PowerSearchResults
@@ -379,6 +380,11 @@ const { revealLabel } = useRevealLabel();
 const powerSearchQuery = ref('');
 const powerSearchBar = ref(null);
 const powerSearchEnabled = computed(() => platformStore.isDesktop && stage.selectedStage === 'dashboard');
+const powerSearchPlaceholder = computed(() => (
+  previewStudio.value
+    ? `${t('powerSearch.placeholderInStudio', { studio: previewStudio.value.name })} [F3]`
+    : `${t('powerSearch.placeholder')} [F3]`
+));
 const powerSearchScope = computed(() => (
   previewStudio.value
     ? { studio_id: previewStudio.value.id || '', studio_name: previewStudio.value.name || '', include_projects: true }

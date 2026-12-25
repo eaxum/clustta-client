@@ -1,6 +1,24 @@
 <template>
   <div ref="collectionMenu" class="filter-menu-container">
 
+    <template v-if="hasMultiSelection">
+      <div class="pane-parameter-detail">
+        {{ $t('stages.projectsSelected', { count: selectedCount }) }}
+      </div>
+      <span class="menu-divider"></span>
+      <ActionButton v-if="canBulkPin" :icon="getAppIcon('pin')" :showLabel="true" :fullWidth="true"
+        :label="$t('menus.pinProjects')" :buttonFunction="bulkPin" />
+      <ActionButton v-if="canBulkUnpin" :icon="getAppIcon('unpin')" :showLabel="true" :fullWidth="true"
+        :label="$t('menus.unpinProjects')" :buttonFunction="bulkUnpin" />
+      <ActionButton v-if="canBulkArchive" :icon="getAppIcon('archive')" :showLabel="true" :fullWidth="true"
+        :label="$t('menus.archiveProjects')" :buttonFunction="bulkArchive" />
+      <ActionButton v-if="canBulkUnarchive" :icon="getAppIcon('unarchive')" :showLabel="true" :fullWidth="true"
+        :label="$t('menus.unarchiveProjects')" :buttonFunction="bulkUnarchive" />
+      <ActionButton v-if="canBulkRemove" :icon="getAppIcon('minus-circle')" :showLabel="true" :fullWidth="true"
+        :label="$t('menus.removeProjects')" :buttonFunction="bulkRemove" />
+    </template>
+
+    <template v-else>
     <ActionButton :icon="getAppIcon('info')" :showLabel="true" :fullWidth="true"
       :label="$t('modals.projectDetails')" :buttonFunction="showProjectDetails" />
 
@@ -63,7 +81,7 @@
     <!-- Delete project -->
     <ActionButton v-if="(projectStore.getActiveProject?.is_downloaded || platformStore.isWeb) && studioStore.canManageProject" :icon="getAppIcon('trash')" :showLabel="true" :fullWidth="true" :label="$t('menus.deleteProject')"
       shortcut="delete" :buttonFunction="prepDeletePopUpModal" />
-
+    </template>
 
   </div>
 
@@ -81,6 +99,7 @@ import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 
 // composables
 import { useRevealLabel } from '@/composables/useRevealLabel';
+import { useProjectBulkActions } from '@/composables/useProjectBulkActions';
 import { useProjectRemovalActions } from '@/composables/useProjectRemovalActions';
 
 // services
@@ -101,6 +120,20 @@ import { useStudioStore } from '@/stores/studio';
 const { t } = useI18n();
 const { showLabel } = useRevealLabel();
 const { prepDeleteProject: prepDeletePopUpModal, prepRemoveProject: prepRemovePopUpModal } = useProjectRemovalActions();
+const {
+  selectedCount,
+  hasMultiSelection,
+  canBulkPin,
+  canBulkUnpin,
+  canBulkArchive,
+  canBulkUnarchive,
+  canBulkRemove,
+  bulkPin,
+  bulkUnpin,
+  bulkArchive,
+  bulkUnarchive,
+  bulkRemove,
+} = useProjectBulkActions({ onAction: () => menu.hideContextMenu() });
 const iconStore = useIconStore();
 const menu = useMenu();
 const modals = useDesktopModalStore();

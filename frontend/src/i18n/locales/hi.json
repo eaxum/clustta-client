@@ -1570,7 +1570,12 @@
     "star": "????? ?????",
     "unstar": "????? ?????",
     "watch": "निगरानी करें",
-    "unwatch": "निगरानी हटाएं"
+    "unwatch": "निगरानी हटाएं",
+    "pinProjects": "प्रोजेक्ट पिन करें",
+    "unpinProjects": "प्रोजेक्ट अनपिन करें",
+    "archiveProjects": "प्रोजेक्ट आर्काइव करें",
+    "unarchiveProjects": "प्रोजेक्ट अनआर्काइव करें",
+    "removeProjects": "प्रोजेक्ट हटाएँ"
   },
   "panes": {
     "attachFile": "फाइल संलग्न करें",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "प्रोफ़ाइल लिंक क्लिपबोर्ड पर कॉपी किया गया",
     "noTemplates": "इस प्रोजेक्ट में कोई एसेट टेम्पलेट नहीं है",
     "manageTemplates": "टेम्पलेट प्रबंधित करें",
-    "addTemplates": "टेम्पलेट जोड़ें"
+    "addTemplates": "टेम्पलेट जोड़ें",
+    "projectsSelected": "{count} प्रोजेक्ट चयनित"
   },
   "checkpointGroups": {
     "today": "आज",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "स्टूडियो आमंत्रण स्वीकार करें",
       "inviteTokenPlaceholder": "आमंत्रण लिंक या कोड पेस्ट करें",
       "loadInviteButton": "आमंत्रण के साथ आगे बढ़ें",
-      "inviteAccountCreated": "{url} पर आमंत्रण स्वीकार किया गया। अब आप लॉगिन कर सकते हैं।"
+      "inviteAccountCreated": "{url} पर आमंत्रण स्वीकार किया गया। अब आप लॉगिन कर सकते हैं।",
+      "loadingPlans": "प्लान लोड हो रहे हैं...",
+      "selectPlan": "एक प्लान चुनें",
+      "monthly": "मासिक",
+      "yearlySave": "वार्षिक (24% बचाएँ)"
     },
     "login": {
       "title": "Clustta में लॉगिन करें",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "इस स्टूडियो में साइन अप करें",
       "forgotStudioPassword": "पासवर्ड भूल गए?",
       "haveStudioInvite": "क्या आपके पास आमंत्रण लिंक या कोड है?",
-      "localLoginDisabled": "इस स्टूडियो पर स्थानीय पासवर्ड लॉगिन अक्षम है। इसके बजाय SSO से साइन इन करें।"
+      "localLoginDisabled": "इस स्टूडियो पर स्थानीय पासवर्ड लॉगिन अक्षम है। इसके बजाय SSO से साइन इन करें।",
+      "initAfterSignInFailed": "साइन-इन के बाद प्रारंभ करने में विफल। कृपया पुनः प्रयास करें।"
     },
     "signUp": {
       "title": "Clustta के लिए साइन अप करें",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "कृपया सत्यापन कोड के लिए अपना ईमेल जाँचें।",
       "registrationFailed": "पंजीकरण विफल",
       "registrationFailedDefault": "पंजीकरण विफल",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "पहले अपना Clustta खाता बनाएँ, फिर अपना स्टूडियो सेट करें।"
     },
     "resetPassword": {
       "title": "पासवर्ड रीसेट करें",
@@ -2917,7 +2929,8 @@
     "truncated": "अधिक परिणाम देखने के लिए अपनी खोज को बेहतर बनाएँ।",
     "project": "प्रोजेक्ट",
     "asset": "एसेट",
-    "collection": "कलेक्शन"
+    "collection": "कलेक्शन",
+    "placeholderInStudio": "{studio} में खोजें"
   },
   "dashboardWidgets": {
     "chooseWidget": "डैशबोर्ड विजेट चुनें",

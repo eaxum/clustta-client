@@ -1570,7 +1570,12 @@
     "star": "Marcar con estrella",
     "unstar": "Quitar estrella",
     "watch": "Seguir",
-    "unwatch": "Dejar de seguir"
+    "unwatch": "Dejar de seguir",
+    "pinProjects": "Fijar proyectos",
+    "unpinProjects": "Desfijar proyectos",
+    "archiveProjects": "Archivar proyectos",
+    "unarchiveProjects": "Desarchivar proyectos",
+    "removeProjects": "Quitar proyectos"
   },
   "panes": {
     "attachFile": "Adjuntar archivo",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "Enlace del perfil copiado al portapapeles",
     "noTemplates": "Este proyecto no tiene plantillas de recursos",
     "manageTemplates": "Gestionar plantillas",
-    "addTemplates": "Añadir plantillas"
+    "addTemplates": "Añadir plantillas",
+    "projectsSelected": "{count} proyectos seleccionados"
   },
   "checkpointGroups": {
     "today": "Hoy",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "Aceptar invitación al estudio",
       "inviteTokenPlaceholder": "Pega el enlace o código de invitación",
       "loadInviteButton": "Continuar con la invitación",
-      "inviteAccountCreated": "Invitación aceptada en {url}. Ya puedes iniciar sesión."
+      "inviteAccountCreated": "Invitación aceptada en {url}. Ya puedes iniciar sesión.",
+      "loadingPlans": "Cargando planes...",
+      "selectPlan": "Selecciona un plan",
+      "monthly": "Mensual",
+      "yearlySave": "Anual (Ahorra 24%)"
     },
     "login": {
       "title": "Iniciar sesión en Clustta",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "Registrarse en este estudio",
       "forgotStudioPassword": "¿Olvidaste tu contraseña?",
       "haveStudioInvite": "¿Tienes un enlace o código de invitación?",
-      "localLoginDisabled": "El inicio de sesión con contraseña local está deshabilitado en este estudio. Inicia sesión con SSO."
+      "localLoginDisabled": "El inicio de sesión con contraseña local está deshabilitado en este estudio. Inicia sesión con SSO.",
+      "initAfterSignInFailed": "No se pudo inicializar tras iniciar sesión. Inténtalo de nuevo."
     },
     "signUp": {
       "title": "Registrarse en Clustta",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "Por favor, revisa tu correo electrónico para obtener un código de verificación.",
       "registrationFailed": "Error en el registro",
       "registrationFailedDefault": "Error en el registro",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "Crea primero tu cuenta de Clustta y luego configura tu estudio."
     },
     "resetPassword": {
       "title": "Restablecer contraseña",
@@ -2917,7 +2929,8 @@
     "truncated": "Refina la búsqueda para ver más coincidencias.",
     "project": "Proyecto",
     "asset": "Recurso",
-    "collection": "Colección"
+    "collection": "Colección",
+    "placeholderInStudio": "Buscar en {studio}"
   },
   "dashboardWidgets": {
     "chooseWidget": "Elegir widget del panel",

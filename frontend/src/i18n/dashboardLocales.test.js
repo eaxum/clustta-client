@@ -52,6 +52,19 @@ const sharedKeys = [
   'stages.refreshProjectsAuth',
   'stages.refreshProjectsOffline',
   'stages.refreshProjectsError',
+  'stages.projectsSelected',
+  'menus.pinProjects',
+  'menus.unpinProjects',
+  'menus.archiveProjects',
+  'menus.unarchiveProjects',
+  'menus.removeProjects',
+  'powerSearch.placeholderInStudio',
+  'auth.studioSetup.loadingPlans',
+  'auth.studioSetup.selectPlan',
+  'auth.studioSetup.monthly',
+  'auth.studioSetup.yearlySave',
+  'auth.login.initAfterSignInFailed',
+  'auth.signUp.studioIntentHint',
 ];
 
 const lookup = (messages, key) => key.split('.').reduce((value, segment) => value?.[segment], messages);

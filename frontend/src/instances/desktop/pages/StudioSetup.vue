@@ -160,11 +160,11 @@
           <div v-else>
             <FormInput v-model="cloudStudioName" :placeholder="$t('placeholders.studioName')" :error="cloudStudioNameError" :loading="checkingCloudStudioName" :valid="!!cloudStudioName && !cloudStudioNameError && !checkingCloudStudioName" :showValidation="!!cloudStudioName" :disabled="isEnterprisePlan" @input="checkCloudStudioName" />
 
-            <div v-if="isLoadingPlans" class="plan-loading">Loading plans...</div>
+            <div v-if="isLoadingPlans" class="plan-loading">{{ $t('auth.studioSetup.loadingPlans') }}</div>
 
             <div v-else class="plan-select-container">
               <div class="plan-select-header">
-                <div class="plan-select-label">Select a plan</div>
+                <div class="plan-select-label">{{ $t('auth.studioSetup.selectPlan') }}</div>
                 <div class="billing-toggle" role="tablist" aria-label="Billing interval">
                   <button
                     type="button"
@@ -174,7 +174,7 @@
                     :class="{ active: billingInterval === 'month' }"
                     @click="billingInterval = 'month'"
                   >
-                    Monthly
+                    {{ $t('auth.studioSetup.monthly') }}
                   </button>
                   <button
                     type="button"
@@ -184,7 +184,7 @@
                     :class="{ active: billingInterval === 'year' }"
                     @click="billingInterval = 'year'"
                   >
-                    Yearly (Save 24%)
+                    {{ $t('auth.studioSetup.yearlySave') }}
                   </button>
                 </div>
               </div>

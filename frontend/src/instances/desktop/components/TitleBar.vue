@@ -338,14 +338,7 @@ const selectStudio = async (studio) => {
 
   projectStore.untrackedFiles = []
   projectStore.untrackedFolders = []
-  studioStore.studioUsers = []
 
-  if(projectStore.selectedStudio?.name !== 'Personal' && projectStore.selectedStudio?.hosting_mode !== 'shared_personal'){
-    await studioStore.getStudioUsers();
-  }
-
-  refreshEntitlements();
-  
   if (projectStore.projects.length && projectStore.activeProject && projectStore.activeProject.is_downloaded) {
     await trayStates.refreshData();
   }

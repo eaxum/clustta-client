@@ -2,7 +2,61 @@
   <section class="studio-preview-root">
     <div class="studio-preview-bar">
       <div class="studio-preview-left">
-        <div class="studio-preview-actions">
+        <div v-if="hasMultiSelection" class="studio-preview-actions bulk-action-menu">
+          <ActionButton
+            :icon="getAppIcon('close')"
+            :showLabel="true"
+            :label="$t('stages.projectsSelected', { count: selectedCount })"
+            v-tooltip="$t('common.cancel')"
+            :buttonFunction="clearProjectSelection"
+          />
+          <ActionButton
+            v-if="canBulkPin"
+            :isDisabled="operationsActive"
+            :icon="getAppIcon('pin')"
+            :showLabel="true"
+            :label="$t('menus.pinProjects')"
+            v-tooltip="$t('menus.pinProjects')"
+            :buttonFunction="bulkPin"
+          />
+          <ActionButton
+            v-if="canBulkUnpin"
+            :isDisabled="operationsActive"
+            :icon="getAppIcon('unpin')"
+            :showLabel="true"
+            :label="$t('menus.unpinProjects')"
+            v-tooltip="$t('menus.unpinProjects')"
+            :buttonFunction="bulkUnpin"
+          />
+          <ActionButton
+            v-if="canBulkArchive"
+            :isDisabled="operationsActive"
+            :icon="getAppIcon('archive')"
+            :showLabel="true"
+            :label="$t('menus.archiveProjects')"
+            v-tooltip="$t('menus.archiveProjects')"
+            :buttonFunction="bulkArchive"
+          />
+          <ActionButton
+            v-if="canBulkUnarchive"
+            :isDisabled="operationsActive"
+            :icon="getAppIcon('unarchive')"
+            :showLabel="true"
+            :label="$t('menus.unarchiveProjects')"
+            v-tooltip="$t('menus.unarchiveProjects')"
+            :buttonFunction="bulkUnarchive"
+          />
+          <ActionButton
+            v-if="canBulkRemove"
+            :isDisabled="operationsActive"
+            :icon="getAppIcon('minus-circle')"
+            :showLabel="true"
+            :label="$t('menus.removeProjects')"
+            v-tooltip="$t('menus.removeProjects')"
+            :buttonFunction="bulkRemove"
+          />
+        </div>
+        <div v-else class="studio-preview-actions">
           <ActionButton
             v-if="studio.hosting_mode !== 'shared_personal'"
             :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive"
@@ -177,6 +231,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SettingsService } from '@/services';
+import { useProjectBulkActions } from '@/composables/useProjectBulkActions';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import ProjectItem from '@/instances/desktop/blocks/ProjectItem.vue';
 import ProjectListSkeleton from '@/instances/desktop/components/ProjectListSkeleton.vue';
@@ -204,6 +259,21 @@ const modals = useDesktopModalStore();
 const projectStore = useProjectStore();
 const stage = useStageStore();
 const studioStore = useStudioStore();
+const {
+  selectedCount,
+  hasMultiSelection,
+  canBulkPin,
+  canBulkUnpin,
+  canBulkArchive,
+  canBulkUnarchive,
+  canBulkRemove,
+  clearProjectSelection,
+  bulkPin,
+  bulkUnpin,
+  bulkArchive,
+  bulkUnarchive,
+  bulkRemove,
+} = useProjectBulkActions();
 
 const scrollContainer = ref(null);
 const closedDivider = ref(null);

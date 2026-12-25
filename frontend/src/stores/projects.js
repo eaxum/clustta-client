@@ -936,8 +936,16 @@ export const useProjectStore = defineStore("projects", {
       commonStore.resetFilters();
       commonStore.snapshotWorkspace();
       await this.loadProjects(seq);
+      const { useStudioStore } = await import('@/stores/studio');
+      const studioStore = useStudioStore();
+      studioStore.studioUsers = [];
+      if (!isPersonalLikeStudio(studio)) {
+        await studioStore.getStudioUsers();
+      }
       if (seq === this.switchSeq) {
         SettingsService.SetLastStudio(studio.name);
+        const { refreshEntitlements } = await import('@/lib/sync');
+        refreshEntitlements();
       }
       return true;
     },

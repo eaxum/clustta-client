@@ -2,13 +2,12 @@
 	<div ref="projectListRoot" class="project-stage-root absolute-pane">
 		<div class="asset-header">
 			<div v-if="hasMultiSelection" class="create-menu bulk-action-menu">
-				<ActionButton :icon="getAppIcon('close')" v-tooltip="$t('common.cancel')" :buttonFunction="clearProjectSelection" />
-				<div class="bulk-selection-count">{{ projectStore.markedProjectIds.length }}</div>
-				<ActionButton v-if="canBulkPin" :isDisabled="operationsActive" :icon="getAppIcon('pin')" v-tooltip="$t('menus.pinProject')" :buttonFunction="bulkPin" />
-				<ActionButton v-if="canBulkUnpin" :isDisabled="operationsActive" :icon="getAppIcon('unpin')" v-tooltip="$t('menus.unpinProject')" :buttonFunction="bulkUnpin" />
-				<ActionButton v-if="canBulkArchive" :isDisabled="operationsActive" :icon="getAppIcon('archive')" v-tooltip="$t('menus.archiveProject')" :buttonFunction="bulkArchive" />
-				<ActionButton v-if="canBulkUnarchive" :isDisabled="operationsActive" :icon="getAppIcon('unarchive')" v-tooltip="$t('menus.unarchiveProject')" :buttonFunction="bulkUnarchive" />
-				<ActionButton v-if="canBulkRemove" :isDisabled="operationsActive" :icon="getAppIcon('minus-circle')" v-tooltip="$t('menus.removeProject')" :buttonFunction="bulkRemove" />
+				<ActionButton :icon="getAppIcon('close')" :showLabel="true" :label="$t('stages.projectsSelected', { count: selectedCount })" v-tooltip="$t('common.cancel')" :buttonFunction="clearProjectSelection" />
+				<ActionButton v-if="canBulkPin" :isDisabled="operationsActive" :icon="getAppIcon('pin')" :showLabel="true" :label="$t('menus.pinProjects')" v-tooltip="$t('menus.pinProjects')" :buttonFunction="bulkPin" />
+				<ActionButton v-if="canBulkUnpin" :isDisabled="operationsActive" :icon="getAppIcon('unpin')" :showLabel="true" :label="$t('menus.unpinProjects')" v-tooltip="$t('menus.unpinProjects')" :buttonFunction="bulkUnpin" />
+				<ActionButton v-if="canBulkArchive" :isDisabled="operationsActive" :icon="getAppIcon('archive')" :showLabel="true" :label="$t('menus.archiveProjects')" v-tooltip="$t('menus.archiveProjects')" :buttonFunction="bulkArchive" />
+				<ActionButton v-if="canBulkUnarchive" :isDisabled="operationsActive" :icon="getAppIcon('unarchive')" :showLabel="true" :label="$t('menus.unarchiveProjects')" v-tooltip="$t('menus.unarchiveProjects')" :buttonFunction="bulkUnarchive" />
+				<ActionButton v-if="canBulkRemove" :isDisabled="operationsActive" :icon="getAppIcon('minus-circle')" :showLabel="true" :label="$t('menus.removeProjects')" v-tooltip="$t('menus.removeProjects')" :buttonFunction="bulkRemove" />
 			</div>
 			<div v-else class="create-menu" >
 				<ActionButton v-if="projectStore.selectedStudio?.hosting_mode !== 'shared_personal'" :isDisabled="!studioStore.isStudioAdmin || operationsActive || studioInactive" :icon="getAppIcon('briefcase-plus')" 
@@ -20,7 +19,7 @@
 				<ActionButton :isDisabled="operationsActive" :icon="getAppIcon(projectStore.projectListingError ? 'cloud-error' : 'refresh')"
 					v-tooltip="{ text: refreshTooltip, shortcut: 'refresh' }" :buttonFunction="refresh" />
 			</div>
-			<div class="action-bar" v-if="platformStore.isDesktop || (projects.length && projectStore.projectsLoaded) || projectStore.projectSearchQuery">
+			<div class="action-bar" v-if="!hasMultiSelection && (platformStore.isDesktop || (projects.length && projectStore.projectsLoaded) || projectStore.projectSearchQuery)">
 				<SearchBar ref="searchBar" v-model="projectStore.projectSearchQuery" :placeholder="$t(platformStore.isDesktop ? 'powerSearch.placeholder' : 'stages.searchProjects') + ' [F3]'" :isLoading="!projectStore.projectsLoaded || searchLoading" @input="updateSearch" @clear="clearSearch" />
 			</div>
 		<div class="view-options">
@@ -113,6 +112,7 @@ import { useI18n } from 'vue-i18n';
 import { useStageStore } from '@/stores/stages';
 import { usePlatformStore } from '@/stores/platform';
 import { usePowerSearch } from '@/composables/usePowerSearch';
+import { useProjectBulkActions } from '@/composables/useProjectBulkActions';
 import PowerSearchResults from '@/instances/desktop/components/PowerSearchResults.vue';
 import { useProjectStore } from '@/stores/projects';
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -324,102 +324,21 @@ const allTrackedProjects = computed(() => [
 	...(closedProjectsVisible.value ? closedProjects.value : []),
 ]);
 
-const hasMultiSelection = computed(() => projectStore.markedProjectIds.length > 1);
-
-const canBulkPin = computed(() =>
-	projectStore.selectedProjects.some((p) => p.is_downloaded && !projectStore.pinnedProjects.includes(p.id))
-);
-
-const canBulkUnpin = computed(() =>
-	projectStore.selectedProjects.some((p) => projectStore.pinnedProjects.includes(p.id))
-);
-
-const canBulkArchive = computed(() =>
-	studioStore.canManageProject && projectStore.selectedProjects.some((p) => !p.is_closed)
-);
-
-const canBulkUnarchive = computed(() =>
-	studioStore.canManageProject && projectStore.selectedProjects.some((p) => p.is_closed)
-);
-
-const canBulkRemove = computed(() =>
-	projectStore.selectedProjects.length > 0 &&
-	projectStore.selectedProjects.every((p) => p.has_remote && p.is_downloaded)
-);
-
-// methods
-const clearProjectSelection = () => {
-	projectStore.clearProjectSelection();
-};
-
-const bulkPin = async () => {
-	stage.operationActive = true;
-	try {
-		await projectStore.bulkPinProjects();
-	} finally {
-		stage.operationActive = false;
-	}
-};
-
-const bulkUnpin = async () => {
-	stage.operationActive = true;
-	try {
-		await projectStore.bulkUnpinProjects();
-	} finally {
-		stage.operationActive = false;
-	}
-};
-
-const bulkArchive = () => {
-	const count = projectStore.selectedProjects.filter((p) => !p.is_closed).length;
-	trayStates.popUpModalTitle = t('menus.archiveProject') + ` (${count})`;
-	trayStates.popUpModalMessage = t('confirmations.archiveProject');
-	trayStates.popUpModalIcon = 'archive';
-	trayStates.popUpModalFunction = async () => {
-		stage.operationActive = true;
-		try {
-			await projectStore.bulkToggleClosedProjects(true);
-			projectStore.clearProjectSelection();
-		} finally {
-			stage.operationActive = false;
-			modals.setModalVisibility('popUpModal', false);
-		}
-	};
-	modals.setModalVisibility('popUpModal', true);
-};
-
-const bulkUnarchive = async () => {
-	stage.operationActive = true;
-	try {
-		await projectStore.bulkToggleClosedProjects(false);
-		projectStore.clearProjectSelection();
-	} finally {
-		stage.operationActive = false;
-	}
-};
-
-const bulkRemove = () => {
-	const count = projectStore.selectedProjects.length;
-	trayStates.dangerousActionTitle = t('menus.removeProject') + ` (${count})`;
-	trayStates.dangerousActionMessage = t('confirmations.deleteProjectLocal') + ' ' + t('confirmations.deleteProjectTeamSuffix');
-	trayStates.dangerousActionIcon = 'minus-circle';
-	trayStates.dangerousActionConfirmText = '';
-	trayStates.dangerousActionShowInput = false;
-	trayStates.dangerousActionShowToggle = true;
-	trayStates.dangerousActionToggleLabel = t('modals.confirmDangerousAction.deleteWorkingFiles');
-	trayStates.dangerousActionToggleOffHint = t('modals.confirmDangerousAction.deleteWorkingFilesOff');
-	trayStates.dangerousActionToggleOnHint = t('modals.confirmDangerousAction.deleteWorkingFilesOn');
-	trayStates.dangerousActionFunction = async ({ deleteWorkingFiles } = {}) => {
-		stage.operationActive = true;
-		try {
-			await projectStore.bulkRemoveProjects({ deleteWorkingFiles });
-			projectStore.clearProjectSelection();
-		} finally {
-			stage.operationActive = false;
-		}
-	};
-	modals.setModalVisibility('confirmDangerousActionModal', true);
-};
+const {
+	selectedCount,
+	hasMultiSelection,
+	canBulkPin,
+	canBulkUnpin,
+	canBulkArchive,
+	canBulkUnarchive,
+	canBulkRemove,
+	clearProjectSelection,
+	bulkPin,
+	bulkUnpin,
+	bulkArchive,
+	bulkUnarchive,
+	bulkRemove,
+} = useProjectBulkActions();
 
 const toggleExpandClosedProjects = () => {
 	const element = closedProjectsVisible.value ? openProjectsContainer.value : projectListDivider.value;
@@ -775,15 +694,6 @@ onUnmounted(() => {
 
 .bulk-action-menu {
 	gap: .2rem;
-}
-
-.bulk-selection-count {
-	color: var(--text);
-	font-size: .8rem;
-	padding: 0 .4rem;
-	min-width: 1rem;
-	text-align: center;
-	opacity: .8;
 }
 
 .action-bar {

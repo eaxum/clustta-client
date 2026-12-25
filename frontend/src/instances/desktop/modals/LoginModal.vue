@@ -643,7 +643,7 @@ const handleSSOSuccess = async (data) => {
   } catch (err) {
     console.log(err);
     isAwaitingResponse.value = false;
-    error.value = 'Failed to initialize after sign-in. Please try again.';
+    error.value = t('auth.login.initAfterSignInFailed');
   }
 };
 

@@ -1570,7 +1570,12 @@
     "star": "???????? ???????",
     "unstar": "?????? ??????",
     "watch": "Следить",
-    "unwatch": "Не следить"
+    "unwatch": "Не следить",
+    "pinProjects": "Закрепить проекты",
+    "unpinProjects": "Открепить проекты",
+    "archiveProjects": "Архивировать проекты",
+    "unarchiveProjects": "Разархивировать проекты",
+    "removeProjects": "Удалить локально"
   },
   "panes": {
     "attachFile": "Прикрепить файл",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "Ссылка на профиль скопирована в буфер обмена",
     "noTemplates": "В этом проекте нет шаблонов ресурсов",
     "manageTemplates": "Управление шаблонами",
-    "addTemplates": "Добавить шаблоны"
+    "addTemplates": "Добавить шаблоны",
+    "projectsSelected": "Выбрано проектов: {count}"
   },
   "checkpointGroups": {
     "today": "Сегодня",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "Принять приглашение в студию",
       "inviteTokenPlaceholder": "Вставьте ссылку или код приглашения",
       "loadInviteButton": "Продолжить с приглашением",
-      "inviteAccountCreated": "Приглашение принято для {url}. Теперь вы можете войти."
+      "inviteAccountCreated": "Приглашение принято для {url}. Теперь вы можете войти.",
+      "loadingPlans": "Загрузка тарифов...",
+      "selectPlan": "Выберите тариф",
+      "monthly": "Ежемесячно",
+      "yearlySave": "Ежегодно (скидка 24%)"
     },
     "login": {
       "title": "Вход в Clustta",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "Зарегистрироваться в этой студии",
       "forgotStudioPassword": "Забыли пароль?",
       "haveStudioInvite": "Есть ссылка или код приглашения?",
-      "localLoginDisabled": "Локальный вход по паролю отключен в этой студии. Войдите через SSO."
+      "localLoginDisabled": "Локальный вход по паролю отключен в этой студии. Войдите через SSO.",
+      "initAfterSignInFailed": "Не удалось выполнить инициализацию после входа. Повторите попытку."
     },
     "signUp": {
       "title": "Регистрация в Clustta",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "Проверьте почту для получения кода верификации.",
       "registrationFailed": "Ошибка регистрации",
       "registrationFailedDefault": "Ошибка регистрации",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "Сначала создайте аккаунт Clustta, затем настройте свою студию."
     },
     "resetPassword": {
       "title": "Сброс пароля",
@@ -2917,7 +2929,8 @@
     "truncated": "Уточните запрос, чтобы увидеть дополнительные результаты.",
     "project": "Проект",
     "asset": "Ассет",
-    "collection": "Коллекция"
+    "collection": "Коллекция",
+    "placeholderInStudio": "Поиск в {studio}"
   },
   "dashboardWidgets": {
     "chooseWidget": "Выбрать виджет панели",

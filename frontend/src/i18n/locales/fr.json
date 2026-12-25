@@ -1570,7 +1570,12 @@
     "star": "Ajouter une ?toile",
     "unstar": "Retirer l??toile",
     "watch": "Suivre",
-    "unwatch": "Ne plus suivre"
+    "unwatch": "Ne plus suivre",
+    "pinProjects": "Épingler les projets",
+    "unpinProjects": "Désépingler les projets",
+    "archiveProjects": "Archiver les projets",
+    "unarchiveProjects": "Désarchiver les projets",
+    "removeProjects": "Retirer les projets"
   },
   "panes": {
     "attachFile": "Joindre un fichier",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "Lien du profil copié dans le presse-papiers",
     "noTemplates": "Ce projet n'a pas de modèles de ressources",
     "manageTemplates": "Gérer les modèles",
-    "addTemplates": "Ajouter des modèles"
+    "addTemplates": "Ajouter des modèles",
+    "projectsSelected": "{count} projets sélectionnés"
   },
   "checkpointGroups": {
     "today": "Aujourd'hui",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "Accepter l'invitation au studio",
       "inviteTokenPlaceholder": "Collez le lien ou le code d'invitation",
       "loadInviteButton": "Continuer avec l'invitation",
-      "inviteAccountCreated": "Invitation acceptée sur {url}. Vous pouvez maintenant vous connecter."
+      "inviteAccountCreated": "Invitation acceptée sur {url}. Vous pouvez maintenant vous connecter.",
+      "loadingPlans": "Chargement des offres...",
+      "selectPlan": "Choisir une offre",
+      "monthly": "Mensuel",
+      "yearlySave": "Annuel (-24 %)"
     },
     "login": {
       "title": "Connexion à Clustta",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "S'inscrire à ce studio",
       "forgotStudioPassword": "Mot de passe oublié ?",
       "haveStudioInvite": "Vous avez un lien ou un code d'invitation ?",
-      "localLoginDisabled": "La connexion par mot de passe local est désactivée sur ce studio. Connectez-vous avec le SSO."
+      "localLoginDisabled": "La connexion par mot de passe local est désactivée sur ce studio. Connectez-vous avec le SSO.",
+      "initAfterSignInFailed": "Échec de l’initialisation après la connexion. Veuillez réessayer."
     },
     "signUp": {
       "title": "S'inscrire à Clustta",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "Veuillez vérifier votre e-mail pour obtenir un code de vérification.",
       "registrationFailed": "Échec de l'inscription",
       "registrationFailedDefault": "Échec de l'inscription",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "Créez d’abord votre compte Clustta, puis configurez votre studio."
     },
     "resetPassword": {
       "title": "Réinitialiser le mot de passe",
@@ -2917,7 +2929,8 @@
     "truncated": "Affinez votre recherche pour afficher d’autres résultats.",
     "project": "Projet",
     "asset": "Asset",
-    "collection": "Collection"
+    "collection": "Collection",
+    "placeholderInStudio": "Rechercher dans {studio}"
   },
   "dashboardWidgets": {
     "chooseWidget": "Choisir un widget du tableau de bord",

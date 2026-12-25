@@ -16,7 +16,8 @@
         <div class="account-avatar">
           <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(currentAccount, true) }" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
             <img v-if="currentAccount?.photo" class="profile-img" :src="currentAccount.photo" />
-            <img v-else class="profile-img" :src="generateAvatar(currentAccount?.id)" />
+            <img v-else-if="currentAccount?.id" class="profile-img" :src="generateAvatar(currentAccount.id)" />
+            <img v-else class="small-icons" :src="getAppIcon('person')" alt="" />
           </div>
         </div>
         <div class="account-info">
@@ -114,7 +115,8 @@
               <div class="account-avatar">
                 <div class="profile-picture" :class="{ 'is-studio-avatar': isStudioAccount(currentAccount, true) }" :style="{ backgroundColor: profileColor(currentAccount?.id) }">
                   <img v-if="currentAccount?.photo" class="profile-img" :src="currentAccount.photo" />
-                  <img v-else class="profile-img" :src="generateAvatar(currentAccount?.id)" />
+                  <img v-else-if="currentAccount?.id" class="profile-img" :src="generateAvatar(currentAccount.id)" />
+                  <img v-else class="small-icons" :src="getAppIcon('person')" alt="" />
                 </div>
               </div>
               <div class="account-info">

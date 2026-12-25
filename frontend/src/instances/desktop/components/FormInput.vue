@@ -6,7 +6,7 @@
         <input ref="inputRef" :type="inputType" :value="modelValue" @input="handleInput" :disabled="disabled"
           :readonly="readonly"
           :placeholder="placeholder" class="form-input" :class="{ 'has-icon': showValidation || isSecret }" />
-        <div v-if="needsValidation && showValidation" class="form-input-icon">
+        <div v-if="needsValidation && showValidation" class="form-input-icon" aria-hidden="true">
           <ActionButton v-if="error" :icon="getAppIcon('alert')" :isInactive="true" useAlert :showLabel="false" />
           <ActionButton v-else-if="loading" :icon="getAppIcon('loading')" :isInactive="true" :isLoading="true" :showLabel="false" />
           <ActionButton v-else-if="valid" :icon="getAppIcon('circle-check')" :isInactive="true" useGo :showLabel="false" />

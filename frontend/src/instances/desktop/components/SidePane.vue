@@ -100,7 +100,7 @@
 						<div class="studios-section-header">
 							<span>{{ $t('components.sidePane.projects') }}</span>
 						</div>
-						<div v-if="canCreateProject || studioProjects.length > 0" class="studio-sidebar-actions">
+						<div v-if="canCreateProject || studioProjects.length > 0 || (!showAccountRail && !accountStore.isOfflineMode)" class="studio-sidebar-actions">
 							<ActionButton
 								v-if="canCreateProject"
 								:icon="getAppIcon('plus-circle')"
@@ -109,6 +109,15 @@
 								:label="$t('stages.newProject')"
 								v-tooltip="$t('stages.newProject')"
 								:buttonFunction="openCreateProject"
+							/>
+							<ActionButton
+								v-if="!showAccountRail && !accountStore.isOfflineMode"
+								:icon="getAppIcon('web-plus')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('components.sidePane.connectToStudio')"
+								v-tooltip="$t('components.sidePane.connectToStudio')"
+								:buttonFunction="openConnectStudio"
 							/>
 							<ActionButton
 								v-if="studioProjects.length > 0"
@@ -120,7 +129,7 @@
 								:buttonFunction="goToProjects"
 							/>
 						</div>
-						<div v-if="(canCreateProject || studioProjects.length > 0) && (studioProjects.length > 0 || !projectStore.projectsLoaded)" class="menu-divider studio-actions-divider"></div>
+						<div v-if="(canCreateProject || studioProjects.length > 0 || (!showAccountRail && !accountStore.isOfflineMode)) && (studioProjects.length > 0 || !projectStore.projectsLoaded)" class="menu-divider studio-actions-divider"></div>
 						<div v-if="studioProjects.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="project in studioProjects"
@@ -142,8 +151,9 @@
 						<div class="studios-section-header">
 							<span>{{ $t('components.sidePane.studios') }}</span>
 						</div>
-						<div v-if="canCreateStudio" class="studio-sidebar-actions">
+						<div v-if="canCreateStudio || (!showAccountRail && !accountStore.isOfflineMode)" class="studio-sidebar-actions">
 							<ActionButton
+								v-if="canCreateStudio"
 								:icon="getAppIcon('plus-circle')"
 								:showLabel="true"
 								:fullWidth="true"
@@ -151,8 +161,17 @@
 								v-tooltip="$t('components.sidePane.createStudio')"
 								:buttonFunction="openCreateStudio"
 							/>
+							<ActionButton
+								v-if="!showAccountRail && !accountStore.isOfflineMode"
+								:icon="getAppIcon('web-plus')"
+								:showLabel="true"
+								:fullWidth="true"
+								:label="$t('components.sidePane.connectToStudio')"
+								v-tooltip="$t('components.sidePane.connectToStudio')"
+								:buttonFunction="openConnectStudio"
+							/>
 						</div>
-						<div v-if="visibleStudios.length > 0 && canCreateStudio" class="menu-divider studio-actions-divider"></div>
+						<div v-if="visibleStudios.length > 0 && (canCreateStudio || (!showAccountRail && !accountStore.isOfflineMode))" class="menu-divider studio-actions-divider"></div>
 						<div v-if="visibleStudios.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="studio in visibleStudios"
@@ -165,7 +184,7 @@
 										<img class="profile-img" :src="generateAvatar(studio.owner_id || studio.id)" alt="" />
 									</span>
 									<span v-else class="studio-sidebar-icon" aria-hidden="true">{{ studio.name?.charAt(0).toUpperCase() }}</span>
-									<span class="studio-sidebar-name">{{ studio.name }}</span>
+									<span class="studio-sidebar-name" v-tooltip="studio.name">{{ studio.name }}</span>
 								</div>
 								<div class="studio-row-actions" v-stop-propagation>
 									<ActionButton
@@ -199,7 +218,8 @@
 					<span v-tooltip="userFullName" class="single-action-button">
 						<div class="profile-picture" :style="{ backgroundColor: profileColor(user?.id) }">
 							<img v-if="userStore.user?.photo" class="profile-img" :src="userStore.user.photo">
-							<img v-else class="profile-img" :src="generateAvatar(user?.id)">
+							<img v-else-if="user?.id" class="profile-img" :src="generateAvatar(user.id)">
+							<img v-else class="small-icons" :src="getAppIcon('person')" alt="">
 						</div>
 					</span>
 				</div>
@@ -207,8 +227,8 @@
 				<TabButton :class="{ 'sidebar-nav-tab': isDashboardExpanded }" :icon="getAppIcon('cog')" v-tooltip="$t('components.sidePane.settings')"
 					@click="openSettings" :isActive="stage.activeStage === 'settings'"
 					:showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.settings')" />
-				<TabButton v-if="!userStore.getUserAuthentication" :icon="getAppIcon('login')" v-tooltip="$t('components.sidePane.login')"
-					:showLabel="sidePaneIsOpen" :fullWidth="sidePaneIsOpen" :buttonFunction="logUserIn" />
+				<TabButton v-if="!userStore.getUserAuthentication" :class="{ 'sidebar-nav-tab': isDashboardExpanded }" :icon="getAppIcon('login')" v-tooltip="$t('components.sidePane.login')"
+					:showLabel="isDashboardExpanded" :fullWidth="isDashboardExpanded" :label="$t('components.sidePane.login')" :buttonFunction="logUserIn" />
 				<!-- <TabButton v-else :icon="getAppIcon('logout')" v-tooltip="'Logout'" :showLabel="sidePaneIsOpen"
 					:fullWidth="sidePaneIsOpen" :buttonFunction="logUserOut" /> -->
 			</div>
@@ -223,7 +243,6 @@ import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
 // services
 import { AuthService, SettingsService, StudioService } from "@/services";
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
-import { refreshEntitlements } from '@/lib/sync';
 import { useAccountActions } from '@/composables/useAccountActions';
 import { useStudioCreation } from '@/composables/useStudioCreation';
 
@@ -324,7 +343,11 @@ const studioRailGroups = computed(() => {
 		};
 	});
 });
-const showAccountRail = computed(() => isDashboardExpanded.value && platformStore.isDesktop && railAccounts.value.length >= 2);
+const showAccountRail = computed(() => (
+	isDashboardExpanded.value
+	&& platformStore.isDesktop
+	&& (cloudRailAccounts.value.length + studioRailGroups.value.length) >= 2
+));
 const computedSidePaneWidth = computed(() => {
 	if (!isDashboardExpanded.value) return sidePaneWidth.value;
 	return showAccountRail.value ? expandedWithRailWidth : fullWidth;
@@ -471,14 +494,6 @@ const goToDiscover = () => {
 	stage.setStageVisibility('discover', true);
 };
 
-const syncSelectedStudioContext = async (studio) => {
-	studioStore.studioUsers = [];
-	if (studio && studio.name !== 'Personal' && studio.hosting_mode !== 'shared_personal') {
-		await studioStore.getStudioUsers();
-	}
-	refreshEntitlements();
-};
-
 const isPreviewStudio = (studio) => {
 	const preview = dashboardStore.previewStudio;
 	if (!preview || !studio) return false;
@@ -491,15 +506,13 @@ const previewStudioOnDashboard = (studio) => {
 	const needsSwitch = Boolean(studio && projectStore.selectedStudio?.name !== studio.name);
 	if (needsSwitch) {
 		projectStore.projectsLoaded = false;
-		projectStore.selectStudio(studio).then((ok) => {
-			if (ok) return syncSelectedStudioContext(studio);
-		}).catch((error) => {
+		projectStore.selectStudio(studio).catch((error) => {
 			console.error('Error switching studio:', error);
 		});
 		return;
 	}
 	if (studio && studio.name !== 'Personal' && studio.hosting_mode !== 'shared_personal' && studioStore.studioUsers.length === 0) {
-		syncSelectedStudioContext(studio).catch((error) => {
+		studioStore.getStudioUsers().catch((error) => {
 			console.error('Error loading studio permissions:', error);
 		});
 	}
@@ -514,9 +527,7 @@ const openStudio = (studio) => {
 	}
 	goToProjects();
 	if (needsSwitch) {
-		projectStore.selectStudio(studio).then((ok) => {
-			if (ok) return syncSelectedStudioContext(studio);
-		}).catch((error) => {
+		projectStore.selectStudio(studio).catch((error) => {
 			console.error('Error switching studio:', error);
 		});
 	}
@@ -559,8 +570,7 @@ const refreshStudioAdminRoles = async () => {
 const openStudioSettings = async (studio) => {
 	menu.disableAllMenus();
 	if (studio && projectStore.selectedStudio?.name !== studio.name) {
-		const ok = await projectStore.selectStudio(studio);
-		if (ok) await syncSelectedStudioContext(studio);
+		await projectStore.selectStudio(studio);
 	}
 	stage.setStageVisibility('studioSettings', true);
 };
@@ -1017,6 +1027,12 @@ onBeforeUnmount(() => {
 
 .dashboard-sidebar-header.is-clickable {
 	cursor: pointer;
+	border-radius: var(--normal-radius);
+	transition: background-color var(--motion-duration-fast) ease;
+}
+
+.dashboard-sidebar-header.is-clickable:hover {
+	background-color: var(--surface-2-5);
 }
 
 .dashboard-header-main {

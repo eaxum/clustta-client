@@ -1570,7 +1570,12 @@
     "star": "?? ??",
     "unstar": "?? ??",
     "watch": "주시",
-    "unwatch": "주시 해제"
+    "unwatch": "주시 해제",
+    "pinProjects": "프로젝트 고정",
+    "unpinProjects": "프로젝트 고정 해제",
+    "archiveProjects": "프로젝트 보관",
+    "unarchiveProjects": "프로젝트 보관 해제",
+    "removeProjects": "프로젝트 제거"
   },
   "panes": {
     "expandConsole": "콘솔 확장",
@@ -1934,7 +1939,8 @@
     "profileLinkCopiedMessage": "프로필 링크가 클립보드에 복사됨",
     "noTemplates": "이 프로젝트에 에셋 템플릿이 없습니다",
     "manageTemplates": "템플릿 관리",
-    "addTemplates": "템플릿 추가"
+    "addTemplates": "템플릿 추가",
+    "projectsSelected": "{count}개 프로젝트 선택됨"
   },
   "checkpointGroups": {
     "today": "오늘",
@@ -2595,7 +2601,11 @@
       "acceptInviteTitle": "스튜디오 초대 수락",
       "inviteTokenPlaceholder": "초대 링크 또는 코드 붙여넣기",
       "loadInviteButton": "초대로 계속하기",
-      "inviteAccountCreated": "{url}에서 초대가 수락되었습니다. 이제 로그인할 수 있습니다."
+      "inviteAccountCreated": "{url}에서 초대가 수락되었습니다. 이제 로그인할 수 있습니다.",
+      "loadingPlans": "요금제 불러오는 중...",
+      "selectPlan": "요금제 선택",
+      "monthly": "월간",
+      "yearlySave": "연간 (24% 할인)"
     },
     "login": {
       "title": "Clustta 로그인",
@@ -2641,7 +2651,8 @@
       "signUpToStudio": "이 스튜디오에 가입",
       "forgotStudioPassword": "비밀번호를 잊으셨나요?",
       "haveStudioInvite": "초대 링크 또는 코드가 있나요?",
-      "localLoginDisabled": "이 스튜디오에서는 로컬 비밀번호 로그인이 비활성화되어 있습니다. 대신 SSO로 로그인하세요."
+      "localLoginDisabled": "이 스튜디오에서는 로컬 비밀번호 로그인이 비활성화되어 있습니다. 대신 SSO로 로그인하세요.",
+      "initAfterSignInFailed": "로그인 후 초기화에 실패했습니다. 다시 시도해 주세요."
     },
     "signUp": {
       "title": "Clustta 가입",
@@ -2680,7 +2691,8 @@
       "checkEmailForCode": "이메일에서 인증 코드를 확인해 주세요.",
       "registrationFailed": "가입 실패",
       "registrationFailedDefault": "가입에 실패했습니다",
-      "signUpToStudio": "Sign up to a studio server"
+      "signUpToStudio": "Sign up to a studio server",
+      "studioIntentHint": "먼저 Clustta 계정을 만든 다음 스튜디오를 설정하세요."
     },
     "resetPassword": {
       "title": "비밀번호 재설정",
@@ -2917,7 +2929,8 @@
     "truncated": "검색 조건을 좁혀 추가 결과를 확인하세요.",
     "project": "프로젝트",
     "asset": "에셋",
-    "collection": "컬렉션"
+    "collection": "컬렉션",
+    "placeholderInStudio": "{studio}에서 검색"
   },
   "dashboardWidgets": {
     "chooseWidget": "대시보드 위젯 선택",

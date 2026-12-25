@@ -5,7 +5,7 @@
       centered, 'button-active': isActive, 'is-inactive': isInactive, 'is-disabled': isDead, 'plain-background' : plainBackground, 'use-alert': useAlert, 'use-danger': useDanger, 'use-go': useGo,
     'force-light': forceIconColor === 'light', 'force-dark': forceIconColor === 'dark', 'has-custom-icon': (emoji || customIconUrl) && iconAfter, 'has-shortcut': shortcut, 'is-mini': isMini,
     'inline-confirm': confirming,
-  }" class="action-button" ref="buttonRef" role="button" :tabindex="isDead ? -1 : 0"
+  }" class="action-button" ref="buttonRef" role="button" :tabindex="(isDead || isInactive) ? -1 : 0"
     :aria-label="ariaLabel || label" :aria-disabled="isDead || isInactive">
     <Teleport to="#app">
       <div v-if="showIndicator && buttonPosition" class="filter-button-indicator" :style="indicatorStyle"></div>
