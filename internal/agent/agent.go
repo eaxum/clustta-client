@@ -42,6 +42,37 @@ var llmHTTPClient = &http.Client{
 	},
 }
 
+// TokenUsage tracks accumulated LLM token counts for a single agent turn.
+type TokenUsage struct {
+	InputTokens      int `json:"input_tokens"`
+	CachedTokens     int `json:"cached_tokens,omitempty"`
+	CacheWriteTokens int `json:"cache_write_tokens,omitempty"`
+	OutputTokens     int `json:"output_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+	Calls            int `json:"calls"`
+}
+
+func (u *TokenUsage) add(other TokenUsage) {
+	u.InputTokens += other.InputTokens
+	u.CachedTokens += other.CachedTokens
+	u.CacheWriteTokens += other.CacheWriteTokens
+	u.OutputTokens += other.OutputTokens
+	u.TotalTokens += other.TotalTokens
+	if other.Calls > 0 {
+		u.Calls += other.Calls
+	} else if other.InputTokens > 0 || other.OutputTokens > 0 || other.TotalTokens > 0 {
+		u.Calls++
+	}
+}
+
+func (u TokenUsage) nonZero() *TokenUsage {
+	if u.Calls == 0 && u.TotalTokens == 0 {
+		return nil
+	}
+	copyUsage := u
+	return &copyUsage
+}
+
 // Message represents a chat message in the conversation.
 type Message struct {
 	Role           string      `json:"role"`
@@ -49,6 +80,7 @@ type Message struct {
 	DisplayContent string      `json:"display_content,omitempty"`
 	ToolCallID     string      `json:"tool_call_id,omitempty"`
 	ToolCalls      []ToolCall  `json:"tool_calls,omitempty"`
+	Usage          *TokenUsage `json:"usage,omitempty"`
 }
 
 // ToolCall represents a tool invocation requested by the LLM.
@@ -110,20 +142,24 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 	tools := buildOpenAITools()
 
 	var executedTools []string
+	var turnUsage TokenUsage
 	mutated := false
 
 	for range maxIterations {
 		if err := ctx.Err(); err != nil {
-			return finalizeCancelled(messages, executedTools, emit), mutated, ErrCancelled
+			return finalizeCancelled(messages, executedTools, turnUsage.nonZero(), emit), mutated, ErrCancelled
 		}
 		emit("agent-status", "Thinking...")
 
 		response, err := callLLM(ctx, apiKey, provider, model, messages, tools)
 		if err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return finalizeCancelled(messages, executedTools, emit), mutated, ErrCancelled
+				return finalizeCancelled(messages, executedTools, turnUsage.nonZero(), emit), mutated, ErrCancelled
 			}
 			return stripSystemMessages(messages), mutated, err
+		}
+		if response.TokenUsage != nil {
+			turnUsage.add(*response.TokenUsage)
 		}
 
 		choice := response.Choices[0]
@@ -137,7 +173,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 
 			for _, tc := range choice.Message.ToolCalls {
 				if err := ctx.Err(); err != nil {
-					return finalizeCancelled(messages, executedTools, emit), mutated, ErrCancelled
+					return finalizeCancelled(messages, executedTools, turnUsage.nonZero(), emit), mutated, ErrCancelled
 				}
 				emit("agent-tool-start", map[string]string{
 					"tool": tc.Function.Name,
@@ -188,7 +224,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 					}
 					approved := requestApproval(ctx, tc.ID, tc.Function.Name, RiskDestructive, args, preview)
 					if err := ctx.Err(); err != nil {
-						return finalizeCancelled(messages, executedTools, emit), mutated, ErrCancelled
+						return finalizeCancelled(messages, executedTools, turnUsage.nonZero(), emit), mutated, ErrCancelled
 					}
 					if !approved {
 						denied := ToolResult{Success: false, Error: "User denied this action."}
@@ -280,7 +316,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 
 				messages = append(messages, Message{
 					Role:       "tool",
-					Content:    SerializeToolResult(result),
+					Content:    SerializeToolResultForLLM(tc.Function.Name, result),
 					ToolCallID: tc.ID,
 				})
 			}
@@ -289,13 +325,17 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 
 		if choice.Message.Content != nil {
 			content := fmt.Sprintf("%v", choice.Message.Content)
-			messages = append(messages, Message{Role: "assistant", Content: content})
+			messages = append(messages, Message{Role: "assistant", Content: content, Usage: turnUsage.nonZero()})
 			emit("agent-response", content)
+		} else if usage := turnUsage.nonZero(); usage != nil {
+			messages = append(messages, Message{Role: "assistant", Content: "", Usage: usage})
 		}
 		return stripSystemMessages(messages), mutated, nil
 	}
 
-	emit("agent-response", "I reached the maximum number of steps. Here's what I accomplished so far. You may need to continue with additional requests.")
+	limitMsg := "I reached the maximum number of steps. Here's what I accomplished so far. You may need to continue with additional requests."
+	messages = append(messages, Message{Role: "assistant", Content: limitMsg, Usage: turnUsage.nonZero()})
+	emit("agent-response", limitMsg)
 	return stripSystemMessages(messages), mutated, nil
 }
 
@@ -312,7 +352,7 @@ func stripSystemMessages(messages []Message) []Message {
 
 // finalizeCancelled appends a synthetic assistant message summarizing the cancelled run
 // and emits agent-response so the frontend renders the summary in the chat.
-func finalizeCancelled(messages []Message, executedTools []string, emit EventEmitter) []Message {
+func finalizeCancelled(messages []Message, executedTools []string, usage *TokenUsage, emit EventEmitter) []Message {
 	var summary string
 	if len(executedTools) == 0 {
 		summary = "Cancelled. No tool calls had run yet."
@@ -335,7 +375,7 @@ func finalizeCancelled(messages []Message, executedTools []string, emit EventEmi
 		}
 		summary = fmt.Sprintf("Cancelled. %d tool call(s) had already been applied: %s.", len(executedTools), strings.Join(parts, ", "))
 	}
-	messages = append(messages, Message{Role: "assistant", Content: summary})
+	messages = append(messages, Message{Role: "assistant", Content: summary, Usage: usage})
 	emit("agent-response", summary)
 	return stripSystemMessages(messages)
 }
@@ -429,7 +469,8 @@ func buildSystemPrompt(projectContext string) string {
 - For batch_move, omit destination_match and use target_collection_id or target_path when every source has one destination. Use destination_match.strategy="same_name_sibling" when every source should move into its eponymous sibling collection. Use one move_mappings array for explicit per-source destinations.
 - For "move every Blender task here recursively into its eponymous sibling collection", copy context.here_scope, set recursive=true, filter target assets with extension=".blend" and is_resource=false, then use same_name_sibling destination matching.
 - For batch_add_dependency and batch_remove_dependency, target_scope contains the assets receiving or losing dependencies and dependency_scope contains the assets or collections being linked. Without pairing, target_scope must resolve exactly one asset.
-- Use pairing.strategy="all_to_each" when every dependency_scope item should be linked to every target_scope asset. Use pairing.strategy="same_name_sibling" when each target should use its same-name sibling collection; dependency_scope may be omitted for this strategy.
+- Use pairing.strategy="all_to_each" when every dependency_scope item should be linked to every target_scope asset. Use pairing.strategy="same_name_sibling" when each target should use its same-name sibling collection; dependency_scope may be omitted for this strategy. Use pairing.strategy="same_parent" when each target_scope asset should depend on matching dependency_scope items inside the same parent collection (for example, linking anim and fx assets to the lighting asset in each shot folder in one call without querying IDs).
+- To look up a collection or asset by name when its ID is not in Context JSON, call query_entities with source="project".
 - For "every Blender task here recursively", copy context.here_scope, set recursive=true, target assets with extension=".blend" and is_resource=false, then use same_name_sibling pairing.
 - For dependency prompts such as "make all assets here dependencies of Zeus", use context.here_scope for dependency_scope, use Zeus as target_scope, omit pairing, and let the command exclude Zeus from its own dependencies.
 - Agent-created dependencies always use the project's "linked" dependency type. Do not call list_dependency_types before batch_add_dependency and never choose blocking, working, waiting, or another dependency type.
@@ -456,7 +497,7 @@ func buildSystemPrompt(projectContext string) string {
   - [[asset:<id>|Name]]
 - When the user asks for Blender-internal operations, use the scoped dcc_run_python command.
 - Blender Python best practices: when creating a Blender collection, always link it to the scene with bpy.context.scene.collection.children.link(). When creating objects, always link them to a collection. Data blocks not linked to the scene are invisible in the Outliner.
-- Before any mutating operation (create, delete, rename, assign, etc.), FIRST call get_my_permissions to check the user's role. If the user lacks the required permission, tell them immediately â€” do not attempt the action.
+- The current user's role and permissions are provided in Current Project Context. Do not call get_my_permissions before mutating operations unless permissions are missing from context or the user explicitly asks to inspect them.
 - Use search_assets (with no filters) to list all assets directly. Do not assume assets must be inside collections â€” assets can exist at root level. search_assets returns paginated results (default 50). Use offset to page through large result sets.
 - For destructive operations (delete, remove user), warn the user and ask for confirmation first
 - For bulk operations, express the target through the command's structured scope and filters. Do not search, collect IDs, and loop.
@@ -532,8 +573,21 @@ type openAIToolFunction struct {
 }
 
 type openAIResponse struct {
-	Choices []openAIChoice `json:"choices"`
-	Error   *openAIError   `json:"error,omitempty"`
+	Choices    []openAIChoice `json:"choices"`
+	Usage      *openAIUsage   `json:"usage,omitempty"`
+	Error      *openAIError   `json:"error,omitempty"`
+	TokenUsage *TokenUsage    `json:"-"`
+}
+
+type openAIUsage struct {
+	PromptTokens        int                        `json:"prompt_tokens"`
+	CompletionTokens    int                        `json:"completion_tokens"`
+	TotalTokens         int                        `json:"total_tokens"`
+	PromptTokensDetails *openAIPromptTokensDetails `json:"prompt_tokens_details,omitempty"`
+}
+
+type openAIPromptTokensDetails struct {
+	CachedTokens int `json:"cached_tokens"`
 }
 
 type openAIChoice struct {
@@ -749,8 +803,32 @@ func callOpenAICompat(ctx context.Context, apiKey, endpoint, model string, messa
 	if len(result.Choices) == 0 {
 		return openAIResponse{}, fmt.Errorf("LLM returned no choices")
 	}
+	if result.Usage != nil {
+		result.TokenUsage = tokenUsageFromOpenAI(result.Usage)
+	}
 
 	return result, nil
+}
+
+func tokenUsageFromOpenAI(usage *openAIUsage) *TokenUsage {
+	if usage == nil {
+		return nil
+	}
+	total := usage.TotalTokens
+	if total == 0 {
+		total = usage.PromptTokens + usage.CompletionTokens
+	}
+	cached := 0
+	if usage.PromptTokensDetails != nil {
+		cached = usage.PromptTokensDetails.CachedTokens
+	}
+	return &TokenUsage{
+		InputTokens:  usage.PromptTokens,
+		CachedTokens: cached,
+		OutputTokens: usage.CompletionTokens,
+		TotalTokens:  total,
+		Calls:        1,
+	}
 }
 
 func buildOpenAIRequest(model string, messages []Message, tools []openAITool) openAIRequest {
@@ -758,6 +836,7 @@ func buildOpenAIRequest(model string, messages []Message, tools []openAITool) op
 	copy(providerMessages, messages)
 	for index := range providerMessages {
 		providerMessages[index].DisplayContent = ""
+		providerMessages[index].Usage = nil
 	}
 
 	return openAIRequest{
@@ -949,7 +1028,15 @@ type anthropicTool struct {
 type anthropicResponse struct {
 	Content    []anthropicContent `json:"content"`
 	StopReason string             `json:"stop_reason"`
+	Usage      *anthropicUsage    `json:"usage,omitempty"`
 	Error      *anthropicError    `json:"error,omitempty"`
+}
+
+type anthropicUsage struct {
+	InputTokens              int `json:"input_tokens"`
+	OutputTokens             int `json:"output_tokens"`
+	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
+	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
 }
 
 type anthropicError struct {
@@ -984,6 +1071,19 @@ func convertAnthropicResponse(resp anthropicResponse) openAIResponse {
 		content = nil
 	}
 
+	var tokenUsage *TokenUsage
+	if resp.Usage != nil {
+		input := resp.Usage.InputTokens + resp.Usage.CacheReadInputTokens + resp.Usage.CacheCreationInputTokens
+		tokenUsage = &TokenUsage{
+			InputTokens:      input,
+			CachedTokens:     resp.Usage.CacheReadInputTokens,
+			CacheWriteTokens: resp.Usage.CacheCreationInputTokens,
+			OutputTokens:     resp.Usage.OutputTokens,
+			TotalTokens:      input + resp.Usage.OutputTokens,
+			Calls:            1,
+		}
+	}
+
 	return openAIResponse{
 		Choices: []openAIChoice{{
 			Message: openAIMessage{
@@ -992,6 +1092,7 @@ func convertAnthropicResponse(resp anthropicResponse) openAIResponse {
 				ToolCalls: toolCalls,
 			},
 		}},
+		TokenUsage: tokenUsage,
 	}
 }
 

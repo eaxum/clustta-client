@@ -1741,7 +1741,19 @@
     "stopAgent": "停止",
     "projectUpdatedByAgent": "项目已由智能体更新",
     "agentModel": "智能体模型",
-    "resolution": "分辨率"
+    "resolution": "分辨率",
+    "tokenUsageIn": "输入 {count}",
+    "tokenUsageOut": "输出 {count}",
+    "tokenUsageCached": "缓存 {count}",
+    "tokenUsageWrite": "写入 {count}",
+    "tokenUsageCallSingular": "1 次调用",
+    "tokenUsageCallPlural": "{count} 次调用",
+    "tokenUsageTooltipInput": "输入：{count}",
+    "tokenUsageTooltipCached": "缓存命中：{count}",
+    "tokenUsageTooltipCacheWrite": "缓存写入：{count}",
+    "tokenUsageTooltipOutput": "输出：{count}",
+    "tokenUsageTooltipTotal": "总计：{count}",
+    "tokenUsageTooltipCalls": "调用次数：{count}"
   },
   "blocks": {
     "dragIntoOtherApp": "拖入其他应用程序",

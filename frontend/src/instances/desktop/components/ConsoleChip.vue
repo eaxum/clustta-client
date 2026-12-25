@@ -7,7 +7,7 @@
 
       <img v-else-if="useRawIcon" class="console-chip-icon no-filter" :src="iconSrc">
 
-      <img v-else class="console-chip-icon" :src="iconSrc">
+      <img v-else class="console-chip-icon small-icons" :src="iconSrc">
     </span>
 
     <span class="console-chip-label">{{ displayLabel }}</span>
@@ -65,7 +65,10 @@ const iconSrc = computed(() => {
   if (props.type === 'asset' || props.type === 'untracked_asset') {
     return resolvedAssetIcon.value || iconStore.getAppIcon('file');
   }
-  if (props.type === 'collection') return iconStore.getAppIcon('folder');
+  if (props.type === 'collection') {
+    const collectionIcon = resolved.value?.collection_type_icon || resolved.value?.metadata?.collection_type_icon;
+    return iconStore.getAppIcon(collectionIcon && collectionIcon !== 'generic' ? collectionIcon : 'folder');
+  }
   if (props.type === 'untracked_collection') return iconStore.getAppIcon('folder');
   return iconStore.getAppIcon('person');
 });
@@ -212,6 +215,7 @@ onMounted(() => {
 .console-chip-icon {
   width: 16px;
   height: 16px;
+  padding: 0;
   object-fit: contain;
   display: block;
 }

@@ -8,6 +8,9 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as agent$0 from "../internal/agent/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as models$0 from "../internal/repository/models/models.js";
 
 /**
@@ -752,6 +755,13 @@ export class ChatUIMessage {
              */
             this["turnIndex"] = 0;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {agent$0.TokenUsage | null | undefined}
+             */
+            this["usage"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -762,7 +772,11 @@ export class ChatUIMessage {
      * @returns {ChatUIMessage}
      */
     static createFrom($$source = {}) {
+        const $$createField5_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("usage" in $$parsedSource) {
+            $$parsedSource["usage"] = $$createField5_0($$parsedSource["usage"]);
+        }
         return new ChatUIMessage(/** @type {Partial<ChatUIMessage>} */($$parsedSource));
     }
 }
@@ -944,7 +958,7 @@ export class CodeCheckpointDocument {
      * @returns {CodeCheckpointDocument}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType5;
+        const $$createField5_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("classification" in $$parsedSource) {
             $$parsedSource["classification"] = $$createField5_0($$parsedSource["classification"]);
@@ -1102,7 +1116,7 @@ export class CodeFileDocument {
      * @returns {CodeFileDocument}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType5;
+        const $$createField4_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("classification" in $$parsedSource) {
             $$parsedSource["classification"] = $$createField4_0($$parsedSource["classification"]);
@@ -1239,8 +1253,8 @@ export class CodeFileType {
      * @returns {CodeFileType}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType6;
-        const $$createField3_0 = $$createType6;
+        const $$createField2_0 = $$createType8;
+        const $$createField3_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("extensions" in $$parsedSource) {
             $$parsedSource["extensions"] = $$createField2_0($$parsedSource["extensions"]);
@@ -1390,13 +1404,13 @@ export class CollectionChildrenState {
      * @returns {CollectionChildrenState}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
-        const $$createField1_0 = $$createType7;
-        const $$createField2_0 = $$createType7;
-        const $$createField3_0 = $$createType7;
-        const $$createField4_0 = $$createType7;
-        const $$createField5_0 = $$createType8;
-        const $$createField6_0 = $$createType9;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType9;
+        const $$createField2_0 = $$createType9;
+        const $$createField3_0 = $$createType9;
+        const $$createField4_0 = $$createType9;
+        const $$createField5_0 = $$createType10;
+        const $$createField6_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("modified_assets" in $$parsedSource) {
             $$parsedSource["modified_assets"] = $$createField0_0($$parsedSource["modified_assets"]);
@@ -1467,10 +1481,10 @@ export class CollectionItems {
      * @returns {CollectionItems}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
-        const $$createField1_0 = $$createType10;
-        const $$createField2_0 = $$createType8;
-        const $$createField3_0 = $$createType9;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType12;
+        const $$createField2_0 = $$createType10;
+        const $$createField3_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("assets" in $$parsedSource) {
             $$parsedSource["assets"] = $$createField0_0($$parsedSource["assets"]);
@@ -1784,7 +1798,7 @@ export class DashboardContributions {
      * @returns {DashboardContributions}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType12;
+        const $$createField4_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("days" in $$parsedSource) {
             $$parsedSource["days"] = $$createField4_0($$parsedSource["days"]);
@@ -1893,7 +1907,7 @@ export class DashboardNotificationsResponse {
      * @returns {DashboardNotificationsResponse}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType14;
+        const $$createField0_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -2191,7 +2205,7 @@ export class DragOutRequest {
      * @returns {DragOutRequest}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType6;
+        const $$createField2_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("asset_ids" in $$parsedSource) {
             $$parsedSource["asset_ids"] = $$createField2_0($$parsedSource["asset_ids"]);
@@ -2324,10 +2338,10 @@ export class EntitlementBundle {
      * @returns {EntitlementBundle}
      */
     static createFrom($$source = {}) {
-        const $$createField11_0 = $$createType15;
-        const $$createField12_0 = $$createType16;
-        const $$createField13_0 = $$createType6;
-        const $$createField14_0 = $$createType6;
+        const $$createField11_0 = $$createType17;
+        const $$createField12_0 = $$createType18;
+        const $$createField13_0 = $$createType8;
+        const $$createField14_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("limits" in $$parsedSource) {
             $$parsedSource["limits"] = $$createField11_0($$parsedSource["limits"]);
@@ -2535,8 +2549,8 @@ export class ExportPreview {
      * @returns {ExportPreview}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType18;
-        const $$createField1_0 = $$createType20;
+        const $$createField0_0 = $$createType20;
+        const $$createField1_0 = $$createType22;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("columns" in $$parsedSource) {
             $$parsedSource["columns"] = $$createField0_0($$parsedSource["columns"]);
@@ -2599,8 +2613,8 @@ export class ExportRequest {
      * @returns {ExportRequest}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType6;
-        const $$createField2_0 = $$createType6;
+        const $$createField0_0 = $$createType8;
+        const $$createField2_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("asset_ids" in $$parsedSource) {
             $$parsedSource["asset_ids"] = $$createField0_0($$parsedSource["asset_ids"]);
@@ -2677,7 +2691,7 @@ export class FetchResult {
      * @returns {FetchResult}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType6;
+        const $$createField0_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("restored_asset_ids" in $$parsedSource) {
             $$parsedSource["restored_asset_ids"] = $$createField0_0($$parsedSource["restored_asset_ids"]);
@@ -2842,8 +2856,8 @@ export class ImportItems {
      * @returns {ImportItems}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
-        const $$createField1_0 = $$createType10;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("assets" in $$parsedSource) {
             $$parsedSource["assets"] = $$createField0_0($$parsedSource["assets"]);
@@ -2885,8 +2899,8 @@ export class ItemsForCheckpoint {
      * @returns {ItemsForCheckpoint}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
-        const $$createField1_0 = $$createType8;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("modified_assets" in $$parsedSource) {
             $$parsedSource["modified_assets"] = $$createField0_0($$parsedSource["modified_assets"]);
@@ -2921,7 +2935,7 @@ export class ItemsForUpdate {
      * @returns {ItemsForUpdate}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
+        const $$createField0_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("outdated_assets" in $$parsedSource) {
             $$parsedSource["outdated_assets"] = $$createField0_0($$parsedSource["outdated_assets"]);
@@ -3218,9 +3232,9 @@ export class Plan {
      * @returns {Plan}
      */
     static createFrom($$source = {}) {
-        const $$createField13_0 = $$createType22;
-        const $$createField14_0 = $$createType24;
-        const $$createField17_0 = $$createType6;
+        const $$createField13_0 = $$createType24;
+        const $$createField14_0 = $$createType26;
+        const $$createField17_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("prices" in $$parsedSource) {
             $$parsedSource["prices"] = $$createField13_0($$parsedSource["prices"]);
@@ -3324,7 +3338,7 @@ export class PreLaunchTrustInfo {
      * @returns {PreLaunchTrustInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType6;
+        const $$createField4_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("scripts" in $$parsedSource) {
             $$parsedSource["scripts"] = $$createField4_0($$parsedSource["scripts"]);
@@ -3552,7 +3566,7 @@ export class PurgeRecursiveUntrackedItemsResult {
      * @returns {PurgeRecursiveUntrackedItemsResult}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType6;
+        const $$createField3_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("errors" in $$parsedSource) {
             $$parsedSource["errors"] = $$createField3_0($$parsedSource["errors"]);
@@ -4020,8 +4034,8 @@ export class UntrackedItems {
      * @returns {UntrackedItems}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType8;
-        const $$createField1_0 = $$createType9;
+        const $$createField0_0 = $$createType10;
+        const $$createField1_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("assets" in $$parsedSource) {
             $$parsedSource["assets"] = $$createField0_0($$parsedSource["assets"]);
@@ -4336,11 +4350,11 @@ export class UserProfile {
      * @returns {UserProfile}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType26;
-        const $$createField9_0 = $$createType26;
-        const $$createField25_0 = $$createType28;
-        const $$createField26_0 = $$createType30;
-        const $$createField27_0 = $$createType32;
+        const $$createField8_0 = $$createType28;
+        const $$createField9_0 = $$createType28;
+        const $$createField25_0 = $$createType30;
+        const $$createField26_0 = $$createType32;
+        const $$createField27_0 = $$createType34;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("country_id" in $$parsedSource) {
             $$parsedSource["country_id"] = $$createField8_0($$parsedSource["country_id"]);
@@ -4532,31 +4546,33 @@ const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = models$0.Checkpoint.createFrom;
 const $$createType3 = AssetStateItem.createFrom;
 const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = CodeFileClassification.createFrom;
-const $$createType6 = $Create.Array($Create.Any);
-const $$createType7 = $Create.Array($Create.Any);
+const $$createType5 = agent$0.TokenUsage.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);
+const $$createType7 = CodeFileClassification.createFrom;
 const $$createType8 = $Create.Array($Create.Any);
 const $$createType9 = $Create.Array($Create.Any);
 const $$createType10 = $Create.Array($Create.Any);
-const $$createType11 = DashboardContributionDay.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = DashboardNotificationItem.createFrom;
+const $$createType11 = $Create.Array($Create.Any);
+const $$createType12 = $Create.Array($Create.Any);
+const $$createType13 = DashboardContributionDay.createFrom;
 const $$createType14 = $Create.Array($$createType13);
-const $$createType15 = EntitlementLimits.createFrom;
-const $$createType16 = EntitlementUsage.createFrom;
-const $$createType17 = ExportColumn.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = $Create.Map($Create.Any, $Create.Any);
+const $$createType15 = DashboardNotificationItem.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = EntitlementLimits.createFrom;
+const $$createType18 = EntitlementUsage.createFrom;
+const $$createType19 = ExportColumn.createFrom;
 const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = PlanPriceSummary.createFrom;
+const $$createType21 = $Create.Map($Create.Any, $Create.Any);
 const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = StorageAddonPricing.createFrom;
-const $$createType24 = $Create.Nullable($$createType23);
-const $$createType25 = NullString.createFrom;
+const $$createType23 = PlanPriceSummary.createFrom;
+const $$createType24 = $Create.Array($$createType23);
+const $$createType25 = StorageAddonPricing.createFrom;
 const $$createType26 = $Create.Nullable($$createType25);
-const $$createType27 = UserTool.createFrom;
-const $$createType28 = $Create.Array($$createType27);
-const $$createType29 = UserSkill.createFrom;
+const $$createType27 = NullString.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = UserTool.createFrom;
 const $$createType30 = $Create.Array($$createType29);
-const $$createType31 = UserStudio.createFrom;
+const $$createType31 = UserSkill.createFrom;
 const $$createType32 = $Create.Array($$createType31);
+const $$createType33 = UserStudio.createFrom;
+const $$createType34 = $Create.Array($$createType33);

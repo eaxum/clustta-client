@@ -15,9 +15,10 @@ const (
 	dependencySourceScope       = "dependency_scope"
 	dependencyPairing           = "pairing"
 	dependencyPairs             = "dependency_pairs"
-	dependencyStrategyAllToEach = "all_to_each"
-	dependencyStrategySibling   = "same_name_sibling"
-	dependencyModePaired        = "paired"
+	dependencyStrategyAllToEach  = "all_to_each"
+	dependencyStrategySibling    = "same_name_sibling"
+	dependencyStrategySameParent = "same_parent"
+	dependencyModePaired         = "paired"
 )
 
 type dependencyPair struct {
@@ -44,10 +45,10 @@ func init() {
 
 func dependencyCommand(name string, adding bool) Definition {
 	action := "Add Dependency"
-	description := "Add linked asset or collection dependencies to one or more tracked target assets. Supports shared dependencies, all-to-each pairing, and same-name sibling collection pairing. Local-only; manual sync required."
+	description := "Add linked asset or collection dependencies to one or more tracked target assets. Supports shared dependencies, all-to-each, same-name sibling, and same-parent pairing. Local-only; manual sync required."
 	if !adding {
 		action = "Remove Dependency"
-		description = "Remove asset or collection dependencies from one or more tracked target assets. Supports shared dependencies, all-to-each pairing, and same-name sibling collection pairing. Local-only; manual sync required."
+		description = "Remove asset or collection dependencies from one or more tracked target assets. Supports shared dependencies, all-to-each, same-name sibling, and same-parent pairing. Local-only; manual sync required."
 	}
 	targetScopeSchema := ScopeSchema([]string{"asset"})
 	targetScopeSchema["description"] = "One target asset for shared dependency mode, or one or more target assets when pairing is provided."
@@ -60,7 +61,7 @@ func dependencyCommand(name string, adding bool) Definition {
 			"type": "object",
 			"properties": map[string]interface{}{
 				"strategy": map[string]interface{}{
-					"type": "string", "enum": []string{dependencyStrategyAllToEach, dependencyStrategySibling},
+					"type": "string", "enum": []string{dependencyStrategyAllToEach, dependencyStrategySibling, dependencyStrategySameParent},
 				},
 			},
 			"required": []string{"strategy"},
@@ -170,7 +171,7 @@ func planMatchedDependencies(projectPath, name, action string, adding bool, stra
 
 	var dependencies scope.Result
 	switch strategy {
-	case dependencyStrategyAllToEach:
+	case dependencyStrategyAllToEach, dependencyStrategySameParent:
 		dependencies, err = resolveDependencyScope(projectPath, args, dependencySourceScope, []scope.EntityType{scope.TypeAsset, scope.TypeCollection})
 	case dependencyStrategySibling:
 		dependencies, err = resolveSiblingCandidateScope(projectPath, args)
@@ -182,9 +183,12 @@ func planMatchedDependencies(projectPath, name, action string, adding bool, stra
 	}
 
 	var pairs []dependencyPair
-	if strategy == dependencyStrategyAllToEach {
+	switch strategy {
+	case dependencyStrategyAllToEach:
 		pairs = pairAllToEach(targets.Entities, dependencies.Entities)
-	} else {
+	case dependencyStrategySameParent:
+		pairs = pairSameParent(targets.Entities, dependencies.Entities)
+	default:
 		pairs = pairSameNameSiblings(targets.Entities, dependencies.Entities)
 	}
 	return planPairedDependencies(projectPath, name, action, adding, pairs)
@@ -299,8 +303,8 @@ func dependencyPairingStrategy(args map[string]interface{}) (string, error) {
 		return "", fmt.Errorf("pairing must be an object")
 	}
 	strategy := strings.TrimSpace(stringArg(values, "strategy"))
-	if strategy != dependencyStrategyAllToEach && strategy != dependencyStrategySibling {
-		return "", fmt.Errorf("pairing strategy must be %q or %q", dependencyStrategyAllToEach, dependencyStrategySibling)
+	if strategy != dependencyStrategyAllToEach && strategy != dependencyStrategySibling && strategy != dependencyStrategySameParent {
+		return "", fmt.Errorf("pairing strategy must be %q, %q, or %q", dependencyStrategyAllToEach, dependencyStrategySibling, dependencyStrategySameParent)
 	}
 	return strategy, nil
 }
@@ -354,6 +358,33 @@ func pairSameNameSiblings(targets, dependencies []scope.Entity) []dependencyPair
 			pairs = append(pairs, dependencyPair{Target: target, Dependency: matches[0]})
 		default:
 			pairs = append(pairs, dependencyPair{Target: target, Warning: "multiple same-name sibling collections found"})
+		}
+	}
+	return pairs
+}
+
+func pairSameParent(targets, dependencies []scope.Entity) []dependencyPair {
+	candidates := make(map[string][]scope.Entity)
+	for _, dependency := range dependencies {
+		parentKey := strings.TrimSpace(dependency.ParentID)
+		if parentKey == "" {
+			continue
+		}
+		candidates[parentKey] = append(candidates[parentKey], dependency)
+	}
+	pairs := make([]dependencyPair, 0, len(targets))
+	for _, target := range targets {
+		parentKey := strings.TrimSpace(target.ParentID)
+		matches := 0
+		for _, dependency := range candidates[parentKey] {
+			if dependency.Type == scope.TypeAsset && dependency.ID == target.ID {
+				continue
+			}
+			pairs = append(pairs, dependencyPair{Target: target, Dependency: dependency})
+			matches++
+		}
+		if matches == 0 {
+			pairs = append(pairs, dependencyPair{Target: target, Warning: "no matching dependency found in the same collection"})
 		}
 	}
 	return pairs

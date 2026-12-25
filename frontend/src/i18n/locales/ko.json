@@ -1741,7 +1741,19 @@
     "stopAgent": "중지",
     "projectUpdatedByAgent": "에이전트가 프로젝트를 업데이트했습니다",
     "agentModel": "에이전트 모델",
-    "resolution": "해상도"
+    "resolution": "해상도",
+    "tokenUsageIn": "입력 {count}",
+    "tokenUsageOut": "출력 {count}",
+    "tokenUsageCached": "캐시 {count}",
+    "tokenUsageWrite": "쓰기 {count}",
+    "tokenUsageCallSingular": "1회 호출",
+    "tokenUsageCallPlural": "{count}회 호출",
+    "tokenUsageTooltipInput": "입력: {count}",
+    "tokenUsageTooltipCached": "캐시됨: {count}",
+    "tokenUsageTooltipCacheWrite": "캐시 쓰기: {count}",
+    "tokenUsageTooltipOutput": "출력: {count}",
+    "tokenUsageTooltipTotal": "합계: {count}",
+    "tokenUsageTooltipCalls": "호출: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "다른 애플리케이션으로 드래그",

@@ -85,11 +85,12 @@ func (a *AgentService) ListEntityReferenceChildren(projectPath, parentID string)
 
 // ChatUIMessage represents a message in the format the frontend expects for rendering.
 type ChatUIMessage struct {
-	Type      string `json:"type"` // "user", "assistant", "tool-group"
-	Content   string `json:"content"`
-	ToolName  string `json:"toolName,omitempty"` // tool function name for tool-group
-	Count     int    `json:"count,omitempty"`    // number of calls for tool-group
-	TurnIndex int    `json:"turnIndex"`          // zero-based user turn index
+	Type      string            `json:"type"` // "user", "assistant", "tool-group"
+	Content   string            `json:"content"`
+	ToolName  string            `json:"toolName,omitempty"` // tool function name for tool-group
+	Count     int               `json:"count,omitempty"`    // number of calls for tool-group
+	TurnIndex int               `json:"turnIndex"`          // zero-based user turn index
+	Usage     *agent.TokenUsage `json:"usage,omitempty"`
 }
 
 // chatSessionFile holds persisted conversation history.
@@ -280,6 +281,12 @@ func (a *AgentService) SendMessage(projectPath, message, displayMessage, attachm
 		a.mu.Unlock()
 
 		payload := map[string]interface{}{"mutated": mutated}
+		for index := len(updatedHistory) - 1; index >= len(history); index-- {
+			if updatedHistory[index].Role == "assistant" && updatedHistory[index].Usage != nil {
+				payload["usage"] = updatedHistory[index].Usage
+				break
+			}
+		}
 		if errors.Is(err, agent.ErrCancelled) {
 			app.Event.Emit("agent-cancelled", payload)
 		}
@@ -702,7 +709,7 @@ func (a *AgentService) GetChatHistory(projectPath string) []ChatUIMessage {
 				}
 			} else {
 				content := fmt.Sprintf("%v", msg.Content)
-				result = append(result, ChatUIMessage{Type: "assistant", Content: content})
+				result = append(result, ChatUIMessage{Type: "assistant", Content: content, Usage: msg.Usage})
 			}
 		case "tool":
 			if content := scriptChangeHistory(msg.Content); content != "" {

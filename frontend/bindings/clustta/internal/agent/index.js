@@ -4,5 +4,6 @@
 
 export {
     EntityReference,
-    ScriptReference
+    ScriptReference,
+    TokenUsage
 } from "./models.js";

@@ -1741,7 +1741,19 @@
     "stopAgent": "रोकें",
     "projectUpdatedByAgent": "एजेंट द्वारा प्रोजेक्ट अपडेट किया गया",
     "agentModel": "एजेंट मॉडल",
-    "resolution": "रिज़ॉल्यूशन"
+    "resolution": "रिज़ॉल्यूशन",
+    "tokenUsageIn": "{count} इनपुट",
+    "tokenUsageOut": "{count} आउटपुट",
+    "tokenUsageCached": "{count} कैश",
+    "tokenUsageWrite": "{count} राइट",
+    "tokenUsageCallSingular": "1 कॉल",
+    "tokenUsageCallPlural": "{count} कॉल",
+    "tokenUsageTooltipInput": "इनपुट: {count}",
+    "tokenUsageTooltipCached": "कैश किया गया: {count}",
+    "tokenUsageTooltipCacheWrite": "कैश राइट: {count}",
+    "tokenUsageTooltipOutput": "आउटपुट: {count}",
+    "tokenUsageTooltipTotal": "कुल: {count}",
+    "tokenUsageTooltipCalls": "कॉल: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "दूसरे एप्लिकेशन में खींचें",

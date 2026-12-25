@@ -131,3 +131,69 @@ export class ScriptReference {
         return new ScriptReference(/** @type {Partial<ScriptReference>} */($$parsedSource));
     }
 }
+
+/**
+ * TokenUsage tracks accumulated LLM token counts for a single agent turn.
+ */
+export class TokenUsage {
+    /**
+     * Creates a new TokenUsage instance.
+     * @param {Partial<TokenUsage>} [$$source = {}] - The source object to create the TokenUsage.
+     */
+    constructor($$source = {}) {
+        if (!("input_tokens" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["input_tokens"] = 0;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["cached_tokens"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["cache_write_tokens"] = undefined;
+        }
+        if (!("output_tokens" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["output_tokens"] = 0;
+        }
+        if (!("total_tokens" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["total_tokens"] = 0;
+        }
+        if (!("calls" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["calls"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TokenUsage instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TokenUsage}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TokenUsage(/** @type {Partial<TokenUsage>} */($$parsedSource));
+    }
+}

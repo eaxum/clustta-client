@@ -1741,7 +1741,19 @@
     "stopAgent": "停止",
     "projectUpdatedByAgent": "エージェントによってプロジェクトが更新されました",
     "agentModel": "エージェントモデル",
-    "resolution": "解像度"
+    "resolution": "解像度",
+    "tokenUsageIn": "入力 {count}",
+    "tokenUsageOut": "出力 {count}",
+    "tokenUsageCached": "キャッシュ {count}",
+    "tokenUsageWrite": "書込 {count}",
+    "tokenUsageCallSingular": "1回呼出",
+    "tokenUsageCallPlural": "{count}回呼出",
+    "tokenUsageTooltipInput": "入力: {count}",
+    "tokenUsageTooltipCached": "キャッシュ: {count}",
+    "tokenUsageTooltipCacheWrite": "キャッシュ書込: {count}",
+    "tokenUsageTooltipOutput": "出力: {count}",
+    "tokenUsageTooltipTotal": "合計: {count}",
+    "tokenUsageTooltipCalls": "呼出回数: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "他のアプリケーションにドラッグ",

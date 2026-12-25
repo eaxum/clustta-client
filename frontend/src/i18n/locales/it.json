@@ -1741,7 +1741,19 @@
     "stopAgent": "Ferma",
     "projectUpdatedByAgent": "Progetto aggiornato dall'agente",
     "agentModel": "Modello agente",
-    "resolution": "Risoluzione"
+    "resolution": "Risoluzione",
+    "tokenUsageIn": "{count} in ingresso",
+    "tokenUsageOut": "{count} in uscita",
+    "tokenUsageCached": "{count} in cache",
+    "tokenUsageWrite": "{count} scrittura",
+    "tokenUsageCallSingular": "1 chiamata",
+    "tokenUsageCallPlural": "{count} chiamate",
+    "tokenUsageTooltipInput": "Ingresso: {count}",
+    "tokenUsageTooltipCached": "In cache: {count}",
+    "tokenUsageTooltipCacheWrite": "Scrittura cache: {count}",
+    "tokenUsageTooltipOutput": "Uscita: {count}",
+    "tokenUsageTooltipTotal": "Totale: {count}",
+    "tokenUsageTooltipCalls": "Chiamate: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "Trascina in un’altra applicazione",

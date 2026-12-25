@@ -2,6 +2,8 @@ package agent
 
 import (
 	agentcommands "clustta/internal/agent/commands"
+	"clustta/internal/agent/planning"
+	"clustta/internal/agent/scope"
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
 	"clustta/internal/repository"
@@ -12,6 +14,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/jmoiron/sqlx"
 )
 
 // ToolDefinition describes a tool the LLM can call.
@@ -1084,45 +1088,87 @@ func execGetMyPermissions(projectPath string) ToolResult {
 	}
 
 	return ToolResult{Success: true, Data: map[string]interface{}{
-		"user": user.Username,
-		"role": role.Name,
-		"permissions": map[string]bool{
-			"view_collection":         role.ViewCollection,
-			"create_collection":       role.CreateCollection,
-			"update_collection":       role.UpdateCollection,
-			"delete_collection":       role.DeleteCollection,
-			"view_asset":              role.ViewAsset,
-			"create_asset":            role.CreateAsset,
-			"update_asset":            role.UpdateAsset,
-			"delete_asset":            role.DeleteAsset,
-			"view_template":           role.ViewTemplate,
-			"create_template":         role.CreateTemplate,
-			"update_template":         role.UpdateTemplate,
-			"delete_template":         role.DeleteTemplate,
-			"view_checkpoint":         role.ViewCheckpoint,
-			"create_checkpoint":       role.CreateCheckpoint,
-			"delete_checkpoint":       role.DeleteCheckpoint,
-			"assign_asset":            role.AssignAsset,
-			"unassign_asset":          role.UnassignAsset,
-			"add_user":                role.AddUser,
-			"remove_user":             role.RemoveUser,
-			"change_role":             role.ChangeRole,
-			"change_status":           role.ChangeStatus,
-			"manage_dependencies":     role.ManageDependencies,
-			"manage_share_links":      role.ManageShareLinks,
-			"manage_collection_types": role.ManageCollectionTypes,
-			"manage_asset_types":      role.ManageAssetTypes,
-			"manage_dependency_types": role.ManageDependencyTypes,
-			"manage_statuses":         role.ManageStatuses,
-			"manage_tags":             role.ManageTags,
-			"manage_workflows":        role.ManageWorkflows,
-			"manage_integrations":     role.ManageIntegrations,
-			"manage_project_settings": role.ManageProjectSettings,
-			"manage_roles":            role.ManageRoles,
-			"project_wide_scope":      role.ProjectWideScope,
-			"purge_trash":             role.PurgeTrash,
-		},
+		"user":        user.Username,
+		"role":        role.Name,
+		"permissions": rolePermissionsMap(role),
 	}}
+}
+
+func rolePermissionsMap(role models.Role) map[string]bool {
+	return map[string]bool{
+		"view_collection":         role.ViewCollection,
+		"create_collection":       role.CreateCollection,
+		"update_collection":       role.UpdateCollection,
+		"delete_collection":       role.DeleteCollection,
+		"view_asset":              role.ViewAsset,
+		"create_asset":            role.CreateAsset,
+		"update_asset":            role.UpdateAsset,
+		"delete_asset":            role.DeleteAsset,
+		"view_template":           role.ViewTemplate,
+		"create_template":         role.CreateTemplate,
+		"update_template":         role.UpdateTemplate,
+		"delete_template":         role.DeleteTemplate,
+		"view_checkpoint":         role.ViewCheckpoint,
+		"create_checkpoint":       role.CreateCheckpoint,
+		"delete_checkpoint":       role.DeleteCheckpoint,
+		"assign_asset":            role.AssignAsset,
+		"unassign_asset":          role.UnassignAsset,
+		"add_user":                role.AddUser,
+		"remove_user":             role.RemoveUser,
+		"change_role":             role.ChangeRole,
+		"change_status":           role.ChangeStatus,
+		"manage_dependencies":     role.ManageDependencies,
+		"manage_share_links":      role.ManageShareLinks,
+		"manage_collection_types": role.ManageCollectionTypes,
+		"manage_asset_types":      role.ManageAssetTypes,
+		"manage_dependency_types": role.ManageDependencyTypes,
+		"manage_statuses":         role.ManageStatuses,
+		"manage_tags":             role.ManageTags,
+		"manage_workflows":        role.ManageWorkflows,
+		"manage_integrations":     role.ManageIntegrations,
+		"manage_project_settings": role.ManageProjectSettings,
+		"manage_roles":            role.ManageRoles,
+		"project_wide_scope":      role.ProjectWideScope,
+		"purge_trash":             role.PurgeTrash,
+	}
+}
+
+func formatPermissionsSummary(username, roleName string, perms map[string]bool) string {
+	allowed := make([]string, 0, len(perms))
+	denied := make([]string, 0)
+	for name, ok := range perms {
+		if ok {
+			allowed = append(allowed, name)
+		} else {
+			denied = append(denied, name)
+		}
+	}
+	sort.Strings(allowed)
+	sort.Strings(denied)
+
+	if len(denied) == 0 {
+		return fmt.Sprintf("Current user: %s (role: %s, permissions: all)\n\n", username, roleName)
+	}
+	if len(denied) <= len(allowed) {
+		return fmt.Sprintf("Current user: %s (role: %s, all permissions except: %s)\n\n", username, roleName, strings.Join(denied, ", "))
+	}
+	return fmt.Sprintf("Current user: %s (role: %s, allowed permissions: %s)\n\n", username, roleName, strings.Join(allowed, ", "))
+}
+
+func formatActiveUserPermissions(tx *sqlx.Tx) string {
+	user, err := auth_service.GetActiveUser()
+	if err != nil || user.Id == "" {
+		return ""
+	}
+	userData, err := repository.GetUser(tx, user.Id)
+	if err != nil {
+		return ""
+	}
+	role, err := repository.GetRole(tx, userData.RoleId)
+	if err != nil {
+		return ""
+	}
+	return formatPermissionsSummary(user.Username, role.Name, rolePermissionsMap(role))
 }
 
 func execGetUserActivity(projectPath string) ToolResult {
@@ -1969,7 +2015,7 @@ func execBatchCreateAssets(projectPath string, args map[string]interface{}) Tool
 	return ToolResult{Success: true, Data: map[string]interface{}{"created": len(created), "assets": created}}
 }
 
-// BuildProjectContext gathers project metadata for the LLM system prompt.
+// BuildProjectContext gathers compact, deterministic project metadata for the LLM system prompt.
 func BuildProjectContext(projectPath string) (string, error) {
 	dbConn, err := utils.OpenDb(projectPath)
 	if err != nil {
@@ -1983,53 +2029,16 @@ func BuildProjectContext(projectPath string) (string, error) {
 	defer tx.Rollback()
 
 	var context strings.Builder
-
-	collections, err := repository.GetCollections(tx, false)
-	if err == nil && len(collections) > 0 {
-		context.WriteString(fmt.Sprintf("Collections (%d):\n", len(collections)))
-		for _, c := range collections {
-			context.WriteString(fmt.Sprintf("- %s (ID: %s, type: %s", c.Name, c.Id, c.CollectionTypeName))
-			if c.ParentId != "" {
-				context.WriteString(fmt.Sprintf(", parent: %s", c.ParentId))
-			}
-			context.WriteString(")\n")
-		}
-		context.WriteString("\n")
-	} else {
-		context.WriteString("Collections: None yet\n\n")
-	}
-
-	for _, c := range collections {
-		assets, err := repository.GetCollectionAssets(tx, c.Id)
-		if err == nil && len(assets) > 0 {
-			statusBreakdown := map[string]int{}
-			for _, a := range assets {
-				statusBreakdown[a.StatusShortName]++
-			}
-			parts := []string{}
-			for status, count := range statusBreakdown {
-				parts = append(parts, fmt.Sprintf("%s: %d", status, count))
-			}
-			context.WriteString(fmt.Sprintf("Assets in '%s': %d total (%s)\n", c.Name, len(assets), strings.Join(parts, ", ")))
-		}
-	}
-	context.WriteString("\n")
-
-	allAssets, err := repository.GetAssets(tx, false)
-	if err == nil {
-		rootCount := 0
-		for _, a := range allAssets {
-			if a.CollectionId == "" {
-				rootCount++
-			}
-		}
-		if rootCount > 0 {
-			context.WriteString(fmt.Sprintf("Root-level assets (no collection): %d\n\n", rootCount))
-		}
-	}
+	context.WriteString(formatActiveUserPermissions(tx))
 
 	statuses, err := repository.GetStatuses(tx)
 	if err == nil && len(statuses) > 0 {
+		sort.Slice(statuses, func(i, j int) bool {
+			if statuses[i].Name != statuses[j].Name {
+				return statuses[i].Name < statuses[j].Name
+			}
+			return statuses[i].Id < statuses[j].Id
+		})
 		context.WriteString("Available statuses:\n")
 		for _, s := range statuses {
 			context.WriteString(fmt.Sprintf("- %s (ID: %s, short: %s)\n", s.Name, s.Id, s.ShortName))
@@ -2039,6 +2048,12 @@ func BuildProjectContext(projectPath string) (string, error) {
 
 	assetTypes, err := repository.GetAssetTypes(tx)
 	if err == nil && len(assetTypes) > 0 {
+		sort.Slice(assetTypes, func(i, j int) bool {
+			if assetTypes[i].Name != assetTypes[j].Name {
+				return assetTypes[i].Name < assetTypes[j].Name
+			}
+			return assetTypes[i].Id < assetTypes[j].Id
+		})
 		context.WriteString("Available asset types:\n")
 		for _, at := range assetTypes {
 			context.WriteString(fmt.Sprintf("- %s (ID: %s)\n", at.Name, at.Id))
@@ -2046,8 +2061,29 @@ func BuildProjectContext(projectPath string) (string, error) {
 		context.WriteString("\n")
 	}
 
+	collectionTypes, err := repository.GetCollectionTypes(tx)
+	if err == nil && len(collectionTypes) > 0 {
+		sort.Slice(collectionTypes, func(i, j int) bool {
+			if collectionTypes[i].Name != collectionTypes[j].Name {
+				return collectionTypes[i].Name < collectionTypes[j].Name
+			}
+			return collectionTypes[i].Id < collectionTypes[j].Id
+		})
+		context.WriteString("Available collection types:\n")
+		for _, ct := range collectionTypes {
+			context.WriteString(fmt.Sprintf("- %s (ID: %s)\n", ct.Name, ct.Id))
+		}
+		context.WriteString("\n")
+	}
+
 	users, err := repository.GetUsers(tx)
 	if err == nil && len(users) > 0 {
+		sort.Slice(users, func(i, j int) bool {
+			if users[i].Username != users[j].Username {
+				return users[i].Username < users[j].Username
+			}
+			return users[i].Id < users[j].Id
+		})
 		context.WriteString("Users:\n")
 		for _, u := range users {
 			name := strings.TrimSpace(u.FirstName + " " + u.LastName)
@@ -2058,6 +2094,12 @@ func BuildProjectContext(projectPath string) (string, error) {
 
 	tags, err := repository.GetTags(tx)
 	if err == nil && len(tags) > 0 {
+		sort.Slice(tags, func(i, j int) bool {
+			if tags[i].Name != tags[j].Name {
+				return tags[i].Name < tags[j].Name
+			}
+			return tags[i].Id < tags[j].Id
+		})
 		context.WriteString("Tags:\n")
 		for _, t := range tags {
 			context.WriteString(fmt.Sprintf("- %s (ID: %s)\n", t.Name, t.Id))
@@ -2067,6 +2109,12 @@ func BuildProjectContext(projectPath string) (string, error) {
 
 	templates, err := repository.GetTemplates(tx, true)
 	if err == nil && len(templates) > 0 {
+		sort.Slice(templates, func(i, j int) bool {
+			if templates[i].Name != templates[j].Name {
+				return templates[i].Name < templates[j].Name
+			}
+			return templates[i].Id < templates[j].Id
+		})
 		context.WriteString("Templates:\n")
 		for _, t := range templates {
 			context.WriteString(fmt.Sprintf("- %s (ID: %s)\n", t.Name, t.Id))
@@ -2076,16 +2124,166 @@ func BuildProjectContext(projectPath string) (string, error) {
 	return context.String(), nil
 }
 
-// serializeToolResult converts a ToolResult to a JSON string for the LLM.
+const (
+	maxLLMToolResultChars = 12000
+	maxLLMSampleItems     = 3
+	maxLLMProblemItems    = 20
+)
+
+// SerializeToolResultForLLM converts a ToolResult to compact JSON for LLM history
+// without mutating result.Data or stripping script-edit change payloads.
+func SerializeToolResultForLLM(toolName string, result ToolResult) string {
+	if result.Success && !isScriptEditTool(toolName) {
+		switch data := result.Data.(type) {
+		case planning.Result:
+			result = ToolResult{Success: true, Data: compactPlanningResult(data)}
+		case *planning.Result:
+			if data != nil {
+				result = ToolResult{Success: true, Data: compactPlanningResult(*data)}
+			}
+		case scope.Result:
+			result = ToolResult{Success: true, Data: compactScopeResult(data)}
+		case *scope.Result:
+			if data != nil {
+				result = ToolResult{Success: true, Data: compactScopeResult(*data)}
+			}
+		}
+	}
+	return serializeToolResultWithLimit(result, maxLLMToolResultChars)
+}
+
+func isScriptEditTool(toolName string) bool {
+	return toolName == "apply_active_script_edit" || toolName == "update_project_script" || toolName == "create_project_script"
+}
+
+func compactPlanningResult(res planning.Result) map[string]interface{} {
+	summary := map[string]interface{}{
+		"plan_id":       res.PlanID,
+		"command":       res.Command,
+		"applied":       res.Applied,
+		"skipped":       res.Skipped,
+		"failed":        res.Failed,
+		"local_only":    res.LocalOnly,
+		"requires_sync": res.RequiresSync,
+	}
+	if len(res.Errors) > 0 {
+		summary["errors"] = res.Errors
+	}
+	sample := make([]map[string]interface{}, 0, maxLLMSampleItems)
+	problems := make([]map[string]interface{}, 0)
+	for _, item := range res.Items {
+		status, _ := item["status"].(string)
+		if len(sample) < maxLLMSampleItems {
+			sample = append(sample, compactPlanItem(item, false))
+		}
+		if status != "applied" && len(problems) < maxLLMProblemItems {
+			problems = append(problems, compactPlanItem(item, true))
+		}
+	}
+	if len(sample) > 0 {
+		summary["sample_items"] = sample
+	}
+	if len(problems) > 0 {
+		summary["problem_items"] = problems
+	}
+	return summary
+}
+
+func compactPlanItem(item map[string]interface{}, includeDetails bool) map[string]interface{} {
+	entry := map[string]interface{}{}
+	for _, key := range []string{"type", "id", "name", "status"} {
+		if value, ok := item[key]; ok && value != "" && value != nil {
+			entry[key] = value
+		}
+	}
+	if includeDetails {
+		for _, key := range []string{"warnings", "errors", "error"} {
+			if value, ok := item[key]; ok && value != nil {
+				entry[key] = value
+			}
+		}
+	}
+	return entry
+}
+
+func compactScopeResult(res scope.Result) map[string]interface{} {
+	entities := make([]map[string]interface{}, 0, len(res.Entities))
+	for _, entity := range res.Entities {
+		entities = append(entities, compactScopeEntity(entity))
+	}
+	return map[string]interface{}{
+		"count":    len(res.Entities),
+		"entities": entities,
+	}
+}
+
+func compactScopeEntity(entity scope.Entity) map[string]interface{} {
+	entry := map[string]interface{}{
+		"type": entity.Type,
+		"id":   entity.ID,
+		"name": entity.Name,
+	}
+	if entity.ParentID != "" {
+		entry["parent_id"] = entity.ParentID
+	}
+	if entity.CollectionID != "" && entity.CollectionID != entity.ParentID {
+		entry["collection_id"] = entity.CollectionID
+	}
+	if entity.ParentPath != "" {
+		entry["parent_path"] = entity.ParentPath
+	}
+	if entity.Extension != "" {
+		entry["extension"] = entity.Extension
+	}
+	if !entity.Type.Tracked() && entity.Path != "" {
+		entry["path"] = entity.Path
+	}
+	if meta := compactEntityMetadata(entity.Metadata); len(meta) > 0 {
+		entry["metadata"] = meta
+	}
+	return entry
+}
+
+func compactEntityMetadata(metadata map[string]interface{}) map[string]interface{} {
+	if len(metadata) == 0 {
+		return nil
+	}
+	out := map[string]interface{}{}
+	for key, value := range metadata {
+		if key == "asset_type_icon" || value == nil {
+			continue
+		}
+		if text, ok := value.(string); ok && text == "" {
+			continue
+		}
+		if flag, ok := value.(bool); ok && key == "is_resource" && !flag {
+			continue
+		}
+		if list, ok := value.([]interface{}); ok && len(list) == 0 {
+			continue
+		}
+		if list, ok := value.([]string); ok && len(list) == 0 {
+			continue
+		}
+		out[key] = value
+	}
+	return out
+}
+
+// SerializeToolResult converts a ToolResult to a JSON string for the LLM.
 // Large results are truncated to avoid blowing up the context window.
 func SerializeToolResult(result ToolResult) string {
+	return serializeToolResultWithLimit(result, 30000)
+}
+
+func serializeToolResultWithLimit(result ToolResult, limit int) string {
 	data, err := json.Marshal(result)
 	if err != nil {
 		return fmt.Sprintf(`{"success": false, "error": "failed to serialize result: %s"}`, err.Error())
 	}
 	content := string(data)
-	if len(content) > 30000 {
-		content = content[:30000] + `... [truncated - result too large. Use pagination or filters to narrow results.]"`
+	if len(content) > limit {
+		content = content[:limit] + `... [truncated - result too large. Use pagination or filters to narrow results.]"`
 	}
 	return content
 }

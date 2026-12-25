@@ -1803,7 +1803,19 @@
     "dependenciesTab": "Dependencies",
     "consoleTab": "Console",
     "changesTab": "Changes",
-    "collaboratorsTab": "Collaborators"
+    "collaboratorsTab": "Collaborators",
+    "tokenUsageIn": "{count} in",
+    "tokenUsageOut": "{count} out",
+    "tokenUsageCached": "{count} cached",
+    "tokenUsageWrite": "{count} write",
+    "tokenUsageCallSingular": "1 call",
+    "tokenUsageCallPlural": "{count} calls",
+    "tokenUsageTooltipInput": "Input: {count}",
+    "tokenUsageTooltipCached": "Cached: {count}",
+    "tokenUsageTooltipCacheWrite": "Cache write: {count}",
+    "tokenUsageTooltipOutput": "Output: {count}",
+    "tokenUsageTooltipTotal": "Total: {count}",
+    "tokenUsageTooltipCalls": "Calls: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "Drag into other application",

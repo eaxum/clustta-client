@@ -66,6 +66,9 @@
                 </span>
               </div>
             </div>
+            <div v-if="message.usage" class="msg-assistant-usage" :title="formatTokenUsageTooltip(message.usage)">
+              <span>{{ formatTokenUsage(message.usage) }}</span>
+            </div>
           </div>
         </template>
 
@@ -1375,10 +1378,66 @@ const onAgentError = (event) => {
   isProcessing.value = false;
 };
 
+const THOUSAND = 1000;
+const MILLION = 1000000;
+
+const formatTokenCount = (value) => {
+  const count = Number(value) || 0;
+  if (count >= MILLION) return `${(count / MILLION).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (count >= THOUSAND) return `${(count / THOUSAND).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(count);
+};
+
+const formatTokenUsage = (usage) => {
+  if (!usage) return '';
+  const cacheDetails = [];
+  if (usage.cached_tokens > 0) {
+    cacheDetails.push(t('panes.tokenUsageCached', { count: formatTokenCount(usage.cached_tokens) }));
+  }
+  if (usage.cache_write_tokens > 0) {
+    cacheDetails.push(t('panes.tokenUsageWrite', { count: formatTokenCount(usage.cache_write_tokens) }));
+  }
+  const inputCount = formatTokenCount(usage.input_tokens);
+  const inputBase = t('panes.tokenUsageIn', { count: inputCount });
+  const inputPart = cacheDetails.length ? `${inputBase} (${cacheDetails.join(', ')})` : inputBase;
+  const outputPart = t('panes.tokenUsageOut', { count: formatTokenCount(usage.output_tokens) });
+  const calls = usage.calls || 0;
+  const callPart = calls === 1
+    ? t('panes.tokenUsageCallSingular')
+    : t('panes.tokenUsageCallPlural', { count: calls });
+  return `${inputPart} - ${outputPart} - ${callPart}`;
+};
+
+const formatTokenUsageTooltip = (usage) => {
+  if (!usage) return '';
+  const parts = [t('panes.tokenUsageTooltipInput', { count: (usage.input_tokens || 0).toLocaleString() })];
+  if (usage.cached_tokens > 0) {
+    parts.push(t('panes.tokenUsageTooltipCached', { count: usage.cached_tokens.toLocaleString() }));
+  }
+  if (usage.cache_write_tokens > 0) {
+    parts.push(t('panes.tokenUsageTooltipCacheWrite', { count: usage.cache_write_tokens.toLocaleString() }));
+  }
+  parts.push(t('panes.tokenUsageTooltipOutput', { count: (usage.output_tokens || 0).toLocaleString() }));
+  parts.push(t('panes.tokenUsageTooltipTotal', { count: (usage.total_tokens || 0).toLocaleString() }));
+  parts.push(t('panes.tokenUsageTooltipCalls', { count: usage.calls || 0 }));
+  return parts.join(' | ');
+};
+
+const attachTurnUsage = (usage) => {
+  if (!usage) return;
+  for (let index = messages.value.length - 1; index >= 0; index--) {
+    if (messages.value[index].type === 'assistant') {
+      messages.value[index].usage = usage;
+      return;
+    }
+  }
+};
+
 const onAgentDone = (event) => {
   if (messages.value.length && messages.value[messages.value.length - 1].type === 'status') {
     messages.value.pop();
   }
+  attachTurnUsage(event?.data?.usage);
   isProcessing.value = false;
   if (event?.data?.mutated) {
     emitter.emit('refresh-browser');
@@ -1390,6 +1449,7 @@ const onAgentCancelled = (event) => {
   if (messages.value.length && messages.value[messages.value.length - 1].type === 'status') {
     messages.value.pop();
   }
+  attachTurnUsage(event?.data?.usage);
   isProcessing.value = false;
   if (event?.data?.mutated) {
     emitter.emit('refresh-browser');
@@ -1867,6 +1927,23 @@ onUnmounted(() => {
   color: var(--text);
   font-weight: 400;
   word-wrap: break-word;
+}
+
+.msg-assistant-usage {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+  min-height: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease-out;
+  user-select: text;
+}
+
+.msg-assistant:hover .msg-assistant-usage,
+.msg-assistant:focus-within .msg-assistant-usage {
+  opacity: 0.8;
+  pointer-events: auto;
 }
 
 .msg-assistant-segment {

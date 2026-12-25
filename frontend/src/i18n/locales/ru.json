@@ -1741,7 +1741,19 @@
     "stopAgent": "Остановить",
     "projectUpdatedByAgent": "Проект обновлён агентом",
     "agentModel": "Модель агента",
-    "resolution": "Разрешение"
+    "resolution": "Разрешение",
+    "tokenUsageIn": "{count} вход",
+    "tokenUsageOut": "{count} выход",
+    "tokenUsageCached": "{count} кэш",
+    "tokenUsageWrite": "{count} запись",
+    "tokenUsageCallSingular": "1 вызов",
+    "tokenUsageCallPlural": "{count} вызовов",
+    "tokenUsageTooltipInput": "Вход: {count}",
+    "tokenUsageTooltipCached": "Из кэша: {count}",
+    "tokenUsageTooltipCacheWrite": "Запись в кэш: {count}",
+    "tokenUsageTooltipOutput": "Выход: {count}",
+    "tokenUsageTooltipTotal": "Всего: {count}",
+    "tokenUsageTooltipCalls": "Вызовов: {count}"
   },
   "blocks": {
     "dragIntoOtherApp": "Перетащить в другое приложение",

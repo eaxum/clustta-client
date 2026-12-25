@@ -80,3 +80,56 @@ func TestOpenAIRequestOmitsDisplayContent(t *testing.T) {
 		t.Fatalf("request payload includes UI-only content: %s", payload)
 	}
 }
+
+func TestOpenAIRequestOmitsUsage(t *testing.T) {
+	messages := []Message{{
+		Role:    "assistant",
+		Content: "done",
+		Usage:   &TokenUsage{InputTokens: 1200, CachedTokens: 800, OutputTokens: 50, TotalTokens: 1250, Calls: 2},
+	}}
+	request := buildOpenAIRequest(openAIModelTerra, messages, nil)
+	payload, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(string(payload), `"usage"`) || strings.Contains(string(payload), "input_tokens") {
+		t.Fatalf("request payload includes usage metadata: %s", payload)
+	}
+}
+
+func TestTokenUsageAccumulationAndExtraction(t *testing.T) {
+	openAI := tokenUsageFromOpenAI(&openAIUsage{
+		PromptTokens:     1000,
+		CompletionTokens: 150,
+		PromptTokensDetails: &openAIPromptTokensDetails{
+			CachedTokens: 600,
+		},
+	})
+	if openAI == nil || openAI.InputTokens != 1000 || openAI.CachedTokens != 600 || openAI.OutputTokens != 150 || openAI.TotalTokens != 1150 || openAI.Calls != 1 {
+		t.Fatalf("unexpected openAI usage: %+v", openAI)
+	}
+
+	converted := convertAnthropicResponse(anthropicResponse{
+		Content: []anthropicContent{{Type: "text", Text: "ok"}},
+		Usage: &anthropicUsage{
+			InputTokens:              200,
+			CacheReadInputTokens:     500,
+			CacheCreationInputTokens: 100,
+			OutputTokens:             80,
+		},
+	})
+	if converted.TokenUsage == nil || converted.TokenUsage.InputTokens != 800 || converted.TokenUsage.CachedTokens != 500 || converted.TokenUsage.CacheWriteTokens != 100 || converted.TokenUsage.OutputTokens != 80 || converted.TokenUsage.TotalTokens != 880 || converted.TokenUsage.Calls != 1 {
+		t.Fatalf("unexpected anthropic usage: %+v", converted.TokenUsage)
+	}
+
+	var total TokenUsage
+	if total.nonZero() != nil {
+		t.Fatalf("expected zero TokenUsage.nonZero() to return nil")
+	}
+	total.add(*openAI)
+	total.add(*converted.TokenUsage)
+	if total.InputTokens != 1800 || total.CachedTokens != 1100 || total.CacheWriteTokens != 100 || total.OutputTokens != 230 || total.TotalTokens != 2030 || total.Calls != 2 {
+		t.Fatalf("unexpected accumulated usage: %+v", total)
+	}
+}

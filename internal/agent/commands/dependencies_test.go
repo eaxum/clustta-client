@@ -81,3 +81,62 @@ func TestSelectDependenciesPreservesIndividualPairs(t *testing.T) {
 		t.Fatalf("selected pairs = %#v, want only ben-2", pairs)
 	}
 }
+
+func TestPairSameParentGroupsByCollectionAndExcludesSelf(t *testing.T) {
+	targets := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-light", Name: "0010-lighting", ParentID: "shot-0010"},
+		{Type: scope.TypeAsset, ID: "shot20-light", Name: "0020-lighting", ParentID: "shot-0020"},
+		{Type: scope.TypeAsset, ID: "shot30-light", Name: "0030-lighting", ParentID: "shot-0030"},
+	}
+	dependencies := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-anim", Name: "0010-anim", ParentID: "shot-0010"},
+		{Type: scope.TypeAsset, ID: "shot10-fx", Name: "0010-fx", ParentID: "shot-0010"},
+		{Type: scope.TypeAsset, ID: "shot10-light", Name: "0010-lighting", ParentID: "shot-0010"},
+		{Type: scope.TypeAsset, ID: "shot20-anim", Name: "0020-anim", ParentID: "shot-0020"},
+	}
+
+	pairs := pairSameParent(targets, dependencies)
+
+	if len(pairs) != 4 {
+		t.Fatalf("pairSameParent() created %d pairs, want 4: %#v", len(pairs), pairs)
+	}
+	got := map[string]bool{}
+	var warnings int
+	for _, pair := range pairs {
+		if pair.Warning != "" {
+			if pair.Target.ID != "shot30-light" || pair.Dependency.ID != "" {
+				t.Fatalf("unexpected warning pair: %#v", pair)
+			}
+			warnings++
+			continue
+		}
+		if pair.Target.ID == pair.Dependency.ID {
+			t.Fatalf("self-dependency generated for %s", pair.Target.ID)
+		}
+		got[pair.Target.ID+"->"+pair.Dependency.ID] = true
+	}
+	for _, want := range []string{
+		"shot10-light->shot10-anim",
+		"shot10-light->shot10-fx",
+		"shot20-light->shot20-anim",
+	} {
+		if !got[want] {
+			t.Fatalf("missing expected pair %q in %#v", want, got)
+		}
+	}
+	if warnings != 1 {
+		t.Fatalf("warnings = %d, want 1", warnings)
+	}
+}
+
+func TestDependencyPairingStrategyAcceptsSameParent(t *testing.T) {
+	strategy, err := dependencyPairingStrategy(map[string]interface{}{
+		dependencyPairing: map[string]interface{}{"strategy": dependencyStrategySameParent},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if strategy != dependencyStrategySameParent {
+		t.Fatalf("strategy = %q, want %q", strategy, dependencyStrategySameParent)
+	}
+}

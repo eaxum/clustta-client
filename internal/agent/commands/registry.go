@@ -368,18 +368,14 @@ func fingerprint(result scope.Result) string {
 
 func ScopeSchema(typeEnums []string) map[string]interface{} {
 	return map[string]interface{}{
-		"type":        "object",
-		"description": "Structured target scope. Use selection for browser-selected items, here for the current collection, entity or entities for explicit resolved references, or project for the whole project.",
+		"type": "object",
 		"properties": map[string]interface{}{
-			"source":    map[string]interface{}{"type": "string", "enum": []string{"selection", "here", "entity", "entities", "project"}},
-			"entity_id": map[string]interface{}{"type": "string"},
-			"entity_ids": map[string]interface{}{
-				"type": "array", "items": map[string]interface{}{"type": "string"},
-				"description": "Explicit IDs returned by query_entities. Use with source entities for targets across locations.",
-			},
-			"path":      map[string]interface{}{"type": "string"},
-			"recursive": map[string]interface{}{"type": "boolean"},
-			"types":     map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string", "enum": typeEnums}},
+			"source":     map[string]interface{}{"type": "string", "enum": []string{"selection", "here", "entity", "entities", "project"}},
+			"entity_id":  map[string]interface{}{"type": "string"},
+			"entity_ids": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+			"path":       map[string]interface{}{"type": "string"},
+			"recursive":  map[string]interface{}{"type": "boolean"},
+			"types":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string", "enum": typeEnums}},
 			"selection": map[string]interface{}{
 				"type": "array",
 				"items": map[string]interface{}{
@@ -389,11 +385,9 @@ func ScopeSchema(typeEnums []string) map[string]interface{} {
 						"id":            map[string]interface{}{"type": "string"},
 						"name":          map[string]interface{}{"type": "string"},
 						"path":          map[string]interface{}{"type": "string"},
+						"parent_id":     map[string]interface{}{"type": "string"},
 						"collection_id": map[string]interface{}{"type": "string"},
 						"extension":     map[string]interface{}{"type": "string"},
-						"parent_id":     map[string]interface{}{"type": "string"},
-						"parent_path":   map[string]interface{}{"type": "string"},
-						"metadata":      map[string]interface{}{"type": "object"},
 					},
 					"required": []string{"type", "id", "name"},
 				},
