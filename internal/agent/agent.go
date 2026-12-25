@@ -23,9 +23,9 @@ var ErrCancelled = errors.New("agent run cancelled")
 
 const (
 	maxIterations       = 25
-	openAIModelTerra    = "gpt-5.6-terra"
-	openAIModelSol      = "gpt-5.6-sol"
-	openAIModelLuna     = "gpt-5.6-luna"
+	openAIModelTerra    = "gpt-6.1-terra"
+	openAIModelSol      = "gpt-6.2-sol"
+	openAIModelLuna     = "gpt-6-luna"
 	reasoningEffortNone = "none"
 )
 
