@@ -47,8 +47,9 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
 import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
+import { useStudioLogosStore } from '@/stores/studioLogos';
 import { useUserStore } from '@/stores/users';
-import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
+import { generateAvatar } from '@/lib/avatar';
 import { formatDashboardDate, formatFocusTime } from '@/lib/dashboardWidgets';
 
 const props = defineProps({
@@ -58,6 +59,7 @@ const props = defineProps({
 const widget = useDashboardWidgetStore();
 const users = useUserStore();
 const projects = useProjectStore();
+const studioLogosStore = useStudioLogosStore();
 const platform = usePlatformStore();
 const iconStore = useIconStore();
 const modals = useDesktopModalStore();
@@ -69,11 +71,7 @@ const profileColor = (uuid) => {
 };
 
 const studioAvatarUrl = computed(() => {
-  if (!props.studio) return '';
-  if (props.studio.hosting_mode === 'shared_personal') {
-    return generateAvatar(props.studio.owner_id || props.studio.id);
-  }
-  return props.studio.logo || generateStudioAvatar(props.studio.id || props.studio.name) || '';
+  return studioLogosStore.resolveStudioAvatar(props.studio);
 });
 
 const avatarUrl = computed(() => {

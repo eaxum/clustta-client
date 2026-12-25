@@ -569,6 +569,20 @@ export class StudioInfo {
              */
             this["hosting_mode"] = "";
         }
+        if (!("has_logo" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_logo"] = false;
+        }
+        if (!("logo_mtime" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["logo_mtime"] = 0;
+        }
         if (!("project_schema" in $$source)) {
             /**
              * @member
@@ -600,14 +614,14 @@ export class StudioInfo {
      * @returns {StudioInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType9;
-        const $$createField7_0 = $$createType10;
+        const $$createField8_0 = $$createType9;
+        const $$createField9_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
-            $$parsedSource["api"] = $$createField6_0($$parsedSource["api"]);
+            $$parsedSource["api"] = $$createField8_0($$parsedSource["api"]);
         }
         if ("capabilities" in $$parsedSource) {
-            $$parsedSource["capabilities"] = $$createField7_0($$parsedSource["capabilities"]);
+            $$parsedSource["capabilities"] = $$createField9_0($$parsedSource["capabilities"]);
         }
         return new StudioInfo(/** @type {Partial<StudioInfo>} */($$parsedSource));
     }
@@ -740,6 +754,41 @@ export class StudioInvitationActionResult {
             $$parsedSource["invitation"] = $$createField0_0($$parsedSource["invitation"]);
         }
         return new StudioInvitationActionResult(/** @type {Partial<StudioInvitationActionResult>} */($$parsedSource));
+    }
+}
+
+export class StudioLogoMeta {
+    /**
+     * Creates a new StudioLogoMeta instance.
+     * @param {Partial<StudioLogoMeta>} [$$source = {}] - The source object to create the StudioLogoMeta.
+     */
+    constructor($$source = {}) {
+        if (!("has_logo" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_logo"] = false;
+        }
+        if (!("logo_mtime" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["logo_mtime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StudioLogoMeta instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StudioLogoMeta}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StudioLogoMeta(/** @type {Partial<StudioLogoMeta>} */($$parsedSource));
     }
 }
 

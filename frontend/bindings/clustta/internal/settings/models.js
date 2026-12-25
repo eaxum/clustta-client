@@ -924,6 +924,20 @@ export class Studio {
              */
             this["owner_id"] = undefined;
         }
+        if (!("has_logo" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["has_logo"] = false;
+        }
+        if (!("logo_mtime" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["logo_mtime"] = 0;
+        }
         if (!("project_schema" in $$source)) {
             /**
              * @member
@@ -962,18 +976,18 @@ export class Studio {
      * @returns {Studio}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType4;
-        const $$createField10_0 = $$createType5;
-        const $$createField11_0 = $$createType7;
+        const $$createField11_0 = $$createType4;
+        const $$createField12_0 = $$createType5;
+        const $$createField13_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("api" in $$parsedSource) {
-            $$parsedSource["api"] = $$createField9_0($$parsedSource["api"]);
+            $$parsedSource["api"] = $$createField11_0($$parsedSource["api"]);
         }
         if ("capabilities" in $$parsedSource) {
-            $$parsedSource["capabilities"] = $$createField10_0($$parsedSource["capabilities"]);
+            $$parsedSource["capabilities"] = $$createField12_0($$parsedSource["capabilities"]);
         }
         if ("Users" in $$parsedSource) {
-            $$parsedSource["Users"] = $$createField11_0($$parsedSource["Users"]);
+            $$parsedSource["Users"] = $$createField13_0($$parsedSource["Users"]);
         }
         return new Studio(/** @type {Partial<Studio>} */($$parsedSource));
     }

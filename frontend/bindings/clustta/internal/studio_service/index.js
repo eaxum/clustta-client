@@ -15,6 +15,7 @@ export {
     StudioInfo,
     StudioInvitation,
     StudioInvitationActionResult,
+    StudioLogoMeta,
     StudioMailConfig,
     StudioPasswordResetResult,
     StudioUsage

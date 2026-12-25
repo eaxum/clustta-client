@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "Notificar sobre",
     "eventCheckpointCreated": "Checkpoints",
     "eventStatusChanged": "Cambios de estado",
-    "eventAssetUpdated": "Actualizaciones de activos"
+    "eventAssetUpdated": "Actualizaciones de activos",
+    "changeLogo": "Cambiar logo",
+    "removeLogo": "Eliminar logo",
+    "selectStudioLogo": "Seleccionar logo del estudio",
+    "logoUpdated": "Logo actualizado",
+    "logoUpdatedBody": "Se ha actualizado el logo del estudio.",
+    "logoRemoved": "Logo eliminado",
+    "logoRemovedBody": "El logo del estudio se ha restablecido al avatar predeterminado.",
+    "logoUpdateFailed": "No se pudo actualizar el logo",
+    "logoRemoveFailed": "No se pudo eliminar el logo",
+    "logoUnsupported": "Este servidor de estudio aún no admite logos personalizados."
   },
   "modals": {
     "advanced": "Avanzado",

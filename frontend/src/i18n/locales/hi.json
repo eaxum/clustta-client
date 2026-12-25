@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "इन पर सूचित करें",
     "eventCheckpointCreated": "चेकपॉइंट्स",
     "eventStatusChanged": "स्थिति बदलाव",
-    "eventAssetUpdated": "एसेट अपडेट"
+    "eventAssetUpdated": "एसेट अपडेट",
+    "changeLogo": "लोगो बदलें",
+    "removeLogo": "लोगो हटाएं",
+    "selectStudioLogo": "स्टूडियो लोगो चुनें",
+    "logoUpdated": "लोगो अपडेट किया गया",
+    "logoUpdatedBody": "स्टूडियो लोगो अपडेट कर दिया गया है।",
+    "logoRemoved": "लोगो हटाया गया",
+    "logoRemovedBody": "स्टूडियो लोगो को डिफ़ॉल्ट अवतार पर रीसेट कर दिया गया है।",
+    "logoUpdateFailed": "लोगो अपडेट करने में विफल",
+    "logoRemoveFailed": "लोगो हटाने में विफल",
+    "logoUnsupported": "यह स्टूडियो सर्वर अभी कस्टम लोगो का समर्थन नहीं करता है।"
   },
   "modals": {
     "advanced": "उन्नत",

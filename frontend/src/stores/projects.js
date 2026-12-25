@@ -240,11 +240,15 @@ export const useProjectStore = defineStore("projects", {
           if (matchingStudio) {
             matchingStudio.capabilities = capabilities;
             matchingStudio.project_schema = info.project_schema || '';
+            matchingStudio.has_logo = Boolean(info.has_logo);
+            matchingStudio.logo_mtime = Number(info.logo_mtime || 0);
             this.applyStudioAPI(matchingStudio, info.api);
           }
           if (studioCacheKey(this.selectedStudio) === key) {
             this.selectedStudio.capabilities = capabilities;
             this.selectedStudio.project_schema = info.project_schema || '';
+            this.selectedStudio.has_logo = Boolean(info.has_logo);
+            this.selectedStudio.logo_mtime = Number(info.logo_mtime || 0);
             this.applyStudioAPI(this.selectedStudio, info.api);
           }
           return capabilities;

@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "通知対象",
     "eventCheckpointCreated": "チェックポイント",
     "eventStatusChanged": "ステータス変更",
-    "eventAssetUpdated": "アセット更新"
+    "eventAssetUpdated": "アセット更新",
+    "changeLogo": "ロゴを変更",
+    "removeLogo": "ロゴを削除",
+    "selectStudioLogo": "スタジオロゴを選択",
+    "logoUpdated": "ロゴを更新しました",
+    "logoUpdatedBody": "スタジオのロゴが更新されました。",
+    "logoRemoved": "ロゴを削除しました",
+    "logoRemovedBody": "スタジオのロゴをデフォルトのアバターに戻しました。",
+    "logoUpdateFailed": "ロゴの更新に失敗しました",
+    "logoRemoveFailed": "ロゴの削除に失敗しました",
+    "logoUnsupported": "このスタジオサーバーはまだカスタムロゴに対応していません。"
   },
   "modals": {
     "advanced": "詳細設定",

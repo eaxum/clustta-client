@@ -197,3 +197,15 @@ func (s *StudioService) SaveStudioMail(studioURL string, cfg studio_service.Stud
 func (s *StudioService) TestStudioMail(studioURL, to string) error {
 	return studio_service.TestStudioMail(studioURL, to)
 }
+
+func (s *StudioService) GetStudioLogo(studioId, studioUrl, hostingMode string, logoMTime int64) (string, error) {
+	return studio_service.GetStudioLogo(studioId, studioUrl, hostingMode, logoMTime)
+}
+
+func (s *StudioService) UploadStudioLogo(studioId, studioUrl, hostingMode, filePath string) (studio_service.StudioLogoMeta, error) {
+	return studio_service.UploadStudioLogo(studioId, studioUrl, hostingMode, filePath)
+}
+
+func (s *StudioService) DeleteStudioLogo(studioId, studioUrl, hostingMode string) (studio_service.StudioLogoMeta, error) {
+	return studio_service.DeleteStudioLogo(studioId, studioUrl, hostingMode)
+}

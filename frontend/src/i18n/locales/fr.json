@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "Notifier pour",
     "eventCheckpointCreated": "Checkpoints",
     "eventStatusChanged": "Changements de statut",
-    "eventAssetUpdated": "Mises à jour d'actifs"
+    "eventAssetUpdated": "Mises à jour d'actifs",
+    "changeLogo": "Changer le logo",
+    "removeLogo": "Supprimer le logo",
+    "selectStudioLogo": "Sélectionner le logo du studio",
+    "logoUpdated": "Logo mis à jour",
+    "logoUpdatedBody": "Le logo du studio a été mis à jour.",
+    "logoRemoved": "Logo supprimé",
+    "logoRemovedBody": "Le logo du studio a été réinitialisé sur l'avatar par défaut.",
+    "logoUpdateFailed": "Échec de la mise à jour du logo",
+    "logoRemoveFailed": "Échec de la suppression du logo",
+    "logoUnsupported": "Ce serveur de studio ne prend pas encore en charge les logos personnalisés."
   },
   "modals": {
     "advanced": "Avancé",

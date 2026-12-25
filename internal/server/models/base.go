@@ -45,6 +45,8 @@ type MinimalStudio struct {
 	AltURL      string                `db:"alt_url" json:"alt_url"`
 	Active      bool                  `db:"active" json:"active"`
 	HostingMode string                `db:"hosting_mode" json:"hosting_mode"`
+	HasLogo     bool                  `db:"has_logo" json:"has_logo"`
+	LogoMTime   int64                 `db:"logo_mtime" json:"logo_mtime"`
 	API         compatibility.APIInfo `json:"api"`
 }
 type StudioUser struct {

@@ -25,6 +25,8 @@ type StudioInfo struct {
 	Url           string                `json:"url"`
 	AltUrl        string                `json:"alt_url"`
 	HostingMode   string                `json:"hosting_mode"`
+	HasLogo       bool                  `json:"has_logo"`
+	LogoMTime     int64                 `json:"logo_mtime"`
 	ProjectSchema string                `json:"project_schema"`
 	API           compatibility.APIInfo `json:"api"`
 	Capabilities  StudioCapabilities    `json:"capabilities"`

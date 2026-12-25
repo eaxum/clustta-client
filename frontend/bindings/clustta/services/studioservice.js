@@ -65,6 +65,18 @@ export function DeleteStudioAuthenticationProvider(studioURL, providerID) {
 }
 
 /**
+ * @param {string} studioId
+ * @param {string} studioUrl
+ * @param {string} hostingMode
+ * @returns {$CancellablePromise<studio_service$0.StudioLogoMeta>}
+ */
+export function DeleteStudioLogo(studioId, studioUrl, hostingMode) {
+    return $Call.ByID(793796459, studioId, studioUrl, hostingMode).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * Gets the version of a studio server
  * @param {string} studioUrl
  * @returns {$CancellablePromise<string>}
@@ -79,7 +91,7 @@ export function GetServerVersion(studioUrl) {
  */
 export function GetStorageConversions(studioUrl) {
     return $Call.ByID(792943745, studioUrl).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -89,7 +101,7 @@ export function GetStorageConversions(studioUrl) {
  */
 export function GetStudioAuthentication(studioURL) {
     return $Call.ByID(3577847509, studioURL).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -101,8 +113,19 @@ export function GetStudioAuthentication(studioURL) {
  */
 export function GetStudioInfo(studioUrl) {
     return $Call.ByID(1544643585, studioUrl).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
+}
+
+/**
+ * @param {string} studioId
+ * @param {string} studioUrl
+ * @param {string} hostingMode
+ * @param {number} logoMTime
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetStudioLogo(studioId, studioUrl, hostingMode, logoMTime) {
+    return $Call.ByID(3708827262, studioId, studioUrl, hostingMode, logoMTime);
 }
 
 /**
@@ -111,7 +134,7 @@ export function GetStudioInfo(studioUrl) {
  */
 export function GetStudioMail(studioURL) {
     return $Call.ByID(737931442, studioURL).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -131,7 +154,7 @@ export function GetStudioStatus(studioUrl) {
  */
 export function GetStudioUsage(studioUrl) {
     return $Call.ByID(2079244172, studioUrl).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType7($result);
     }));
 }
 
@@ -142,7 +165,7 @@ export function GetStudioUsage(studioUrl) {
  */
 export function GetStudioUsers(studioId) {
     return $Call.ByID(3707174447, studioId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType9($result);
     }));
 }
 
@@ -152,7 +175,7 @@ export function GetStudioUsers(studioId) {
  */
 export function ListStudioInvitations(studioURL) {
     return $Call.ByID(2761299341, studioURL).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -184,7 +207,7 @@ export function RemoveCollaborator(userId, studioId) {
  */
 export function ResendStudioInvitation(studioURL, inviteID) {
     return $Call.ByID(2799084191, studioURL, inviteID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType12($result);
     }));
 }
 
@@ -215,7 +238,7 @@ export function RevokeStudioInvitation(studioURL, inviteID) {
  */
 export function SaveStudioAuthenticationPolicy(studioURL, policy) {
     return $Call.ByID(1442398384, studioURL, policy).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
+        return $$createType13($result);
     }));
 }
 
@@ -226,7 +249,7 @@ export function SaveStudioAuthenticationPolicy(studioURL, policy) {
  */
 export function SaveStudioAuthenticationProvider(studioURL, provider) {
     return $Call.ByID(4056203467, studioURL, provider).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType14($result);
     }));
 }
 
@@ -237,7 +260,7 @@ export function SaveStudioAuthenticationProvider(studioURL, provider) {
  */
 export function SaveStudioMail(studioURL, cfg) {
     return $Call.ByID(1518746073, studioURL, cfg).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -250,7 +273,7 @@ export function SaveStudioMail(studioURL, cfg) {
  */
 export function StartStorageConversion(studioUrl, projectName, targetMode, $3) {
     return $Call.ByID(182693000, studioUrl, projectName, targetMode, $3).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -297,7 +320,20 @@ export function UpdateStudio(studioName, url, altUrl, port, key) {
  */
 export function UpdateStudioInfo(studioUrl, name, url, altUrl, port) {
     return $Call.ByID(879178662, studioUrl, name, url, altUrl, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
+    }));
+}
+
+/**
+ * @param {string} studioId
+ * @param {string} studioUrl
+ * @param {string} hostingMode
+ * @param {string} filePath
+ * @returns {$CancellablePromise<studio_service$0.StudioLogoMeta>}
+ */
+export function UploadStudioLogo(studioId, studioUrl, hostingMode, filePath) {
+    return $Call.ByID(2293759393, studioId, studioUrl, hostingMode, filePath).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
     }));
 }
 
@@ -312,16 +348,17 @@ export function VerifyDeploymentCode(code) {
 
 // Private type creation functions
 const $$createType0 = studio_service$0.StudioPasswordResetResult.createFrom;
-const $$createType1 = studio_service$0.StorageConversionState.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = studio_service$0.StudioAuthentication.createFrom;
-const $$createType4 = studio_service$0.StudioInfo.createFrom;
-const $$createType5 = studio_service$0.StudioMailConfig.createFrom;
-const $$createType6 = studio_service$0.StudioUsage.createFrom;
-const $$createType7 = models$0.StudioUserInfo.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = studio_service$0.StudioInvitation.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = studio_service$0.StudioInvitationActionResult.createFrom;
-const $$createType12 = studio_service$0.AuthenticationPolicy.createFrom;
-const $$createType13 = studio_service$0.AuthenticationProviderConfig.createFrom;
+const $$createType1 = studio_service$0.StudioLogoMeta.createFrom;
+const $$createType2 = studio_service$0.StorageConversionState.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = studio_service$0.StudioAuthentication.createFrom;
+const $$createType5 = studio_service$0.StudioInfo.createFrom;
+const $$createType6 = studio_service$0.StudioMailConfig.createFrom;
+const $$createType7 = studio_service$0.StudioUsage.createFrom;
+const $$createType8 = models$0.StudioUserInfo.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = studio_service$0.StudioInvitation.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = studio_service$0.StudioInvitationActionResult.createFrom;
+const $$createType13 = studio_service$0.AuthenticationPolicy.createFrom;
+const $$createType14 = studio_service$0.AuthenticationProviderConfig.createFrom;

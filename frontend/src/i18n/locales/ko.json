@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "알림 대상",
     "eventCheckpointCreated": "체크포인트",
     "eventStatusChanged": "상태 변경",
-    "eventAssetUpdated": "에셋 업데이트"
+    "eventAssetUpdated": "에셋 업데이트",
+    "changeLogo": "로고 변경",
+    "removeLogo": "로고 제거",
+    "selectStudioLogo": "스튜디오 로고 선택",
+    "logoUpdated": "로고 업데이트됨",
+    "logoUpdatedBody": "스튜디오 로고가 업데이트되었습니다.",
+    "logoRemoved": "로고 제거됨",
+    "logoRemovedBody": "스튜디오 로고가 기본 아바타로 재설정되었습니다.",
+    "logoUpdateFailed": "로고 업데이트 실패",
+    "logoRemoveFailed": "로고 제거 실패",
+    "logoUnsupported": "이 스튜디오 서버는 아직 사용자 지정 로고를 지원하지 않습니다."
   },
   "modals": {
     "advanced": "고급",

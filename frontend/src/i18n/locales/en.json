@@ -1154,7 +1154,17 @@
     "notifyOnEvents": "Notify on",
     "eventCheckpointCreated": "Checkpoints",
     "eventStatusChanged": "Status changes",
-    "eventAssetUpdated": "Asset updates"
+    "eventAssetUpdated": "Asset updates",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "selectStudioLogo": "Select studio logo",
+    "logoUpdated": "Logo updated",
+    "logoUpdatedBody": "The studio logo has been updated.",
+    "logoRemoved": "Logo removed",
+    "logoRemovedBody": "The studio logo has been reset to the default avatar.",
+    "logoUpdateFailed": "Failed to update logo",
+    "logoRemoveFailed": "Failed to remove logo",
+    "logoUnsupported": "This studio server does not support custom logos yet."
   },
   "modals": {
     "advanced": "Advanced",

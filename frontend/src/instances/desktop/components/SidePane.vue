@@ -261,6 +261,7 @@ import { usePlatformStore } from '@/stores/platform';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useAccountStore } from '@/stores/accounts';
 import { useStudioStore } from '@/stores/studio';
+import { useStudioLogosStore } from '@/stores/studioLogos';
 
 // imports
 const stage = useStageStore();
@@ -277,6 +278,7 @@ const platformStore = usePlatformStore();
 const entitlementStore = useEntitlementStore();
 const accountStore = useAccountStore();
 const studioStore = useStudioStore();
+const studioLogosStore = useStudioLogosStore();
 const { switchToAccount } = useAccountActions();
 
 // props
@@ -436,10 +438,12 @@ const studioGroupTooltip = (group) => {
 };
 
 const railStudioAvatar = (account) => {
-	const seed = (account.id === activeAccountId.value ? activePrivateStudio.value?.id : '')
-		|| account.studio_id
-		|| account.studio_name
-		|| account.id;
+	const isActive = account.id === activeAccountId.value;
+	const activeStudio = isActive ? activePrivateStudio.value : null;
+	if (activeStudio) {
+		return studioLogosStore.resolveStudioAvatar(activeStudio) || generateAvatar(account.id);
+	}
+	const seed = account.studio_id || account.studio_name || account.id;
 	return generateStudioAvatar(seed) || generateAvatar(account.id);
 };
 

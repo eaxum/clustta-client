@@ -107,6 +107,8 @@ type Studio struct {
 	Usage         string                            `json:"usage"`
 	HostingMode   string                            `json:"hosting_mode"`
 	OwnerId       string                            `json:"owner_id,omitempty"`
+	HasLogo       bool                              `json:"has_logo"`
+	LogoMTime     int64                             `json:"logo_mtime"`
 	ProjectSchema string                            `json:"project_schema"`
 	API           compatibility.APIInfo             `json:"api"`
 	Capabilities  studio_service.StudioCapabilities `json:"capabilities"`
@@ -1710,6 +1712,8 @@ func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 		}
 		studio.Url = info.Url
 		studio.AltUrl = info.AltUrl
+		studio.HasLogo = info.HasLogo
+		studio.LogoMTime = info.LogoMTime
 		studio.ProjectSchema = info.ProjectSchema
 		studio.API = info.API
 		studio.Capabilities = info.Capabilities
@@ -1724,7 +1728,8 @@ func DiscoverStudios(account auth_service.AccountToken) ([]Studio, error) {
 	for _, studio := range discovered {
 		studios = append(studios, Studio{
 			Id: studio.Id, Name: studio.Name, Url: studio.URL, AltUrl: studio.AltURL,
-			Active: flexBool(studio.Active), HostingMode: studio.HostingMode, API: studio.API,
+			Active: flexBool(studio.Active), HostingMode: studio.HostingMode,
+			HasLogo: studio.HasLogo, LogoMTime: studio.LogoMTime, API: studio.API,
 		})
 	}
 	if sharedOwners, sharedErr := studio_service.GetSharedPersonalStudios(); sharedErr != nil {

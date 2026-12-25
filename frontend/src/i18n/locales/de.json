@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "Benachrichtigen bei",
     "eventCheckpointCreated": "Checkpoints",
     "eventStatusChanged": "Statusänderungen",
-    "eventAssetUpdated": "Asset-Updates"
+    "eventAssetUpdated": "Asset-Updates",
+    "changeLogo": "Logo ändern",
+    "removeLogo": "Logo entfernen",
+    "selectStudioLogo": "Studio-Logo auswählen",
+    "logoUpdated": "Logo aktualisiert",
+    "logoUpdatedBody": "Das Studio-Logo wurde aktualisiert.",
+    "logoRemoved": "Logo entfernt",
+    "logoRemovedBody": "Das Studio-Logo wurde auf den Standard-Avatar zurückgesetzt.",
+    "logoUpdateFailed": "Logo konnte nicht aktualisiert werden",
+    "logoRemoveFailed": "Logo konnte nicht entfernt werden",
+    "logoUnsupported": "Dieser Studio-Server unterstützt noch keine benutzerdefinierten Logos."
   },
   "modals": {
     "advanced": "Erweitert",

@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "通知事件",
     "eventCheckpointCreated": "检查点",
     "eventStatusChanged": "状态变更",
-    "eventAssetUpdated": "资产更新"
+    "eventAssetUpdated": "资产更新",
+    "changeLogo": "更改徽标",
+    "removeLogo": "移除徽标",
+    "selectStudioLogo": "选择工作室徽标",
+    "logoUpdated": "徽标已更新",
+    "logoUpdatedBody": "工作室徽标已更新。",
+    "logoRemoved": "徽标已移除",
+    "logoRemovedBody": "工作室徽标已重置为默认头像。",
+    "logoUpdateFailed": "更新徽标失败",
+    "logoRemoveFailed": "移除徽标失败",
+    "logoUnsupported": "此工作室服务器尚不支持自定义徽标。"
   },
   "modals": {
     "advanced": "高级",

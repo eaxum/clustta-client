@@ -1092,7 +1092,17 @@
     "notifyOnEvents": "Уведомлять о",
     "eventCheckpointCreated": "Чекпоинты",
     "eventStatusChanged": "Смены статуса",
-    "eventAssetUpdated": "Обновления ассетов"
+    "eventAssetUpdated": "Обновления ассетов",
+    "changeLogo": "Изменить логотип",
+    "removeLogo": "Удалить логотип",
+    "selectStudioLogo": "Выберите логотип студии",
+    "logoUpdated": "Логотип обновлен",
+    "logoUpdatedBody": "Логотип студии успешно обновлен.",
+    "logoRemoved": "Логотип удален",
+    "logoRemovedBody": "Логотип студии сброшен на аватар по умолчанию.",
+    "logoUpdateFailed": "Не удалось обновить логотип",
+    "logoRemoveFailed": "Не удалось удалить логотип",
+    "logoUnsupported": "Этот сервер студии пока не поддерживает пользовательские логотипы."
   },
   "modals": {
     "advanced": "Дополнительно",

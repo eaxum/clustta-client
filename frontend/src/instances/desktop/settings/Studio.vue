@@ -4,16 +4,46 @@
     <div class="settings-component-container">
 
       <!-- Studio Info -->
-      <ProfileCard :title="$t('settings.studioInfo')" :showEditButton="!isCloudHosted" @toggleEdit="launchUpdateStudioModal()">
+      <ProfileCard class="studio-info-card" :title="$t('settings.studioInfo')">
         <div class="header-layout">
-          <div class="studio-avatar">
-            <img v-if="studioLogoUrl" class="studio-avatar-img no-filter" :src="studioLogoUrl" alt="" />
-            <img v-else class="studio-avatar-icon large-icons" :src="getAppIcon('stall')" alt="" />
+          <div class="studio-avatar-column">
+            <div class="studio-avatar">
+              <img class="studio-avatar-img no-filter" :src="studioLogoUrl" alt="" />
+            </div>
+            <div v-if="canManageStudioLogo" class="studio-logo-actions studio-hover-action">
+              <ActionButton
+                :icon="getAppIcon('image-plus')"
+                :showLabel="false"
+                :ariaLabel="$t('settings.changeLogo')"
+                v-tooltip="$t('settings.changeLogo')"
+                :disabled="logoBusy"
+                :buttonFunction="changeStudioLogo"
+              />
+              <ActionButton
+                v-if="studioInfo?.has_logo"
+                class="remove-logo-btn"
+                :icon="getAppIcon('image-cancel')"
+                :showLabel="false"
+                :ariaLabel="$t('settings.removeLogo')"
+                v-tooltip="$t('settings.removeLogo')"
+                :disabled="logoBusy"
+                :buttonFunction="removeStudioLogo"
+              />
+            </div>
           </div>
 
           <div class="header-info">
             <div class="profile-name-row">
               <div class="profile-name">{{ studioInfo?.name }}</div>
+              <ActionButton
+                v-if="!isCloudHosted"
+                class="studio-hover-action"
+                :icon="getAppIcon('edit')"
+                :showLabel="false"
+                :ariaLabel="$t('components.profileCard.editSection')"
+                v-tooltip="$t('components.profileCard.editSection')"
+                :buttonFunction="launchUpdateStudioModal"
+              />
             </div>
 
             <div v-if="studioEntitlements || studioInfo?.hosting_mode" class="meta-info">
@@ -91,11 +121,10 @@
 // imports
 import { ref, computed, onMounted } from "vue";
 import { useI18n } from 'vue-i18n';
-import { StudioService } from "@/services";
+import { DialogService, StudioService } from "@/services";
 import { Browser } from "@wailsio/runtime";
 
 // services
-import { generateStudioAvatar } from '@/lib/avatar';
 import utils from '@/services/utils';
 
 // components
@@ -111,6 +140,7 @@ const modals = useDesktopModalStore();
 const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
 const studioStore = useStudioStore();
+const studioLogosStore = useStudioLogosStore();
 const settings = useSettingsStore();
 const trayStates = useTrayStates();
 const { t } = useI18n();
@@ -123,11 +153,13 @@ import { useEntitlementStore } from '@/stores/entitlements';
 import { useNotificationStore } from '@/stores/notifications';
 import { useSettingsStore } from '@/stores/settings';
 import { useStudioStore } from '@/stores/studio';
+import { useStudioLogosStore } from '@/stores/studioLogos';
 import { useTrayStates } from '@/stores/TrayStates';
 
 // refs
 const idCopied = ref(false);
 const serverVersion = ref("");
+const logoBusy = ref(false);
 
 // computed
 
@@ -161,10 +193,17 @@ const isCloudHosted = computed(() => {
   return studioInfo.value?.hosting_mode === 'cloud';
 });
 
+const canManageStudioLogo = computed(() => {
+  return Boolean(
+    studioStore.isStudioAdmin
+    && studioInfo.value?.id
+    && studioInfo.value?.name !== 'Personal'
+    && studioInfo.value?.hosting_mode !== 'shared_personal'
+  );
+});
+
 const studioLogoUrl = computed(() => {
-  const custom = studioInfo.value?.logo || studioInfo.value?.photo || studioInfo.value?.image;
-  if (custom) return custom;
-  return generateStudioAvatar(studioInfo.value?.id || studioInfo.value?.name) || '';
+  return studioLogosStore.resolveStudioAvatar(studioInfo.value);
 });
 
 // Returns the project count.
@@ -318,6 +357,48 @@ const launchUpdateStudioModal = () => {
   modals.setModalVisibility('updateStudioModal', true);
 };
 
+const changeStudioLogo = async () => {
+  const studio = studioInfo.value;
+  if (!studio?.id || logoBusy.value) return;
+  try {
+    const filePath = await DialogService.SelectFileDialog(t('settings.selectStudioLogo'), '*.png;*.jpg;*.jpeg');
+    if (!filePath) return;
+    logoBusy.value = true;
+    const studioUrl = isCloudHosted.value ? '' : (await projectStore.resolveStudioUrl() || studio.url || '');
+    const meta = await StudioService.UploadStudioLogo(studio.id, studioUrl, studio.hosting_mode || '', filePath);
+    await studioLogosStore.applyLogoMeta(studio.id, meta, studioUrl);
+    notificationStore.addNotification(t('settings.logoUpdated'), t('settings.logoUpdatedBody'), 'success');
+  } catch (error) {
+    const message = String(error?.message || error || '');
+    const detail = message.includes('does not support custom logos')
+      ? t('settings.logoUnsupported')
+      : (message || t('settings.logoUpdateFailed'));
+    notificationStore.addNotification(t('settings.logoUpdateFailed'), detail, 'error');
+  } finally {
+    logoBusy.value = false;
+  }
+};
+
+const removeStudioLogo = async () => {
+  const studio = studioInfo.value;
+  if (!studio?.id || logoBusy.value) return;
+  try {
+    logoBusy.value = true;
+    const studioUrl = isCloudHosted.value ? '' : (await projectStore.resolveStudioUrl() || studio.url || '');
+    const meta = await StudioService.DeleteStudioLogo(studio.id, studioUrl, studio.hosting_mode || '');
+    await studioLogosStore.applyLogoMeta(studio.id, meta, studioUrl);
+    notificationStore.addNotification(t('settings.logoRemoved'), t('settings.logoRemovedBody'), 'success');
+  } catch (error) {
+    const message = String(error?.message || error || '');
+    const detail = message.includes('does not support custom logos')
+      ? t('settings.logoUnsupported')
+      : (message || t('settings.logoRemoveFailed'));
+    notificationStore.addNotification(t('settings.logoRemoveFailed'), detail, 'error');
+  } finally {
+    logoBusy.value = false;
+  }
+};
+
 // Opens the Stripe billing portal in the system browser.
 const openBillingPortal = async () => {
   const portalUrl = await entitlementStore.openBillingPortal(studioInfo.value?.id || '');
@@ -444,6 +525,36 @@ onMounted(async () => {
   flex-direction: row;
   gap: 1.5rem;
   align-items: flex-start;
+}
+
+.studio-avatar-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-logo-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.studio-hover-action {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.studio-info-card:hover .studio-hover-action {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.remove-logo-btn :deep(img) {
+  filter: brightness(0) saturate(100%) invert(31%) sepia(88%) saturate(2800%) hue-rotate(341deg) brightness(95%) contrast(96%) !important;
 }
 
 .studio-avatar {
