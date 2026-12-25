@@ -66,7 +66,12 @@
 		<div class="side-pane-content">
 			<div class="project-section">
 				<div class="project-list-items" :class="{ 'project-list-items-expanded': isDashboardExpanded }">
-				<header v-if="isDashboardExpanded" class="dashboard-sidebar-header">
+				<header
+					v-if="isDashboardExpanded"
+					class="dashboard-sidebar-header"
+					:class="{ 'is-clickable': !isPrivateStudioContext && Boolean(dashboardStore.previewStudio) }"
+					@click="!isPrivateStudioContext && dashboardStore.previewStudio && goToDashboard()"
+				>
 					<div class="dashboard-header-main">
 						<img v-if="!showAccountRail" class="small-icons dashboard-header-icon" :src="getAppIcon('bento')" alt="" />
 						<div class="dashboard-header-title">{{ dashboardHeaderTitle }}</div>
@@ -153,8 +158,9 @@
 								v-for="studio in visibleStudios"
 								:key="studio.id || studio.name"
 								class="studio-sidebar-row studio-sidebar-row-cloud"
+								:class="{ 'is-selected': isPreviewStudio(studio) }"
 							>
-								<div class="studio-row-main" @click="openStudio(studio)">
+								<div class="studio-row-main" @click="previewStudioOnDashboard(studio)" @dblclick="openStudio(studio)">
 									<span v-if="studio.hosting_mode === 'shared_personal'" class="studio-sidebar-avatar" :style="{ backgroundColor: profileColor(studio.owner_id) }" aria-hidden="true">
 										<img class="profile-img" :src="generateAvatar(studio.owner_id || studio.id)" alt="" />
 									</span>
@@ -163,6 +169,7 @@
 								</div>
 								<div class="studio-row-actions" v-stop-propagation>
 									<ActionButton
+										class="studio-row-action-hover"
 										:icon="getAppIcon('short-arrow-right-up')"
 										:ariaLabel="$t('components.sidePane.openStudio')"
 										v-tooltip="$t('components.sidePane.openStudio')"
@@ -170,6 +177,7 @@
 									/>
 									<ActionButton
 										v-if="isAdminForStudio(studio)"
+										:class="{ 'studio-row-action-hover': !isPreviewStudio(studio) }"
 										:icon="getAppIcon('cog')"
 										:ariaLabel="$t('components.titleBar.studioSettings')"
 										v-tooltip="$t('components.titleBar.studioSettings')"
@@ -215,6 +223,7 @@ import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
 // services
 import { AuthService, SettingsService, StudioService } from "@/services";
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
+import { refreshEntitlements } from '@/lib/sync';
 import { useAccountActions } from '@/composables/useAccountActions';
 import { useStudioCreation } from '@/composables/useStudioCreation';
 
@@ -452,6 +461,7 @@ const openSettings = () => {
 
 const goToDashboard = () => {
 	menu.disableAllMenus();
+	dashboardStore.closeStudioPreview();
 	projectStore.activeProject = null;
 	stage.setStageVisibility('dashboard', true);
 };
@@ -461,15 +471,52 @@ const goToDiscover = () => {
 	stage.setStageVisibility('discover', true);
 };
 
+const syncSelectedStudioContext = async (studio) => {
+	studioStore.studioUsers = [];
+	if (studio && studio.name !== 'Personal' && studio.hosting_mode !== 'shared_personal') {
+		await studioStore.getStudioUsers();
+	}
+	refreshEntitlements();
+};
+
+const isPreviewStudio = (studio) => {
+	const preview = dashboardStore.previewStudio;
+	if (!preview || !studio) return false;
+	return Boolean((studio.id && preview.id === studio.id) || preview.name === studio.name);
+};
+
+const previewStudioOnDashboard = (studio) => {
+	menu.disableAllMenus();
+	dashboardStore.openStudioPreview(studio);
+	const needsSwitch = Boolean(studio && projectStore.selectedStudio?.name !== studio.name);
+	if (needsSwitch) {
+		projectStore.projectsLoaded = false;
+		projectStore.selectStudio(studio).then((ok) => {
+			if (ok) return syncSelectedStudioContext(studio);
+		}).catch((error) => {
+			console.error('Error switching studio:', error);
+		});
+		return;
+	}
+	if (studio && studio.name !== 'Personal' && studio.hosting_mode !== 'shared_personal' && studioStore.studioUsers.length === 0) {
+		syncSelectedStudioContext(studio).catch((error) => {
+			console.error('Error loading studio permissions:', error);
+		});
+	}
+};
+
 const openStudio = (studio) => {
 	menu.disableAllMenus();
+	dashboardStore.closeStudioPreview();
 	const needsSwitch = Boolean(studio && projectStore.selectedStudio?.name !== studio.name);
 	if (needsSwitch) {
 		projectStore.projectsLoaded = false;
 	}
 	goToProjects();
 	if (needsSwitch) {
-		projectStore.selectStudio(studio).catch((error) => {
+		projectStore.selectStudio(studio).then((ok) => {
+			if (ok) return syncSelectedStudioContext(studio);
+		}).catch((error) => {
 			console.error('Error switching studio:', error);
 		});
 	}
@@ -480,7 +527,7 @@ const isAdminForStudio = (studio) => {
 	if (!userStore.user || !userStore.isUserAuthenticated) return false;
 	const isSelected = (studio.id && projectStore.selectedStudio?.id === studio.id)
 		|| projectStore.selectedStudio?.name === studio.name;
-	if (isSelected) return studioStore.isStudioAdmin;
+	if (isSelected && studioStore.studioUsers.length > 0) return studioStore.isStudioAdmin;
 	if (studio.owner_id && studio.owner_id === userStore.user.id) return true;
 	return Boolean(studioAdminByKey[`${userStore.user.id}:${studio.id}`]);
 };
@@ -512,7 +559,8 @@ const refreshStudioAdminRoles = async () => {
 const openStudioSettings = async (studio) => {
 	menu.disableAllMenus();
 	if (studio && projectStore.selectedStudio?.name !== studio.name) {
-		await projectStore.selectStudio(studio);
+		const ok = await projectStore.selectStudio(studio);
+		if (ok) await syncSelectedStudioContext(studio);
 	}
 	stage.setStageVisibility('studioSettings', true);
 };
@@ -523,6 +571,13 @@ watch(
 		refreshStudioAdminRoles();
 	},
 	{ immediate: true },
+);
+
+watch(
+	[() => accountStore.currentAccount?.id, isPrivateStudioContext],
+	() => {
+		dashboardStore.closeStudioPreview();
+	},
 );
 
 const goToProjects = () => {
@@ -960,6 +1015,10 @@ onBeforeUnmount(() => {
 	user-select: none;
 }
 
+.dashboard-sidebar-header.is-clickable {
+	cursor: pointer;
+}
+
 .dashboard-header-main {
 	display: flex;
 	align-items: center;
@@ -1033,7 +1092,7 @@ onBeforeUnmount(() => {
 	justify-content: space-between;
 	gap: .35rem;
 	padding: .1rem .35rem .1rem .65rem;
-	min-height: 28px;
+	min-height: 34px;
 	box-sizing: border-box;
 	border-radius: var(--normal-radius);
 	font-family: inherit;
@@ -1045,12 +1104,34 @@ onBeforeUnmount(() => {
 
 .studio-sidebar-row-cloud {
 	cursor: default;
+	position: relative;
+}
+
+.studio-sidebar-row-cloud.is-selected {
+	background-color: var(--surface-3);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.studio-sidebar-row-cloud.is-selected::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background-color: var(--text);
+}
+
+.side-pane-with-rail .studio-sidebar-row-cloud.is-selected:hover {
+	background-color: var(--surface-3);
 }
 
 .studio-row-main {
 	flex: 1;
 	min-width: 0;
-	min-height: 26px;
+	min-height: 30px;
 	display: flex;
 	align-items: center;
 	gap: .35rem;
@@ -1114,15 +1195,15 @@ onBeforeUnmount(() => {
 	align-items: center;
 	gap: .25rem;
 	flex-shrink: 0;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--motion-duration-fast) ease;
 }
 
-.studio-sidebar-row:hover .studio-row-actions,
-.studio-sidebar-row:focus-within .studio-row-actions {
-	opacity: 1;
-	pointer-events: auto;
+.studio-sidebar-row .studio-row-action-hover {
+	display: none;
+}
+
+.studio-sidebar-row:hover .studio-row-action-hover,
+.studio-sidebar-row:focus-within .studio-row-action-hover {
+	display: flex;
 }
 
 .side-pane-expanded .sidebar-nav-tab {

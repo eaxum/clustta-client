@@ -2,7 +2,7 @@
   <div class="dashboard-stage-root absolute-pane">
     <div class="dashboard-shell">
       <header class="dashboard-header">
-        <DashboardHeaderWidget />
+        <DashboardHeaderWidget :studio="previewStudio" />
         <div class="header-actions">
           <ActionButton
             v-if="canDiscoverTalent"
@@ -37,6 +37,11 @@
           @retry="retrySearch"
         />
       </div>
+      <DashboardStudioProjects
+        v-else-if="previewStudio"
+        :studio="previewStudio"
+        @close="dashboardStore.closeStudioPreview()"
+      />
       <div v-else ref="workspace" class="dashboard-workspace" :style="workspaceStyle" @keydown.esc="expandedCard = ''">
         <DashboardCard class="jump-card" :title="$t('components.projectList.recentProjects')" :expandable="false" :inert="Boolean(expandedCard)">
           <div v-if="!visibleRecentProjects.length" class="empty-state project-empty">{{ $t('dashboard.emptyRecentProjects') }}</div>
@@ -321,6 +326,7 @@ import DashboardHeaderWidget from '@/instances/desktop/components/DashboardHeade
 import ActivityOperationProgress from '@/instances/desktop/components/ActivityOperationProgress.vue';
 import DashboardSplitter from '@/instances/desktop/components/DashboardSplitter.vue';
 import DashboardProjectIcon from '@/instances/desktop/components/DashboardProjectIcon.vue';
+import DashboardStudioProjects from '@/instances/desktop/components/DashboardStudioProjects.vue';
 import { openDashboardProject } from '@/lib/dashboardProjectNavigation';
 import { calculateDashboardLayout, DASHBOARD_SPLITTER_HEIGHT } from '@/lib/dashboardLayout';
 import { activityEntryIconName, buildDashboardActivityRows, groupActivityByUser, parseNotificationActionUrl } from '@/lib/dashboardActivity';
@@ -339,6 +345,7 @@ import { navigateToBrowserItemById } from '@/lib/itemNavigation';
 import { DashboardService, FSService, ProjectService } from '@/services';
 import utils from '@/services/utils';
 import { useActivityStore } from '@/stores/activity';
+import { useAccountStore } from '@/stores/accounts';
 import { useCommonStore } from '@/stores/common';
 import { useDashboardStore } from '@/stores/dashboard';
 import { useEntitlementStore } from '@/stores/entitlements';
@@ -354,7 +361,9 @@ const DEFAULT_FILE_ICON = '/file-icons/default.svg';
 const STANDALONE_OPERATIONS_CARD_ENABLED = false;
 const DASHBOARD_COMPACT_TAB_WIDTH = 360;
 const activityStore = useActivityStore();
+const accountStore = useAccountStore();
 const commonStore = useCommonStore();
+const previewStudio = computed(() => (!accountStore.isStudioAuth ? dashboardStore.previewStudio : null));
 const dashboardStore = useDashboardStore();
 const entitlementStore = useEntitlementStore();
 const iconStore = useIconStore();
@@ -370,11 +379,16 @@ const { revealLabel } = useRevealLabel();
 const powerSearchQuery = ref('');
 const powerSearchBar = ref(null);
 const powerSearchEnabled = computed(() => platformStore.isDesktop && stage.selectedStage === 'dashboard');
+const powerSearchScope = computed(() => (
+  previewStudio.value
+    ? { studio_id: previewStudio.value.id || '', studio_name: previewStudio.value.name || '', include_projects: true }
+    : { studio_id: '', studio_name: '', include_projects: true }
+));
 const {
   active: searchActive, results: searchResults, loading: searchLoading,
   incomplete: searchIncomplete, hasMore: searchHasMore, truncated: searchTruncated, error: searchError,
   loadMore: loadMoreSearch, retry: retrySearch,
-} = usePowerSearch(powerSearchQuery, computed(() => ({ studio_id: '', studio_name: '', include_projects: true })), powerSearchEnabled);
+} = usePowerSearch(powerSearchQuery, powerSearchScope, powerSearchEnabled);
 
 const unsubscribeSearchShortcut = platformStore.isDesktop && Events.On('search', () => {
   if (powerSearchEnabled.value) powerSearchBar.value?.focus();

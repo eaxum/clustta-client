@@ -14,6 +14,7 @@ let notificationLoadSequence = 0;
 
 export const useDashboardStore = defineStore('dashboard', {
   state: () => ({
+    previewStudio: null,
     recentFiles: [],
     recentProjects: [],
     starredItems: [],
@@ -44,6 +45,14 @@ export const useDashboardStore = defineStore('dashboard', {
   },
 
   actions: {
+    openStudioPreview(studio) {
+      this.previewStudio = studio || null;
+    },
+
+    closeStudioPreview() {
+      this.previewStudio = null;
+    },
+
     async loadRecentProjects() {
       const userStore = useUserStore();
       const userId = userStore.user?.id;

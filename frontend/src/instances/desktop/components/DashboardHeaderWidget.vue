@@ -1,5 +1,20 @@
 <template>
-  <div class="header-widget">
+  <div v-if="studio" class="header-widget">
+    <div
+      class="widget-circle"
+      :class="{ 'studio-circle': studio.hosting_mode !== 'shared_personal' }"
+      :style="studio.hosting_mode === 'shared_personal' ? { backgroundColor: profileColor(studio.owner_id) } : null"
+      aria-hidden="true"
+    >
+      <img v-if="studioAvatarUrl" :class="{ 'no-filter': studio.hosting_mode !== 'shared_personal' }" :src="studioAvatarUrl" alt="" />
+      <span v-else class="studio-initial">{{ studio.name?.charAt(0).toUpperCase() }}</span>
+    </div>
+    <div class="widget-copy">
+      <h1 class="widget-hero" v-tooltip="studio.name">{{ studio.name }}</h1>
+      <p class="widget-subtext">{{ $t('components.sidePane.projects') }}</p>
+    </div>
+  </div>
+  <div v-else class="header-widget">
     <button v-if="widget.state.widget === 'message'" class="widget-circle avatar-button" type="button"
       :aria-label="$t('dashboard.openProfile')" v-tooltip="$t('dashboard.viewProfile')" @click="openProfile">
       <img :src="avatarUrl" alt="" />
@@ -33,8 +48,12 @@ import { useIconStore } from '@/stores/icons';
 import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useUserStore } from '@/stores/users';
-import { generateAvatar } from '@/lib/avatar';
+import { generateAvatar, generateStudioAvatar } from '@/lib/avatar';
 import { formatDashboardDate, formatFocusTime } from '@/lib/dashboardWidgets';
+
+const props = defineProps({
+  studio: { type: Object, default: null },
+});
 
 const widget = useDashboardWidgetStore();
 const users = useUserStore();
@@ -43,6 +62,19 @@ const platform = usePlatformStore();
 const iconStore = useIconStore();
 const modals = useDesktopModalStore();
 const { t, locale } = useI18n();
+
+const profileColor = (uuid) => {
+  if (!uuid) return 'var(--surface-3)';
+  return '#' + uuid.split('-')[0];
+};
+
+const studioAvatarUrl = computed(() => {
+  if (!props.studio) return '';
+  if (props.studio.hosting_mode === 'shared_personal') {
+    return generateAvatar(props.studio.owner_id || props.studio.id);
+  }
+  return props.studio.logo || generateStudioAvatar(props.studio.id || props.studio.name) || '';
+});
 
 const avatarUrl = computed(() => {
   const photo = users.user?.photo;
@@ -108,10 +140,20 @@ const openPicker = () => modals.setModalVisibility('dashboardWidgetModal', true)
   border-color: var(--accent);
 }
 
-.avatar-button img {
+.avatar-button img,
+.widget-circle img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.studio-circle {
+  border-radius: var(--normal-radius);
+}
+
+.studio-initial {
+  font-size: calc(var(--font-size-interface) + 4px);
+  font-weight: 600;
 }
 
 .date-circle {

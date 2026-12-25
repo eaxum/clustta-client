@@ -16,7 +16,7 @@
 			<div class="menu-divider"></div>
 		</div>
 
-		<span class="compound-list-item" v-for="(project, index) in projects" :key="project.uri">
+		<span class="compound-list-item" :class="{ 'is-active': isActiveProject(project) }" v-for="(project, index) in projects" :key="project.uri">
 
 
 			<div ref="listItem" class="project-avatar-item" v-tooltip="sidePaneActive ? '' : project.name"
@@ -40,7 +40,7 @@
 			<div class="menu-divider"></div>
 		</div>
 
-		<span class="compound-list-item" v-for="(project, index) in recents" :key="project.uri">
+		<span class="compound-list-item" :class="{ 'is-active': isActiveProject(project) }" v-for="(project, index) in recents" :key="project.uri">
 
 
 			<div ref="listItem" class="project-avatar-item" v-tooltip="sidePaneActive ? '' : project.name"
@@ -324,11 +324,11 @@ const handleScroll = () => {
 }
 
 .project-avatar-item:hover {
-	transform: scale(1.25);
+	transform: scale(1.08);
 }
 
 .project-avatar-item:active {
-	transform: scale(1.1);
+	transform: scale(1.02);
 	transition: transform 0.08s ease-out;
 }
 
@@ -376,7 +376,7 @@ const handleScroll = () => {
 
 .project-avatar-item-active:hover {
 	color: var(--surface-1);
-	transform: scale(1.25);
+	transform: scale(1.08);
 }
 
 .project-list {
@@ -385,7 +385,7 @@ const handleScroll = () => {
 	overflow: hidden;
 	flex-direction: column;
 	gap: 1rem;
-	padding: 2px 2px;
+	padding: 2px 0;
 	width: 100%;
 	height: max-content;
 	/* background-color: var(--surface-1); */
@@ -432,9 +432,30 @@ const handleScroll = () => {
 }
 
 .compound-list-item {
-	/* background-color: hotpink; */
+	position: relative;
+	display: flex;
 	align-items: center;
 	justify-content: center;
+	width: 100%;
+}
+
+.compound-list-item::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	width: 3px;
+	height: 0;
+	border-radius: 0 3px 3px 0;
+	background-color: var(--text);
+	transition: height var(--motion-duration-fast) ease;
+}
+
+.compound-list-item:hover::before {
+	height: 10px;
+}
+
+.compound-list-item.is-active::before {
+	height: 22px;
 }
 
 .menu-divider{
