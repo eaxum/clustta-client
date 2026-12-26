@@ -13,6 +13,7 @@ const ramps = {
     selectedAlpha: 0.70,
     selectedSoftAlpha: 0.22,
     iconInvert: 0,
+    iconAlert: '#d99a22',
   },
   dark: {
     surface: [0.165, 0.200, 0.240, 0.285, 0.335, 0.400],
@@ -25,6 +26,7 @@ const ramps = {
     selectedAlpha: 0.70,
     selectedSoftAlpha: 0.22,
     iconInvert: 1,
+    iconAlert: '#eee35c',
   },
 };
 
@@ -312,6 +314,7 @@ export function buildPalette(themeIdOrOptions = 'light') {
 
     '--hover': ramp.hoverAlpha,
     '--icon-invert': String(ramp.iconInvert),
+    '--icon-alert': ramp.iconAlert,
   };
 
   return { ...fixed, ...palette, ...(theme.semantic || {}) };

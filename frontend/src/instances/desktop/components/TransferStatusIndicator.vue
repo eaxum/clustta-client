@@ -15,7 +15,6 @@
     <RadialProgress
       :progress="state.percentage"
       :indeterminate="state.phase === 'queued' || state.phase === 'preparing'"
-      :active="true"
       :size="16"
       :thickness="1.5"
       :color="state.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"

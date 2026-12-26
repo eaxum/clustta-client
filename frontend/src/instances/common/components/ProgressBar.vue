@@ -129,7 +129,7 @@ const downloadedProgress = computed(() => Math.max(0, props.assetProgress - prop
 .queued {
   position: relative;
   height: 100%;
-  background-color: var(--warning);
+  background-color: var(--icon-alert);
   opacity: 1;
   border-radius: var(--small-radius);
 }
