@@ -93,7 +93,6 @@ export function Quit() {
 
 /**
  * Show displays and focuses the main application window.
- * Gets the main window instance, shows it, and brings it to focus.
  * @returns {$CancellablePromise<void>}
  */
 export function Show() {

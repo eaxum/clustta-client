@@ -43,7 +43,7 @@ export function DiscardAllChanges(projectPath, remoteURL) {
 }
 
 /**
- * DiscardAssetDependencyChange restores one dependency edge from the remote project state.
+ * DiscardAssetDependencyChange restores one dependency edge from the replica baseline or remote state.
  * @param {string} projectPath
  * @param {string} remoteURL
  * @param {string} edgeID
@@ -54,8 +54,8 @@ export function DiscardAssetDependencyChange(projectPath, remoteURL, edgeID) {
 }
 
 /**
- * DiscardChanges reverts specific items to their server state by fetching remote data
- * and selectively replacing local rows. itemType should be "asset" or "collection".
+ * DiscardChanges reverts specific items to their last-synced replica baseline, falling
+ * back to a remote snapshot fetch when no replica baseline is available.
  * @param {string} projectPath
  * @param {string} remoteURL
  * @param {string[]} itemIds
@@ -67,7 +67,7 @@ export function DiscardChanges(projectPath, remoteURL, itemIds, itemType) {
 }
 
 /**
- * DiscardTagChange restores one project tag from the remote project state.
+ * DiscardTagChange restores one project tag from the replica baseline or remote state.
  * @param {string} projectPath
  * @param {string} remoteURL
  * @param {string} tagID

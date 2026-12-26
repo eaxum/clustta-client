@@ -40,7 +40,13 @@ const (
 	extensionFileExtension = ".clx"
 	openProjectFileEvent   = "open-project-file"
 	openExtensionFileEvent = "open-extension-file"
+	singleInstanceUniqueID = "com.clustta.clustta.single-instance"
 )
+
+func singleInstanceWindowNames(uniqueID string) (string, string) {
+	base := "wails-app-" + uniqueID
+	return base + "-sic", base + "-siw"
+}
 
 func associatedFileEvent(filePath string) string {
 	switch strings.ToLower(filepath.Ext(filePath)) {
@@ -161,14 +167,10 @@ func main() {
 
 	if runtime.GOOS != "darwin" && !isFlatpak {
 		singleInstanceOpt = &application.SingleInstanceOptions{
-			UniqueID:      "com.clustta.clustta.single-instance",
+			UniqueID:      singleInstanceUniqueID,
 			EncryptionKey: generateEncryptionKey(),
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
-				window, _ := application.Get().Window.GetByName("main")
-				if window != nil {
-					window.Show()
-					window.Focus()
-				}
+				services.FocusMainWindow()
 				log.Printf("Second instance launched with args: %v\n", data.Args)
 				log.Printf("Working directory: %s\n", data.WorkingDir)
 				if data.AdditionalData != nil {
@@ -192,6 +194,10 @@ func main() {
 				"launchtime": time.Now().Local().String(),
 			},
 		}
+	}
+
+	if singleInstanceOpt != nil {
+		allowRunningInstanceForeground(singleInstanceUniqueID)
 	}
 
 	app = application.New(application.Options{
@@ -458,8 +464,7 @@ func main() {
 
 	trayMenu := app.NewMenu()
 	trayMenu.Add("Show Clustta").OnClick(func(ctx *application.Context) {
-		window.Show()
-		window.Focus()
+		services.BringWindowToFront(window)
 	})
 	trayMenu.AddSeparator()
 	trayMenu.Add("Quit").OnClick(func(ctx *application.Context) {
@@ -468,8 +473,7 @@ func main() {
 	systemTray.SetMenu(trayMenu)
 
 	systemTray.OnClick(func() {
-		window.Show()
-		window.Focus()
+		services.BringWindowToFront(window)
 	})
 
 	var templateInitOnce sync.Once

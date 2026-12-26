@@ -175,16 +175,8 @@ func (s *AppService) Hide() {
 }
 
 // Show displays and focuses the main application window.
-// Gets the main window instance, shows it, and brings it to focus.
 func (s *AppService) Show() {
-	app := application.Get()
-	if app != nil {
-		window, _ := app.Window.GetByName("main")
-		if window != nil {
-			window.Show()
-			window.Focus()
-		}
-	}
+	FocusMainWindow()
 }
 
 // DispatchDeepLink validates and forwards a Clustta deep link.
@@ -203,11 +195,7 @@ func DispatchDeepLink(deepLink string) error {
 		SetPendingDeepLink(deepLink)
 		return nil
 	}
-	window, _ := app.Window.GetByName("main")
-	if window != nil {
-		window.Show()
-		window.Focus()
-	}
+	FocusMainWindow()
 	app.Event.Emit("deep-link", deepLink)
 	return nil
 }

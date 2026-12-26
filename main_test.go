@@ -22,3 +22,12 @@ func TestAssociatedFileEvent(t *testing.T) {
 		})
 	}
 }
+
+func TestSingleInstanceWindowNames(t *testing.T) {
+	className, windowName := singleInstanceWindowNames(singleInstanceUniqueID)
+	expectedClass := "wails-app-com.clustta.clustta.single-instance-sic"
+	expectedWindow := "wails-app-com.clustta.clustta.single-instance-siw"
+	if className != expectedClass || windowName != expectedWindow {
+		t.Fatalf("got (%q, %q), expected (%q, %q)", className, windowName, expectedClass, expectedWindow)
+	}
+}

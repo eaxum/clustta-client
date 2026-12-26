@@ -1324,6 +1324,20 @@ export class Collaborator {
              */
             this["email"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["role_name"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["role_id"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
