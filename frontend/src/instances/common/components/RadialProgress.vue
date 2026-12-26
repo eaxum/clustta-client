@@ -9,6 +9,7 @@
     :style="rootStyle"
   >
     <span class="radial-progress-ring" :class="{ 'is-indeterminate': indeterminate }" aria-hidden="true"></span>
+    <span v-if="active && !indeterminate" class="radial-progress-sheen" aria-hidden="true"></span>
     <span class="radial-progress-inner">
       <slot />
     </span>
@@ -23,10 +24,11 @@ const props = defineProps({
   size: { type: [Number, String], default: 20 },
   thickness: { type: Number, default: 3 },
   indeterminate: { type: Boolean, default: false },
+  active: { type: Boolean, default: false },
   color: { type: String, default: 'var(--accent)' },
   indeterminateColor: { type: String, default: 'var(--warning)' },
   trackColor: { type: String, default: 'var(--surface-4)' },
-  innerBg: { type: String, default: 'var(--surface-1)' },
+  innerBg: { type: String, default: 'transparent' },
   ariaLabel: { type: String, default: '' },
 });
 
@@ -72,11 +74,23 @@ const rootStyle = computed(() => ({
   box-sizing: border-box;
 }
 
-.radial-progress-ring {
+.radial-progress-ring,
+.radial-progress-sheen {
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--radial-thickness) - 0.5px), #000 calc(100% - var(--radial-thickness)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--radial-thickness) - 0.5px), #000 calc(100% - var(--radial-thickness)));
+}
+
+.radial-progress-ring {
   background: conic-gradient(var(--radial-color) var(--radial-progress), var(--radial-track) 0);
+}
+
+.radial-progress-sheen {
+  pointer-events: none;
+  background: conic-gradient(rgba(255, 255, 255, 0.25) 0deg 84deg, transparent 84deg 360deg);
+  animation: radial-progress-sheen 2.2s linear infinite;
 }
 
 .radial-progress-ring.is-indeterminate {
@@ -123,11 +137,24 @@ const rootStyle = computed(() => ({
   }
 }
 
+@keyframes radial-progress-sheen {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .radial-progress-ring.is-indeterminate {
     animation: none;
     --radial-indeterminate-start: 0deg;
     --radial-indeterminate-end: 105deg;
+  }
+
+  .radial-progress-sheen {
+    display: none;
   }
 }
 </style>

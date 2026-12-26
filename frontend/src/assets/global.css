@@ -948,8 +948,11 @@ input[type="password"]::-webkit-contacts-auto-fill-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: calc(22px + .6rem);
+  height: calc(22px + .6rem);
   padding: .3rem;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 [data-theme="dark"] .transfer-progress-slot {

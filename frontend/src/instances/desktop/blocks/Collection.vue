@@ -50,10 +50,10 @@
             <RadialProgress
               :progress="transferState.percentage"
               :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-              :size="18"
-              :thickness="3"
+              :active="true"
+              :size="16"
+              :thickness="1.5"
               :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-              innerBg="var(--surface-2)"
               :ariaLabel="transferTooltip"
             />
           </span>
@@ -196,10 +196,10 @@
             <RadialProgress
               :progress="transferState.percentage"
               :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-              :size="18"
-              :thickness="3"
+              :active="true"
+              :size="16"
+              :thickness="1.5"
               :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-              innerBg="var(--surface-2)"
               :ariaLabel="transferTooltip"
             />
           </span>
@@ -292,8 +292,9 @@ const transferTooltip = computed(() => {
   if (!state) return '';
   if (state.phase === 'queued') return t('activity.queued');
   if (state.phase === 'preparing') return t('activity.pending');
-  if (state.phase === 'rebuilding') return t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) });
-  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%`;
+  const sizeSuffix = state.totalBytes > 0 ? ` of ${utils.formatBytes(state.totalBytes, 2)}` : '';
+  if (state.phase === 'rebuilding') return `${t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) })}${sizeSuffix}`;
+  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%${sizeSuffix}`;
 });
 const collectionStore = useCollectionStore();
 const commonStore = useCommonStore();

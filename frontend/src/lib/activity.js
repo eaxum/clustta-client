@@ -131,17 +131,19 @@ function clampPercent(value) {
   return Math.min(100, Math.max(0, Number(value) || 0));
 }
 
-function addWeightedCollectionSample(totals, key, downloadPct, rebuildPct, weight, isRebuilding, isDownloading) {
+function addWeightedCollectionSample(totals, key, downloadPct, rebuildPct, weight, knownBytes, isRebuilding, isDownloading) {
   const entry = totals.get(key) || {
     downloadWeighted: 0,
     rebuildWeighted: 0,
     weight: 0,
+    knownBytes: 0,
     hasRebuilding: false,
     hasDownloading: false,
   };
   entry.downloadWeighted += downloadPct * weight;
   entry.rebuildWeighted += rebuildPct * weight;
   entry.weight += weight;
+  entry.knownBytes += knownBytes;
   if (isRebuilding) entry.hasRebuilding = true;
   if (isDownloading) entry.hasDownloading = true;
   totals.set(key, entry);
@@ -149,16 +151,46 @@ function addWeightedCollectionSample(totals, key, downloadPct, rebuildPct, weigh
 
 function resolveCollectionState(entry) {
   if (!entry || entry.weight <= 0) {
-    return { status: 'running', phase: 'preparing', percentage: 0 };
+    return { status: 'running', phase: 'preparing', percentage: 0, totalBytes: 0 };
   }
+  const totalBytes = entry.knownBytes || 0;
   if (entry.hasRebuilding && !entry.hasDownloading) {
-    return { status: 'running', phase: 'rebuilding', percentage: Math.round(entry.rebuildWeighted / entry.weight) };
+    return { status: 'running', phase: 'rebuilding', percentage: Math.round(entry.rebuildWeighted / entry.weight), totalBytes };
   }
   if (entry.downloadWeighted > 0) {
     // Keep non-zero byte progress in the downloading phase so large batches do not fall back to amber.
-    return { status: 'running', phase: 'downloading', percentage: Math.max(1, Math.round(entry.downloadWeighted / entry.weight)) };
+    return { status: 'running', phase: 'downloading', percentage: Math.max(1, Math.round(entry.downloadWeighted / entry.weight)), totalBytes };
   }
-  return { status: 'running', phase: 'preparing', percentage: 0 };
+  return { status: 'running', phase: 'preparing', percentage: 0, totalBytes };
+}
+
+export function getOperationAssetTransferState(operation, asset, restoredSet = new Set(operation?.restored_asset_ids || [])) {
+  if (!operation || !asset) return null;
+  const totalBytes = asset.file_size > 0 ? asset.file_size : 0;
+  if (operation.status === 'completed' || restoredSet.has(asset.id)) {
+    return { status: 'completed', phase: 'completed', percentage: 100, totalBytes };
+  }
+  if (!isActivityPending(operation)) {
+    return { status: operation.status, phase: operation.status, percentage: 0, totalBytes };
+  }
+  if (operation.status === 'queued') {
+    return { status: 'queued', phase: 'queued', percentage: 0, totalBytes };
+  }
+  if (operation.rebuilding_asset_id === asset.id) {
+    return {
+      status: 'running',
+      phase: 'rebuilding',
+      percentage: clampPercent(operation.rebuilding_percentage),
+      totalBytes,
+    };
+  }
+  const downloadPct = clampPercent(operation.asset_progress?.[asset.id]);
+  return {
+    status: 'running',
+    phase: downloadPct > 0 ? 'downloading' : 'preparing',
+    percentage: downloadPct,
+    totalBytes,
+  };
 }
 
 export function buildPendingTransfers(operations) {
@@ -172,9 +204,6 @@ export function buildPendingTransfers(operations) {
     };
     const isRunning = operation.status === 'running';
     const restored = new Set(operation.restored_asset_ids || []);
-    const assetProgress = operation.asset_progress || {};
-    const rebuildingAssetId = operation.rebuilding_asset_id || '';
-    const rebuildingPercentage = clampPercent(operation.rebuilding_percentage);
     const assets = operation.assets || [];
 
     const collectionTotals = new Map();
@@ -184,40 +213,35 @@ export function buildPendingTransfers(operations) {
 
     for (const asset of assets) {
       const isRestored = restored.has(asset.id);
-      const isRebuilding = isRunning && !isRestored && rebuildingAssetId === asset.id;
+      const assetState = getOperationAssetTransferState(operation, asset, restored);
+      const isRebuilding = assetState.phase === 'rebuilding';
       const downloadPct = isRestored || isRebuilding
         ? 100
         : isRunning
-          ? clampPercent(assetProgress[asset.id])
+          ? assetState.percentage
           : 0;
       const rebuildPct = isRestored
         ? 100
         : isRebuilding
-          ? rebuildingPercentage
+          ? assetState.percentage
           : 0;
       const isDownloadingChild = isRunning && !isRestored && !isRebuilding && downloadPct < 100;
-      const weight = asset.file_size > 0 ? asset.file_size : 1;
+      const knownBytes = assetState.totalBytes;
+      const weight = knownBytes > 0 ? knownBytes : 1;
       const paths = ancestorPaths(asset.collection_path);
 
       if (!isRestored) {
-        if (!isRunning) {
-          mergeTransferState(pending.assets, asset.id, { status: 'queued', phase: 'queued', percentage: 0 });
-        } else if (isRebuilding) {
-          mergeTransferState(pending.assets, asset.id, { status: 'running', phase: 'rebuilding', percentage: rebuildingPercentage });
-        } else {
-          const phase = downloadPct > 0 ? 'downloading' : 'preparing';
-          mergeTransferState(pending.assets, asset.id, { status: 'running', phase, percentage: downloadPct });
-        }
+        mergeTransferState(pending.assets, asset.id, assetState);
         if (asset.collection_id) pendingCollectionIds.add(asset.collection_id);
         for (const path of paths) pendingPaths.add(path);
       }
 
       if (isRunning) {
         if (asset.collection_id) {
-          addWeightedCollectionSample(collectionTotals, asset.collection_id, downloadPct, rebuildPct, weight, isRebuilding, isDownloadingChild);
+          addWeightedCollectionSample(collectionTotals, asset.collection_id, downloadPct, rebuildPct, weight, knownBytes, isRebuilding, isDownloadingChild);
         }
         for (const path of paths) {
-          addWeightedCollectionSample(pathTotals, path, downloadPct, rebuildPct, weight, isRebuilding, isDownloadingChild);
+          addWeightedCollectionSample(pathTotals, path, downloadPct, rebuildPct, weight, knownBytes, isRebuilding, isDownloadingChild);
         }
       }
     }
@@ -231,18 +255,18 @@ export function buildPendingTransfers(operations) {
       }
     } else if (!isRunning) {
       for (const collectionId of pendingCollectionIds) {
-        mergeTransferState(pending.collections, collectionId, { status: 'queued', phase: 'queued', percentage: 0 });
+        mergeTransferState(pending.collections, collectionId, { status: 'queued', phase: 'queued', percentage: 0, totalBytes: 0 });
       }
       for (const path of pendingPaths) {
-        mergeTransferState(pending.paths, path, { status: 'queued', phase: 'queued', percentage: 0 });
+        mergeTransferState(pending.paths, path, { status: 'queued', phase: 'queued', percentage: 0, totalBytes: 0 });
       }
     }
 
     const preparationCollections = operation.collections || [];
     if (assets.length === 0 || !isRunning) {
       const nextState = isRunning
-        ? { status: 'running', phase: 'preparing', percentage: 0 }
-        : { status: 'queued', phase: 'queued', percentage: 0 };
+        ? { status: 'running', phase: 'preparing', percentage: 0, totalBytes: 0 }
+        : { status: 'queued', phase: 'queued', percentage: 0, totalBytes: 0 };
       for (const collection of preparationCollections) {
         if (collection.id) mergeTransferState(pending.collections, collection.id, nextState);
         for (const path of ancestorPaths(collection.collection_path)) {

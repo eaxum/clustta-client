@@ -3,7 +3,7 @@ import { sentenceCase, activityTransferSizes, activitySavedSize } from './activi
 import { formatError, isCancellationError } from './errors.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPendingTransfers, getTransferState, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
+import { buildPendingTransfers, getOperationAssetTransferState, getTransferState, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
 
 test('activity summaries show the requested name', () => {
   const assetDownload = { title: 'Downloading checkpoint', assets: [{ name: 'Scene', extension: '.blend' }], extra_message: 'Data saved: 127.22 MB (22.39%)' };
@@ -215,15 +215,15 @@ test('getTransferState reports queued, running, and precedence across operations
 
   assert.deepEqual(
     getTransferState(buildPendingTransfers([queuedOp]), 'project-a', { id: 'a1', type: 'asset' }),
-    { status: 'queued', phase: 'queued', percentage: 0 },
+    { status: 'queued', phase: 'queued', percentage: 0, totalBytes: 0 },
   );
   assert.deepEqual(
     getTransferState(buildPendingTransfers([runningOp, queuedOp]), 'project-a', { id: 'a1', type: 'asset' }),
-    { status: 'running', phase: 'downloading', percentage: 64 },
+    { status: 'running', phase: 'downloading', percentage: 64, totalBytes: 0 },
   );
   assert.deepEqual(
     getTransferState(buildPendingTransfers([queuedOp, runningOp]), 'project-a', { id: 'a1', type: 'asset' }),
-    { status: 'running', phase: 'downloading', percentage: 64 },
+    { status: 'running', phase: 'downloading', percentage: 64, totalBytes: 0 },
   );
 });
 
@@ -242,7 +242,7 @@ test('getTransferState aggregates collection progress with byte weighting and re
   // (300 * 40 + 100 * 100) / 400 = 22000 / 400 = 55
   assert.deepEqual(
     getTransferState(pending, 'project-a', { id: 'c1', type: 'collection', collection_path: '/Assets/c1' }),
-    { status: 'running', phase: 'downloading', percentage: 55 },
+    { status: 'running', phase: 'downloading', percentage: 55, totalBytes: 400 },
   );
   assert.equal(getTransferState(pending, 'project-a', { id: 'small', type: 'asset' }), null);
 
@@ -257,7 +257,7 @@ test('getTransferState aggregates collection progress with byte weighting and re
   };
   assert.deepEqual(
     getTransferState(buildPendingTransfers([unweightedOp]), 'project-a', { id: 'c2', type: 'collection', collection_path: '/Assets/c2' }),
-    { status: 'running', phase: 'downloading', percentage: 50 },
+    { status: 'running', phase: 'downloading', percentage: 50, totalBytes: 0 },
   );
 
   const preparingOp = {
@@ -268,7 +268,7 @@ test('getTransferState aggregates collection progress with byte weighting and re
   };
   assert.deepEqual(
     getTransferState(buildPendingTransfers([preparingOp]), 'project-a', { id: 'c3', type: 'collection', collection_path: '/Assets/c3' }),
-    { status: 'running', phase: 'preparing', percentage: 0 },
+    { status: 'running', phase: 'preparing', percentage: 0, totalBytes: 0 },
   );
 });
 
@@ -288,12 +288,12 @@ test('getTransferState distinguishes rebuilding phase and clamps tiny download p
   const rebuildingPending = buildPendingTransfers([rebuildingOp]);
   assert.deepEqual(
     getTransferState(rebuildingPending, 'project-a', { id: 'active', type: 'asset' }),
-    { status: 'running', phase: 'rebuilding', percentage: 40 },
+    { status: 'running', phase: 'rebuilding', percentage: 40, totalBytes: 300 },
   );
   // (100 * 100 + 300 * 40) / 400 = 22000 / 400 = 55
   assert.deepEqual(
     getTransferState(rebuildingPending, 'project-a', { id: 'c1', type: 'collection', collection_path: '/Assets/c1' }),
-    { status: 'running', phase: 'rebuilding', percentage: 55 },
+    { status: 'running', phase: 'rebuilding', percentage: 55, totalBytes: 400 },
   );
 
   const tinyProgressOp = {
@@ -307,6 +307,28 @@ test('getTransferState distinguishes rebuilding phase and clamps tiny download p
   };
   assert.deepEqual(
     getTransferState(buildPendingTransfers([tinyProgressOp]), 'project-a', { id: 'c2', type: 'collection', collection_path: '/Assets/c2' }),
-    { status: 'running', phase: 'downloading', percentage: 1 },
+    { status: 'running', phase: 'downloading', percentage: 1, totalBytes: 10010 },
+  );
+});
+
+test('getOperationAssetTransferState returns completed for restored or finished operations', () => {
+  const assetA = { id: 'a1', file_size: 2048 };
+  const assetB = { id: 'a2', file_size: 512 };
+  const runningOp = {
+    status: 'running',
+    restored_asset_ids: ['a1'],
+    asset_progress: { a2: 30 },
+  };
+  assert.deepEqual(
+    getOperationAssetTransferState(runningOp, assetA),
+    { status: 'completed', phase: 'completed', percentage: 100, totalBytes: 2048 },
+  );
+  assert.deepEqual(
+    getOperationAssetTransferState(runningOp, assetB),
+    { status: 'running', phase: 'downloading', percentage: 30, totalBytes: 512 },
+  );
+  assert.deepEqual(
+    getOperationAssetTransferState({ status: 'completed', restored_asset_ids: [] }, assetB),
+    { status: 'completed', phase: 'completed', percentage: 100, totalBytes: 512 },
   );
 });
