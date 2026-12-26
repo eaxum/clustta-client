@@ -183,6 +183,7 @@ const addRole = async () => {
     .then((response) => {
       notificationStore.addNotification(t('notifications.roleCreated'), "", "success");
       userStore.roles.push(response);
+      void projectStore.refreshUnsyncedState();
       closeModal();
     })
     .catch((error) => {

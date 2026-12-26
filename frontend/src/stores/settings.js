@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { SettingsService } from '@/services';
+import { useProjectStore } from './projects';
 
 const DEFAULT_INTERFACE_TEXT_SIZE = 13;
 const MINIMUM_INTERFACE_TEXT_SIZE = 13;
@@ -126,6 +127,7 @@ export const useSettingsStore = defineStore("settings", {
       });
       this.preLaunchHooks = settings?.hooks || [];
       this.projectEnvironmentVariables = settings?.environment_variables || [];
+      void useProjectStore().refreshUnsyncedState();
       return settings;
     },
 
@@ -137,6 +139,7 @@ export const useSettingsStore = defineStore("settings", {
       });
       this.preLaunchHooks = settings?.hooks || [];
       this.projectEnvironmentVariables = settings?.environment_variables || [];
+      void useProjectStore().refreshUnsyncedState();
       return settings;
     },
 

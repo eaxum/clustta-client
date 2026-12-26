@@ -435,6 +435,7 @@ const addLocalCollaborators = async () => {
   for (const user of studioUsersList) {
     try {
       await ProjectService.AddUser(projectStore.activeProject.uri, user.email, collaboratorRole.value);
+      void projectStore.refreshUnsyncedState();
     } catch (error) {
       console.error('Error adding studio user:', error);
       notificationStore.errorNotification(t('notifications.errorAddingStudioUser'), error);
@@ -445,6 +446,7 @@ const addLocalCollaborators = async () => {
     try {
       await StudioService.AddCollaborator(user.email, projectStore.selectedStudio.id, 'user');
       await ProjectService.AddUser(projectStore.activeProject.uri, user.email, collaboratorRole.value);
+      void projectStore.refreshUnsyncedState();
     } catch (error) {
       console.error('Error adding global user:', error);
       notificationStore.errorNotification(t('notifications.errorAddingGlobalUser'), error);

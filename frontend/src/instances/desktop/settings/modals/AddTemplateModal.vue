@@ -146,6 +146,7 @@ const createTemplate = async () => {
     }
     
     trayStates.refreshData();
+    void projectStore.refreshUnsyncedState();
     notificationStore.addNotification(t('notifications.templatesCreated'), t('notifications.successfullyCreatedTemplates', { count: selectedFiles.value.length }), "success");
     closeModal();
   } catch (error) {

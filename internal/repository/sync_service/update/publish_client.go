@@ -218,6 +218,15 @@ func stripConflictedRows(req *pb.ReplicaPublishRequest, conflicts map[string]boo
 		}
 		req.Deletions = kept
 	}
+	if len(req.Settings) > 0 {
+		kept := make([]*pb.ReplicaSetting, 0, len(req.Settings))
+		for _, s := range req.Settings {
+			if s != nil && !conflicts["config/"+s.Key] {
+				kept = append(kept, s)
+			}
+		}
+		req.Settings = kept
+	}
 }
 
 func isEmptyPublishRequest(req *pb.ReplicaPublishRequest) bool {
@@ -446,7 +455,22 @@ func ReconcilePublishReceipt(
 			continue
 		}
 		if s.Value != nil {
-			_, _ = tx.Exec("UPDATE config SET synced = 1 WHERE name = ? AND value = ?", s.Key, string(s.Value))
+			if _, err := tx.Exec("UPDATE config SET synced = 1 WHERE name = ? AND value = ?", s.Key, string(s.Value)); err != nil {
+				return false, err
+			}
+			if err := saveBaseline(tx, accountID, "config", s.Key, s.Value, settingMtime(s)); err != nil {
+				return false, err
+			}
+			if err := clearConflict(tx, accountID, "config", s.Key); err != nil {
+				return false, err
+			}
+			continue
+		}
+		if err := deleteBaseline(tx, accountID, "config", s.Key); err != nil {
+			return false, err
+		}
+		if err := clearConflict(tx, accountID, "config", s.Key); err != nil {
+			return false, err
 		}
 	}
 
@@ -533,8 +557,23 @@ func setProtoFieldFromBytes(row protoreflect.Message, col colSpec, raw []byte) e
 	return nil
 }
 
-// BuildPublishRequest collects current unsynced rows and deletions into an RFC 054 request.
+// BuildPublishRequest collects current unsynced rows, settings, and deletions into an RFC 054 request.
 func BuildPublishRequest(tx *sqlx.Tx, projectID, expectedToken string, data sync_service.ProjectData) *pb.ReplicaPublishRequest {
+	settings := make([]*pb.ReplicaSetting, 0, len(data.ProjectConfigs)+1)
+	for _, cfg := range data.ProjectConfigs {
+		mtime := int64(cfg.Mtime)
+		settings = append(settings, &pb.ReplicaSetting{
+			Key:   cfg.Name,
+			Value: []byte(cfg.Value),
+			Mtime: &mtime,
+		})
+	}
+	if data.ProjectPreview != "" {
+		settings = append(settings, &pb.ReplicaSetting{
+			Key:   "project_preview",
+			Value: []byte(data.ProjectPreview),
+		})
+	}
 	return &pb.ReplicaPublishRequest{
 		ContractVersion:   ContractVersion,
 		ProjectId:         projectID,
@@ -568,5 +607,6 @@ func BuildPublishRequest(tx *sqlx.Tx, projectID, expectedToken string, data sync
 			IntegrationAssetMappings:      repository.ToPbIntegrationAssetMappings(data.IntegrationAssetMappings),
 		},
 		Deletions: repository.ToPbTombs(data.Tombs),
+		Settings:  settings,
 	}
 }

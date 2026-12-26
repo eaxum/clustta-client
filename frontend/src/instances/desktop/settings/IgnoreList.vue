@@ -182,6 +182,7 @@ const saveIgnoreList = () => {
       projectStore.projects[projectIndex].ignore_list = ignoreList.value;
       projectStore.activeProject.ignore_list = ignoreList.value;
       projectStore.refreshUntrackedItems();
+      void projectStore.refreshUnsyncedState();
     })
     .catch(() => {
       notificationStore.addNotification(t('notifications.failedToUpdateIgnoreList'), 'error');

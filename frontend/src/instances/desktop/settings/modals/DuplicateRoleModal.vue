@@ -84,6 +84,7 @@ const duplicateRole = async () => {
       roleAttributes(),
     );
     userStore.roles.push(duplicatedRole);
+    void projectStore.refreshUnsyncedState();
     notificationStore.addNotification(t('notifications.roleCreated'), '', 'success');
     modals.setModalVisibility('duplicateRoleModal', false);
   } catch (error) {

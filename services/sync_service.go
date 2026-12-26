@@ -12,7 +12,6 @@ import (
 	"clustta/internal/utils"
 	"clustta/output"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -834,66 +833,18 @@ func (s *SyncService) GetPendingChanges(projectPath string) (sync_service.Change
 	return summary, nil
 }
 
-// DiscardAssetDependencyChange restores one dependency edge from the remote project state.
+// DiscardAssetDependencyChange restores one dependency edge from the replica baseline or remote state.
 func (s *SyncService) DiscardAssetDependencyChange(projectPath, remoteURL, edgeID string) error {
-	if !utils.FileExists(projectPath) {
-		return error_service.ErrProjectNotFound
-	}
-	activeUser, err := auth_service.GetActiveUser()
-	if err != nil {
-		return err
-	}
-	serverData, err := sync_service.FetchData(remoteURL, activeUser.Id)
-	if err != nil {
-		return fmt.Errorf("failed to fetch server data: %w", err)
-	}
-	dbConn, err := utils.OpenDb(projectPath)
-	if err != nil {
-		return err
-	}
-	defer dbConn.Close()
-	tx, err := dbConn.Beginx()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err = sync_service.DiscardAssetDependencyChange(tx, serverData, edgeID); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return s.DiscardChanges(projectPath, remoteURL, []string{edgeID}, "asset_dependency")
 }
 
-// DiscardTagChange restores one project tag from the remote project state.
+// DiscardTagChange restores one project tag from the replica baseline or remote state.
 func (s *SyncService) DiscardTagChange(projectPath, remoteURL, tagID string) error {
-	if !utils.FileExists(projectPath) {
-		return error_service.ErrProjectNotFound
-	}
-	activeUser, err := auth_service.GetActiveUser()
-	if err != nil {
-		return err
-	}
-	serverData, err := sync_service.FetchData(remoteURL, activeUser.Id)
-	if err != nil {
-		return fmt.Errorf("failed to fetch server data: %w", err)
-	}
-	dbConn, err := utils.OpenDb(projectPath)
-	if err != nil {
-		return err
-	}
-	defer dbConn.Close()
-	tx, err := dbConn.Beginx()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err = sync_service.DiscardTagChange(tx, serverData, tagID); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return s.DiscardChanges(projectPath, remoteURL, []string{tagID}, "tag")
 }
 
-// DiscardChanges reverts specific items to their server state by fetching remote data
-// and selectively replacing local rows. itemType should be "asset" or "collection".
+// DiscardChanges reverts specific items to their last-synced replica baseline, falling
+// back to a remote snapshot fetch when no replica baseline is available.
 func (s *SyncService) DiscardChanges(projectPath, remoteURL string, itemIds []string, itemType string) error {
 	releaseTransfer, admissionErr := transfer.Exclusive(projectPath)
 	if admissionErr != nil {
@@ -910,6 +861,10 @@ func (s *SyncService) DiscardChanges(projectPath, remoteURL string, itemIds []st
 		return err
 	}
 
+	if handled, err := discardFromBaselineTx(projectPath, activeUser.Id, itemType, itemIds); handled || err != nil {
+		return err
+	}
+
 	serverData, err := sync_service.FetchData(remoteURL, activeUser.Id)
 	if err != nil {
 		return fmt.Errorf("failed to fetch server data: %w", err)
@@ -921,24 +876,6 @@ func (s *SyncService) DiscardChanges(projectPath, remoteURL string, itemIds []st
 	}
 	defer dbConn.Close()
 
-	itemNames := make(map[string]string, len(itemIds))
-	for _, itemID := range itemIds {
-		itemName := itemID
-		var nameErr error
-		switch itemType {
-		case "asset":
-			nameErr = dbConn.Get(&itemName, "SELECT name FROM asset WHERE id = ?", itemID)
-		case "collection":
-			nameErr = dbConn.Get(&itemName, "SELECT name FROM collection WHERE id = ?", itemID)
-		default:
-			return fmt.Errorf("unsupported item type: %s", itemType)
-		}
-		if nameErr != nil && !errors.Is(nameErr, sql.ErrNoRows) {
-			return fmt.Errorf("failed to resolve %s name: %w", itemType, nameErr)
-		}
-		itemNames[itemID] = itemName
-	}
-
 	tx, err := dbConn.Beginx()
 	if err != nil {
 		return err
@@ -946,22 +883,47 @@ func (s *SyncService) DiscardChanges(projectPath, remoteURL string, itemIds []st
 	defer tx.Rollback()
 
 	for _, itemID := range itemIds {
-		switch itemType {
-		case "asset":
-			err = sync_service.DiscardAssetChanges(tx, serverData, itemID)
-		case "collection":
-			err = sync_service.DiscardCollectionChanges(tx, serverData, itemID)
-		}
-		if err != nil {
-			return fmt.Errorf("failed to discard changes for %s %q: %w", itemType, itemNames[itemID], err)
+		if err = sync_service.DiscardSingleItem(tx, serverData, itemType, itemID); err != nil {
+			return fmt.Errorf("failed to discard changes for %s %q: %w", itemType, itemID, err)
 		}
 	}
 
-	err = tx.Commit()
-	if err != nil {
+	if err = tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit discard: %w", err)
 	}
 	return nil
+}
+
+func discardFromBaselineTx(projectPath, userID, itemType string, itemIds []string) (bool, error) {
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return false, err
+	}
+	defer dbConn.Close()
+
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+
+	projectID, err := utils.GetProjectId(tx)
+	if err != nil {
+		return false, err
+	}
+	for _, itemID := range itemIds {
+		err = update.DiscardItemFromBaseline(context.Background(), tx, userID, projectID, itemType, itemID)
+		if errors.Is(err, update.ErrNoBaseline) {
+			return false, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("failed to discard changes for %s %q: %w", itemType, itemID, err)
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return false, fmt.Errorf("failed to commit discard: %w", err)
+	}
+	return true, nil
 }
 
 // DiscardAllChanges reverts all unsynced changes to the server state.
@@ -973,41 +935,96 @@ func (s *SyncService) DiscardAllChanges(projectPath, remoteURL string) error {
 	}
 	defer releaseTransfer()
 
+	defer reset()
+
+	ctx := getContext()
+	if ctx.Err() != nil {
+		return errors.New("operation cancelled before starting")
+	}
+
+	app := application.Get()
+	emitProgress := func(message string, pct float64, current, total int) {
+		if app == nil {
+			return
+		}
+		app.Event.Emit("progress-update", output.ProgressReport{
+			Title:      "Discarding Changes",
+			Message:    message,
+			Percentage: pct,
+			Current:    current,
+			Total:      total,
+		})
+	}
+	fail := func(err error) error {
+		emitProgress("", 0, 0, 0)
+		return err
+	}
+
 	if !utils.FileExists(projectPath) {
-		return error_service.ErrProjectNotFound
+		return fail(error_service.ErrProjectNotFound)
 	}
 
 	activeUser, err := auth_service.GetActiveUser()
 	if err != nil {
-		return err
+		return fail(err)
+	}
+
+	emitProgress("Fetching remote state", 15, 1, 2)
+
+	if replicaSyncEnabled(remoteURL) {
+		_, err = update.DiscardAndSyncSnapshot(
+			ctx,
+			projectPath,
+			remoteURL,
+			activeUser.Id,
+			auth_service.GetActiveBearerToken(),
+		)
+		if err == nil {
+			emitProgress("Complete", 100, 2, 2)
+			return nil
+		}
+		if !errors.Is(err, update.ErrUnsupportedRoute) {
+			if errors.Is(err, context.Canceled) {
+				return fail(errors.New("cancelled"))
+			}
+			return fail(fmt.Errorf("failed to discard all changes: %w", err))
+		}
 	}
 
 	serverData, err := sync_service.FetchData(remoteURL, activeUser.Id)
 	if err != nil {
-		return fmt.Errorf("failed to fetch server data: %w", err)
+		return fail(fmt.Errorf("failed to fetch server data: %w", err))
 	}
+
+	emitProgress("Reverting local changes", 70, 2, 2)
 
 	dbConn, err := utils.OpenDb(projectPath)
 	if err != nil {
-		return err
+		return fail(err)
 	}
 	defer dbConn.Close()
 
 	tx, err := dbConn.Beginx()
 	if err != nil {
-		return err
+		return fail(err)
 	}
 	defer tx.Rollback()
 
 	err = sync_service.DiscardAllChanges(tx, serverData)
 	if err != nil {
-		return fmt.Errorf("failed to discard all changes: %w", err)
+		return fail(fmt.Errorf("failed to discard all changes: %w", err))
+	}
+	if projectID, idErr := utils.GetProjectId(tx); idErr == nil && projectID != "" {
+		if err = update.ClearReplicaLocalState(tx, activeUser.Id, projectID); err != nil {
+			return fail(fmt.Errorf("failed to clear replica state: %w", err))
+		}
 	}
 
 	err = tx.Commit()
 	if err != nil {
-		return fmt.Errorf("failed to commit discard all: %w", err)
+		return fail(fmt.Errorf("failed to commit discard all: %w", err))
 	}
+	emitProgress("Complete", 100, 2, 2)
 	return nil
 }
 

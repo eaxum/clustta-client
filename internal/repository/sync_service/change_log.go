@@ -5,6 +5,8 @@ import (
 	"clustta/internal/repository/models"
 	"clustta/internal/utils"
 	"database/sql"
+	"fmt"
+	"slices"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -321,15 +323,20 @@ func LoadChangeSummary(tx *sqlx.Tx) (ChangeSummary, error) {
 					ChangeType: "deleted", Mtime: tomb.Mtime,
 				})
 			}
-		case "template":
-			summary.Other = append(summary.Other, ChangeSummaryItem{
-				ID: tomb.ID, Name: tomb.ID, Source: "template",
-				ChangeType: "deleted", Mtime: tomb.Mtime,
-			})
 		}
 	}
 
 	// --- Other: project-level records ---
+	seenOther := map[string]bool{}
+	addOther := func(item ChangeSummaryItem) {
+		key := item.Source + "|" + item.ID
+		if seenOther[key] {
+			return
+		}
+		seenOther[key] = true
+		summary.Other = append(summary.Other, item)
+	}
+
 	type templateRow struct {
 		ID      string `db:"id"`
 		Name    string `db:"name"`
@@ -346,7 +353,7 @@ func LoadChangeSummary(tx *sqlx.Tx) (ChangeSummary, error) {
 		if row.Trashed {
 			changeType = "deleted"
 		}
-		summary.Other = append(summary.Other, ChangeSummaryItem{
+		addOther(ChangeSummaryItem{
 			ID: row.ID, Name: row.Name, Source: "template",
 			ChangeType: changeType, Mtime: row.Mtime,
 		})
@@ -371,14 +378,144 @@ func LoadChangeSummary(tx *sqlx.Tx) (ChangeSummary, error) {
 		return summary, err
 	}
 	for _, row := range tagRows {
-		summary.Other = append(summary.Other, ChangeSummaryItem{
+		addOther(ChangeSummaryItem{
 			ID: row.ID, Name: row.Name, Source: "tag",
 			ChangeType: "modified", Mtime: row.Mtime,
 		})
 	}
 
+	if err := loadOtherProjectChanges(tx, lastSyncTime, addOther); err != nil {
+		return summary, err
+	}
+
+	// Tombstones for project-level and remaining tables.
+	for _, tomb := range tombItems {
+		switch tomb.TableName {
+		case "asset", "collection":
+			continue
+		case "template":
+			addOther(ChangeSummaryItem{
+				ID: tomb.ID, Name: tomb.ID, Source: "template",
+				ChangeType: "deleted", Mtime: tomb.Mtime,
+			})
+		default:
+			addOther(ChangeSummaryItem{
+				ID: tomb.ID, Name: tomb.TableName + " (" + tomb.ID + ")", Source: tomb.TableName,
+				ChangeType: "deleted", Mtime: tomb.Mtime,
+			})
+		}
+	}
+
 	summary.TotalCount = len(summary.Assets) + len(summary.Collections) + len(summary.Other)
 	return summary, nil
+}
+
+func configDisplayName(key string) string {
+	switch key {
+	case repository.ProjectScriptSettingsConfig:
+		return "Project Script Settings"
+	case repository.PreLaunchHooksConfig:
+		return "DCC Pre-Launch Hooks"
+	default:
+		return key
+	}
+}
+
+func loadOtherProjectChanges(tx *sqlx.Tx, lastSyncTime int64, addOther func(ChangeSummaryItem)) error {
+	userRows := []struct {
+		ID      string `db:"id"`
+		Name    string `db:"name"`
+		AddedAt string `db:"added_at"`
+		Mtime   int    `db:"mtime"`
+	}{}
+	if err := tx.Select(&userRows, `
+		SELECT id,
+			COALESCE(NULLIF(TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')), ''), NULLIF(username, ''), NULLIF(email, ''), id) AS name,
+			COALESCE(added_at, '') AS added_at,
+			mtime
+		FROM user WHERE synced = 0
+	`); err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	for _, row := range userRows {
+		changeType := "modified"
+		if addedEpoch, err := utils.RFC3339ToEpoch(row.AddedAt); err == nil && addedEpoch > lastSyncTime {
+			changeType = "new"
+		}
+		addOther(ChangeSummaryItem{
+			ID: row.ID, Name: row.Name, Source: "user",
+			ChangeType: changeType, Mtime: row.Mtime,
+		})
+	}
+
+	simpleTables := []struct {
+		table   string
+		query   string
+		hasIcon bool
+	}{
+		{"role", "SELECT id, name, '' AS icon, mtime FROM role WHERE synced = 0", false},
+		{"status", "SELECT id, name, '' AS icon, mtime FROM status WHERE synced = 0", false},
+		{"dependency_type", "SELECT id, name, '' AS icon, mtime FROM dependency_type WHERE synced = 0", false},
+		{"asset_type", "SELECT id, name, icon, mtime FROM asset_type WHERE synced = 0", true},
+		{"collection_type", "SELECT id, name, icon, mtime FROM collection_type WHERE synced = 0", true},
+		{"workflow", "SELECT id, name, '' AS icon, mtime FROM workflow WHERE synced = 0", false},
+		{"workflow_collection", "SELECT id, name, '' AS icon, mtime FROM workflow_collection WHERE synced = 0", false},
+		{"workflow_asset", "SELECT id, name, '' AS icon, mtime FROM workflow_asset WHERE synced = 0", false},
+		{"workflow_link", "SELECT id, name, '' AS icon, mtime FROM workflow_link WHERE synced = 0", false},
+		{"integration_project", "SELECT id, COALESCE(NULLIF(external_project_name, ''), NULLIF(integration_id, ''), id) AS name, '' AS icon, mtime FROM integration_project WHERE synced = 0", false},
+		{"integration_collection_mapping", "SELECT id, COALESCE(NULLIF(external_name, ''), id) AS name, '' AS icon, mtime FROM integration_collection_mapping WHERE synced = 0", false},
+		{"integration_asset_mapping", "SELECT id, COALESCE(NULLIF(external_name, ''), id) AS name, '' AS icon, mtime FROM integration_asset_mapping WHERE synced = 0", false},
+	}
+	for _, spec := range simpleTables {
+		rows := []struct {
+			ID    string `db:"id"`
+			Name  string `db:"name"`
+			Icon  string `db:"icon"`
+			Mtime int    `db:"mtime"`
+		}{}
+		if err := tx.Select(&rows, spec.query); err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		for _, row := range rows {
+			item := ChangeSummaryItem{
+				ID: row.ID, Name: row.Name, Source: spec.table,
+				ChangeType: "modified", Mtime: row.Mtime,
+			}
+			if spec.hasIcon {
+				item.Icon = row.Icon
+			}
+			addOther(item)
+		}
+	}
+
+	configs, err := repository.GetSyncableProjectConfigs(tx, true)
+	if err != nil {
+		return err
+	}
+	for _, cfg := range configs {
+		addOther(ChangeSummaryItem{
+			ID: cfg.Name, Name: configDisplayName(cfg.Name), Source: "config",
+			ChangeType: "modified", Mtime: int(cfg.Mtime),
+		})
+	}
+
+	previewSynced, err := repository.IsProjectPreviewSynced(tx)
+	if err != nil {
+		return err
+	}
+	if !previewSynced {
+		previewHash, err := repository.GetProjectPreviewHash(tx)
+		if err != nil {
+			return err
+		}
+		if previewHash != "" {
+			addOther(ChangeSummaryItem{
+				ID: "project_preview", Name: "Project Preview", Source: "config",
+				ChangeType: "modified",
+			})
+		}
+	}
+	return nil
 }
 
 // DiscardAssetDependencyChange restores one dependency edge from the remote snapshot.
@@ -725,6 +862,7 @@ func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
 
 	// Clear remaining unsynced rows in other tables by resetting to synced
 	otherTables := []string{
+		"integration_asset_mapping", "integration_collection_mapping", "integration_project",
 		"collection_assignee", "asset_dependency", "collection_dependency",
 		"asset_checkpoint_tag", "asset_checkpoint", "asset_tag", "user", "role", "status",
 		"dependency_type", "asset_type", "collection_type",
@@ -735,6 +873,10 @@ func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
 		if err != nil {
 			return err
 		}
+	}
+
+	if err = discardSyncableConfigs(tx, serverData); err != nil {
+		return err
 	}
 
 	// Clear all tombs
@@ -751,6 +893,28 @@ func DiscardAllChanges(tx *sqlx.Tx, serverData ProjectData) error {
 	}
 
 	return nil
+}
+
+func discardSyncableConfigs(tx *sqlx.Tx, serverData ProjectData) error {
+	query, args, err := sqlx.In("DELETE FROM config WHERE name IN (?)", repository.SyncableProjectConfigNames)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(tx.Rebind(query), args...); err != nil {
+		return err
+	}
+	if err := repository.ApplySyncableProjectConfigs(tx, serverData.ProjectConfigs); err != nil {
+		return err
+	}
+	if serverData.ProjectPreview != "" {
+		_, err = tx.Exec(`
+			INSERT INTO config (name, value, mtime, synced) VALUES ('project_preview', ?, ?, 1)
+			ON CONFLICT(name) DO UPDATE SET value = excluded.value, mtime = excluded.mtime, synced = 1
+		`, serverData.ProjectPreview, utils.GetEpochTime())
+		return err
+	}
+	_, err = tx.Exec("DELETE FROM config WHERE name = 'project_preview' AND synced = 0")
+	return err
 }
 
 // writeOtherServerData inserts non-asset/collection server data for tables cleared during discard.
@@ -924,5 +1088,236 @@ func writeOtherServerData(tx *sqlx.Tx, data ProjectData, carriedVersions map[str
 			return err
 		}
 	}
+	for _, ip := range data.IntegrationProjects {
+		_, err := tx.Exec(`INSERT OR IGNORE INTO integration_project (
+			id, mtime, integration_id, external_project_id, external_project_name,
+			api_url, sync_options, linked_by_user_id, linked_at, enabled, synced
+		) VALUES (?,?,?,?,?,?,?,?,?,?,1)`,
+			ip.Id, ip.MTime, ip.IntegrationId, ip.ExternalProjectId, ip.ExternalProjectName,
+			ip.ApiUrl, ip.SyncOptions, ip.LinkedByUserId, ip.LinkedAt, ip.Enabled)
+		if err != nil {
+			return err
+		}
+	}
+	for _, icm := range data.IntegrationCollectionMappings {
+		_, err := tx.Exec(`INSERT OR IGNORE INTO integration_collection_mapping (
+			id, mtime, integration_id, external_id, external_type, external_name,
+			external_parent_id, external_path, external_metadata, collection_id, synced_at, synced
+		) VALUES (?,?,?,?,?,?,?,?,?,?,?,1)`,
+			icm.Id, icm.MTime, icm.IntegrationId, icm.ExternalId, icm.ExternalType, icm.ExternalName,
+			icm.ExternalParentId, icm.ExternalPath, icm.ExternalMetadata, icm.CollectionId, icm.SyncedAt)
+		if err != nil {
+			return err
+		}
+	}
+	for _, iam := range data.IntegrationAssetMappings {
+		_, err := tx.Exec(`INSERT OR IGNORE INTO integration_asset_mapping (
+			id, mtime, integration_id, external_id, external_name, external_parent_id,
+			external_type, external_status, external_assignees, external_metadata,
+			asset_id, last_pushed_checkpoint_id, synced_at, synced
+		) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+			iam.Id, iam.MTime, iam.IntegrationId, iam.ExternalId, iam.ExternalName, iam.ExternalParentId,
+			iam.ExternalType, iam.ExternalStatus, iam.ExternalAssignees, iam.ExternalMetadata,
+			iam.AssetId, iam.LastPushedCheckpointId, iam.SyncedAt)
+		if err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// DiscardSingleItem reverts one row or syncable config key using a fetched server snapshot.
+func DiscardSingleItem(tx *sqlx.Tx, serverData ProjectData, scope, id string) error {
+	switch scope {
+	case "asset":
+		return DiscardAssetChanges(tx, serverData, id)
+	case "collection":
+		return DiscardCollectionChanges(tx, serverData, id)
+	case "asset_dependency":
+		return DiscardAssetDependencyChange(tx, serverData, id)
+	case "tag":
+		return DiscardTagChange(tx, serverData, id)
+	case "config":
+		return discardSingleConfigItem(tx, serverData, id)
+	}
+
+	filtered, ok := filterSingleItemData(serverData, scope, id)
+	if !ok {
+		return fmt.Errorf("unsupported discard scope: %s", scope)
+	}
+	if _, err := tx.Exec("DELETE FROM "+scope+" WHERE id = ?", id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM tomb WHERE id = ? AND table_name = ?", id, scope); err != nil {
+		return err
+	}
+	return writeOtherServerData(tx, filtered, nil)
+}
+
+func discardSingleConfigItem(tx *sqlx.Tx, serverData ProjectData, key string) error {
+	if key == "project_preview" {
+		if serverData.ProjectPreview == "" {
+			_, err := tx.Exec("DELETE FROM config WHERE name = 'project_preview'")
+			return err
+		}
+		_, err := tx.Exec(`
+			INSERT INTO config (name, value, mtime, synced) VALUES ('project_preview', ?, ?, 1)
+			ON CONFLICT(name) DO UPDATE SET value = excluded.value, mtime = excluded.mtime, synced = 1
+		`, serverData.ProjectPreview, utils.GetEpochTime())
+		return err
+	}
+	if !slices.Contains(repository.SyncableProjectConfigNames, key) {
+		return fmt.Errorf("unsupported config key: %s", key)
+	}
+	if _, err := tx.Exec("DELETE FROM config WHERE name = ?", key); err != nil {
+		return err
+	}
+	for _, cfg := range serverData.ProjectConfigs {
+		if cfg.Name == key {
+			return repository.ApplySyncableProjectConfigs(tx, []repository.ProjectConfig{cfg})
+		}
+	}
+	return nil
+}
+
+func filterSingleItemData(data ProjectData, scope, id string) (ProjectData, bool) {
+	var out ProjectData
+	switch scope {
+	case "user":
+		for _, v := range data.Users {
+			if v.Id == id {
+				out.Users = []models.User{v}
+				break
+			}
+		}
+	case "role":
+		for _, v := range data.Roles {
+			if v.Id == id {
+				out.Roles = []models.Role{v}
+				break
+			}
+		}
+	case "status":
+		for _, v := range data.Statuses {
+			if v.Id == id {
+				out.Statuses = []models.Status{v}
+				break
+			}
+		}
+	case "dependency_type":
+		for _, v := range data.DependencyTypes {
+			if v.Id == id {
+				out.DependencyTypes = []models.DependencyType{v}
+				break
+			}
+		}
+	case "asset_type":
+		for _, v := range data.AssetTypes {
+			if v.Id == id {
+				out.AssetTypes = []models.AssetType{v}
+				break
+			}
+		}
+	case "collection_type":
+		for _, v := range data.CollectionTypes {
+			if v.Id == id {
+				out.CollectionTypes = []models.CollectionType{v}
+				break
+			}
+		}
+	case "template":
+		for _, v := range data.Templates {
+			if v.Id == id {
+				out.Templates = []models.Template{v}
+				break
+			}
+		}
+	case "workflow":
+		for _, v := range data.Workflows {
+			if v.Id == id {
+				out.Workflows = []models.Workflow{v}
+				break
+			}
+		}
+	case "workflow_collection":
+		for _, v := range data.WorkflowCollections {
+			if v.Id == id {
+				out.WorkflowCollections = []models.WorkflowCollection{v}
+				break
+			}
+		}
+	case "workflow_asset":
+		for _, v := range data.WorkflowAssets {
+			if v.Id == id {
+				out.WorkflowAssets = []models.WorkflowAsset{v}
+				break
+			}
+		}
+	case "workflow_link":
+		for _, v := range data.WorkflowLinks {
+			if v.Id == id {
+				out.WorkflowLinks = []models.WorkflowLink{v}
+				break
+			}
+		}
+	case "integration_project":
+		for _, v := range data.IntegrationProjects {
+			if v.Id == id {
+				out.IntegrationProjects = []models.IntegrationProject{v}
+				break
+			}
+		}
+	case "integration_collection_mapping":
+		for _, v := range data.IntegrationCollectionMappings {
+			if v.Id == id {
+				out.IntegrationCollectionMappings = []models.IntegrationCollectionMapping{v}
+				break
+			}
+		}
+	case "integration_asset_mapping":
+		for _, v := range data.IntegrationAssetMappings {
+			if v.Id == id {
+				out.IntegrationAssetMappings = []models.IntegrationAssetMapping{v}
+				break
+			}
+		}
+	case "collection_assignee":
+		for _, v := range data.CollectionAssignees {
+			if v.Id == id {
+				out.CollectionAssignees = []models.CollectionAssignee{v}
+				break
+			}
+		}
+	case "collection_dependency":
+		for _, v := range data.CollectionDependencies {
+			if v.Id == id {
+				out.CollectionDependencies = []models.CollectionDependency{v}
+				break
+			}
+		}
+	case "asset_tag":
+		for _, v := range data.AssetTags {
+			if v.Id == id {
+				out.AssetTags = []models.AssetTag{v}
+				break
+			}
+		}
+	case "asset_checkpoint_tag":
+		for _, v := range data.AssetCheckpointTags {
+			if v.Id == id {
+				out.AssetCheckpointTags = []models.AssetCheckpointTag{v}
+				break
+			}
+		}
+	case "asset_checkpoint":
+		for _, v := range data.AssetCheckpoints {
+			if v.Id == id {
+				out.AssetCheckpoints = []models.Checkpoint{v}
+				break
+			}
+		}
+	default:
+		return out, false
+	}
+	return out, true
 }

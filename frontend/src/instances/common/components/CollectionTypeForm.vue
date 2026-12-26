@@ -90,6 +90,7 @@ const createType = async () => {
     .then((response) => {
       notificationStore.addNotification(t('components.collectionTypeForm.collectionTypeCreated'), '', 'success');
       collectionStore.collectionTypes.push(response);
+      void projectStore.refreshUnsyncedState();
       emit('created', response);
     })
     .catch((error) => {
@@ -130,6 +131,7 @@ const updateType = async () => {
       if (index !== -1) {
         collectionStore.collectionTypes[index] = response;
       }
+      void projectStore.refreshUnsyncedState();
       emit('updated', response);
     })
     .catch((error) => {

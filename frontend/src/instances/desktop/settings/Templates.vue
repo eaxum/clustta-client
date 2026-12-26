@@ -106,6 +106,7 @@ const deleteTemplate = async (selectedTemplateId) => {
   await TemplateService.DeleteTemplate(projectStore.activeProject.uri, template.name)
     .then((response) => {
       templateStore.markTemplateAsDeleted(template.id);
+      void projectStore.refreshUnsyncedState();
       trayStates.undoItemId = template.id;
       trayStates.undoFunction = undoTemplateDelete;
     })
@@ -120,6 +121,7 @@ const undoTemplateDelete = async () => {
   TrashService.Restore(projectStore.activeProject.uri, trayStates.undoItemId, "asset")
     .then(async (response) => {
       templateStore.unmarkTemplateAsDeleted(trayStates.undoItemId)
+      void projectStore.refreshUnsyncedState();
     })
     .catch((error) => {
       notificationStore.errorNotification(t('notifications.errorRestoringItem'), error)

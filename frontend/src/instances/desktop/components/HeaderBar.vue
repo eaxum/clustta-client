@@ -289,29 +289,24 @@ onBeforeUnmount(() => {
 
 // Reverts the project to the remote version as of the last sync.
 const revertChanges = async () => {
-	const syncOptions = {
-		only_latest_checkpoints: false,
-		asset_dependencies: false,
-		assets: false,
-		templates: false,
-		force: true,
-	};
-
+	modals.disableAllModals();
+	notificationStore.cancleFunction = SyncService.CancelSync;
+	notificationStore.canCancel = true;
 	try {
-		await SyncService.PullData(
+		await SyncService.DiscardAllChanges(
 			projectStore.activeProject.uri,
 			projectStore.getActiveProjectUrl,
-			false,
-			syncOptions,
 		);
 		projectStore.activeProject.is_unsynced = false;
+		await projectStore.reloadActiveProject();
+		await userStore.reloadCurrentUser();
 		trayStates.refreshData();
 		emitter.emit('refresh-browser');
-		modals.disableAllModals();
+		emitter.emit('replica-conflicts-changed');
+		emitter.emit('project-unsynced-changed');
 	} catch (error) {
 		console.error(error.message);
 		notificationStore.errorNotification(t('notifications.errorDiscardingChanges'), error);
-		modals.disableAllModals();
 	}
 };
 

@@ -90,6 +90,7 @@ const createType = async () => {
     .then((response) => {
       notificationStore.addNotification(t('components.assetTypeForm.assetTypeCreated'), '', 'success');
       assetStore.assetTypes.push(response);
+      void projectStore.refreshUnsyncedState();
       emit('created', response);
     })
     .catch((error) => {
@@ -130,6 +131,7 @@ const updateType = async () => {
       if (index !== -1) {
         assetStore.assetTypes[index] = response;
       }
+      void projectStore.refreshUnsyncedState();
       emit('updated', response);
     })
     .catch((error) => {

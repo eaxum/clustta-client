@@ -181,6 +181,7 @@ const changeCollaboratorRole = async (userId, newRole) => {
     .then(async () => {
       notificationStore.addNotification(t('notifications.userUpdated'), "", "success");
       await trayStates.refreshData();
+      void projectStore.refreshUnsyncedState();
     })
     .catch((error) => {
       notificationStore.errorNotification(t('notifications.errorUpdatingUser'), error);
@@ -201,6 +202,7 @@ const deleteCollaborator = async (userId) => {
       await ProjectService.RemoveUser(projectStore.activeProject.uri, collaborator.id);
     }
     await userStore.reloadUsers();
+    void projectStore.refreshUnsyncedState();
     notificationStore.addNotification(t('notifications.userRemoved'), "", "success");
   } catch (error) {
     notificationStore.errorNotification(t('notifications.errorRemovingUser'), error);

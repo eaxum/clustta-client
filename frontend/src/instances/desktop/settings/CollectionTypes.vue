@@ -111,6 +111,7 @@ const deleteCollectionType = async (collectionTypeId) => {
       notificationStore.addNotification(t('notifications.collectionTypeDeleted'), "", "success");
       const index = collectionStore.collectionTypes.findIndex(collectionType => collectionType.id === collectionTypeId);
       collectionStore.collectionTypes.splice(index, 1);
+      void projectStore.refreshUnsyncedState();
     })
     .catch((error) => {
       notificationStore.errorNotification(t('notifications.errorDeletingCollectionType'), error);

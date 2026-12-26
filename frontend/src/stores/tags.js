@@ -29,6 +29,7 @@ export const useTagStore = defineStore("tags", {
       if (!projectStore.activeProject?.uri) return null;
       const tag = await TagService.CreateTag(projectStore.activeProject.uri, name);
       await this.reloadTags();
+      void projectStore.refreshUnsyncedState();
       return tag;
     },
 
@@ -37,6 +38,7 @@ export const useTagStore = defineStore("tags", {
       if (!projectStore.activeProject?.uri) return null;
       const tag = await TagService.UpdateTag(projectStore.activeProject.uri, tagId, name, mergeOnCollision);
       await this.reloadTags();
+      void projectStore.refreshUnsyncedState();
       emitter.emit("refresh-browser");
       return tag;
     },
@@ -46,6 +48,7 @@ export const useTagStore = defineStore("tags", {
       if (!projectStore.activeProject?.uri) return;
       await TagService.DeleteTag(projectStore.activeProject.uri, tagId);
       await this.reloadTags();
+      void projectStore.refreshUnsyncedState();
       emitter.emit("refresh-browser");
     },
 

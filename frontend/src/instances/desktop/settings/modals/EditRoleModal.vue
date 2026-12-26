@@ -161,6 +161,7 @@ const updateRole = async () => {
       notificationStore.addNotification(t('notifications.roleUpdated'), "", "success");
       const index = userStore.roles.findIndex(role => role.id === parameters.id);
       userStore.roles[index] = response;
+      void projectStore.refreshUnsyncedState();
       closeModal();
     })
     .catch((error) => {

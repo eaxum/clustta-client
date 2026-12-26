@@ -22,6 +22,7 @@ import { useTrayStates } from "./TrayStates";
 import { useSettingsStore } from "./settings";
 import { useCodeEditorStore } from './codeEditor';
 import { useEntitlementStore } from "./entitlements";
+import emitter from "@/lib/mitt";
 import { t } from "@/i18n";
 
 const WEB_PRIVATE_STUDIOS_FEATURE = "private_studio_web";
@@ -840,6 +841,16 @@ export const useProjectStore = defineStore("projects", {
       } else {
         project.is_downloaded = false;
         project.is_unsynced = false;
+      }
+    },
+    async refreshUnsyncedState() {
+      const project = this.activeProject;
+      if (!project?.uri || !project.is_downloaded || project.is_tracked === false) return;
+      try {
+        project.is_unsynced = await SyncService.IsUnsynced(project.uri);
+        emitter.emit('project-unsynced-changed');
+      } catch (error) {
+        console.log(error);
       }
     },
     applyStartupPreferences(prefs) {

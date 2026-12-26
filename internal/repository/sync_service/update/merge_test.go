@@ -3,13 +3,18 @@ package update
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"clustta/internal/repository"
 	pb "clustta/internal/repository/repositorypb"
+	"clustta/internal/utils"
 
 	"github.com/jmoiron/sqlx"
 	_ "github.com/mattn/go-sqlite3"
+	"google.golang.org/protobuf/proto"
 )
 
 func openMergeTestDB(t *testing.T) *sqlx.DB {
@@ -626,5 +631,110 @@ func TestApplySnapshotInitializesBaselineIgnoringTimestamps(t *testing.T) {
 	}
 	if atMtime != 10 {
 		t.Fatalf("expected canonical asset_type mtime 10, got %d", atMtime)
+	}
+}
+
+func TestDiscardAndSyncSnapshotClearsProtectedLocalState(t *testing.T) {
+	projectPath := filepath.Join(t.TempDir(), "project.clst")
+	db, err := sqlx.Open("sqlite3", projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(repository.ProjectSchema); err != nil {
+		db.Close()
+		t.Fatal(err)
+	}
+	db.MustExec(`INSERT INTO config (name, value, mtime, synced) VALUES ('project_id', 'proj-1', 1, 1)`)
+	db.MustExec(`INSERT INTO config (name, value, mtime, synced) VALUES ('sync_token', 'tok-old', 1, 1)`)
+	db.MustExec(`INSERT INTO config (name, value, mtime, synced) VALUES ('dcc_prelaunch_hooks', '{"local":true}', 2, 0)`)
+	db.MustExec(`INSERT INTO tag (id, mtime, name, synced) VALUES ('t-dirty', 2, 'local-only', 0)`)
+	db.MustExec(`INSERT INTO tomb (id, mtime, table_name, synced) VALUES ('t-deleted', 2, 'tag', 0)`)
+	db.MustExec(`INSERT INTO replica_state (account_id, project_id, applied_sync_token, applied_cursor, replica_generation, has_deferred_updates, access_revoked, updated_at)
+		VALUES ('u-1', 'proj-1', 'tok-old', 'cur-old', 3, 1, 1, 1)`)
+	db.MustExec(`INSERT INTO replica_conflict (account_id, scope, entity_id, recorded_at) VALUES ('u-1', 'tag', 't-dirty', 1)`)
+	db.MustExec(`INSERT INTO replica_pending_publish (account_id, operation_id, project_id, expected_sync_token, intent_blob, created_at)
+		VALUES ('u-1', 'op-1', 'proj-1', 'tok-old', X'01', 1)`)
+	db.Close()
+
+	role := &pb.Role{Id: "r-admin", Mtime: 10, Name: "admin", ViewAsset: true, ViewCollection: true}
+	user := &pb.User{Id: "u-1", Mtime: 10, AddedAt: "2026-01-01", FirstName: "A", LastName: "B", Username: "ab", Email: "a@b.com", RoleId: "r-admin"}
+	remoteTag := &pb.Tag{Id: "t-remote", Mtime: 10, Name: "remote-tag"}
+	snap := &pb.ReplicaChangesResponse{
+		ContractVersion:   ContractVersion,
+		ProjectId:         "proj-1",
+		VisibilitySubject: "u-1",
+		SyncToken:         "tok-new",
+		Cursor:            "cur-new",
+		Mode:              pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT,
+		CompleteScopes:    []string{"role", "user", "tag"},
+		Data: &pb.ProjectData{
+			Roles: []*pb.Role{role},
+			Users: []*pb.User{user},
+			Tags:  []*pb.Tag{remoteTag},
+		},
+		VisibleEntities: []*pb.ReplicaEntityKey{
+			{Scope: "role", Id: "r-admin"},
+			{Scope: "user", Id: "u-1"},
+			{Scope: "tag", Id: "t-remote"},
+		},
+		EffectiveRole: role,
+	}
+	wire, err := proto.Marshal(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("cursor") != "" {
+			t.Errorf("expected empty cursor for discard snapshot, got %q", r.URL.Query().Get("cursor"))
+		}
+		w.Header().Set("Content-Type", "application/x-protobuf")
+		_, _ = w.Write(wire)
+	}))
+	defer srv.Close()
+
+	res, err := DiscardAndSyncSnapshot(context.Background(), projectPath, srv.URL, "u-1", "bearer")
+	if err != nil {
+		t.Fatalf("DiscardAndSyncSnapshot failed: %v", err)
+	}
+	if res.SyncToken != "tok-new" || res.Deferred {
+		t.Fatalf("unexpected discard result: %+v", res)
+	}
+
+	verifyDB, err := utils.OpenDbReadOnly(projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer verifyDB.Close()
+
+	var cnt int
+	verifyDB.Get(&cnt, "SELECT COUNT(*) FROM replica_conflict")
+	if cnt != 0 {
+		t.Fatalf("expected replica_conflict cleared, got %d", cnt)
+	}
+	verifyDB.Get(&cnt, "SELECT COUNT(*) FROM replica_pending_publish")
+	if cnt != 0 {
+		t.Fatalf("expected replica_pending_publish cleared, got %d", cnt)
+	}
+	verifyDB.Get(&cnt, "SELECT COUNT(*) FROM tag WHERE id = 't-dirty'")
+	if cnt != 0 {
+		t.Fatalf("expected dirty tag removed, got %d", cnt)
+	}
+	verifyDB.Get(&cnt, "SELECT COUNT(*) FROM tag WHERE id = 't-remote' AND synced = 1")
+	if cnt != 1 {
+		t.Fatalf("expected remote tag applied, got %d", cnt)
+	}
+	verifyDB.Get(&cnt, "SELECT COUNT(*) FROM tomb")
+	if cnt != 0 {
+		t.Fatalf("expected tombs cleared, got %d", cnt)
+	}
+	var cursor string
+	verifyDB.Get(&cursor, "SELECT applied_cursor FROM replica_state WHERE account_id = 'u-1' AND project_id = 'proj-1'")
+	if cursor != "cur-new" {
+		t.Fatalf("expected cursor cur-new, got %q", cursor)
+	}
+	var deferred, revoked bool
+	verifyDB.QueryRow("SELECT has_deferred_updates, access_revoked FROM replica_state WHERE account_id = 'u-1' AND project_id = 'proj-1'").Scan(&deferred, &revoked)
+	if deferred || revoked {
+		t.Fatalf("expected deferred=false revoked=false, got %v %v", deferred, revoked)
 	}
 }

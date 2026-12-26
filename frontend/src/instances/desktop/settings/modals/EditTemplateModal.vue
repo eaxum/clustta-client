@@ -101,6 +101,7 @@ const editTemplate = async () => {
     return;
   }
   trayStates.refreshData();
+  void projectStore.refreshUnsyncedState();
   closeModal();
 };
 

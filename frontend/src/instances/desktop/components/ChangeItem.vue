@@ -9,12 +9,10 @@
         <span v-if="!isExpanded" class="changelog-change-badge" :class="'badge-' + item.change_type">{{ item.change_type }}</span>
       </div>
 
-      <div class="changelog-item-actions">
-        <ActionButton v-if="hasChildren && item.change_type === 'deleted'" :icon="getAppIcon('undo')" v-tooltip="$t('components.changeItem.restore')" :buttonFunction="() => $emit('restore', item.id)" :isDisabled="isLoading" />
+      <div class="changelog-item-actions" :class="{ 'is-busy': isItemBusy }">
+        <ActionButton v-if="canRestore" :icon="getAppIcon(isItemBusy ? 'loading' : 'undo')" :isLoading="isItemBusy" v-tooltip="$t('components.changeItem.restore')" :buttonFunction="() => $emit('restore', item.id)" :isDisabled="isLoading" />
         <ActionButton v-if="item.change_type !== 'deleted' && itemType !== 'other'" :icon="getAppIcon('file-search')" v-tooltip="$t('components.changeItem.goToItem')" :buttonFunction="() => $emit('find', item.id)" :isDisabled="isLoading" />
-        <ActionButton v-if="hasChildren && item.change_type !== 'deleted' && item.change_type !== 'unchanged'" :icon="getAppIcon('undo')" v-tooltip="$t('components.changeItem.discard')" :buttonFunction="() => $emit('discard', item.id)" :isDisabled="isLoading" />
-        <ActionButton v-if="!hasChildren && item.change_type === 'deleted'" :icon="getAppIcon('undo')" v-tooltip="$t('components.changeItem.restore')" :buttonFunction="() => $emit('restore', item.id)" :isDisabled="isLoading" />
-        <ActionButton v-if="!hasChildren && item.change_type !== 'deleted' && item.change_type !== 'unchanged'" :icon="getAppIcon('undo')" v-tooltip="$t('components.changeItem.discard')" :buttonFunction="() => $emit('discard', item.id)" :isDisabled="isLoading" />
+        <ActionButton v-if="canDiscard" :icon="getAppIcon(isItemBusy ? 'loading' : 'undo')" :isLoading="isItemBusy" v-tooltip="$t('components.changeItem.discard')" :buttonFunction="() => $emit('discard', item.id)" :isDisabled="isLoading" />
       </div>
       <ActionButton v-if="hasChildren" :icon="getAppIcon('chevron-right')" :class="{ 'chevron-expanded': isExpanded }" :buttonFunction="toggleChildren" />
 
@@ -28,7 +26,7 @@
             <img class="changelog-child-icon small-icons" :src="childIcon(child.source)" />
             <div class="changelog-child-label">{{ childDescription(child) }}</div>
             <span class="changelog-change-badge badge-child" :class="'badge-' + child.change_type">{{ child.change_type }}</span>
-            <ActionButton :icon="getAppIcon('undo')" v-tooltip="child.change_type === 'deleted' ? $t('components.changeItem.restore') : $t('components.changeItem.discard')" :buttonFunction="() => $emit('undoChild', child)" :isDisabled="isLoading" />
+            <ActionButton :icon="getAppIcon(isChildBusy(child) ? 'loading' : 'undo')" :isLoading="isChildBusy(child)" v-tooltip="child.change_type === 'deleted' ? $t('components.changeItem.restore') : $t('components.changeItem.discard')" :buttonFunction="() => $emit('undoChild', child)" :isDisabled="isLoading" />
           </div>
         </template>
       </div>
@@ -56,6 +54,7 @@ const props = defineProps({
   item: { type: Object, required: true },
   itemType: { type: String, required: true },
   isLoading: { type: Boolean, default: false },
+  activeOperationKey: { type: String, default: '' },
 });
 
 // emits
@@ -75,10 +74,45 @@ const hasChildren = computed(() => {
   return props.item.children && props.item.children.length > 0;
 });
 
+const canRestore = computed(() => {
+  return props.item.change_type === 'deleted' && (props.itemType !== 'other' || props.item.source === 'template');
+});
+
+const canDiscard = computed(() => {
+  return props.item.change_type !== 'unchanged' && !canRestore.value;
+});
+
+const isItemBusy = computed(() => {
+  return props.activeOperationKey === `${props.itemType}:${props.item.id}`
+    || props.activeOperationKey === `${props.item.source}:${props.item.id}`;
+});
+
+const isChildBusy = (child) => {
+  return props.activeOperationKey === `${child.source}:${child.id}`;
+};
+
 const itemIcon = computed(() => {
   if (resolvedIcon.value) return resolvedIcon.value;
   if (props.item.icon) return getAppIcon(props.item.icon);
-  if (props.item.source === 'tag') return getAppIcon('tag');
+  const sourceIcons = {
+    tag: 'tag',
+    user: 'person',
+    role: 'key',
+    status: 'circle-check',
+    dependency_type: 'dependency',
+    asset_type: 'shapes',
+    collection_type: 'folder',
+    template: 'file',
+    workflow: 'flow-chart',
+    workflow_collection: 'flow-chart',
+    workflow_asset: 'flow-chart',
+    workflow_link: 'link',
+    integration_project: 'plug',
+    integration_collection_mapping: 'plug',
+    integration_asset_mapping: 'plug',
+    config: 'settings',
+  };
+  if (sourceIcons[props.item.source]) return getAppIcon(sourceIcons[props.item.source]);
   if (props.itemType === 'collection') return getAppIcon('folder');
   return getAppIcon('generic');
 });
@@ -225,6 +259,7 @@ onMounted(resolveIcon);
 .changelog-item-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: .25rem;
   max-width: 0;
   opacity: 0;
@@ -257,9 +292,9 @@ onMounted(resolveIcon);
   background-color: var(--surface-3);
 }
 
-.changelog-item-container:hover .changelog-item-actions {
-  /* max-width: 96px; */
-  min-width: 68px;
+.changelog-item-container:hover .changelog-item-actions,
+.changelog-item-actions.is-busy {
+  max-width: 96px;
   padding: .2rem;
   align-items: center;
   justify-content: center;

@@ -261,6 +261,7 @@ const assignStudioUser = async (user) => {
     }
     
     await ProjectService.AddUser(projectStore.activeProject.uri, user.email, defaultRole);
+    void projectStore.refreshUnsyncedState();
     await userStore.reloadUsers();
     
     const result = !multipleAssets.value

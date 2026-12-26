@@ -19,6 +19,7 @@ import (
 	pb "clustta/internal/repository/repositorypb"
 	"clustta/internal/utils"
 
+	"github.com/jmoiron/sqlx"
 	kzstd "github.com/klauspost/compress/zstd"
 	"google.golang.org/protobuf/proto"
 )
@@ -176,6 +177,89 @@ func SyncProjectOnce(
 		return ApplyResult{}, false, err
 	}
 	return result, false, nil
+}
+
+// DiscardAndSyncSnapshot fetches a fresh remote snapshot, drops all unsynced local state
+// and replica bookkeeping atomically, and re-seeds the local database from the snapshot.
+func DiscardAndSyncSnapshot(
+	ctx context.Context,
+	projectPath, remoteURL, userID, bearerToken string,
+) (ApplyResult, error) {
+	if err := ctx.Err(); err != nil {
+		return ApplyResult{}, err
+	}
+	projectID, _, _, _, err := readLocalMarker(projectPath, userID)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	changesResp, err := FetchChangesWithToken(ctx, remoteURL, bearerToken, "")
+	if err != nil {
+		if errors.Is(err, ErrAccessRevoked) {
+			markProjectAccessRevoked(projectPath, userID)
+		}
+		return ApplyResult{}, err
+	}
+	if err := validateChangesResponse(changesResp, userID, projectID); err != nil {
+		return ApplyResult{}, err
+	}
+	if changesResp.Mode != pb.ReplicaChangesMode_REPLICA_CHANGES_MODE_SNAPSHOT {
+		return ApplyResult{}, fmt.Errorf("%w: expected snapshot response for discard", ErrInvalidSnapshot)
+	}
+	if err := ctx.Err(); err != nil {
+		return ApplyResult{}, err
+	}
+
+	dbConn, err := utils.OpenDb(projectPath)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	defer tx.Rollback()
+
+	currentProjectID, err := utils.GetProjectId(tx)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	for i := len(syncTables) - 1; i >= 0; i-- {
+		if _, err := tx.Exec("DELETE FROM " + syncTables[i].name + " WHERE synced = 0"); err != nil {
+			return ApplyResult{}, fmt.Errorf("clear unsynced %s: %w", syncTables[i].name, err)
+		}
+	}
+	if _, err := tx.Exec("DELETE FROM tomb"); err != nil {
+		return ApplyResult{}, fmt.Errorf("clear tomb: %w", err)
+	}
+	if err := clearUnsyncedSyncedConfigs(tx); err != nil {
+		return ApplyResult{}, fmt.Errorf("clear unsynced config: %w", err)
+	}
+	if err := ClearReplicaLocalState(tx, userID, currentProjectID); err != nil {
+		return ApplyResult{}, fmt.Errorf("clear replica state: %w", err)
+	}
+	result, err := ApplyChanges(ctx, tx, userID, currentProjectID, changesResp, ExpectedMarker{Check: false})
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return ApplyResult{}, err
+	}
+	return result, nil
+}
+
+var syncedConfigKeys = []string{
+	"project_name", "project_icon", "is_closed", "ignore_list",
+	"project_preview", "project_script_settings", "dcc_prelaunch_hooks",
+}
+
+func clearUnsyncedSyncedConfigs(tx *sqlx.Tx) error {
+	query, args, err := sqlx.In("DELETE FROM config WHERE synced = 0 AND name IN (?)", syncedConfigKeys)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(tx.Rebind(query), args...)
+	return err
 }
 
 func readLocalMarker(projectPath, accountID string) (projectID, token, cursor string, generation int64, err error) {

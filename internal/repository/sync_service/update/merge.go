@@ -126,6 +126,37 @@ func BumpReplicaGeneration(tx *sqlx.Tx, accountID, projectID string) error {
 	return err
 }
 
+// ClearReplicaLocalState drops local conflict, pending publish, baseline, and visibility state
+// and resets replica_state so the next snapshot cleanly re-seeds the replica.
+func ClearReplicaLocalState(tx *sqlx.Tx, accountID, projectID string) error {
+	if _, err := tx.Exec("DELETE FROM replica_conflict WHERE account_id = ?", accountID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM replica_pending_publish WHERE account_id = ? AND project_id = ?", accountID, projectID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM replica_baseline WHERE account_id = ?", accountID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM replica_visibility WHERE account_id = ?", accountID); err != nil {
+		return err
+	}
+	now := utils.GetEpochTime()
+	_, err := tx.Exec(`
+		INSERT INTO replica_state (
+			account_id, project_id, applied_cursor, replica_generation,
+			has_deferred_updates, access_revoked, updated_at
+		) VALUES (?, ?, '', 1, 0, 0, ?)
+		ON CONFLICT(account_id, project_id) DO UPDATE SET
+			applied_cursor = '',
+			has_deferred_updates = 0,
+			access_revoked = 0,
+			replica_generation = replica_state.replica_generation + 1,
+			updated_at = excluded.updated_at
+	`, accountID, projectID, now)
+	return err
+}
+
 func SetAccessRevoked(tx *sqlx.Tx, accountID, projectID string, revoked bool) error {
 	now := utils.GetEpochTime()
 	val := 0

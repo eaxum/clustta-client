@@ -114,6 +114,7 @@ const deleteAssetType = async (assetTypeId) => {
       notificationStore.addNotification(t('notifications.assetTypeDeleted'), "", "success");
       const index = assetStore.assetTypes.findIndex(assetType => assetType.id === assetTypeId);
       assetStore.assetTypes.splice(index, 1);
+      void projectStore.refreshUnsyncedState();
     })
     .catch((error) => {
       notificationStore.errorNotification(t('notifications.errorDeletingAssetType'), error);

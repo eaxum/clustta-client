@@ -85,6 +85,7 @@ const deleteRole = async (roleId) => {
       notificationStore.addNotification(t('notifications.roleDeleted'), "", "success");
       const index = userStore.roles.findIndex(role => role.id === roleId);
       userStore.roles.splice(index, 1);
+      void projectStore.refreshUnsyncedState();
     })
     .catch((error) => {
       notificationStore.errorNotification(t('notifications.errorDeletingRole'), error);
