@@ -150,56 +150,25 @@
           
           <!-- File state section -->
           <div v-if="!isEditing" class="asset-item-grid-file-state">
-
-            <div v-if="transferState" class="file-state">
-              <span class="transfer-progress-slot" v-tooltip="transferTooltip">
-                <RadialProgress
-                  :progress="transferState.percentage"
-                  :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-                  :active="true"
-                  :size="16"
-                  :thickness="1.5"
-                  :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-                  :ariaLabel="transferTooltip"
-                />
-              </span>
-            </div>
-            <div v-else-if="loadingAssetState" class="file-state">
-              <ActionButton :isLoading="true" :icon="getAppIcon('loading')"  
-                v-tooltip="$t('common.loading')" />
-            </div>
-
-            <div v-else-if="!isUntracked && userStore.canDo('pull_chunk')" class="file-state">
-              <ActionButton v-if="asset.is_link" :icon="getAppIcon('square-arrow-right-up')" 
-                v-tooltip="$t('blocks.visitLink')" @click="openLink()" />
-              <ActionButton v-else-if="platformStore.isWeb" :icon="getAppIcon(isDownloading ? 'loading' : 'arrow-down-ramp')" 
-                v-tooltip="isDownloading ? $t('blocks.downloading') : $t('common.download')" 
-                :isLoading="isDownloading"
-                @click="downloadAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('plus-stone')" :useAlert="true" :noFilter="true"
-                v-tooltip="modifiedAssetTooltip" v-else-if="asset.file_status == 'modified'"
-                @click="handleModifiedAssetCheckpointClick(index, asset, $event)" />
-              <ActionButton v-else-if="hasRenamePending" :icon="getAppIcon('alert')"
-                :useDanger="true" :noFilter="true" v-tooltip="renamePendingTooltip"
-                @click="applyPathUpdate(index, asset, $event)" />
-              <ActionButton v-else-if="asset.file_status == 'normal'" :icon="getAppIcon('circle-check-go')" :noFilter="true" 
-                v-tooltip="$t('blocks.noChanges')"  />
-              <ActionButton :icon="getAppIcon('circle-check')" :useAlert="true" :noFilter="true" 
-                v-tooltip="$t('blocks.outdatedClickUpdate')" v-else-if="asset.file_status == 'outdated'" 
-                @click="revertAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('fetch')" v-tooltip="$t('blocks.fileMissingClickFetch')"
-                v-else-if="asset.file_status == 'fetchable'" @click="revertAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('alert')" :noFilter="true" 
-                v-tooltip="$t('blocks.assetMissingResync')" v-else-if="asset.file_status == 'missing'" />
-            </div>
-
-            <div v-else-if="isUntracked">
-              <ActionButton v-if="canCreateFromUntracked" 
-                @click="prepCreateCheckpoint(index, asset, $event)" :icon="getAppIcon('plus-stone')" :useDanger="true" 
-                :noFilter="true" v-tooltip="$t('blocks.fileUntrackedClickAdd')" />
-              <ActionButton v-else :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" 
-                v-tooltip="$t('blocks.fileUntracked')" />
-            </div>
+            <AssetFileState
+              :asset="asset"
+              :transferState="transferState"
+              :loading="loadingAssetState"
+              :isUntracked="isUntracked"
+              :isDownloading="isDownloading"
+              :hasRenamePending="hasRenamePending"
+              :canPullChunk="userStore.canDo('pull_chunk')"
+              :canCreateFromUntracked="canCreateFromUntracked"
+              :showLinkAction="true"
+              :modifiedTooltip="modifiedAssetTooltip"
+              :renamePendingTooltip="renamePendingTooltip"
+              @open-link="openLink()"
+              @download="downloadAsset(index, asset, $event)"
+              @checkpoint-modified="handleModifiedAssetCheckpointClick(index, asset, $event)"
+              @apply-path-update="applyPathUpdate(index, asset, $event)"
+              @revert="revertAsset(index, asset, $event)"
+              @create-from-untracked="prepCreateCheckpoint(index, asset, $event)"
+            />
           </div>
           
         </div>
@@ -342,45 +311,23 @@
 
           <!-- asset actions -->
           <div v-if="!isEditing && !isUntracked && !statusMenuDisplayed" class="asset-item-actions">
-            <div v-if="transferState" class="file-state">
-              <span class="transfer-progress-slot" v-tooltip="transferTooltip">
-                <RadialProgress
-                  :progress="transferState.percentage"
-                  :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-                  :active="true"
-                  :size="16"
-                  :thickness="1.5"
-                  :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-                  :ariaLabel="transferTooltip"
-                />
-              </span>
-            </div>
-            <div v-else-if="loadingAssetState" class="file-state">
-                <ActionButton :isLoading="true" :icon="getAppIcon('loading')" 
-                  v-tooltip="$t('common.loading')" />
-            </div>
-
-            <div v-else-if="userStore.canDo('pull_chunk')" class="file-state">
-              
-              <ActionButton v-if="platformStore.isWeb" :icon="getAppIcon(isDownloading ? 'loading' : 'arrow-down-ramp')" 
-                v-tooltip="isDownloading ? $t('blocks.downloading') : $t('common.download')" 
-                :isLoading="isDownloading"
-                @click="downloadAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('plus-stone')" :useAlert="true" :noFilter="true" v-tooltip="modifiedAssetTooltip"
-                v-else-if="asset.file_status == 'modified'"
-                @click="handleModifiedAssetCheckpointClick(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('alert')" :useDanger="true" :noFilter="true"
-                v-tooltip="renamePendingTooltip" v-else-if="hasRenamePending"
-                @click="applyPathUpdate(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('circle-check-go')" :noFilter="true" @click="handleClick(index, asset, $event)"
-                v-tooltip="$t('blocks.noChanges')" v-else-if="asset.file_status == 'normal'" />
-              <ActionButton :icon="getAppIcon('circle-check')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.outdatedClickUpdate')"
-                v-else-if="asset.file_status == 'outdated'" @click="revertAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('fetch')" v-tooltip="$t('blocks.fileMissingClickFetch')"
-                v-else-if="asset.file_status == 'fetchable'" @click="revertAsset(index, asset, $event)" />
-              <ActionButton :icon="getAppIcon('alert')" :noFilter="true" v-tooltip="$t('blocks.assetMissingResync')"
-                v-else-if="asset.file_status == 'missing'" />
-            </div>
+            <AssetFileState
+              :asset="asset"
+              :transferState="transferState"
+              :loading="loadingAssetState"
+              :isUntracked="false"
+              :isDownloading="isDownloading"
+              :hasRenamePending="hasRenamePending"
+              :canPullChunk="userStore.canDo('pull_chunk')"
+              :showLinkAction="false"
+              :modifiedTooltip="modifiedAssetTooltip"
+              :renamePendingTooltip="renamePendingTooltip"
+              @download="downloadAsset(index, asset, $event)"
+              @checkpoint-modified="handleModifiedAssetCheckpointClick(index, asset, $event)"
+              @apply-path-update="applyPathUpdate(index, asset, $event)"
+              @normal-click="handleClick(index, asset, $event)"
+              @revert="revertAsset(index, asset, $event)"
+            />
           </div>
         </template>
 
@@ -394,9 +341,12 @@
         </div>
 
         <div v-else-if="isUntracked" class="asset-item-actions">
-          <ActionButton v-if="canCreateFromUntracked" @click="prepCreateCheckpoint(index, asset, $event)"
-            :icon="getAppIcon('plus-stone')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.fileUntrackedClickAdd')" />
-          <ActionButton v-else :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.fileUntracked')" />
+          <AssetFileState
+            :asset="asset"
+            :isUntracked="true"
+            :canCreateFromUntracked="canCreateFromUntracked"
+            @create-from-untracked="prepCreateCheckpoint(index, asset, $event)"
+          />
         </div>
 
 
@@ -421,7 +371,7 @@ import { generateAvatar } from '@/lib/avatar';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
-import RadialProgress from '@/instances/common/components/RadialProgress.vue';
+import AssetFileState from '@/instances/desktop/components/AssetFileState.vue';
 import ExportDragHandle from '@/instances/common/components/ExportDragHandle.vue';
 import GridStatusMenu from '@/instances/desktop/menus/GridStatusMenu.vue';
 import RenameInput from '@/instances/desktop/components/RenameInput.vue';
@@ -456,15 +406,6 @@ import { useCodeEditorStore } from '@/stores/codeEditor';
 const assetStore = useAssetStore();
 const browserTreeStore = useBrowserTreeStore();
 const transferState = computed(() => browserTreeStore.transferState(projectStore.activeProject?.uri, { id: props.asset.id, type: 'asset' }));
-const transferTooltip = computed(() => {
-  const state = transferState.value;
-  if (!state) return '';
-  if (state.phase === 'queued') return t('activity.queued');
-  if (state.phase === 'preparing') return t('activity.pending');
-  const sizeSuffix = state.totalBytes > 0 ? ` of ${utils.formatBytes(state.totalBytes, 2)}` : '';
-  if (state.phase === 'rebuilding') return `${t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) })}${sizeSuffix}`;
-  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%${sizeSuffix}`;
-});
 const collectionStore = useCollectionStore();
 const commonStore = useCommonStore();
 const dndStore = useDndStore();

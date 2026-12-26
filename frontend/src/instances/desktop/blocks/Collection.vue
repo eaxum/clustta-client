@@ -46,47 +46,25 @@
         </div>
         
         <div v-if="!isEditing" class="collection-item-grid-status">
-          <span v-if="transferState" class="transfer-progress-slot" v-tooltip="transferTooltip">
-            <RadialProgress
-              :progress="transferState.percentage"
-              :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-              :active="true"
-              :size="16"
-              :thickness="1.5"
-              :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-              :ariaLabel="transferTooltip"
-            />
-          </span>
-          <ActionButton v-else-if="loadingCollectionState" :isLoading="true" :icon="getAppIcon('loading')" v-tooltip="$t('blocks.loadingState')" />
-          <template v-else-if="!isUntracked">
-            <ActionButton v-if="collectionStateFlags.has_modified && canCheckpointCollection"
-              @click="prepAllCheckpointModal(props.collection.collection_path)" 
-              :icon="getAppIcon('dot-big')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.untrackedModifiedClickCheckpoint')" />
-            <ActionButton v-else-if="collectionStateFlags.has_modified" 
-              :icon="getAppIcon('dot-big')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.modifiedItems')" />
-            <ActionButton v-else-if="hasVisibleUntrackedState && canCheckpointUntrackedFromCollection"
-              @click="prepAllCheckpointModal(props.collection.collection_path)" 
-              :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.untrackedClickCheckpoint')" />
-            <ActionButton v-else-if="hasVisibleUntrackedState" 
-              :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.untrackedItems')" />
-            <ActionButton v-else-if="collectionStateFlags.has_rename_pending && userStore.canDo('pull_chunk') && !(collection.id in stage.expandedCollections)"
-              @click="applyPathUpdate"
-              :icon="getAppIcon('alert')" :useDanger="true" :noFilter="true" v-tooltip="renamePendingTooltip" />
-            <ActionButton v-else-if="collectionStateFlags.has_outdated"
-              @click="updateCollectionAssets"
-              :icon="getAppIcon('dot-big')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.outdatedClickToUpdate')" />
-          </template>
-          <template v-else-if="commonStore.showUntracked && collection.type === 'untracked_collection' && props.hasChildren">
-            <ActionButton v-if="canCheckpointUntrackedFromCollection"
-              @click="prepAllCheckpointModal(props.collection.collection_path)" 
-              :icon="getAppIcon('plus-stone')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.addCheckpoints')" />
-            <ActionButton v-else :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" 
-              v-tooltip="$t('blocks.untrackedCollection')" />
-          </template>
-          <template v-else-if="commonStore.showUntracked && collection.type === 'untracked_collection' && !props.hasChildren">
-            <ActionButton @click="" :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true"
-              v-tooltip="$t('blocks.untrackedCollection')" />
-          </template>
+          <CollectionFileState
+            :collection="collection"
+            :flags="collectionStateFlags"
+            :transferState="transferState"
+            :loading="loadingCollectionState"
+            :isUntracked="isUntracked"
+            :isExpanded="collection.id in stage.expandedCollections"
+            :isGrid="true"
+            :hasChildren="props.hasChildren"
+            :showUntracked="commonStore.showUntracked"
+            :canCheckpoint="canCheckpointCollection"
+            :canCheckpointUntracked="canCheckpointUntrackedFromCollection"
+            :canPullChunk="userStore.canDo('pull_chunk')"
+            :renamePendingTooltip="renamePendingTooltip"
+            @checkpoint-all="prepAllCheckpointModal(props.collection.collection_path)"
+            @apply-path-update="applyPathUpdate"
+            @update-assets="updateCollectionAssets"
+            @fetch="fetchCollection"
+          />
         </div>
       </div>
     </div>
@@ -191,53 +169,29 @@
           :class="{ 'horizontal-divider-invisible': collection.id in stage.expandedCollections || !hasAnyCollectionStateFlag }">
         </div>
         <!-- Optimized collection-item-actions using GetCollectionStateFlags -->
-        <div v-if="!isEditing && !isUntracked" class="collection-item-actions">
-          <span v-if="transferState" class="transfer-progress-slot" v-tooltip="transferTooltip">
-            <RadialProgress
-              :progress="transferState.percentage"
-              :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
-              :active="true"
-              :size="16"
-              :thickness="1.5"
-              :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
-              :ariaLabel="transferTooltip"
-            />
-          </span>
-          <ActionButton v-else-if="loadingCollectionState" :isLoading="true" :icon="getAppIcon('loading')" v-tooltip="$t('blocks.loadingState')" />
-          <template v-else>
-            <ActionButton v-if="collectionStateFlags.has_modified && !(collection.id in stage.expandedCollections) && canCheckpointCollection"
-              @click="prepAllCheckpointModal(props.collection.collection_path)" 
-              :icon="getAppIcon('plus-stone')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.untrackedModifiedClickCheckpoint')" />
-            <ActionButton v-else-if="collectionStateFlags.has_modified && !(collection.id in stage.expandedCollections)" 
-              :icon="getAppIcon('dot-big')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.modifiedItems')" />
-            <ActionButton v-else-if="hasVisibleUntrackedState && !(collection.id in stage.expandedCollections) && canCheckpointUntrackedFromCollection"
-              @click="prepAllCheckpointModal(props.collection.collection_path)" 
-              :icon="getAppIcon('plus-stone')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.untrackedClickCheckpoint')" />
-            <ActionButton v-else-if="hasVisibleUntrackedState && !(collection.id in stage.expandedCollections)" 
-              :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.untrackedItems')" />
-            <ActionButton v-else-if="collectionStateFlags.has_rename_pending && userStore.canDo('pull_chunk') && !(collection.id in stage.expandedCollections)"
-              @click="applyPathUpdate"
-              :icon="getAppIcon('alert')" :useDanger="true" :noFilter="true" v-tooltip="renamePendingTooltip" />
-            <ActionButton v-else-if="collectionStateFlags.has_outdated && !(collection.id in stage.expandedCollections)"
-              @click="updateCollectionAssets" 
-              :icon="getAppIcon('circle-check')" :useAlert="true" :noFilter="true" v-tooltip="$t('blocks.outdatedClickToUpdate')" />
-            <ActionButton v-else-if="collectionStateFlags.has_fetchable && !(collection.id in stage.expandedCollections)"
-              @click="fetchCollection" 
-              :icon="getAppIcon('fetch')" v-tooltip="$t('blocks.itemsMissingClickFetch')" />
-          </template>
-          <!-- <ActionButton v-else :icon="getAppIcon('loading')" v-tooltip="$t('blocks.loadingState')" /> -->
-        </div>
-
-        <div v-else-if="!isEditing && commonStore.showUntracked && collection.type === 'untracked_collection' && props.hasChildren" class="collection-item-actions">
-            <ActionButton v-if="canCheckpointUntrackedFromCollection" @click="prepAllCheckpointModal(props.collection.collection_path)"
-              :icon="getAppIcon('plus-stone')" :useDanger="true" :noFilter="true" v-tooltip="$t('blocks.addCheckpoints')" />
-            <ActionButton v-else :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true"
-              v-tooltip="$t('blocks.untrackedCollection')" />
-        </div>
-
-        <div v-else-if="!isEditing && commonStore.showUntracked && collection.type === 'untracked_collection' && !props.hasChildren" class="collection-item-actions">
-            <ActionButton @click="" :icon="getAppIcon('dot-big')" :useDanger="true" :noFilter="true"
-              v-tooltip="$t('blocks.untrackedCollection')" />
+        <div
+          v-if="!isEditing && (!isUntracked || (commonStore.showUntracked && collection.type === 'untracked_collection'))"
+          class="collection-item-actions"
+        >
+          <CollectionFileState
+            :collection="collection"
+            :flags="collectionStateFlags"
+            :transferState="transferState"
+            :loading="loadingCollectionState"
+            :isUntracked="isUntracked"
+            :isExpanded="collection.id in stage.expandedCollections"
+            :isGrid="false"
+            :hasChildren="props.hasChildren"
+            :showUntracked="commonStore.showUntracked"
+            :canCheckpoint="canCheckpointCollection"
+            :canCheckpointUntracked="canCheckpointUntrackedFromCollection"
+            :canPullChunk="userStore.canDo('pull_chunk')"
+            :renamePendingTooltip="renamePendingTooltip"
+            @checkpoint-all="prepAllCheckpointModal(props.collection.collection_path)"
+            @apply-path-update="applyPathUpdate"
+            @update-assets="updateCollectionAssets"
+            @fetch="fetchCollection"
+          />
         </div>
 
       </div>
@@ -260,7 +214,7 @@ import utils from '@/services/utils';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
-import RadialProgress from '@/instances/common/components/RadialProgress.vue';
+import CollectionFileState from '@/instances/desktop/components/CollectionFileState.vue';
 import ProfilePhoto from '@/instances/common/components/ProfilePhoto.vue';
 import RenameInput from '@/instances/desktop/components/RenameInput.vue';
 
@@ -287,15 +241,6 @@ import { useUserStore } from '@/stores/users';
 const assetStore = useAssetStore();
 const browserTreeStore = useBrowserTreeStore();
 const transferState = computed(() => browserTreeStore.transferState(projectStore.activeProject?.uri, { id: props.collection.id, collection_path: props.collection.collection_path, type: 'collection' }));
-const transferTooltip = computed(() => {
-  const state = transferState.value;
-  if (!state) return '';
-  if (state.phase === 'queued') return t('activity.queued');
-  if (state.phase === 'preparing') return t('activity.pending');
-  const sizeSuffix = state.totalBytes > 0 ? ` of ${utils.formatBytes(state.totalBytes, 2)}` : '';
-  if (state.phase === 'rebuilding') return `${t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) })}${sizeSuffix}`;
-  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%${sizeSuffix}`;
-});
 const collectionStore = useCollectionStore();
 const commonStore = useCommonStore();
 const dndStore = useDndStore();
