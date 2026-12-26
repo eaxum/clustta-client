@@ -2301,76 +2301,105 @@ func (e *CollectionService) fetchCollections(action *transferAction, remoteUrl, 
 	}
 	action.assets(assetsToFetch)
 	checkpointIdsToDownload := []string{}
+	fileSizes := make(map[string]int64, len(assetsToFetch))
+	cachedAssetIds := make([]string, 0)
 	for _, asset := range assetsToFetch {
 		latestCheckpoint := asset.Checkpoints[0]
+		fileSizes[asset.Id] = int64(latestCheckpoint.FileSize)
 		isMisssingChunks, err := latestCheckpoint.HasMissingChunks(tx)
 		if err != nil {
 			return result, err
 		}
 		if isMisssingChunks {
 			checkpointIdsToDownload = append(checkpointIdsToDownload, latestCheckpoint.Id)
+		} else {
+			cachedAssetIds = append(cachedAssetIds, asset.Id)
 		}
 	}
 
 	if err := action.authorize(tx, fetchIDs, len(checkpointIdsToDownload) > 0); err != nil {
 		return result, err
 	}
+	action.setAssetFileSizes(fileSizes)
+	for _, assetId := range cachedAssetIds {
+		action.assetProgress(assetId, downloadProgressMax)
+	}
 	err = tx.Rollback()
 	if err != nil {
 		return result, err
 	}
 
-	if len(checkpointIdsToDownload) != 0 {
-		if err = sync_service.DownloadCheckpoints(ctx, projectPath, remoteUrl, checkpointIdsToDownload, user.Id, action.downloaded); err != nil {
-			return result, err
-		}
+	if len(assetsToFetch) == 0 {
+		action.restored(result.RestoredAssetIds)
+		return result, nil
 	}
 
-	if ctx.Err() != nil {
-		return result, ctx.Err()
-	}
-
-	releaseWrite, err := transfer.Write(ctx, projectPath)
-	if err != nil {
-		return result, err
-	}
-	defer releaseWrite()
 	for _, directory := range directories {
 		if err := os.MkdirAll(directory, os.ModePerm); err != nil {
 			return result, err
 		}
 	}
-	tx, err = dbConn.Beginx()
-	if err != nil {
-		return result, err
-	}
-	defer tx.Rollback()
 
-	if err := action.authorize(tx, fetchIDs, false); err != nil {
-		return result, err
+	assetByID := make(map[string]models.Asset, len(assetsToFetch))
+	for _, asset := range assetsToFetch {
+		assetByID[asset.Id] = asset
 	}
-	totalItems := len(assetsToFetch)
-	for i, asset := range assetsToFetch {
-		if ctx.Err() != nil {
-			return result, ctx.Err()
-		}
 
-		if _, statErr := os.Stat(asset.FilePath); statErr == nil {
-			continue
-		} else if !os.IsNotExist(statErr) {
-			return result, statErr
-		}
-		callBack := func(current int, total int, message string, extraMessage string) {
-			action.rebuilding(i, totalItems, current, total, asset.Name)
-		}
-		err = repository.RevertToLatestCheckpoint(tx, asset.Id, asset.FilePath, callBack)
-		if err != nil {
+	pipeline := newRebuildPipeline(
+		ctx,
+		len(assetsToFetch),
+		action.rebuilding,
+		action.setRebuildingAsset,
+		func(rebuildCtx context.Context, assetID string, index, total int, report rebuildProgressFunc) error {
+			asset, ok := assetByID[assetID]
+			if !ok {
+				return nil
+			}
+			if _, statErr := os.Stat(asset.FilePath); statErr == nil {
+				return nil
+			} else if !os.IsNotExist(statErr) {
+				return statErr
+			}
+			releaseWrite, err := transfer.Write(rebuildCtx, projectPath)
+			if err != nil {
+				return err
+			}
+			defer releaseWrite()
+			tx, err := dbConn.Beginx()
+			if err != nil {
+				return err
+			}
+			defer tx.Rollback()
+			if err := action.authorize(tx, []string{asset.Id}, false); err != nil {
+				return err
+			}
+			callBack := func(current int, totalChunks int, message string, extraMessage string) {
+				report(current, totalChunks, asset.Name)
+			}
+			if err := repository.RevertToLatestCheckpoint(tx, asset.Id, asset.FilePath, callBack); err != nil {
+				return err
+			}
+			if err := tx.Rollback(); err != nil {
+				return err
+			}
+			result.RestoredAssetIds = append(result.RestoredAssetIds, asset.Id)
+			action.restored(result.RestoredAssetIds)
+			return nil
+		},
+	)
+	for _, assetId := range cachedAssetIds {
+		pipeline.enqueue(assetId)
+	}
+
+	if len(checkpointIdsToDownload) != 0 {
+		downloadCtx := sync_service.WithAssetReadyCallback(pipeline.ctx, pipeline.enqueue)
+		if err = sync_service.DownloadCheckpoints(downloadCtx, projectPath, remoteUrl, checkpointIdsToDownload, user.Id, action.downloaded); err != nil {
+			pipeline.abort()
 			return result, err
 		}
-		result.RestoredAssetIds = append(result.RestoredAssetIds, asset.Id)
-		action.restored(result.RestoredAssetIds)
 	}
-	if err = tx.Rollback(); err != nil {
+
+	if err := pipeline.finish(fetchIDs); err != nil {
 		return result, err
 	}
 	action.restored(result.RestoredAssetIds)

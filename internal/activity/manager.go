@@ -25,6 +25,7 @@ type Asset struct {
 	Extension      string `json:"extension"`
 	CollectionID   string `json:"collection_id"`
 	CollectionPath string `json:"collection_path"`
+	FileSize       int64  `json:"file_size,omitempty"`
 }
 
 type Collection struct {
@@ -50,8 +51,11 @@ type Operation struct {
 	Total            int          `json:"total"`
 	Assets           []Asset      `json:"assets"`
 	Collections      []Collection `json:"collections"`
-	Error            string       `json:"error"`
-	RestoredAssetIDs []string     `json:"restored_asset_ids"`
+	Error                string           `json:"error"`
+	RestoredAssetIDs     []string         `json:"restored_asset_ids"`
+	AssetProgress        map[string]uint8 `json:"asset_progress,omitempty"`
+	RebuildingAssetID    string           `json:"rebuilding_asset_id,omitempty"`
+	RebuildingPercentage uint8            `json:"rebuilding_percentage,omitempty"`
 }
 
 type Snapshot struct {
@@ -217,6 +221,13 @@ func (m *Manager) snapshot() Snapshot {
 		operation.Assets = append([]Asset{}, item.Assets...)
 		operation.Collections = append([]Collection{}, item.Collections...)
 		operation.RestoredAssetIDs = append([]string{}, item.RestoredAssetIDs...)
+		if len(item.AssetProgress) > 0 {
+			progressCopy := make(map[string]uint8, len(item.AssetProgress))
+			for assetID, pct := range item.AssetProgress {
+				progressCopy[assetID] = pct
+			}
+			operation.AssetProgress = progressCopy
+		}
 		result.Operations = append(result.Operations, operation)
 	}
 	return result

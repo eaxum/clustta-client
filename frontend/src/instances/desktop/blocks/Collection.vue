@@ -46,8 +46,17 @@
         </div>
         
         <div v-if="!isEditing" class="collection-item-grid-status">
-          <ActionButton v-if="isPending" class="pending-clock" :icon="getAppIcon('clock')"
-            :isInactive="true" :allowDeactivate="true" v-tooltip="$t('activity.pending')" />
+          <span v-if="transferState" class="transfer-progress-slot" v-tooltip="transferTooltip">
+            <RadialProgress
+              :progress="transferState.percentage"
+              :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
+              :size="18"
+              :thickness="3"
+              :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
+              innerBg="var(--surface-2)"
+              :ariaLabel="transferTooltip"
+            />
+          </span>
           <ActionButton v-else-if="loadingCollectionState" :isLoading="true" :icon="getAppIcon('loading')" v-tooltip="$t('blocks.loadingState')" />
           <template v-else-if="!isUntracked">
             <ActionButton v-if="collectionStateFlags.has_modified && canCheckpointCollection"
@@ -183,8 +192,17 @@
         </div>
         <!-- Optimized collection-item-actions using GetCollectionStateFlags -->
         <div v-if="!isEditing && !isUntracked" class="collection-item-actions">
-          <ActionButton v-if="isPending" class="pending-clock" :icon="getAppIcon('clock')"
-            :isInactive="true" :allowDeactivate="true" v-tooltip="$t('activity.pending')" />
+          <span v-if="transferState" class="transfer-progress-slot" v-tooltip="transferTooltip">
+            <RadialProgress
+              :progress="transferState.percentage"
+              :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
+              :size="18"
+              :thickness="3"
+              :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
+              innerBg="var(--surface-2)"
+              :ariaLabel="transferTooltip"
+            />
+          </span>
           <ActionButton v-else-if="loadingCollectionState" :isLoading="true" :icon="getAppIcon('loading')" v-tooltip="$t('blocks.loadingState')" />
           <template v-else>
             <ActionButton v-if="collectionStateFlags.has_modified && !(collection.id in stage.expandedCollections) && canCheckpointCollection"
@@ -242,6 +260,7 @@ import utils from '@/services/utils';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import RadialProgress from '@/instances/common/components/RadialProgress.vue';
 import ProfilePhoto from '@/instances/common/components/ProfilePhoto.vue';
 import RenameInput from '@/instances/desktop/components/RenameInput.vue';
 
@@ -267,7 +286,15 @@ import { useUserStore } from '@/stores/users';
 
 const assetStore = useAssetStore();
 const browserTreeStore = useBrowserTreeStore();
-const isPending = computed(() => browserTreeStore.isPending(projectStore.activeProject?.uri, { id: props.collection.id, collection_path: props.collection.collection_path, type: 'collection' }));
+const transferState = computed(() => browserTreeStore.transferState(projectStore.activeProject?.uri, { id: props.collection.id, collection_path: props.collection.collection_path, type: 'collection' }));
+const transferTooltip = computed(() => {
+  const state = transferState.value;
+  if (!state) return '';
+  if (state.phase === 'queued') return t('activity.queued');
+  if (state.phase === 'preparing') return t('activity.pending');
+  if (state.phase === 'rebuilding') return t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) });
+  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%`;
+});
 const collectionStore = useCollectionStore();
 const commonStore = useCommonStore();
 const dndStore = useDndStore();

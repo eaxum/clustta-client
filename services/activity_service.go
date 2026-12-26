@@ -23,6 +23,11 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+const (
+	downloadProgressMax = 100
+	completeProgress    = 100
+)
+
 var activities = activity.NewManager(func(snapshot activity.Snapshot) {
 	if app := application.Get(); app != nil {
 		app.Event.Emit("operations-updated", snapshot)
@@ -97,7 +102,9 @@ func beginTransfer(parent context.Context, projectPath, kind, title string) (*tr
 	releaseProject := release
 	release = func() { releaseDestination(); releaseProject() }
 	id, ctx := activities.Start(parent, activity.Operation{ProjectID: projectID, ProjectURI: projectPath, ProjectName: name, Kind: kind, Title: title})
-	return &transferAction{id: id, kind: kind, ctx: chunk_service.DownloadContext(ctx), path: path, user: user, release: release}, nil
+	action := &transferAction{id: id, kind: kind, path: path, user: user, release: release}
+	action.ctx = sync_service.WithAssetProgressCallback(chunk_service.DownloadContext(ctx), action.assetProgress)
+	return action, nil
 }
 
 func (a *transferAction) finish(err error) {
@@ -196,6 +203,62 @@ func (a *transferAction) rebuilding(index, count, current, total int, name strin
 	a.report(output.ProgressReport{Message: name, Current: index + 1, Total: count, Percentage: percentage})
 }
 
+func (a *transferAction) rebuildingAsset(assetID string, index, count, current, total int, name string) {
+	a.rebuilding(index, count, current, total, name)
+	a.setRebuildingAsset(assetID, current, total)
+}
+
+func (a *transferAction) setRebuildingAsset(assetID string, current, total int) {
+	if assetID == "" {
+		return
+	}
+	fraction := 0.0
+	if total > 0 {
+		fraction = min(max(float64(current)/float64(total), 0), 1)
+	}
+	pct := uint8(min(completeProgress, int(fraction*completeProgress)))
+	activities.Update(a.id, func(operation *activity.Operation) {
+		if operation.RebuildingAssetID == assetID && operation.RebuildingPercentage == pct {
+			return
+		}
+		operation.RebuildingAssetID = assetID
+		operation.RebuildingPercentage = pct
+		if operation.AssetProgress == nil {
+			operation.AssetProgress = make(map[string]uint8)
+		}
+		operation.AssetProgress[assetID] = completeProgress
+	})
+}
+
+func (a *transferAction) assetProgress(assetID string, percentage uint8) {
+	if assetID == "" {
+		return
+	}
+	clamped := min(percentage, completeProgress)
+	activities.Update(a.id, func(operation *activity.Operation) {
+		if operation.AssetProgress == nil {
+			operation.AssetProgress = make(map[string]uint8)
+		}
+		if existing, ok := operation.AssetProgress[assetID]; ok && existing == clamped {
+			return
+		}
+		operation.AssetProgress[assetID] = clamped
+	})
+}
+
+func (a *transferAction) setAssetFileSizes(sizes map[string]int64) {
+	if len(sizes) == 0 {
+		return
+	}
+	activities.Update(a.id, func(operation *activity.Operation) {
+		for i := range operation.Assets {
+			if size, ok := sizes[operation.Assets[i].ID]; ok {
+				operation.Assets[i].FileSize = size
+			}
+		}
+	})
+}
+
 func (a *transferAction) downloaded(current, total int, message, extra string) {
 	percentage := 0.0
 	if total > 0 {
@@ -250,7 +313,22 @@ func (a *transferAction) collection(collection models.Collection) {
 }
 
 func (a *transferAction) restored(ids []string) {
-	activities.Update(a.id, func(operation *activity.Operation) { operation.RestoredAssetIDs = append([]string{}, ids...) })
+	activities.Update(a.id, func(operation *activity.Operation) {
+		operation.RestoredAssetIDs = append([]string{}, ids...)
+		if len(ids) == 0 {
+			return
+		}
+		if operation.AssetProgress == nil {
+			operation.AssetProgress = make(map[string]uint8, len(ids))
+		}
+		for _, id := range ids {
+			operation.AssetProgress[id] = completeProgress
+			if operation.RebuildingAssetID == id {
+				operation.RebuildingAssetID = ""
+				operation.RebuildingPercentage = 0
+			}
+		}
+	})
 }
 
 func (a *transferAction) title(title string) {
@@ -297,6 +375,7 @@ func (a *transferAction) downloadCheckpoint(remoteURL, checkpointID string) erro
 		return err
 	}
 	a.assets([]models.Asset{asset})
+	a.setAssetFileSizes(map[string]int64{asset.Id: int64(checkpoint.FileSize)})
 	if err = tx.Rollback(); err != nil {
 		return err
 	}

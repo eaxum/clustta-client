@@ -111,38 +111,157 @@ export function applyActivitySnapshot(state, snapshot, restore = false) {
 
 const normalizePath = (path = '') => path.replace(/\\/g, '/').split('/').filter(Boolean).join('/');
 
-function includeAncestors(paths, collectionPath) {
+function ancestorPaths(collectionPath) {
   const parts = normalizePath(collectionPath).split('/').filter(Boolean);
+  const result = [];
   while (parts.length) {
-    paths.add(parts.join('/'));
+    result.push(parts.join('/'));
     parts.pop();
   }
+  return result;
+}
+
+function mergeTransferState(map, key, next) {
+  const existing = map.get(key);
+  if (existing?.status === 'running' && next.status === 'queued') return;
+  map.set(key, next);
+}
+
+function clampPercent(value) {
+  return Math.min(100, Math.max(0, Number(value) || 0));
+}
+
+function addWeightedCollectionSample(totals, key, downloadPct, rebuildPct, weight, isRebuilding, isDownloading) {
+  const entry = totals.get(key) || {
+    downloadWeighted: 0,
+    rebuildWeighted: 0,
+    weight: 0,
+    hasRebuilding: false,
+    hasDownloading: false,
+  };
+  entry.downloadWeighted += downloadPct * weight;
+  entry.rebuildWeighted += rebuildPct * weight;
+  entry.weight += weight;
+  if (isRebuilding) entry.hasRebuilding = true;
+  if (isDownloading) entry.hasDownloading = true;
+  totals.set(key, entry);
+}
+
+function resolveCollectionState(entry) {
+  if (!entry || entry.weight <= 0) {
+    return { status: 'running', phase: 'preparing', percentage: 0 };
+  }
+  if (entry.hasRebuilding && !entry.hasDownloading) {
+    return { status: 'running', phase: 'rebuilding', percentage: Math.round(entry.rebuildWeighted / entry.weight) };
+  }
+  if (entry.downloadWeighted > 0) {
+    // Keep non-zero byte progress in the downloading phase so large batches do not fall back to amber.
+    return { status: 'running', phase: 'downloading', percentage: Math.max(1, Math.round(entry.downloadWeighted / entry.weight)) };
+  }
+  return { status: 'running', phase: 'preparing', percentage: 0 };
 }
 
 export function buildPendingTransfers(operations) {
   const projects = {};
   for (const operation of operations) {
     if (!isActivityPending(operation)) continue;
-    const pending = projects[operation.project_uri] ||= { assets: new Set(), collections: new Set(), paths: new Set() };
+    const pending = projects[operation.project_uri] ||= {
+      assets: new Map(),
+      collections: new Map(),
+      paths: new Map(),
+    };
+    const isRunning = operation.status === 'running';
     const restored = new Set(operation.restored_asset_ids || []);
-    for (const asset of operation.assets || []) {
-      if (restored.has(asset.id)) continue;
-      pending.assets.add(asset.id);
-      if (asset.collection_id) pending.collections.add(asset.collection_id);
-      includeAncestors(pending.paths, asset.collection_path);
+    const assetProgress = operation.asset_progress || {};
+    const rebuildingAssetId = operation.rebuilding_asset_id || '';
+    const rebuildingPercentage = clampPercent(operation.rebuilding_percentage);
+    const assets = operation.assets || [];
+
+    const collectionTotals = new Map();
+    const pathTotals = new Map();
+    const pendingCollectionIds = new Set();
+    const pendingPaths = new Set();
+
+    for (const asset of assets) {
+      const isRestored = restored.has(asset.id);
+      const isRebuilding = isRunning && !isRestored && rebuildingAssetId === asset.id;
+      const downloadPct = isRestored || isRebuilding
+        ? 100
+        : isRunning
+          ? clampPercent(assetProgress[asset.id])
+          : 0;
+      const rebuildPct = isRestored
+        ? 100
+        : isRebuilding
+          ? rebuildingPercentage
+          : 0;
+      const isDownloadingChild = isRunning && !isRestored && !isRebuilding && downloadPct < 100;
+      const weight = asset.file_size > 0 ? asset.file_size : 1;
+      const paths = ancestorPaths(asset.collection_path);
+
+      if (!isRestored) {
+        if (!isRunning) {
+          mergeTransferState(pending.assets, asset.id, { status: 'queued', phase: 'queued', percentage: 0 });
+        } else if (isRebuilding) {
+          mergeTransferState(pending.assets, asset.id, { status: 'running', phase: 'rebuilding', percentage: rebuildingPercentage });
+        } else {
+          const phase = downloadPct > 0 ? 'downloading' : 'preparing';
+          mergeTransferState(pending.assets, asset.id, { status: 'running', phase, percentage: downloadPct });
+        }
+        if (asset.collection_id) pendingCollectionIds.add(asset.collection_id);
+        for (const path of paths) pendingPaths.add(path);
+      }
+
+      if (isRunning) {
+        if (asset.collection_id) {
+          addWeightedCollectionSample(collectionTotals, asset.collection_id, downloadPct, rebuildPct, weight, isRebuilding, isDownloadingChild);
+        }
+        for (const path of paths) {
+          addWeightedCollectionSample(pathTotals, path, downloadPct, rebuildPct, weight, isRebuilding, isDownloadingChild);
+        }
+      }
     }
-    for (const collection of operation.collections || []) {
-      if (collection.id) pending.collections.add(collection.id);
-      includeAncestors(pending.paths, collection.collection_path);
+
+    if (isRunning && assets.length > 0) {
+      for (const collectionId of pendingCollectionIds) {
+        mergeTransferState(pending.collections, collectionId, resolveCollectionState(collectionTotals.get(collectionId)));
+      }
+      for (const path of pendingPaths) {
+        mergeTransferState(pending.paths, path, resolveCollectionState(pathTotals.get(path)));
+      }
+    } else if (!isRunning) {
+      for (const collectionId of pendingCollectionIds) {
+        mergeTransferState(pending.collections, collectionId, { status: 'queued', phase: 'queued', percentage: 0 });
+      }
+      for (const path of pendingPaths) {
+        mergeTransferState(pending.paths, path, { status: 'queued', phase: 'queued', percentage: 0 });
+      }
+    }
+
+    const preparationCollections = operation.collections || [];
+    if (assets.length === 0 || !isRunning) {
+      const nextState = isRunning
+        ? { status: 'running', phase: 'preparing', percentage: 0 }
+        : { status: 'queued', phase: 'queued', percentage: 0 };
+      for (const collection of preparationCollections) {
+        if (collection.id) mergeTransferState(pending.collections, collection.id, nextState);
+        for (const path of ancestorPaths(collection.collection_path)) {
+          mergeTransferState(pending.paths, path, nextState);
+        }
+      }
     }
   }
   return projects;
 }
 
-export function isTransferPending(projects, projectUri, item) {
+export function getTransferState(projects, projectUri, item) {
   const pending = projects[projectUri];
-  if (!pending || !item) return false;
-  if (item.type === 'asset') return pending.assets.has(item.id);
-  if (item.type !== 'collection') return false;
-  return pending.collections.has(item.id) || pending.paths.has(normalizePath(item.collection_path));
+  if (!pending || !item) return null;
+  if (item.type === 'asset') return pending.assets.get(item.id) || null;
+  if (item.type !== 'collection') return null;
+  return pending.collections.get(item.id) || pending.paths.get(normalizePath(item.collection_path)) || null;
+}
+
+export function isTransferPending(projects, projectUri, item) {
+  return Boolean(getTransferState(projects, projectUri, item));
 }

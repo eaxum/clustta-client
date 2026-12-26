@@ -1468,10 +1468,15 @@ func DownloadCheckpoint(ctx context.Context, projectPath, remoteUrl string, chec
 	tx.Rollback()
 
 	if len(allChunks) > 0 {
+		tracker := newAssetDownloadTracker([]models.Checkpoint{checkpoint}, buildMissingSet(missingChunks), assetProgressFromContext(ctx), assetReadyFromContext(ctx))
+		if tracker != nil {
+			ctx = chunk_service.WithChunkProgressObserver(ctx, tracker.observeChunk)
+		}
 		err = chunk_service.PullStreamChunks(ctx, projectPath, remoteUrl, missingChunks, allChunks, totalSize, callback)
 		if err != nil {
 			return err
 		}
+		tracker.finishDownload()
 	}
 	return nil
 }
@@ -1505,10 +1510,15 @@ func DownloadCheckpoints(ctx context.Context, projectPath, remoteUrl string, che
 	tx.Rollback()
 
 	if len(allChunks) > 0 {
+		tracker := newAssetDownloadTracker(checkpoints, buildMissingSet(missingChunks), assetProgressFromContext(ctx), assetReadyFromContext(ctx))
+		if tracker != nil {
+			ctx = chunk_service.WithChunkProgressObserver(ctx, tracker.observeChunk)
+		}
 		err = chunk_service.PullStreamChunks(ctx, projectPath, remoteUrl, missingChunks, allChunks, totalSize, callback)
 		if err != nil {
 			return err
 		}
+		tracker.finishDownload()
 	}
 	return nil
 }

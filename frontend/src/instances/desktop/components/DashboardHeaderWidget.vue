@@ -20,10 +20,12 @@
       <img :src="avatarUrl" alt="" />
     </button>
     <div v-else-if="widget.state.widget === 'date'" class="widget-circle date-circle" aria-hidden="true">{{ shortWeekday }}</div>
-    <button v-else type="button" class="widget-circle timer-circle" :style="{ '--progress': `${widget.progress * 100}%` }"
+    <button v-else type="button" class="widget-circle timer-circle"
       :aria-label="$t(widget.running ? 'dashboardWidgets.pause' : 'dashboardWidgets.start')"
       v-tooltip="$t(widget.running ? 'dashboardWidgets.pause' : 'dashboardWidgets.start')" @click="widget.toggleTimer()">
-      <span class="timer-circle-inner"><img class="large-icons" :src="iconStore.getAppIcon('play-pause')" alt="" /></span>
+      <RadialProgress :progress="widget.progress * 100" size="100%" :thickness="3">
+        <img class="large-icons" :src="iconStore.getAppIcon('play-pause')" alt="" />
+      </RadialProgress>
     </button>
     <div class="widget-copy">
       <h1 class="widget-hero" :class="{ 'timer-hero': widget.state.widget === 'timer' }" v-tooltip="widget.state.widget === 'message' ? hero : ''">{{ hero }}</h1>
@@ -42,6 +44,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import RadialProgress from '@/instances/common/components/RadialProgress.vue';
 import { useDashboardWidgetStore } from '@/stores/dashboardWidget';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useIconStore } from '@/stores/icons';
@@ -158,19 +161,6 @@ const openPicker = () => modals.setModalVisibility('dashboardWidgetModal', true)
   font-size: var(--font-size-compact);
   font-weight: 600;
   text-transform: uppercase;
-}
-
-.timer-circle {
-  background: conic-gradient(var(--accent) var(--progress), var(--surface-4) 0);
-}
-
-.timer-circle-inner {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-1);
 }
 
 .widget-copy {

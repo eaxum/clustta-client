@@ -31,6 +31,24 @@ const maxDownloadRequests = 8
 var downloadSlots = make(chan struct{}, maxDownloadRequests)
 
 type downloadIdentityKey struct{}
+type chunkObserverKey struct{}
+
+// ChunkProgressObserver is called after a chunk is committed or counted from cache.
+type ChunkProgressObserver func(hash string, size int)
+
+// WithChunkProgressObserver attaches an observer for committed and cached chunks.
+func WithChunkProgressObserver(ctx context.Context, observer ChunkProgressObserver) context.Context {
+	if observer == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, chunkObserverKey{}, observer)
+}
+
+func notifyChunkObserved(ctx context.Context, hash string, size int) {
+	if observer, ok := ctx.Value(chunkObserverKey{}).(ChunkProgressObserver); ok && observer != nil {
+		observer(hash, size)
+	}
+}
 
 func DownloadContext(ctx context.Context) context.Context {
 	request := &http.Request{Header: make(http.Header)}
@@ -458,6 +476,7 @@ func processTLVStream(ctx context.Context, projectPath string, r io.Reader, down
 		for _, chunk := range batch {
 			downloadedSize += chunk.size * chunksCountMap[chunk.hash]
 			savedSize += chunk.size*chunksCountMap[chunk.hash] - len(chunk.data)
+			notifyChunkObserved(ctx, chunk.hash, chunk.size)
 		}
 		batch = batch[:0]
 		batchBytes = 0
@@ -557,6 +576,7 @@ func ProcessDownloadedChunksProgress(ctx context.Context, projectPath, remoteUrl
 			return downloadedSize, totalSize, chunksCountMap, err
 		}
 		downloadedSize += size * count
+		notifyChunkObserved(ctx, hash, size)
 
 		reportDownloadProgress(downloadedSize, totalSize, downloadedSize, callback)
 	}
@@ -795,6 +815,7 @@ func PullChunksPresigned(ctx context.Context, projectPath, remoteUrl string, mis
 		if chunksCountMap[result.hash] > 1 {
 			savedSize += size * (chunksCountMap[result.hash] - 1)
 		}
+		notifyChunkObserved(ctx, result.hash, size)
 
 		reportDownloadProgress(downloadedSize, totalSize, savedSize, callback)
 	}

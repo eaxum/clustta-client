@@ -3,7 +3,7 @@ import { sentenceCase, activityTransferSizes, activitySavedSize } from './activi
 import { formatError, isCancellationError } from './errors.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPendingTransfers, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
+import { buildPendingTransfers, getTransferState, isTransferPending, activityDisplayName, applyActivitySnapshot, filterActivityOperations, sortActivityOperations } from './activity.js';
 
 test('activity summaries show the requested name', () => {
   const assetDownload = { title: 'Downloading checkpoint', assets: [{ name: 'Scene', extension: '.blend' }], extra_message: 'Data saved: 127.22 MB (22.39%)' };
@@ -197,4 +197,116 @@ test('progressBarTransfer separates cached and newly downloaded progress segment
     savedPercentage: 0,
     downloadedPercentage: 0,
   });
+});
+
+test('getTransferState reports queued, running, and precedence across operations', () => {
+  const queuedOp = {
+    status: 'queued',
+    project_uri: 'project-a',
+    assets: [{ id: 'a1', collection_id: 'c1', collection_path: '/Assets/c1' }],
+    asset_progress: { a1: 50 },
+  };
+  const runningOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [{ id: 'a1', collection_id: 'c1', collection_path: '/Assets/c1' }],
+    asset_progress: { a1: 64 },
+  };
+
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([queuedOp]), 'project-a', { id: 'a1', type: 'asset' }),
+    { status: 'queued', phase: 'queued', percentage: 0 },
+  );
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([runningOp, queuedOp]), 'project-a', { id: 'a1', type: 'asset' }),
+    { status: 'running', phase: 'downloading', percentage: 64 },
+  );
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([queuedOp, runningOp]), 'project-a', { id: 'a1', type: 'asset' }),
+    { status: 'running', phase: 'downloading', percentage: 64 },
+  );
+});
+
+test('getTransferState aggregates collection progress with byte weighting and restored children', () => {
+  const weightedOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [
+      { id: 'big', collection_id: 'c1', collection_path: '/Assets/c1', file_size: 300 },
+      { id: 'small', collection_id: 'c1', collection_path: '/Assets/c1', file_size: 100 },
+    ],
+    restored_asset_ids: ['small'],
+    asset_progress: { big: 40, small: 100 },
+  };
+  const pending = buildPendingTransfers([weightedOp]);
+  // (300 * 40 + 100 * 100) / 400 = 22000 / 400 = 55
+  assert.deepEqual(
+    getTransferState(pending, 'project-a', { id: 'c1', type: 'collection', collection_path: '/Assets/c1' }),
+    { status: 'running', phase: 'downloading', percentage: 55 },
+  );
+  assert.equal(getTransferState(pending, 'project-a', { id: 'small', type: 'asset' }), null);
+
+  const unweightedOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [
+      { id: 'a1', collection_id: 'c2', collection_path: '/Assets/c2' },
+      { id: 'a2', collection_id: 'c2', collection_path: '/Assets/c2' },
+    ],
+    asset_progress: { a1: 20, a2: 80 },
+  };
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([unweightedOp]), 'project-a', { id: 'c2', type: 'collection', collection_path: '/Assets/c2' }),
+    { status: 'running', phase: 'downloading', percentage: 50 },
+  );
+
+  const preparingOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [],
+    collections: [{ id: 'c3', collection_path: '/Assets/c3' }],
+  };
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([preparingOp]), 'project-a', { id: 'c3', type: 'collection', collection_path: '/Assets/c3' }),
+    { status: 'running', phase: 'preparing', percentage: 0 },
+  );
+});
+
+test('getTransferState distinguishes rebuilding phase and clamps tiny download progress', () => {
+  const rebuildingOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [
+      { id: 'done', collection_id: 'c1', collection_path: '/Assets/c1', file_size: 100 },
+      { id: 'active', collection_id: 'c1', collection_path: '/Assets/c1', file_size: 300 },
+    ],
+    restored_asset_ids: ['done'],
+    asset_progress: { done: 100, active: 100 },
+    rebuilding_asset_id: 'active',
+    rebuilding_percentage: 40,
+  };
+  const rebuildingPending = buildPendingTransfers([rebuildingOp]);
+  assert.deepEqual(
+    getTransferState(rebuildingPending, 'project-a', { id: 'active', type: 'asset' }),
+    { status: 'running', phase: 'rebuilding', percentage: 40 },
+  );
+  // (100 * 100 + 300 * 40) / 400 = 22000 / 400 = 55
+  assert.deepEqual(
+    getTransferState(rebuildingPending, 'project-a', { id: 'c1', type: 'collection', collection_path: '/Assets/c1' }),
+    { status: 'running', phase: 'rebuilding', percentage: 55 },
+  );
+
+  const tinyProgressOp = {
+    status: 'running',
+    project_uri: 'project-a',
+    assets: [
+      { id: 'huge', collection_id: 'c2', collection_path: '/Assets/c2', file_size: 10000 },
+      { id: 'tiny', collection_id: 'c2', collection_path: '/Assets/c2', file_size: 10 },
+    ],
+    asset_progress: { huge: 0, tiny: 100 },
+  };
+  assert.deepEqual(
+    getTransferState(buildPendingTransfers([tinyProgressOp]), 'project-a', { id: 'c2', type: 'collection', collection_path: '/Assets/c2' }),
+    { status: 'running', phase: 'downloading', percentage: 1 },
+  );
 });

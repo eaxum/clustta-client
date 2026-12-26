@@ -1111,6 +1111,10 @@ func revertToCheckpointAction(
 	if err := action.authorize(tx, []string{assetId}, hasMissingChunks); err != nil {
 		return err
 	}
+	action.setAssetFileSizes(map[string]int64{assetId: int64(checkpoint.FileSize)})
+	if !hasMissingChunks {
+		action.assetProgress(assetId, downloadProgressMax)
+	}
 	if err = tx.Rollback(); err != nil {
 		return err
 	}
@@ -1155,7 +1159,7 @@ func revertToCheckpointAction(
 		return err
 	}
 	rebuildCallback := func(current, total int, message, extraMessage string) {
-		action.rebuilding(0, 1, current, total, asset.Name)
+		action.rebuildingAsset(assetId, 0, 1, current, total, asset.Name)
 		if onProgress != nil {
 			fraction := 0.0
 			if total > 0 {
@@ -1263,6 +1267,8 @@ func (c *CheckpointService) revertAssets(action *transferAction, remoteUrl strin
 
 	revertableAssetIds := make([]string, 0, len(assetIds))
 	checkpointIdsToDownload := []string{}
+	fileSizes := make(map[string]int64, len(assetIds))
+	cachedAssetIds := make([]string, 0)
 	for _, assetId := range assetIds {
 		assetCheckpointList, ok := assetCheckpoints[assetId]
 		if !ok || len(assetCheckpointList) == 0 {
@@ -1271,74 +1277,92 @@ func (c *CheckpointService) revertAssets(action *transferAction, remoteUrl strin
 		}
 		revertableAssetIds = append(revertableAssetIds, assetId)
 		latestCheckpoint := assetCheckpointList[0]
+		fileSizes[assetId] = int64(latestCheckpoint.FileSize)
 		isMisssingChunks, err := latestCheckpoint.HasMissingChunks(tx)
 		if err != nil {
 			return result, err
 		}
 		if isMisssingChunks {
 			checkpointIdsToDownload = append(checkpointIdsToDownload, latestCheckpoint.Id)
+		} else {
+			cachedAssetIds = append(cachedAssetIds, assetId)
 		}
 	}
 
 	if err := action.authorize(tx, assetIds, len(checkpointIdsToDownload) > 0); err != nil {
 		return result, err
 	}
+	action.setAssetFileSizes(fileSizes)
+	for _, assetId := range cachedAssetIds {
+		action.assetProgress(assetId, downloadProgressMax)
+	}
 	err = tx.Rollback()
 	if err != nil {
 		return result, err
 	}
 
-	if len(checkpointIdsToDownload) != 0 {
-		if err = sync_service.DownloadCheckpoints(ctx, projectPath, remoteUrl, checkpointIdsToDownload, user.Id, action.downloaded); err != nil {
-			return result, err
-		}
+	if len(revertableAssetIds) == 0 {
+		return result, nil
 	}
 
-	if ctx.Err() != nil {
-		return result, ctx.Err()
-	}
-
-	releaseWrite, err := transfer.Write(ctx, projectPath)
-	if err != nil {
-		return result, err
-	}
-	defer releaseWrite()
 	totalAssets := len(revertableAssetIds)
-	for i, assetId := range revertableAssetIds {
-		if err := ctx.Err(); err != nil {
-			return result, err
-		}
-		tx, err := dbConn.Beginx()
-		if err != nil {
-			return result, err
-		}
-		if err := action.authorize(tx, []string{assetId}, false); err != nil {
-			tx.Rollback()
-			return result, err
-		}
-		asset, err := repository.GetAsset(tx, assetId)
-		if err != nil {
-			tx.Rollback()
-			return result, err
-		}
-		callBack := func(current int, total int, message string, extraMessage string) {
-			action.rebuilding(i, totalAssets, current, total, asset.Name)
-		}
+	pipeline := newRebuildPipeline(
+		ctx,
+		totalAssets,
+		action.rebuilding,
+		action.setRebuildingAsset,
+		func(rebuildCtx context.Context, assetId string, index, total int, report rebuildProgressFunc) error {
+			releaseWrite, err := transfer.Write(rebuildCtx, projectPath)
+			if err != nil {
+				return err
+			}
+			defer releaseWrite()
+			tx, err := dbConn.Beginx()
+			if err != nil {
+				return err
+			}
+			if err := action.authorize(tx, []string{assetId}, false); err != nil {
+				tx.Rollback()
+				return err
+			}
+			asset, err := repository.GetAsset(tx, assetId)
+			if err != nil {
+				tx.Rollback()
+				return err
+			}
+			callBack := func(current int, totalChunks int, message string, extraMessage string) {
+				report(current, totalChunks, asset.Name)
+			}
+			if err := fileStates[assetId].verify(asset.GetFilePath()); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if err := repository.RevertToLatestCheckpoint(tx, assetId, asset.GetFilePath(), callBack); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if err := tx.Rollback(); err != nil {
+				return err
+			}
+			result.RestoredAssetIds = append(result.RestoredAssetIds, assetId)
+			action.restored(result.RestoredAssetIds)
+			return nil
+		},
+	)
+	for _, assetId := range cachedAssetIds {
+		pipeline.enqueue(assetId)
+	}
 
-		if err := fileStates[assetId].verify(asset.GetFilePath()); err != nil {
-			tx.Rollback()
+	if len(checkpointIdsToDownload) != 0 {
+		downloadCtx := sync_service.WithAssetReadyCallback(pipeline.ctx, pipeline.enqueue)
+		if err = sync_service.DownloadCheckpoints(downloadCtx, projectPath, remoteUrl, checkpointIdsToDownload, user.Id, action.downloaded); err != nil {
+			pipeline.abort()
 			return result, err
 		}
-		err = repository.RevertToLatestCheckpoint(tx, assetId, asset.GetFilePath(), callBack)
-		if err != nil {
-			tx.Rollback()
-			return result, err
-		}
-		if err := tx.Rollback(); err != nil {
-			return result, err
-		}
-		result.RestoredAssetIds = append(result.RestoredAssetIds, assetId)
-		action.restored(result.RestoredAssetIds)
+	}
+
+	if err := pipeline.finish(revertableAssetIds); err != nil {
+		return result, err
 	}
 	return result, nil
 }
@@ -1351,9 +1375,13 @@ func validateRestoreFileStatus(fileStatus string, allowModified bool) error {
 }
 
 type dependencyBuildProgress struct {
-	downloaded func(int, int, string, string)
-	rebuilding func(int, int, int, int, string)
-	restored   func([]string)
+	downloaded         func(int, int, string, string)
+	rebuilding         func(int, int, int, int, string)
+	rebuildingAsset    func(string, int, int, int, int, string)
+	setRebuildingAsset func(string, int, int)
+	assetProgress      func(string, uint8)
+	setFileSizes       func(map[string]int64)
+	restored           func([]string)
 }
 
 // ExecuteDependencyBuildPlan queues and restores a revalidated exact-checkpoint plan.
@@ -1432,7 +1460,24 @@ func ExecuteDependencyBuildPlanContext(
 					onProgress("Restoring "+name, pct)
 				}
 			},
-			restored: action.restored,
+			rebuildingAsset: func(assetID string, index, count, current, total int, name string) {
+				action.rebuildingAsset(assetID, index, count, current, total, name)
+				if onProgress != nil {
+					fraction := 0.0
+					if total > 0 {
+						fraction = min(max(float64(current)/float64(total), 0), 1)
+					}
+					pct := 80
+					if count > 0 {
+						pct = 80 + int((float64(index)+fraction)/float64(count)*19)
+					}
+					onProgress("Restoring "+name, pct)
+				}
+			},
+			setRebuildingAsset: action.setRebuildingAsset,
+			assetProgress:      action.assetProgress,
+			setFileSizes:       action.setAssetFileSizes,
+			restored:           action.restored,
 		},
 	)
 	action.finish(err)
@@ -1607,69 +1652,111 @@ func (c *CheckpointService) executeDependencyBuildPlan(
 		tx.Rollback()
 		return result, err
 	}
+	if progress.setFileSizes != nil && len(plan.Entries) > 0 {
+		fileSizes := make(map[string]int64, len(plan.Entries))
+		for _, entry := range plan.Entries {
+			checkpoint, checkpointErr := repository.GetCheckpoint(tx, entry.CheckpointId)
+			if checkpointErr == nil {
+				fileSizes[entry.AssetId] = int64(checkpoint.FileSize)
+			}
+		}
+		progress.setFileSizes(fileSizes)
+	}
+	if progress.assetProgress != nil {
+		for _, entry := range plan.Entries {
+			if !entry.MissingChunks {
+				progress.assetProgress(entry.AssetId, downloadProgressMax)
+			}
+		}
+	}
 	if err = tx.Rollback(); err != nil {
 		return result, err
 	}
 
+	entryByAssetID := make(map[string]models.DependencyBuildPlanEntry, len(plan.Entries))
+	allEntryAssetIDs := make([]string, 0, len(plan.Entries))
+	cachedEntryAssetIDs := make([]string, 0)
+	for _, entry := range plan.Entries {
+		entryByAssetID[entry.AssetId] = entry
+		allEntryAssetIDs = append(allEntryAssetIDs, entry.AssetId)
+		if !entry.MissingChunks {
+			cachedEntryAssetIDs = append(cachedEntryAssetIDs, entry.AssetId)
+		}
+	}
+
+	pipeline := newRebuildPipeline(
+		ctx,
+		len(plan.Entries),
+		progress.rebuilding,
+		progress.setRebuildingAsset,
+		func(rebuildCtx context.Context, assetID string, index, total int, report rebuildProgressFunc) error {
+			if acquireWrite {
+				releaseWrite, writeErr := transfer.Write(rebuildCtx, projectPath)
+				if writeErr != nil {
+					return writeErr
+				}
+				defer releaseWrite()
+			}
+			entry := entryByAssetID[assetID]
+			tx, err := dbConn.Beginx()
+			if err != nil {
+				return err
+			}
+			asset, assetErr := repository.GetAsset(tx, entry.AssetId)
+			if assetErr != nil {
+				tx.Rollback()
+				return assetErr
+			}
+			checkpoint, checkpointErr := repository.GetCheckpoint(tx, entry.CheckpointId)
+			if checkpointErr != nil || checkpoint.Trashed || checkpoint.AssetId != entry.AssetId {
+				tx.Rollback()
+				return fmt.Errorf("checkpoint %s is no longer active for asset %s", entry.CheckpointId, entry.AssetId)
+			}
+			callback := func(current, totalChunks int, message, extraMessage string) {
+				report(current, totalChunks, asset.Name)
+			}
+			if err = repository.RevertToCheckpoint(tx, entry.CheckpointId, asset.GetFilePath(), callback); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if err = tx.Rollback(); err != nil {
+				return err
+			}
+			result.Restored = append(result.Restored, entry)
+			if progress.restored != nil {
+				restoredIds := make([]string, 0, len(result.Restored))
+				for _, restored := range result.Restored {
+					restoredIds = append(restoredIds, restored.AssetId)
+				}
+				progress.restored(restoredIds)
+			}
+			return nil
+		},
+	)
+	for _, assetID := range cachedEntryAssetIDs {
+		pipeline.enqueue(assetID)
+	}
+
 	if len(checkpointIdsToDownload) > 0 {
+		downloadCtx := sync_service.WithAssetReadyCallback(pipeline.ctx, pipeline.enqueue)
 		if err = sync_service.DownloadCheckpoints(
-			ctx,
+			downloadCtx,
 			projectPath,
 			remoteUrl,
 			checkpointIdsToDownload,
 			userId,
 			progress.downloaded,
 		); err != nil {
+			pipeline.abort()
 			if errors.Is(err, syscall.ECONNREFUSED) {
 				return result, errors.New("download failed, connection refused")
 			}
 			return result, fmt.Errorf("download failed: %w", err)
 		}
 	}
-	if acquireWrite {
-		releaseWrite, writeErr := transfer.Write(ctx, projectPath)
-		if writeErr != nil {
-			return result, writeErr
-		}
-		defer releaseWrite()
-	}
 
-	for index, entry := range plan.Entries {
-		if ctx.Err() != nil {
-			return result, ctx.Err()
-		}
-		tx, err = dbConn.Beginx()
-		if err != nil {
-			return result, err
-		}
-		asset, assetErr := repository.GetAsset(tx, entry.AssetId)
-		if assetErr != nil {
-			tx.Rollback()
-			return result, assetErr
-		}
-		checkpoint, checkpointErr := repository.GetCheckpoint(tx, entry.CheckpointId)
-		if checkpointErr != nil || checkpoint.Trashed || checkpoint.AssetId != entry.AssetId {
-			tx.Rollback()
-			return result, fmt.Errorf("checkpoint %s is no longer active for asset %s", entry.CheckpointId, entry.AssetId)
-		}
-		callback := func(current, total int, message, extraMessage string) {
-			progress.rebuilding(index, len(plan.Entries), current, total, asset.Name)
-		}
-		if err = repository.RevertToCheckpoint(tx, entry.CheckpointId, asset.GetFilePath(), callback); err != nil {
-			tx.Rollback()
-			return result, err
-		}
-		if err = tx.Rollback(); err != nil {
-			return result, err
-		}
-		result.Restored = append(result.Restored, entry)
-		if progress.restored != nil {
-			restoredIds := make([]string, 0, len(result.Restored))
-			for _, restored := range result.Restored {
-				restoredIds = append(restoredIds, restored.AssetId)
-			}
-			progress.restored(restoredIds)
-		}
+	if err := pipeline.finish(allEntryAssetIDs); err != nil {
+		return result, err
 	}
 	result.PlanFingerprint = plan.Fingerprint
 	return result, nil

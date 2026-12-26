@@ -47,6 +47,13 @@ export class Asset {
              */
             this["collection_path"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["file_size"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -236,6 +243,27 @@ export class Operation {
              */
             this["restored_asset_ids"] = [];
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: number } | undefined}
+             */
+            this["asset_progress"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["rebuilding_asset_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["rebuilding_percentage"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -249,6 +277,7 @@ export class Operation {
         const $$createField14_0 = $$createType1;
         const $$createField15_0 = $$createType3;
         const $$createField17_0 = $$createType4;
+        const $$createField18_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("assets" in $$parsedSource) {
             $$parsedSource["assets"] = $$createField14_0($$parsedSource["assets"]);
@@ -258,6 +287,9 @@ export class Operation {
         }
         if ("restored_asset_ids" in $$parsedSource) {
             $$parsedSource["restored_asset_ids"] = $$createField17_0($$parsedSource["restored_asset_ids"]);
+        }
+        if ("asset_progress" in $$parsedSource) {
+            $$parsedSource["asset_progress"] = $$createField18_0($$parsedSource["asset_progress"]);
         }
         return new Operation(/** @type {Partial<Operation>} */($$parsedSource));
     }
@@ -293,7 +325,7 @@ export class Snapshot {
      * @returns {Snapshot}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType6;
+        const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("operations" in $$parsedSource) {
             $$parsedSource["operations"] = $$createField1_0($$parsedSource["operations"]);
@@ -308,5 +340,6 @@ const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = Collection.createFrom;
 const $$createType3 = $Create.Array($$createType2);
 const $$createType4 = $Create.Array($Create.Any);
-const $$createType5 = Operation.createFrom;
-const $$createType6 = $Create.Array($$createType5);
+const $$createType5 = $Create.Map($Create.Any, $Create.Any);
+const $$createType6 = Operation.createFrom;
+const $$createType7 = $Create.Array($$createType6);

@@ -3,6 +3,7 @@ package services
 import (
 	"clustta/internal/activity"
 	"clustta/internal/repository/models"
+	"clustta/internal/transfer"
 	"clustta/output"
 	"context"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDependencyBuildRequiresFingerprintBeforeQueue(t *testing.T) {
@@ -100,5 +102,141 @@ func TestCancelledContextStopsBridgeTransferBeforeQueue(t *testing.T) {
 	}
 	if after := len(activities.List().Operations); after != before {
 		t.Fatalf("cancelled transfers created activity entries: %d before, %d after", before, after)
+	}
+}
+
+func TestActivityRebuildingAssetAndRestoredProgress(t *testing.T) {
+	id, ctx := activities.Start(context.Background(), activity.Operation{})
+	t.Cleanup(func() { activities.Finish(id, nil); activities.Dismiss(id) })
+	action := &transferAction{id: id, ctx: ctx}
+	action.assets([]models.Asset{{Id: "asset-1", Name: "Hero"}})
+	action.setAssetFileSizes(map[string]int64{"asset-1": 2048})
+
+	for _, step := range []struct {
+		current, total int
+		wantRebuild    uint8
+		wantOp         float64
+	}{
+		{0, 100, 0, 0},
+		{50, 100, 50, 25},
+		{100, 100, 100, 50},
+	} {
+		action.rebuildingAsset("asset-1", 0, 2, step.current, step.total, "Hero")
+		for _, operation := range activities.List().Operations {
+			if operation.ID != id {
+				continue
+			}
+			if operation.AssetProgress["asset-1"] != 100 {
+				t.Fatalf("asset download progress = %d, want 100", operation.AssetProgress["asset-1"])
+			}
+			if operation.RebuildingAssetID != "asset-1" || operation.RebuildingPercentage != step.wantRebuild {
+				t.Fatalf("rebuilding = (%q, %d), want (%q, %d)", operation.RebuildingAssetID, operation.RebuildingPercentage, "asset-1", step.wantRebuild)
+			}
+			if operation.Percentage != step.wantOp {
+				t.Fatalf("operation percentage = %v, want %v", operation.Percentage, step.wantOp)
+			}
+			if operation.Assets[0].FileSize != 2048 {
+				t.Fatalf("asset file size = %d, want 2048", operation.Assets[0].FileSize)
+			}
+		}
+	}
+
+	action.restored([]string{"asset-1"})
+	for _, operation := range activities.List().Operations {
+		if operation.ID != id {
+			continue
+		}
+		if operation.AssetProgress["asset-1"] != 100 {
+			t.Fatalf("restored asset progress = %d, want 100", operation.AssetProgress["asset-1"])
+		}
+		if operation.RebuildingAssetID != "" || operation.RebuildingPercentage != 0 {
+			t.Fatalf("restored asset did not clear rebuilding state: (%q, %d)", operation.RebuildingAssetID, operation.RebuildingPercentage)
+		}
+	}
+}
+
+func TestRebuildPipelineRunsDuringDownloadAndPropagatesErrors(t *testing.T) {
+	rebuiltWhileDownloading := make(chan string, 1)
+	var opRebuildCalls int
+	pipeline := newRebuildPipeline(
+		context.Background(),
+		2,
+		func(index, count, current, total int, name string) {
+			opRebuildCalls++
+		},
+		func(assetID string, current, total int) {},
+		func(ctx context.Context, assetID string, index, total int, report rebuildProgressFunc) error {
+			report(1, 2, assetID)
+			if assetID == "a1" {
+				rebuiltWhileDownloading <- assetID
+			}
+			report(2, 2, assetID)
+			return nil
+		},
+	)
+
+	pipeline.enqueue("a1")
+	pipeline.enqueue("a1")
+	if got := <-rebuiltWhileDownloading; got != "a1" {
+		t.Fatalf("expected a1 to rebuild before download finished, got %q", got)
+	}
+	if opRebuildCalls != 0 {
+		t.Fatalf("operation rebuild bar updated during active download: %d", opRebuildCalls)
+	}
+	if err := pipeline.finish([]string{"a1", "a2"}); err != nil {
+		t.Fatalf("pipeline.finish failed: %v", err)
+	}
+	if opRebuildCalls != 2 {
+		t.Fatalf("expected 2 operation rebuild reports after download finished, got %d", opRebuildCalls)
+	}
+
+	failing := newRebuildPipeline(
+		context.Background(),
+		1,
+		nil,
+		nil,
+		func(ctx context.Context, assetID string, index, total int, report rebuildProgressFunc) error {
+			return errors.New("boom")
+		},
+	)
+	failing.enqueue("a1")
+	if err := failing.finish(nil); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("expected boom error from failing pipeline, got %v", err)
+	}
+}
+
+func TestRebuildPipelineDoesNotDeadlockWithChunkWrites(t *testing.T) {
+	projectPath := filepath.Join(t.TempDir(), "project.clst")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pipeline := newRebuildPipeline(
+		ctx,
+		2,
+		nil,
+		nil,
+		func(rebuildCtx context.Context, assetID string, index, total int, report rebuildProgressFunc) error {
+			release, err := transfer.Write(rebuildCtx, projectPath)
+			if err != nil {
+				return err
+			}
+			defer release()
+			return nil
+		},
+	)
+
+	pipeline.enqueue("cached")
+	// Simulate storeReceivedChunks acquiring transfer.Write while the download is active.
+	for i := 0; i < 3; i++ {
+		release, err := transfer.Write(ctx, projectPath)
+		if err != nil {
+			pipeline.abort()
+			t.Fatalf("simulated chunk write blocked on transfer.Write: %v", err)
+		}
+		release()
+	}
+	pipeline.enqueue("downloaded")
+	if err := pipeline.finish([]string{"cached", "downloaded"}); err != nil {
+		t.Fatalf("pipeline.finish failed: %v", err)
 	}
 }

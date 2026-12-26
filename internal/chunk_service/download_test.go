@@ -190,6 +190,14 @@ func TestStreamReportsOnlyCommittedChunks(t *testing.T) {
 		appendStreamChunk(t, stream, hash, data)
 	}
 	committed := 0
+	observed := map[string]int{}
+	ctx := WithChunkProgressObserver(context.Background(), func(hash string, size int) {
+		var present bool
+		if err := db.Get(&present, "SELECT EXISTS(SELECT 1 FROM chunk WHERE hash = ?)", hash); err != nil || !present {
+			t.Errorf("observer fired before commit for %s: %v", hash, err)
+		}
+		observed[hash] = size
+	})
 	callback := func(int, int, string, string) {
 		if err := db.Get(&committed, "SELECT COUNT(*) FROM chunk"); err != nil {
 			t.Error(err)
@@ -198,11 +206,14 @@ func TestStreamReportsOnlyCommittedChunks(t *testing.T) {
 			t.Error("progress reported before commit")
 		}
 	}
-	if err := processTLVStream(context.Background(), path, stream, 0, 0, counts, callback); err != nil {
+	if err := processTLVStream(ctx, path, stream, 0, 0, counts, callback); err != nil {
 		t.Fatal(err)
 	}
 	if committed != len(counts) {
 		t.Fatalf("committed %d chunks, want %d", committed, len(counts))
+	}
+	if len(observed) != len(counts) {
+		t.Fatalf("observed %d chunks, want %d", len(observed), len(counts))
 	}
 }
 func TestInvalidStreamDoesNotPublishUncommittedBatch(t *testing.T) {

@@ -151,9 +151,16 @@
           <!-- File state section -->
           <div v-if="!isEditing" class="asset-item-grid-file-state">
 
-            <div v-if="isPending" class="file-state">
-              <ActionButton class="pending-clock" :icon="getAppIcon('clock')"
-                :isInactive="true" :allowDeactivate="true" v-tooltip="$t('activity.pending')" />
+            <div v-if="transferState" class="file-state transfer-progress-slot" v-tooltip="transferTooltip">
+              <RadialProgress
+                :progress="transferState.percentage"
+                :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
+                :size="18"
+                :thickness="3"
+                :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
+                innerBg="var(--surface-2)"
+                :ariaLabel="transferTooltip"
+              />
             </div>
             <div v-else-if="loadingAssetState" class="file-state">
               <ActionButton :isLoading="true" :icon="getAppIcon('loading')"  
@@ -333,9 +340,16 @@
 
           <!-- asset actions -->
           <div v-if="!isEditing && !isUntracked && !statusMenuDisplayed" class="asset-item-actions">
-            <div v-if="isPending" class="file-state">
-              <ActionButton class="pending-clock" :icon="getAppIcon('clock')"
-                :isInactive="true" :allowDeactivate="true" v-tooltip="$t('activity.pending')" />
+            <div v-if="transferState" class="file-state transfer-progress-slot" v-tooltip="transferTooltip">
+              <RadialProgress
+                :progress="transferState.percentage"
+                :indeterminate="transferState.phase === 'queued' || transferState.phase === 'preparing'"
+                :size="18"
+                :thickness="3"
+                :color="transferState.phase === 'rebuilding' ? 'var(--transfer-rebuilding)' : 'var(--online)'"
+                innerBg="var(--surface-2)"
+                :ariaLabel="transferTooltip"
+              />
             </div>
             <div v-else-if="loadingAssetState" class="file-state">
                 <ActionButton :isLoading="true" :icon="getAppIcon('loading')" 
@@ -403,6 +417,7 @@ import { generateAvatar } from '@/lib/avatar';
 
 // components
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
+import RadialProgress from '@/instances/common/components/RadialProgress.vue';
 import ExportDragHandle from '@/instances/common/components/ExportDragHandle.vue';
 import GridStatusMenu from '@/instances/desktop/menus/GridStatusMenu.vue';
 import RenameInput from '@/instances/desktop/components/RenameInput.vue';
@@ -436,7 +451,15 @@ import { useCodeEditorStore } from '@/stores/codeEditor';
 
 const assetStore = useAssetStore();
 const browserTreeStore = useBrowserTreeStore();
-const isPending = computed(() => browserTreeStore.isPending(projectStore.activeProject?.uri, { id: props.asset.id, type: 'asset' }));
+const transferState = computed(() => browserTreeStore.transferState(projectStore.activeProject?.uri, { id: props.asset.id, type: 'asset' }));
+const transferTooltip = computed(() => {
+  const state = transferState.value;
+  if (!state) return '';
+  if (state.phase === 'queued') return t('activity.queued');
+  if (state.phase === 'preparing') return t('activity.pending');
+  if (state.phase === 'rebuilding') return t('activity.rebuildingTooltip', { percent: Math.round(state.percentage) });
+  return `${t('blocks.downloading')} ${Math.round(state.percentage)}%`;
+});
 const collectionStore = useCollectionStore();
 const commonStore = useCommonStore();
 const dndStore = useDndStore();

@@ -84,3 +84,16 @@ func TestFailurePreservesProgressAndOmitsRequestURL(t *testing.T) {
 		t.Fatal("cancellation lost progress")
 	}
 }
+
+func TestSnapshotDeepCopiesAssetProgress(t *testing.T) {
+	m := NewManager(nil)
+	id, _ := m.Start(context.Background(), Operation{Title: "Fetch"})
+	m.Update(id, func(item *Operation) {
+		item.AssetProgress = map[string]uint8{"asset-1": 45}
+	})
+	snapshot := m.List()
+	snapshot.Operations[0].AssetProgress["asset-1"] = 99
+	if got := m.List().Operations[0].AssetProgress["asset-1"]; got != 45 {
+		t.Fatalf("snapshot mutation leaked into manager state: got %d, want 45", got)
+	}
+}

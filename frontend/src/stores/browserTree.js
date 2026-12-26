@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { buildPendingTransfers, isTransferPending } from '@/lib/activity';
+import { buildPendingTransfers, getTransferState, isTransferPending } from '@/lib/activity';
 import {
   browserRootParentKey,
   getBrowserItemKey,
@@ -20,6 +20,7 @@ export const useBrowserTreeStore = defineStore('browserTree', {
 
   getters: {
     isPending: (state) => (projectUri, item) => isTransferPending(state.pendingTransfers, projectUri, item),
+    transferState: (state) => (projectUri, item) => getTransferState(state.pendingTransfers, projectUri, item),
     getItem: (state) => (itemKey) => state.itemsByKey[itemKey] || null,
     getChildren: (state) => (parentKey) => {
       const childKeys = state.childKeysByParent[parentKey] || [];
@@ -41,9 +42,6 @@ export const useBrowserTreeStore = defineStore('browserTree', {
         const restored = (operation.restored_asset_ids || []).filter((id) =>
           previousPending?.assets.has(id) && !this.pendingTransfers[this.projectUri]?.assets.has(id));
         this.markAssetsAvailable(restored);
-      }
-      for (const item of Object.values(this.itemsByKey)) {
-        item.pending = this.isPending(this.projectUri, item);
       }
     },
     setProject(projectUri) {
@@ -85,7 +83,6 @@ export const useBrowserTreeStore = defineStore('browserTree', {
       const childKeys = [];
 
       for (const item of reconciledItems) {
-        item.pending = this.isPending(this.projectUri, item);
         const itemKey = getBrowserItemKey(item);
         if (!itemKey) continue;
 
@@ -122,7 +119,6 @@ export const useBrowserTreeStore = defineStore('browserTree', {
         }
 
         const item = currentItem || incomingItem;
-        item.pending = this.isPending(this.projectUri, item);
         this.itemsByKey[itemKey] = item;
         reconciledItems.push(item);
         childKeys.push(itemKey);

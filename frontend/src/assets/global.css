@@ -943,23 +943,17 @@ input[type="password"]::-webkit-contacts-auto-fill-button {
   background: transparent;
 }
 
-.pending-clock img {
-  animation: pending-clock-pulse 1.5s ease-in-out infinite;
+.transfer-progress-slot {
+  --transfer-rebuilding: #8b5cf6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .3rem;
+  box-sizing: border-box;
 }
 
-@keyframes pending-clock-pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pending-clock img {
-    animation: none;
-  }
+[data-theme="dark"] .transfer-progress-slot {
+  --transfer-rebuilding: #a78bfa;
 }
 
 .expandable-panel {
