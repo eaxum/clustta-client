@@ -15,11 +15,13 @@ import {
 } from '@/instances/desktop/settings/settingsNavigation';
 import { canAccessProjectSettings } from '@/lib/permissions';
 import { useEntitlementStore } from '@/stores/entitlements';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
 
 const entitlementStore = useEntitlementStore();
+const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const settings = useSettingsStore();
 const stage = useStageStore();
@@ -33,6 +35,7 @@ const availablePages = computed(() => {
 		hasCustomRoles: entitlementStore.hasCustomRoles,
 		hasIntegrations: entitlementStore.hasIntegrations,
 		isRemoteProject,
+		isWeb: platformStore.isWeb,
 	});
 });
 

@@ -48,6 +48,7 @@ const navigationConfig = computed(() => {
 			pages: getAvailableStudioSettingsPages({
 				canCollaborate: entitlementStore.canCollaborate,
 				isCloudHosted: projectStore.isCloudHosted,
+				isWeb: platformStore.isWeb,
 			}),
 			titleKey: 'components.headerBar.studioSettings',
 		};
@@ -61,6 +62,7 @@ const navigationConfig = computed(() => {
 				hasCustomRoles: entitlementStore.hasCustomRoles,
 				hasIntegrations: entitlementStore.hasIntegrations,
 				isRemoteProject: !!projectStore.activeProject?.has_remote,
+				isWeb: platformStore.isWeb,
 			}),
 			titleKey: 'components.headerBar.projectSettings',
 		};
@@ -70,6 +72,7 @@ const navigationConfig = computed(() => {
 		groups: userSettingsGroups,
 		pages: getAvailableUserSettingsPages({
 			isStudioAuth: accountStore.isStudioAuth,
+			isWeb: platformStore.isWeb,
 		}),
 		titleKey: 'settings.title',
 	};
@@ -94,6 +97,7 @@ const navigationGroups = computed(() => {
 });
 
 const goBack = () => {
+	const canAccessDashboard = !platformStore.isWeb || projectStore.hasWebDashboardAccess;
 	if (stage.activeStage === 'projectSettings' && projectStore.activeProjectCanQuery) {
 		stage.setStageVisibility('browser', true);
 		return;
@@ -107,11 +111,11 @@ const goBack = () => {
 		stage.setStageVisibility(target, true);
 		return;
 	}
-	if (target === 'account' || target === 'discover' || target === 'dashboard') {
+	if (target === 'account' || target === 'discover' || (target === 'dashboard' && canAccessDashboard)) {
 		stage.setStageVisibility(target, true);
 		return;
 	}
-	stage.setStageVisibility('dashboard', true);
+	stage.setStageVisibility(canAccessDashboard ? 'dashboard' : 'account', true);
 };
 
 const selectPage = (pageId) => {

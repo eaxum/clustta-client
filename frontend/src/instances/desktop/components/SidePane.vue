@@ -84,7 +84,7 @@
 						:buttonFunction="() => openStudioSettings(activePrivateStudio)"
 					/>
 				</header>
-				<TabButton v-else :icon="getAppIcon('bento')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
+				<TabButton v-else-if="canAccessDashboard" :icon="getAppIcon('bento')" v-tooltip="$t('components.sidePane.dashboard')" @click="goToDashboard"
 					:isActive="stage.activeStage === 'dashboard'" :showLabel="false" :fullWidth="false" :label="$t('components.sidePane.dashboard')"
 						:buttonFunction="doNothing" />
 
@@ -111,7 +111,7 @@
 								:buttonFunction="openCreateProject"
 							/>
 							<ActionButton
-								v-if="!showAccountRail && !accountStore.isOfflineMode"
+								v-if="!platformStore.isWeb && !showAccountRail && !accountStore.isOfflineMode"
 								:icon="getAppIcon('web-plus')"
 								:showLabel="true"
 								:fullWidth="true"
@@ -129,7 +129,7 @@
 								:buttonFunction="goToProjects"
 							/>
 						</div>
-						<div v-if="(canCreateProject || studioProjects.length > 0 || (!showAccountRail && !accountStore.isOfflineMode)) && (studioProjects.length > 0 || !projectStore.projectsLoaded)" class="menu-divider studio-actions-divider"></div>
+						<div v-if="(canCreateProject || studioProjects.length > 0 || (!platformStore.isWeb && !showAccountRail && !accountStore.isOfflineMode)) && (studioProjects.length > 0 || !projectStore.projectsLoaded)" class="menu-divider studio-actions-divider"></div>
 						<div v-if="studioProjects.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="project in studioProjects"
@@ -151,7 +151,7 @@
 						<div class="studios-section-header">
 							<span>{{ $t('components.sidePane.studios') }}</span>
 						</div>
-						<div v-if="canCreateStudio || (!showAccountRail && !accountStore.isOfflineMode)" class="studio-sidebar-actions">
+						<div v-if="canCreateStudio || (!platformStore.isWeb && !showAccountRail && !accountStore.isOfflineMode)" class="studio-sidebar-actions">
 							<ActionButton
 								v-if="canCreateStudio"
 								:icon="getAppIcon('plus-circle')"
@@ -162,7 +162,7 @@
 								:buttonFunction="openCreateStudio"
 							/>
 							<ActionButton
-								v-if="!showAccountRail && !accountStore.isOfflineMode"
+								v-if="!platformStore.isWeb && !showAccountRail && !accountStore.isOfflineMode"
 								:icon="getAppIcon('web-plus')"
 								:showLabel="true"
 								:fullWidth="true"
@@ -171,7 +171,7 @@
 								:buttonFunction="openConnectStudio"
 							/>
 						</div>
-						<div v-if="visibleStudios.length > 0 && (canCreateStudio || (!showAccountRail && !accountStore.isOfflineMode))" class="menu-divider studio-actions-divider"></div>
+						<div v-if="visibleStudios.length > 0 && (canCreateStudio || (!platformStore.isWeb && !showAccountRail && !accountStore.isOfflineMode))" class="menu-divider studio-actions-divider"></div>
 						<div v-if="visibleStudios.length > 0" class="studios-sidebar-list app-scrollbar">
 							<div
 								v-for="studio in visibleStudios"
@@ -354,8 +354,14 @@ const computedSidePaneWidth = computed(() => {
 	if (!isDashboardExpanded.value) return sidePaneWidth.value;
 	return showAccountRail.value ? expandedWithRailWidth : fullWidth;
 });
+const canAccessDashboard = computed(() => !platformStore.isWeb || projectStore.hasWebDashboardAccess);
 const canSeeProjects = computed(() => !platformStore.isWeb || projectStore.hasWebAccessibleStudios);
-const canCreateStudio = computed(() => userStore.user && !accountStore.isOfflineMode && !accountStore.isStudioAuth);
+const canCreateStudio = computed(() => (
+	userStore.user
+	&& !accountStore.isOfflineMode
+	&& !accountStore.isStudioAuth
+	&& canAccessDashboard.value
+));
 const canCreateProject = computed(() => studioStore.isStudioAdmin && entitlementStore.isStudioActive);
 const openCreateStudio = useStudioCreation();
 const openConnectStudio = () => {
@@ -490,7 +496,7 @@ const goToDashboard = () => {
 	menu.disableAllMenus();
 	dashboardStore.closeStudioPreview();
 	projectStore.activeProject = null;
-	stage.setStageVisibility('dashboard', true);
+	stage.setStageVisibility(canAccessDashboard.value ? 'dashboard' : 'account', true);
 };
 
 const goToDiscover = () => {

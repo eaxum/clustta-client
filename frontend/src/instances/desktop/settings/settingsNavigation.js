@@ -41,16 +41,19 @@ export const userSettingsPages = [
   { id: 'accountsecurity', nameKey: 'settings.navigation.accountAndSecurity', icon: 'key', group: 'account', component: UserProfile, componentProps: { section: 'security' } },
   { id: 'appearance', nameKey: 'settings.appearance', icon: 'palette', group: 'preferences', component: UserAppearance },
   { id: 'behavior', nameKey: 'settings.behaviour', icon: 'cog', group: 'preferences', component: UserBehavior },
-  { id: 'directories', nameKey: 'settings.directories', icon: 'explorer', group: 'files', component: Directories },
-  { id: 'projecttemplates', nameKey: 'settings.projectTemplates', icon: 'briefcase', group: 'files', component: ProjectTemplates },
-  { id: 'userintegrations', nameKey: 'settings.integrations', icon: 'jigsaw', group: 'connections', component: UserIntegrations },
-  { id: 'extensions', nameKey: 'settings.extensions', icon: 'brick', group: 'connections', component: UserExtensions },
-  { id: 'experimental', nameKey: 'settings.experimentalFeatures', icon: 'skull', group: 'system', component: UserExperimental },
+  { id: 'directories', nameKey: 'settings.directories', icon: 'explorer', group: 'files', component: Directories, desktopOnly: true },
+  { id: 'projecttemplates', nameKey: 'settings.projectTemplates', icon: 'briefcase', group: 'files', component: ProjectTemplates, desktopOnly: true },
+  { id: 'userintegrations', nameKey: 'settings.integrations', icon: 'jigsaw', group: 'connections', component: UserIntegrations, desktopOnly: true },
+  { id: 'extensions', nameKey: 'settings.extensions', icon: 'brick', group: 'connections', component: UserExtensions, desktopOnly: true },
+  { id: 'experimental', nameKey: 'settings.experimentalFeatures', icon: 'skull', group: 'system', component: UserExperimental, desktopOnly: true },
   { id: 'helpabout', nameKey: 'settings.resourcesSupport', icon: 'help', group: 'system', component: UserHelpAbout },
 ];
 
-export const getAvailableUserSettingsPages = ({ isStudioAuth }) => {
-  return userSettingsPages.filter((page) => page.id !== 'billing' || !isStudioAuth);
+export const getAvailableUserSettingsPages = ({ isStudioAuth, isWeb = false }) => {
+  return userSettingsPages.filter((page) => {
+    if (isWeb && page.desktopOnly) return false;
+    return page.id !== 'billing' || !isStudioAuth;
+  });
 };
 
 export const studioSettingsGroups = [
@@ -61,16 +64,17 @@ export const studioSettingsGroups = [
 
 export const studioSettingsPages = [
   { id: 'studio', nameKey: 'settings.studio', icon: 'stall', group: 'studio', component: Studio },
-  { id: 'studioprojects', nameKey: 'settings.projectStorage', icon: 'briefcase', group: 'management', component: ProjectStorage },
+  { id: 'studioprojects', nameKey: 'settings.projectStorage', icon: 'briefcase', group: 'management', component: ProjectStorage, desktopOnly: true },
   { id: 'studiocollaborators', nameKey: 'settings.studioCollaborators', icon: 'person', group: 'management', component: StudioCollaborators },
-  { id: 'authentication', nameKey: 'settings.authentication', icon: 'key', group: 'management', component: StudioAuthentication },
+  { id: 'authentication', nameKey: 'settings.authentication', icon: 'key', group: 'management', component: StudioAuthentication, desktopOnly: true },
   { id: 'auditlogs', nameKey: 'settings.auditLogs', icon: 'file', group: 'management', badgeKey: 'settings.comingSoon', component: StudioAuditLogs },
-  { id: 'studiomail', nameKey: 'settings.mail', icon: 'mail', group: 'connections', component: StudioMail },
+  { id: 'studiomail', nameKey: 'settings.mail', icon: 'mail', group: 'connections', component: StudioMail, desktopOnly: true },
   { id: 'studiointegrations', nameKey: 'settings.studioIntegrations', icon: 'jigsaw', group: 'connections', component: StudioIntegrations },
 ];
 
-export const getAvailableStudioSettingsPages = ({ canCollaborate, isCloudHosted }) => {
+export const getAvailableStudioSettingsPages = ({ canCollaborate, isCloudHosted, isWeb = false }) => {
   return studioSettingsPages.filter((page) => {
+    if (isWeb && page.desktopOnly) return false;
     if (page.id === 'studioprojects') return !isCloudHosted;
     if (page.id === 'authentication') return !isCloudHosted;
     if (page.id === 'studiomail') return !isCloudHosted;
@@ -96,9 +100,9 @@ export const projectSettingsPages = [
   { id: 'collectiontypes', nameKey: 'settings.collectionTypes', icon: 'folder', group: 'configuration', component: CollectionTypes },
   { id: 'tags', nameKey: 'settings.tags', icon: 'tag', group: 'configuration', component: Tags },
   { id: 'ignorelist', nameKey: 'settings.ignoreList', icon: 'file-watch', group: 'files', component: IgnoreList },
-  { id: 'hooks', nameKey: 'settings.launchHooks', icon: 'hook', group: 'files', component: Hooks },
+  { id: 'hooks', nameKey: 'settings.launchHooks', icon: 'hook', group: 'files', component: Hooks, desktopOnly: true },
   { id: 'integrations', nameKey: 'settings.integrations', icon: 'jigsaw', group: 'connections', component: ProjectIntegrations },
-  { id: 'advanced', nameKey: 'settings.advanced', icon: 'skull', group: 'system', component: Advanced },
+  { id: 'advanced', nameKey: 'settings.advanced', icon: 'skull', group: 'system', component: Advanced, desktopOnly: true },
 ];
 
 export const getAvailableProjectSettingsPages = ({
@@ -106,8 +110,10 @@ export const getAvailableProjectSettingsPages = ({
   hasCustomRoles,
   hasIntegrations,
   isRemoteProject,
+  isWeb = false,
 }) => {
   return projectSettingsPages.filter((page) => {
+    if (isWeb && page.desktopOnly) return false;
     if (!canAccessProjectSettingsTab(page.id)) return false;
     if (page.id === 'collaborators') return isRemoteProject && canCollaborate;
     if (page.id === 'roles') return isRemoteProject && hasCustomRoles;

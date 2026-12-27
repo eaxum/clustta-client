@@ -358,19 +358,29 @@ const handleSSOSuccess = async (data) => {
     loadingStatus.value = t('auth.login.loadingStudios');
     await projectStore.loadStudios();
 
-    const projectDirectoryExists = await SettingsService.GetProjectDirectory();
-    if (projectDirectoryExists) {
-      loadingStatus.value = t('auth.login.loadingProjects');
-      await projectStore.loadProjects();
-      trayStates.refreshData();
-    } else if (savedIntent !== 'studio') {
-      modals.setModalVisibility('dirOnboardModal', true);
+    if (platformStore.isWeb) {
+      if (projectStore.hasWebAccessibleStudios) {
+        loadingStatus.value = t('auth.login.loadingProjects');
+        await projectStore.loadProjects();
+        trayStates.refreshData();
+      }
+    } else {
+      const projectDirectoryExists = await SettingsService.GetProjectDirectory();
+      if (projectDirectoryExists) {
+        loadingStatus.value = t('auth.login.loadingProjects');
+        await projectStore.loadProjects();
+        trayStates.refreshData();
+      } else if (savedIntent !== 'studio') {
+        modals.setModalVisibility('dirOnboardModal', true);
+      }
     }
 
     markStoresInitialized();
 
     if (savedIntent === 'studio') {
       router.push('/auth/studio-setup');
+    } else if (platformStore.isWeb && !projectStore.hasWebDashboardAccess) {
+      router.push('/profile');
     } else {
       router.push('/');
     }

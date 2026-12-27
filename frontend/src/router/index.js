@@ -28,7 +28,7 @@ const routes = [
       {
         path: '',
         name: 'auth-default',
-        redirect: '/auth/welcome'
+        redirect: () => (isWebMode ? '/auth/login' : '/auth/welcome')
       },
       {
         path: 'welcome',
@@ -96,9 +96,12 @@ const routes = [
       if (entitlementStore.hasEffectiveFeature('talent_discovery')) {
         stage.setStageVisibility('discover', true);
         next();
-      } else {
+      } else if (useProjectStore().hasWebDashboardAccess) {
         stage.setStageVisibility('dashboard', true);
         next('/');
+      } else {
+        stage.setStageVisibility('account', true);
+        next('/profile');
       }
     }
   },
@@ -143,9 +146,18 @@ const routes = [
         return;
       }
 
+      const entitlementStore = useEntitlementStore();
+      if (!entitlementStore.lastFetched) {
+        await entitlementStore.fetchEntitlements();
+      }
       const projectStore = useProjectStore();
       if (projectStore.studios.length === 0) {
         await projectStore.loadStudios();
+      }
+      if (!projectStore.hasWebDashboardAccess) {
+        useStageStore().setStageVisibility('account', true);
+        next('/profile');
+        return;
       }
       if (projectStore.hasWebAccessibleStudios) {
         const accessible = projectStore.webAccessibleStudios;
@@ -314,9 +326,9 @@ router.beforeEach(async (to, from, next) => {
     return next('/');
   }
 
-  // Protected routes: redirect to welcome if not authenticated
+  // Protected routes: redirect to login on web or welcome on desktop if not authenticated
   if (to.meta.requiresAuth && !canAccessProtectedRoute) {
-    return next('/auth/welcome');
+    return next(isWebMode ? '/auth/login' : '/auth/welcome');
   }
 
   // Initialize stores if the user can access the protected route

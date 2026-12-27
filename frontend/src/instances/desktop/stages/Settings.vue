@@ -15,6 +15,7 @@ import {
 } from '@/instances/desktop/settings/settingsNavigation';
 import { useAccountStore } from '@/stores/accounts';
 import { useMenu } from '@/stores/menu';
+import { usePlatformStore } from '@/stores/platform';
 import { useSettingsStore } from '@/stores/settings';
 
 const DEFAULT_PAGE_ID = 'appearance';
@@ -26,12 +27,14 @@ const LEGACY_PAGE_ALIASES = {
 
 const menu = useMenu();
 const accountStore = useAccountStore();
+const platformStore = usePlatformStore();
 const settings = useSettingsStore();
 const pageListRoot = ref(null);
 const selectedSettingsTab = ref(DEFAULT_PAGE_ID);
 const availableUserSettingsPages = computed(() => {
 	return getAvailableUserSettingsPages({
 		isStudioAuth: accountStore.isStudioAuth,
+		isWeb: platformStore.isWeb,
 	});
 });
 

@@ -88,7 +88,8 @@ const disableMenu = () => {
 onMounted(async () => {
 	if (stage.activeStage) return;
 	if (platformStore.isWeb) {
-		stage.setStageVisibility('dashboard', true);
+		const initialWebStage = projectStore.hasWebDashboardAccess ? 'dashboard' : 'account';
+		stage.setStageVisibility(initialWebStage, true);
 		return;
 	}
 	if (!settingsStore.startupPreferencesLoaded) {

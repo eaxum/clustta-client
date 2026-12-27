@@ -99,6 +99,8 @@ import { useTrayStates } from '@/stores/TrayStates';
 import { useThemeStore } from '@/stores/theme';
 import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useAccountStore } from '@/stores/accounts';
+import { useEntitlementStore } from '@/stores/entitlements';
+import { usePlatformStore } from '@/stores/platform';
 import { markStoresInitialized } from '@/router';
 
 const router = useRouter();
@@ -110,6 +112,8 @@ const trayStates = useTrayStates();
 const themeStore = useThemeStore();
 const modals = useDesktopModalStore();
 const accountStore = useAccountStore();
+const entitlementStore = useEntitlementStore();
+const platformStore = usePlatformStore();
 
 // Get pending verification data from store
 const userEmail = computed(() => userStore.pendingVerification?.email || '');
@@ -248,6 +252,7 @@ const handleVerification = async () => {
       const savedIntent = accountStore.onboardingIntent;
       loadingStatus.value = t('auth.verifyEmail.loadingAccount');
       await accountStore.initialize();
+      await entitlementStore.fetchEntitlements();
       
       loadingStatus.value = t('auth.verifyEmail.applyingTheme');
       await themeStore.initializeTheme();
@@ -255,14 +260,22 @@ const handleVerification = async () => {
       loadingStatus.value = t('auth.verifyEmail.loadingStudios');
       await projectStore.loadStudios();
 
-      const projectDirectoryExists = await SettingsService.GetProjectDirectory();
+      if (platformStore.isWeb) {
+        if (projectStore.hasWebAccessibleStudios) {
+          loadingStatus.value = t('auth.verifyEmail.loadingProjects');
+          await projectStore.loadProjects();
+          trayStates.refreshData();
+        }
+      } else {
+        const projectDirectoryExists = await SettingsService.GetProjectDirectory();
 
-      if(projectDirectoryExists){
-        loadingStatus.value = t('auth.verifyEmail.loadingProjects');
-        await projectStore.loadProjects();
-        trayStates.refreshData();
-      } else if (savedIntent !== 'studio') {
-        modals.setModalVisibility('dirOnboardModal', true);
+        if(projectDirectoryExists){
+          loadingStatus.value = t('auth.verifyEmail.loadingProjects');
+          await projectStore.loadProjects();
+          trayStates.refreshData();
+        } else if (savedIntent !== 'studio') {
+          modals.setModalVisibility('dirOnboardModal', true);
+        }
       }
 
       // Mark stores as initialized so router doesn't re-init
@@ -273,6 +286,8 @@ const handleVerification = async () => {
       // Route based on onboarding intent
       if (savedIntent === 'studio') {
         router.push('/auth/studio-setup');
+      } else if (platformStore.isWeb && !projectStore.hasWebDashboardAccess) {
+        router.push('/profile');
       } else {
         router.push('/');
       }

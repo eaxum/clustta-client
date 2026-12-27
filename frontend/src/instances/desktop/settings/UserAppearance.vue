@@ -91,7 +91,7 @@
         </template>
       </SettingsCard>
 
-      <SettingsCard :title="$t('settings.codeEditor')" :items="codeEditorItems">
+      <SettingsCard v-if="platformStore.isDesktop" :title="$t('settings.codeEditor')" :items="codeEditorItems">
         <template #action="{ item }">
           <DropDownBox
             v-if="item.id === 'code-editor-tab-size'"
@@ -136,6 +136,7 @@ import ThemePreviewCard from '@/instances/desktop/settings/components/ThemePrevi
 import { SettingsService } from '@/services';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
+import { usePlatformStore } from '@/stores/platform';
 import { useSettingsStore } from '@/stores/settings';
 import { useThemeStore } from '@/stores/theme';
 
@@ -160,6 +161,7 @@ const INTERFACE_FONTS = [
 
 const iconStore = useIconStore();
 const notificationStore = useNotificationStore();
+const platformStore = usePlatformStore();
 const settingsStore = useSettingsStore();
 const themeStore = useThemeStore();
 const { t, currentLanguage, languageNames, setLocale, getLocaleCode } = useLocale();

@@ -170,6 +170,9 @@ export const useProjectStore = defineStore("projects", {
     hasWebAccessibleStudios() {
       return this.webAccessibleStudios.length > 0;
     },
+    hasWebDashboardAccess() {
+      return useEntitlementStore().isPaidPlan || this.hasWebAccessibleStudios;
+    },
 
   },
   actions: {

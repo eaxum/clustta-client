@@ -141,20 +141,20 @@ const behaviorGroups = computed(() => [
   {
     id: 'application',
     title: t('settings.behaviorApplication'),
-    items: [
-      ...(platformStore.isDesktop ? [{
+    items: platformStore.isDesktop ? [
+      {
         id: 'startup-view',
         icon: getAppIcon('home'),
         label: t('settings.startupView'),
         description: t('settings.startupViewDescription'),
-      }] : []),
+      },
       {
         id: 'minimize-on-close',
         icon: getAppIcon('minimize'),
         label: t('settings.minimizeOnClose'),
         description: t('settings.minimizeOnCloseDescription'),
       },
-    ],
+    ] : [],
   },
   {
     id: 'interface',
@@ -177,7 +177,7 @@ const behaviorGroups = computed(() => [
   {
     id: 'file-handling',
     title: t('settings.behaviorFileHandling'),
-    items: [
+    items: platformStore.isDesktop ? [
       {
         id: 'overwrite-dropped-files',
         icon: getAppIcon('data-download'),
@@ -190,7 +190,7 @@ const behaviorGroups = computed(() => [
         label: t('settings.openTextFilesInClustta'),
         description: t('settings.openTextFilesInClusttaDescription'),
       },
-    ],
+    ] : [],
   },
   {
     id: 'sounds-notifications',
@@ -210,7 +210,7 @@ const behaviorGroups = computed(() => [
       },
     ],
   },
-]);
+].filter((group) => group.items.length > 0));
 const dataManagementItems = computed(() => [
   {
     id: 'clear-recents',

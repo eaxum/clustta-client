@@ -15,6 +15,7 @@ import {
 } from '@/instances/desktop/settings/settingsNavigation';
 import { useEntitlementStore } from '@/stores/entitlements';
 import { useMenu } from '@/stores/menu';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 
@@ -22,6 +23,7 @@ const DEFAULT_PAGE_ID = 'studio';
 
 const entitlementStore = useEntitlementStore();
 const menu = useMenu();
+const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const settings = useSettingsStore();
 const pageListRoot = ref(null);
@@ -31,6 +33,7 @@ const availablePages = computed(() => {
 	return getAvailableStudioSettingsPages({
 		canCollaborate: entitlementStore.canCollaborate,
 		isCloudHosted: projectStore.isCloudHosted,
+		isWeb: platformStore.isWeb,
 	});
 });
 
