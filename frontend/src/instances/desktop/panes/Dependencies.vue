@@ -87,6 +87,7 @@ import { useCommonStore } from '@/stores/common';
 import { useNotificationStore } from '@/stores/notifications';
 import { useAssetStore } from '@/stores/assets';
 import { useIconStore } from '@/stores/icons';
+import { usePlatformStore } from '@/stores/platform';
 import { useProjectStore } from '@/stores/projects';
 import { useMenu } from '@/stores/menu';
 import { useDesktopModalStore } from '@/stores/desktopModals';
@@ -105,6 +106,7 @@ import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 const commonStore = useCommonStore();
 const notificationStore = useNotificationStore();
 const assetStore = useAssetStore();
+const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const iconStore = useIconStore();
 const menu = useMenu();
@@ -460,6 +462,15 @@ const addDependency = async (dependencyId, itemType, selector = null) => {
       return;
     }
     
+    if (platformStore.isWeb) {
+      notificationStore.addNotification(
+        'Not available on web',
+        'Managing versioned asset dependencies is currently only supported in the Clustta desktop app.',
+        'info',
+      );
+      return;
+    }
+
     const resolutionMode = selector?.resolution_mode || 'floating';
     const checkpointId = selector?.checkpoint_id || '';
     const assetCheckpointTagId = selector?.asset_checkpoint_tag_id || '';
