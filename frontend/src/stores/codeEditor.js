@@ -12,6 +12,7 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useTrayStates } from '@/stores/TrayStates';
 import { usePaneStore } from '@/stores/panes';
 import { useProjectStore } from '@/stores/projects';
+import { usePlatformStore } from '@/stores/platform';
 import { useUserStore } from '@/stores/users';
 import { codePathsMatch, normalizeCodePath } from '@/lib/codeEditorPaths';
 import { disposeAllCodeEditorModels, disposeCodeEditorModel } from '@/lib/codeEditorModels';
@@ -231,7 +232,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     persistSession(projectId = this.projectId) {
-      if (!projectId) return;
+      if (usePlatformStore().isWeb || !projectId) return;
       const snapshot = this.getSessionSnapshot();
       window.clearTimeout(sessionSaveTimers.get(projectId));
       sessionSaveTimers.set(projectId, window.setTimeout(() => {
@@ -242,6 +243,7 @@ export const useCodeEditorStore = defineStore('codeEditor', {
     },
 
     async switchProject(project) {
+      if (usePlatformStore().isWeb) return;
       const nextProjectId = project?.id || '';
       if (nextProjectId === this.projectId) return;
       const switchId = ++this.projectSwitchId;

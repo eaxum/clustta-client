@@ -92,11 +92,15 @@ const routes = [
       if (!entitlementStore.lastFetched) {
         await entitlementStore.fetchEntitlements();
       }
+      const projectStore = useProjectStore();
+      if (projectStore.studios.length === 0) {
+        await projectStore.loadStudios();
+      }
       const stage = useStageStore();
-      if (entitlementStore.hasEffectiveFeature('talent_discovery')) {
+      if (projectStore.canAccessDiscover) {
         stage.setStageVisibility('discover', true);
         next();
-      } else if (useProjectStore().hasWebDashboardAccess) {
+      } else if (projectStore.hasWebDashboardAccess) {
         stage.setStageVisibility('dashboard', true);
         next('/');
       } else {
@@ -132,6 +136,42 @@ const routes = [
       useStageStore().setStageVisibility('account', true);
       next();
     }
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/studio/:studioId/projects',
+    name: 'studio-projects',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/studio/:studioId/settings',
+    name: 'studio-settings',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/studio/:studioId/project/:projectId',
+    name: 'project-browser',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/studio/:studioId/project/:projectId/trash',
+    name: 'project-trash',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/studio/:studioId/project/:projectId/settings',
+    name: 'project-settings',
+    component: () => import('@/instances/desktop/ClusttaDesktop.vue'),
+    meta: { requiresAuth: true },
   },
   ] : []),
   // Protected routes (main app)

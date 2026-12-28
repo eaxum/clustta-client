@@ -1,7 +1,7 @@
 <template>
 	<div class="header-bar">
 
-		<div v-if="!platformStore.isWeb" class="header-bar-breadcrumbs-parent">
+		<div class="header-bar-breadcrumbs-parent">
 
 			<div v-if="projectIsActive && ['browser', 'codeEditor'].includes(stage.activeStage)" class="header-bar-tabs">
 				<WorkspaceTabs />

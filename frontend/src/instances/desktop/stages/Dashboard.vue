@@ -751,7 +751,7 @@ const canSeeStudios = computed(() => (
 ));
 
 const canDiscoverTalent = computed(() => (
-  platformStore.isWeb && entitlementStore.hasEffectiveFeature('talent_discovery')
+  platformStore.isWeb && projectStore.canAccessDiscover
 ));
 
 const visibleStudios = computed(() => (

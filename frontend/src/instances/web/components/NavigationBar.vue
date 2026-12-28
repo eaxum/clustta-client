@@ -103,7 +103,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useIconStore } from '@/stores/icons';
 import { useUserStore } from '@/stores/users';
-import { useEntitlementStore } from '@/stores/entitlements';
+import { useProjectStore } from '@/stores/projects';
 import { generateAvatar } from '@/lib/avatar';
 
 import ClusttaLogo from '@/instances/common/components/ClusttaLogo.vue';
@@ -113,7 +113,7 @@ const router = useRouter();
 const route = useRoute();
 const iconStore = useIconStore();
 const userStore = useUserStore();
-const entitlementStore = useEntitlementStore();
+const projectStore = useProjectStore();
 
 const showUserMenu = ref(false);
 const dropdownRef = ref(null);
@@ -121,7 +121,7 @@ const screenWidth = ref(window.innerWidth);
 
 const isWideScreen = computed(() => screenWidth.value >= 500);
 
-const canDiscoverTalent = computed(() => entitlementStore.hasEffectiveFeature('talent_discovery'));
+const canDiscoverTalent = computed(() => projectStore.canAccessDiscover);
 
 const getAppIcon = (iconName) => {
   return iconStore.getAppIcon(iconName);

@@ -91,6 +91,23 @@ export default defineConfig(async () => {
   return {
     customLogger: silencedLogger,
     plugins: [webAdaptersStub(), vue()],
+    ...(isWebMode ? {
+      optimizeDeps: {
+        include: [
+          'sql.js',
+          'fzstd',
+          'protobufjs',
+          'pako',
+          'uuid',
+          'mitt',
+          '@dagrejs/dagre',
+          '@vue-flow/core',
+          '@vue-flow/background',
+          '@vue-flow/controls',
+          '@vue-flow/minimap',
+        ],
+      },
+    } : {}),
 
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     //

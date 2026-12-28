@@ -124,8 +124,14 @@
         </ProfileCard>
 
         <!-- Activity Card -->
-        <ProfileCard title="Activity [Coming soon]">
-          <ContributionGraph :readonly="true" />
+        <ProfileCard :title="$t('dashboard.contributions')">
+          <ContributionGraph
+            :days="profileData.contributions?.days || []"
+            :projectsCount="profileData.contributions?.projects_count || 0"
+            :studiosCount="profileData.contributions?.studios_count || 0"
+            :year="profileData.contributions?.year || 0"
+            :readonly="true"
+          />
         </ProfileCard>
 
       </div>
@@ -295,7 +301,8 @@ const loadPublicProfile = async () => {
       photo: getPhotoUrl(profile.photo),
       studios: profile.studios || [],
       skills: profile.skills || [],
-      tools: profile.tools || []
+      tools: profile.tools || [],
+      contributions: profile.contributions || null
     };
     
     loading.value = false;

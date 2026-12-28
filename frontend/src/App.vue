@@ -81,7 +81,7 @@ if (platformStore.isWeb) {
 onBeforeUnmount(() => {
     stopAlertSoundEvents?.();
     emitter.off('use-update-sync-changed', updateReplicaWatch);
-    if (!platformStore.isWeb && typeof SyncService.StopReplicaWatch === 'function') {
+    if (typeof SyncService.StopReplicaWatch === 'function') {
         SyncService.StopReplicaWatch().catch(() => {});
     }
     window.removeEventListener('click', enableNotificationAudio, true);
@@ -102,13 +102,12 @@ let replicaWatchChange = Promise.resolve();
 let replicaWatchRevision = 0;
 
 function updateReplicaWatch() {
-    if (platformStore.isWeb) return;
     const project = projectStore.activeProject;
     const remoteUrl = project ? projectStore.getActiveProjectUrl : null;
     const canWatch = Boolean(
         project?.uri &&
         project?.id &&
-        projectStore.getActiveProject?.is_downloaded &&
+        (platformStore.isWeb || projectStore.getActiveProject?.is_downloaded) &&
         projectStore.activeProjectCanQuery &&
         remoteUrl &&
         userStore.isUserAuthenticated &&
@@ -616,26 +615,26 @@ onMounted(async () => {
         await settingsStore.initializeOverwriteDroppedFiles();
         await settingsStore.initializeOpenTextFilesInClustta();
     }
+    Events.On('replica-updated', async (event) => {
+        const payload = event?.data?.[0] || event?.data || {};
+        if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
+            return;
+        }
+        await refreshFromReplica();
+    });
+    Events.On('replica-auth-required', () => {
+        userStore.isUserAuthenticated = false;
+    });
+    Events.On('replica-access-revoked', async (event) => {
+        const payload = event?.data?.[0] || event?.data || {};
+        if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
+            return;
+        }
+        await projectStore.reloadActiveProject();
+    });
+    updateReplicaWatch();
     if (!platformStore.isWeb) {
-        Events.On('replica-updated', async (event) => {
-            const payload = event?.data?.[0] || event?.data || {};
-            if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
-                return;
-            }
-            await refreshFromReplica();
-        });
-        Events.On('replica-auth-required', () => {
-            userStore.isUserAuthenticated = false;
-        });
-        Events.On('replica-access-revoked', async (event) => {
-            const payload = event?.data?.[0] || event?.data || {};
-            if (payload.project_id && projectStore.activeProject?.id && payload.project_id !== projectStore.activeProject.id) {
-                return;
-            }
-            await projectStore.reloadActiveProject();
-        });
         emitter.on('use-update-sync-changed', updateReplicaWatch);
-        updateReplicaWatch();
         startCheckSycnTokenInterval();
         startConnectivityCheckInterval();
         settingsStore.refreshLocationsHealth();

@@ -14,9 +14,6 @@
     <ActionButton :icon="getAppIcon('data-download')" :showLabel="true" :fullWidth="true" :label="$t('modals.importItems')"
       v-if="!platformStore.isWeb && userStore.canDo('create_asset')" :buttonFunction="importItems" />
 
-    <ActionButton :icon="getAppIcon('arrow-up-ramp')" :showLabel="true" :fullWidth="true" :label="$t('menus.uploadItems')"
-      v-if="platformStore.isWeb && userStore.canDo('create_asset')" :buttonFunction="uploadItems" />
-
     <ActionButton :icon="getAppIcon('clipboard')" :showLabel="true" :fullWidth="true" :label="$t('common.paste')"
       v-if="hasClipboardItems && userStore.canDo('update_collection')" :buttonFunction="pasteItems" />
 
@@ -466,12 +463,6 @@ const revealInExplorer = async () => {
     await FSService.MakeDirs(explorerPath);
     FSService.RevealInExplorer(explorerPath);
   }
-};
-
-// Opens the upload items modal for web platform.
-const uploadItems = () => {
-  modals.setModalVisibility('uploadItemsModal', true);
-  menu.hideContextMenu();
 };
 
 // lifecycle hooks

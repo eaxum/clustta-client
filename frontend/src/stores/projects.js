@@ -22,6 +22,7 @@ import { useTrayStates } from "./TrayStates";
 import { useSettingsStore } from "./settings";
 import { useCodeEditorStore } from './codeEditor';
 import { useEntitlementStore } from "./entitlements";
+import { usePlatformStore } from "./platform";
 import emitter from "@/lib/mitt";
 import { t } from "@/i18n";
 
@@ -163,7 +164,7 @@ export const useProjectStore = defineStore("projects", {
       const entitlementStore = useEntitlementStore();
       return (state.studios || []).filter((studio) => {
         if (!studio || studio.name === 'Personal' || studio.id === 'personal' || isSharedPersonalStudio(studio)) return false;
-        if (studio.hosting_mode === 'cloud') return true;
+        if (studio.hosting_mode === 'cloud') return studio.active !== false;
         return Boolean(studio.hosting_mode) && entitlementStore.hasEffectiveFeature(WEB_PRIVATE_STUDIOS_FEATURE);
       });
     },
@@ -171,7 +172,21 @@ export const useProjectStore = defineStore("projects", {
       return this.webAccessibleStudios.length > 0;
     },
     hasWebDashboardAccess() {
-      return useEntitlementStore().isPaidPlan || this.hasWebAccessibleStudios;
+      return this.hasWebAccessibleStudios;
+    },
+    isActiveCloudStudioAdmin() {
+      const userStore = useUserStore();
+      const userId = userStore.user?.id;
+      if (!userId || !userStore.isUserAuthenticated) return false;
+      return (this.studios || []).some((studio) => {
+        if (!studio || studio.hosting_mode !== 'cloud' || studio.active === false) return false;
+        if (studio.owner_id && studio.owner_id === userId) return true;
+        const users = studio.Users || studio.users || [];
+        return users.some((member) => member.id === userId && member.role_name === 'admin');
+      });
+    },
+    canAccessDiscover() {
+      return useEntitlementStore().hasEffectiveFeature('talent_discovery') && this.isActiveCloudStudioAdmin;
     },
 
   },
@@ -830,6 +845,11 @@ export const useProjectStore = defineStore("projects", {
     async refreshActiveProject() {
       let project = this.getActiveProject;
       if (!project) return;
+      if (usePlatformStore().isWeb) {
+        project.is_downloaded = true;
+        project.is_unsynced = false;
+        return;
+      }
 
       if (await FSService.Exists(project.uri)) {
         project.is_downloaded = true;

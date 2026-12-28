@@ -292,8 +292,13 @@
           </ProfileCard>
 
           <!-- Activity Card -->
-          <ProfileCard v-if="showAllSections" :title="$t('stages.activityComingSoon')">
-            <ContributionGraph />
+          <ProfileCard v-if="showAllSections && !accountStore.isStudioAuth" :title="$t('dashboard.contributions')">
+            <ContributionGraph
+              :days="dashboardStore.contributions.days"
+              :projectsCount="dashboardStore.contributions.projects_count"
+              :studiosCount="dashboardStore.contributions.studios_count"
+              :year="dashboardStore.contributions.year"
+            />
           </ProfileCard>
 
           <!-- Danger Zone -->
@@ -379,6 +384,7 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useTrayStates } from '@/stores/TrayStates';
 import { useStageStore } from '@/stores/stages';
 import { useAccountStore } from '@/stores/accounts';
+import { useDashboardStore } from '@/stores/dashboard';
 import { useEntitlementStore } from '@/stores/entitlements';
 
 // Components
@@ -395,6 +401,7 @@ import utils from '@/services/utils';
 
 // Stores
 const accountStore = useAccountStore();
+const dashboardStore = useDashboardStore();
 const entitlementStore = useEntitlementStore();
 const iconStore = useIconStore();
 const modals = useDesktopModalStore();
@@ -1061,6 +1068,11 @@ onBeforeMount(async () => {
     }
     if (showBillingSection.value && !accountStore.isStudioAuth) {
       loaders.push(entitlementStore.fetchEntitlements());
+    }
+    if (showAllSections.value && !accountStore.isStudioAuth) {
+      loaders.push(
+        dashboardStore.fetchContributions().catch((err) => console.warn('Failed to load contributions:', err)),
+      );
     }
     await Promise.all(loaders);
     loading.value = false;

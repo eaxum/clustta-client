@@ -66,8 +66,9 @@
               v-tooltip="$t('notifications.openFolder')" @click="revealInExplorer" />
           </div>
           <div class="project-item-actions-persistent">
+            <ActionButton v-if="isCreatingProject" :isLoading="true" :icon="getAppIcon('loading')" />
             <ActionButton v-if="project.has_remote && projectStore.selectedStudio?.name === 'Personal'" :icon="getAppIcon('two-persons')" class="remote-indicator" />
-            <ActionButton v-if="!platformStore.isWeb && isProjectPinned && project.is_downloaded" :icon="getAppIcon('pin')"
+            <ActionButton v-if="isProjectPinned && project.is_downloaded" :icon="getAppIcon('pin')"
               v-tooltip="$t('blocks.unpinProject')" @click="unpinProject" />
             <ActionButton v-if="project.has_remote && project.is_unsynced" :icon="getAppIcon('dot-big')" :useAlert="true"
               :noFilter="true" v-tooltip="$t('notifications.projectNotSynced')" />
@@ -155,7 +156,6 @@ const isProjectInFocus = computed(() => projectStore.activeProject?.id === props
 const isMarked = computed(() => projectStore.markedProjectIds?.includes(props.project.id));
 
 const isProjectPinned = computed(() => {
-  if (platformStore.isWeb) return false;
   return projectStore.pinnedProjects?.includes(props.project.id);
 });
 
@@ -210,7 +210,7 @@ const goToProject = async (project) => {
   if (platformStore.isWeb) {
     try {
       isCreatingProject.value = true;
-      await SyncService.SyncData(project.name, projectStore.studioUrl, false, {});
+      await SyncService.SyncData(project.name, projectStore.studioUrl, false, { syncToken: project.sync_token || '' });
     } catch (error) {
       console.error('Error syncing project data:', error);
       notificationStore.errorNotification(t('notifications.errorLoadingProject'), error);

@@ -374,7 +374,7 @@ const openCreateProject = () => {
 	goToProjects();
 	modals.setModalVisibility('addProjectModal', true);
 };
-const canDiscoverTalent = computed(() => platformStore.isWeb && entitlementStore.hasEffectiveFeature('talent_discovery'));
+const canDiscoverTalent = computed(() => platformStore.isWeb && projectStore.canAccessDiscover);
 const visibleStudios = computed(() => (
 	platformStore.isWeb ? projectStore.webAccessibleStudios : projectStore.studios
 ));

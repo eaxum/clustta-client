@@ -14,7 +14,7 @@
     />
     <ActionButton
       v-else-if="platformStore.isWeb"
-      :icon="getAppIcon(isDownloading ? 'loading' : 'arrow-down-ramp')"
+      :icon="getAppIcon(isDownloading ? 'loading' : 'fetch')"
       v-tooltip="isDownloading ? $t('blocks.downloading') : $t('common.download')"
       :isLoading="isDownloading"
       @click="emit('download', $event)"

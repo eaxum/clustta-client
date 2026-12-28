@@ -30,9 +30,6 @@
     <ActionButton :icon="getAppIcon('data-download')" :showLabel="true" :fullWidth="true" :label="$t('modals.importItems')"
       v-if="!hideOnFilter && !platformStore.isWeb && canCreateAsset" :buttonFunction="importItems" />
 
-    <ActionButton :icon="getAppIcon('arrow-up-ramp')" :showLabel="true" :fullWidth="true" :label="$t('menus.uploadItems')"
-      v-if="!hideOnFilter && platformStore.isWeb && canCreateAsset" :buttonFunction="uploadItems" />
-
     <ActionButton :icon="getAppIcon('clipboard')" :showLabel="true" :fullWidth="true" :label="$t('common.paste')"
       v-if="hasClipboardItems && userStore.canDo('update_collection')" :buttonFunction="pasteItems" />
 
@@ -630,14 +627,6 @@ const updateContents = async () => {
   } finally {
     notificationStore.canCancel = false;
   }
-};
-
-// Opens the upload items modal for web platform.
-const uploadItems = () => {
-  if (!canCreateAsset.value) return;
-  stage.expandCollection(collectionStore.selectedCollection);
-  modals.setModalVisibility('uploadItemsModal', true);
-  menu.hideContextMenu();
 };
 
 // lifecycle hooks

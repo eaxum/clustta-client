@@ -105,6 +105,7 @@ export const useUserStore = defineStore("users", {
       if (!projectStore.activeProject?.uri || !this.user?.id) return;
 
       const user = await UserService.GetUser(projectStore.activeProject.uri, this.user.id);
+      if (!user?.id) return;
       if (user.photo) {
         user.photo = "data:image/png;base64," + user.photo;
       }
@@ -127,7 +128,10 @@ export const useUserStore = defineStore("users", {
         }
       }
       if (user?.id) {
-        this.user = this.getUserData(user.id);
+        const foundUser = this.getUserData(user.id);
+        if (foundUser) {
+          this.user = foundUser;
+        }
       }
       let roles = await UserService.GetRoles(projectStore.activeProject.uri);
       this.roles = roles;

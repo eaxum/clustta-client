@@ -1,5 +1,5 @@
 <template>
-	<div ref="stageContainer" :class="['center-stage', { 'web-mode': platformStore.isWeb }]" @scroll="disableMenu()">
+	<div ref="stageContainer" :class="['center-stage', { 'web-mode': platformStore.isWeb, 'discover-active': stage.activeStage === 'discover' }]" @scroll="disableMenu()">
 		<ContextMenu />
 		<component
 			v-for="visibleStage in visibleStages"
@@ -122,6 +122,10 @@ onMounted(async () => {
 
 .center-stage.web-mode {
 	min-width: unset;
+}
+
+.center-stage.discover-active {
+	padding: 0;
 }
 
 .center-stage > .absolute-pane {

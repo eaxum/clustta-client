@@ -172,16 +172,12 @@
 
         <!-- Empty State -->
         <div v-else-if="users.length === 0" class="empty-container">
-          <img :src="getAppIcon('users')" alt="No users" class="empty-icon" />
-          <h2>No Professionals Found</h2>
-          <p>Try adjusting your filters or search query</p>
-          <ActionButton
-            v-if="hasActiveFilters"
-            :label="'Clear Filters'"
-            :buttonFunction="clearAllFilters"
-            :useOutline="true"
-            :showIcon="false"
-            :showLabel="true"
+          <PageState
+            illustration="/page-states/users.png"
+            message="No Professionals Found"
+            prompt="Try adjusting your filters or search query"
+            :primaryActionMessage="hasActiveFilters ? 'Clear Filters' : ''"
+            :primaryActionFunction="clearAllFilters"
           />
         </div>
 
@@ -248,6 +244,7 @@ import SearchBar from '@/instances/desktop/components/SearchBar.vue';
 import DropDownBox from '@/instances/common/components/DropDownBox.vue';
 import ActionButton from '@/instances/desktop/components/ActionButton.vue';
 import Chip from '@/instances/common/components/Chip.vue';
+import PageState from '@/instances/common/components/PageState.vue';
 
 const route = useRoute();
 const router = useRouter();

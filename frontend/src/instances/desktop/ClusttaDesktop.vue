@@ -3,7 +3,7 @@
 		:class="['desktop-root', { 'no-radius': isMaximized }]">
 		<TitleBar v-if="titleBarVisible" />
 		<FlashMessage :isDesktop="true" />
-		<DevelopmentRunnerHost v-if="isDevelopment" />
+		<DevelopmentRunnerHost v-if="DevelopmentRunnerHost" />
 		<ModalView v-if="modals.activeModal" />
 		<div class="desktop-container">
 			<div ref="desktopBody" id="desktop-body" class="desktop-body tray-root">
@@ -63,6 +63,7 @@ import { useDndStore } from '@/stores/dnd';
 import { usePlatformStore } from '@/stores/platform';
 import { useCodeEditorStore } from '@/stores/codeEditor';
 import { useAccountStore } from '@/stores/accounts';
+import { useWebRouteSync } from '@/composables/useWebRouteSync';
 import { Events } from "@wailsio/runtime";
 import { markStartup } from '@/lib/startupTiming';
 
@@ -82,6 +83,7 @@ const platformStore = usePlatformStore();
 const projectStore = useProjectStore();
 const codeEditor = useCodeEditorStore();
 const accountStore = useAccountStore();
+useWebRouteSync();
 const isDevelopment = import.meta.env.DEV;
 
 // computed properties

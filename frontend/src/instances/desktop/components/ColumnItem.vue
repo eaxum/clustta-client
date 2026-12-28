@@ -156,7 +156,7 @@ const renamePlaceholder = computed(() => {
 const assetStateIcon = computed(() => {
   if (isCollection.value) return '';
   if (props.item.type === 'untracked_asset') return 'plus-stone';
-  if (platformStore.isWeb) return 'arrow-down-ramp';
+  if (platformStore.isWeb) return 'fetch';
 
   const stateIcons = {
     fetchable: 'fetch',
