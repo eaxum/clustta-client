@@ -3536,6 +3536,48 @@ export class ProfileUpdateData {
     }
 }
 
+export class ProjectCreationOptions {
+    /**
+     * Creates a new ProjectCreationOptions instance.
+     * @param {Partial<ProjectCreationOptions>} [$$source = {}] - The source object to create the ProjectCreationOptions.
+     */
+    constructor($$source = {}) {
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["location_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["storage_mode"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectCreationOptions instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ProjectCreationOptions}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProjectCreationOptions(/** @type {Partial<ProjectCreationOptions>} */($$parsedSource));
+    }
+}
+
 export class PurgeRecursiveUntrackedItemsResult {
     /**
      * Creates a new PurgeRecursiveUntrackedItemsResult instance.

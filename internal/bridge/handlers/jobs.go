@@ -62,11 +62,13 @@ func startJobWithCancel(kind, idempotencyKey string, cancellable bool, cancel co
 	if idempotencyKey != "" {
 		if existingID, ok := idempotentJobs[idempotencyKey]; ok {
 			existing := jobs[existingID].jobResponse
-			jobsMu.Unlock()
-			if cancel != nil {
-				cancel()
+			if kind != "project-create" || (existing.Status != jobFailed && existing.Status != jobCancelled) {
+				jobsMu.Unlock()
+				if cancel != nil {
+					cancel()
+				}
+				return existing
 			}
-			return existing
 		}
 	}
 

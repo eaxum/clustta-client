@@ -82,6 +82,21 @@ export function CloseProject(projectPath) {
 }
 
 /**
+ * CreateAndPrepareProject creates a project using the desktop's selected location and folder.
+ * @param {string} studioID
+ * @param {string} key
+ * @param {$models.ProjectCreationOptions} options
+ * @param {boolean} existingFolder
+ * @param {string} template
+ * @returns {$CancellablePromise<repository$0.ProjectInfo>}
+ */
+export function CreateAndPrepareProject(studioID, key, options, existingFolder, template) {
+    return $Call.ByID(1350673191, studioID, key, options, existingFolder, template).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * @param {string} projectUri
  * @param {string} studioName
  * @param {string} workingDir

@@ -3,6 +3,7 @@ package services
 import (
 	"clustta/internal/agent"
 	agentcommands "clustta/internal/agent/commands"
+	"clustta/internal/auth_service"
 	"clustta/internal/settings"
 	"context"
 	"encoding/json"
@@ -328,6 +329,17 @@ func (a *AgentService) CancelRun(projectPath string) error {
 
 func (a *AgentService) executeExternalTool(ctx context.Context, projectPath, toolCallID, toolName string, args map[string]interface{}) (agent.ToolResult, bool) {
 	switch toolName {
+	case "create_project":
+		options := ProjectCreationOptions{Name: getAgentStringArg(args, "name")}
+		user, err := auth_service.GetActiveUser()
+		if err != nil {
+			return agent.ToolResult{Error: err.Error()}, true
+		}
+		info, err := PrepareStudioProject(ctx, user.Id, getAgentStringArg(args, "studio_id"), toolCallID, options, false, "", func(string, int) {})
+		if err != nil {
+			return agent.ToolResult{Error: err.Error()}, true
+		}
+		return agent.ToolResult{Success: true, Data: map[string]string{"project_id": info.Id, "working_directory": info.WorkingDirectory}}, true
 	case "read_project_script":
 		path := strings.TrimSpace(getAgentStringArg(args, "path"))
 		if path == "" {

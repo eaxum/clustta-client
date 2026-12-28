@@ -36,6 +36,11 @@ type ToolResult struct {
 func GetToolDefinitions() []ToolDefinition {
 	tools := []ToolDefinition{
 		{
+			Name:        "create_project",
+			Description: "Create a project and prepare its local workspace. Use list_studios to resolve the studio ID; use personal for the signed-in user's Personal studio.",
+			Parameters:  map[string]interface{}{"type": "object", "properties": map[string]interface{}{"studio_id": map[string]interface{}{"type": "string"}, "name": map[string]interface{}{"type": "string"}}, "required": []string{"studio_id", "name"}},
+		},
+		{
 			Name:        "read_project_script",
 			Description: "Read an editable text script inside the active project. Returns its content and identity. Use active_document instead when the user refers to the active editor buffer.",
 			Parameters: map[string]interface{}{

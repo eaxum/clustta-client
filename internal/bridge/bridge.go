@@ -88,6 +88,7 @@ func Start() {
 	mux.HandleFunc("GET /v1/capabilities", handlers.V1Capabilities)
 	mux.HandleFunc("GET /v1/bootstrap", handlers.V1Bootstrap)
 	mux.HandleFunc("GET /v1/context", handlers.V1ResolveContext)
+	mux.HandleFunc("POST /v1/studios/{studioId}/projects", handlers.V1CreateProject)
 	mux.HandleFunc("GET /v1/projects", handlers.V1ListProjects)
 	mux.HandleFunc("GET /v1/projects/{projectId}/workspace", handlers.V1ProjectWorkspace)
 	mux.HandleFunc("GET /v1/projects/{projectId}/assets", handlers.V1ListAssignedAssets)

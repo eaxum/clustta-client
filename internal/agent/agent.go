@@ -116,11 +116,16 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 		ctx = context.Background()
 	}
 
-	projectContext, err := BuildProjectContext(projectPath)
-	if err != nil {
-		projectContext = "Could not load project context: " + err.Error()
+	studioSession := strings.HasPrefix(projectPath, "studio-session:")
+	projectContext := "No project is open. Discover studios and create a project to prepare its workspace."
+	if !studioSession {
+		loaded, err := BuildProjectContext(projectPath)
+		if err != nil {
+			projectContext = "Could not load project context: " + err.Error()
+		} else {
+			projectContext = loaded
+		}
 	}
-
 	systemPrompt := buildSystemPrompt(projectContext)
 
 	messages := make([]Message, 0, len(history)+2)
@@ -139,7 +144,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 	}
 	messages = append(messages, Message{Role: "user", Content: userContent})
 
-	tools := buildOpenAITools()
+	tools := buildOpenAITools(studioSession)
 
 	var executedTools []string
 	var turnUsage TokenUsage
@@ -183,6 +188,10 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 				var args map[string]interface{}
 				if err := json.Unmarshal([]byte(tc.Function.Arguments), &args); err != nil {
 					args = map[string]interface{}{}
+				}
+				if studioSession && !studioSessionTool(tc.Function.Name) {
+					messages = append(messages, Message{Role: "tool", ToolCallID: tc.ID, Content: SerializeToolResult(ToolResult{Error: "Open a project to use this tool."})})
+					continue
 				}
 				args["__tool_name"] = tc.Function.Name
 				applyAuthoritativeScope(args, authoritativeContext)
@@ -271,7 +280,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 				}
 				if result.Success {
 					executedTools = append(executedTools, tc.Function.Name)
-					if isMutatingTool(tc.Function.Name) {
+					if isMutatingTool(tc.Function.Name) && tc.Function.Name != "create_project" {
 						mutated = true
 					}
 				}
@@ -606,10 +615,15 @@ type openAIError struct {
 }
 
 // buildOpenAITools converts tool definitions to OpenAI's format.
-func buildOpenAITools() []openAITool {
+func studioSessionTool(name string) bool { return name == "list_studios" || name == "create_project" }
+
+func buildOpenAITools(studioSession bool) []openAITool {
 	defs := GetToolDefinitions()
 	tools := make([]openAITool, 0, len(defs))
 	for _, d := range defs {
+		if studioSession && !studioSessionTool(d.Name) {
+			continue
+		}
 		tools = append(tools, openAITool{
 			Type: "function",
 			Function: openAIToolFunction{

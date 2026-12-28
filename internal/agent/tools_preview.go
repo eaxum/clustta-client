@@ -111,6 +111,9 @@ func buildToolPreview(projectPath, toolName string, args map[string]interface{})
 	}
 
 	switch toolName {
+	case "create_project":
+		preview.Operation = previewOperationCreate
+		preview.Summary = fmt.Sprintf("Create %q in studio %q and prepare its workspace.", args["name"], args["studio_id"])
 	case "apply_active_script_edit":
 		preview.Summary = "Apply an undoable edit and save the active script buffer to disk."
 		preview.Items = []map[string]string{{"name": filepath.Base(getStringArg(args, "path", "active script")), "action": getStringArg(args, "summary", "Edit script")}}

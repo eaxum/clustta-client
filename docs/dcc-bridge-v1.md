@@ -23,6 +23,35 @@ Bootstrap returns the API version, accounts, studios, local projects, active
 account, and active studio in one request. Add `?refresh=true` to refresh the
 cached studio and project catalog.
 
+## Create and prepare a project
+
+Check for `projects.create` in capabilities. Send
+`POST /v1/studios/{studioId}/projects` with the Bridge bearer token and a unique
+`Idempotency-Key`. Use the ID from bootstrap for a studio or `personal` for the
+signed-in account's Personal studio.
+
+```json
+{"name": "Parallel - First Posession"}
+```
+
+Optional `location_id` selects a configured working location. Omit it to use
+the desktop default. Optional `storage_mode` selects a self-hosted studio's
+storage mode. The Bridge derives the workspace path from the configured
+location and the studio and project names. The studio authorizes remote creation.
+
+The response is a `202` job. Poll `GET /v1/jobs/{jobId}` or request cancellation
+through the standard jobs endpoint. On success the result contains
+`project_id`, `studio_id`, and the absolute `working_directory`. Save files
+there and use the existing track operation to create assets and collections.
+
+Retry the same request with the same key after interruption. A failed or
+cancelled job can start another preparation attempt. If creation succeeded
+before the clone failed, the operation can resume cloning. Cancellation leaves
+a successfully created studio project in place. Self-hosted servers that
+allocate their own IDs require the create response to reach the Bridge for
+automatic recovery. After a lost response on those servers, find the existing
+project in the studio catalog and clone it from Desktop.
+
 ## Project data
 
 - `GET /v1/projects/{projectId}/workspace?ext=.blend`

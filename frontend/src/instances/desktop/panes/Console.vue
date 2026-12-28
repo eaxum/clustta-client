@@ -176,6 +176,7 @@ import { useDesktopModalStore } from '@/stores/desktopModals';
 import { useExportStore } from '@/stores/exports';
 import { useIconStore } from '@/stores/icons';
 import { useNotificationStore } from '@/stores/notifications';
+import { useAccountStore } from '@/stores/accounts';
 import { useProjectStore } from '@/stores/projects';
 import { useSettingsStore } from '@/stores/settings';
 import { useStageStore } from '@/stores/stages';
@@ -193,6 +194,12 @@ const modals = useDesktopModalStore();
 const exportStore = useExportStore();
 const notificationStore = useNotificationStore();
 const projectStore = useProjectStore();
+const accountStore = useAccountStore();
+const sessionPath = computed(() => {
+  if (projectStore.activeProjectCanQuery) return projectStore.activeProject.uri;
+  const accountId = accountStore.activeAccount?.user?.id;
+  return accountId ? `studio-session:${accountId}` : '';
+});
 const settings = useSettingsStore();
 const stage = useStageStore();
 const agentEntityCache = useAgentEntityCacheStore();
@@ -471,7 +478,7 @@ const openConsoleModal = () => {
 };
 
 const clearChat = async () => {
-  const projectPath = projectStore.activeProject?.uri;
+  const projectPath = sessionPath.value;
   if (!projectPath) return;
   try {
     await AgentService.ClearChatSession(projectPath);
@@ -626,7 +633,7 @@ const copyMessage = async (message) => {
 
 const editMessage = async (message) => {
   if (!isMostRecentUserMessage(message) || isProcessing.value) return;
-  const projectPath = projectStore.activeProject?.uri;
+  const projectPath = sessionPath.value;
   if (!projectPath) return;
   currentMessage.value = parseUserContext(message.content).body || '';
   try {
@@ -644,7 +651,7 @@ const editMessage = async (message) => {
 
 const deleteMessage = async (message) => {
   if (!hasPersistedTurn(message) || isProcessing.value) return;
-  const projectPath = projectStore.activeProject?.uri;
+  const projectPath = sessionPath.value;
   if (!projectPath) return;
   try {
     await AgentService.DeleteChatTurn(projectPath, message.turnIndex);
@@ -672,7 +679,7 @@ const insertHelpCommand = async () => {
 
 const draftStorageKey = (projectPath) => `${AGENT_DRAFT_STORAGE_PREFIX}${encodeURIComponent(projectPath)}`;
 
-const saveComposerDraft = (projectPath = projectStore.activeProject?.uri) => {
+const saveComposerDraft = (projectPath = sessionPath.value) => {
   if (!projectPath) return;
   try {
     const key = draftStorageKey(projectPath);
@@ -997,7 +1004,7 @@ const handleInput = () => {
 };
 
 const loadChatHistory = async () => {
-  const projectPath = projectStore.activeProject?.uri;
+  const projectPath = sessionPath.value;
   if (!projectPath) return;
   try {
     const history = await AgentService.GetChatHistory(projectPath);
@@ -1193,11 +1200,8 @@ const sendMessage = async () => {
   if (!currentMessage.value.trim() || isProcessing.value) return;
   if (!isApiKeyConfigured.value) return;
 
-  const projectPath = projectStore.activeProject?.uri;
-  if (!projectPath) {
-    addMessage('error', 'No project is currently open. Please open a project first.');
-    return;
-  }
+  const projectPath = sessionPath.value;
+  if (!projectPath) return;
 
   const rawInput = currentMessage.value.trim();
   const shortcut = expandShortcut(rawInput);
@@ -1224,7 +1228,7 @@ const sendMessage = async () => {
 
   const turnIndex = nextTurnIndex();
   addMessage('user', rawInput, { turnIndex });
-  const context = buildSelectionContext(activeScriptReferences(), activeEntityReferences());
+  const context = projectStore.activeProjectCanQuery ? buildSelectionContext(activeScriptReferences(), activeEntityReferences()) : '';
   const messageContent = context + expanded;
   clearComposer();
   isProcessing.value = true;
@@ -1241,7 +1245,7 @@ const sendMessage = async () => {
 
 const retryLastMessage = async () => {
   if (isProcessing.value) return;
-  const projectPath = projectStore.activeProject?.uri;
+  const projectPath = sessionPath.value;
   if (!projectPath) return;
 
   const lastUserIdx = messages.value.map(m => m.type).lastIndexOf('user');
@@ -1310,7 +1314,10 @@ const onAgentResponse = (event) => {
   scrollToBottom();
 };
 
-const onAgentToolResult = (event) => {
+const onAgentToolResult = async (event) => {
+  if (event?.data?.tool === 'create_project' && event.data.success) {
+    await projectStore.refreshProjects();
+  }
   const data = event?.data?.data;
   if (!data) return;
   if (data.warning) addMessage('error', data.warning);
@@ -1457,9 +1464,9 @@ const onAgentCancelled = (event) => {
 };
 
 const stopAgent = async () => {
-  if (!projectStore.activeProject) return;
+  if (!sessionPath.value) return;
   try {
-    await AgentService.CancelRun(projectStore.activeProject.uri);
+    await AgentService.CancelRun(sessionPath.value);
   } catch (error) {
     console.error('AgentService.CancelRun failed:', error);
   }
@@ -1547,7 +1554,7 @@ const invalidateEntityReferences = () => {
 
 // watchers
 watch([
-  () => projectStore.activeProject?.uri,
+  () => sessionPath.value,
   () => projectStore.activeProjectCanQuery,
 ], async ([projectPath], [previousProjectPath]) => {
   saveComposerDraft(previousProjectPath);
@@ -1558,7 +1565,6 @@ watch([
   entityReferenceItems.value = [];
   agentReferences.setProject(projectStore.activeProjectCanQuery ? projectPath : null);
   restoreComposerDraft(projectPath);
-  if (!projectStore.activeProjectCanQuery) return;
   await checkApiKeyStatus();
   await loadChatHistory();
   await nextTick();
@@ -1573,14 +1579,12 @@ const eventSubscriptions = [];
 let consoleMounted = false;
 
 onActivated(async () => {
-  if (!projectStore.activeProjectCanQuery) return;
   await checkApiKeyStatus();
 });
 
 onMounted(async () => {
   consoleMounted = true;
-  restoreComposerDraft(projectStore.activeProject?.uri);
-  if (!projectStore.activeProjectCanQuery) return;
+  restoreComposerDraft(sessionPath.value);
   await checkApiKeyStatus();
   await loadChatHistory();
   await nextTick();

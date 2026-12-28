@@ -13,6 +13,7 @@ const (
 var destructiveTools = map[string]bool{
 	"remove_user":              true,
 	"apply_active_script_edit": true,
+	"create_project":           true,
 	"create_project_script":    true,
 	"update_project_script":    true,
 

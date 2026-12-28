@@ -117,6 +117,7 @@ import { useEntitlementStore } from '@/stores/entitlements';
 import { refreshEntitlements } from '@/lib/sync';
 
 // refs
+const creationKey = crypto.randomUUID();
 const existingFolderPath = ref(null);
 const isAwaitingResponse = ref(false);
 const isCloning = ref(false);
@@ -346,121 +347,56 @@ const createProject = async () => {
     return;
   }
 
-  isAwaitingResponse.value = true;
-  
-  let studio = projectStore.selectedStudio
-  let projectFilepath = isHostedStudio.value
-    ? (projectStore.studioUrl || studio.url)
-    : studio.url
-  let name = projectName.value;
-  let path = projectFilepath + '/' + name;
-  path = path.replace(/\\/g, '/');
-
-  if (studio.name === 'Personal') {
-    path = path + ".clst"
-  }
-  
-  const templateName = selectedProjectTemplate.value === t('modals.noTemplate') ? 'No Template' : selectedProjectTemplate.value;
-
-  const createRequest = isHostedStudio.value
-    ? ProjectService.CreateProjectWithStorageMode(path, studio.name, workingDirectory.value, templateName, studio.hosting_mode || '', studio.id || '', selectedStorageMode.value)
-    : ProjectService.CreateProject(path, studio.name, workingDirectory.value, templateName, studio.hosting_mode || '', studio.id || '');
-
-  createRequest.then(async (project) => {
-
-    projectIsCreated.value = true;
-
-    // Assign project to selected location
-    if (selectedLocation.value) {
-      try {
-        await SettingsService.AssignProjectToLocation(project.id, selectedLocation.value.id);
-      } catch (error) {
-        console.error('Error assigning project to location:', error);
-      }
-    }
-
-    resetProjectData();
-
-    if (studio.name !== 'Personal') {
-      // Studio projects need the full reload so the in-list entry has the local .clst URI
-      // (CreateProject returns the remote URL as `uri`). cloneProject relies on this to
-      // pick up the correct local path when it finishes.
-      await projectStore.loadProjects();
-      projectStore.activeProject = projectStore.projects.find(p => p.id === project.id) || project;
-      await cloneProject();
-    } else {
-      project.is_tracked = true;
-      project.is_downloaded = true;
-      projectStore.addProjectToList(project);
-      projectStore.activeProject = project;
-
-      if (makeRemote.value) {
-        await makeProjectRemote(project);
-      } else {
-        closeModal();
-      }
-    }
-
-    isAwaitingResponse.value = false;
-
-  }).catch((error) => {
-    isAwaitingResponse.value = false
-    console.log(error)
-    notificationStore.errorNotification(t('notifications.errorCreatingProject'), error);
-  });
-
-};
-
-// Clones the project from server after creation.
-const cloneProject = async () => {
-  isCloning.value = true;
-  stage.operationActive = true;
-  const project = projectStore.activeProject;
-  const studioDisplayName = projectStore.selectedStudio.name;
-  const projectName = project.name;
-  const projectUrl = project.remote || (projectStore.getStudioUrl + '/' + projectName);
-  const syncOptions = {
-    only_latest_checkpoints: true,
-    asset_dependencies: true,
-    assets: false,
-    templates: true,
+  if (isAwaitingResponse.value) return;
+  const studio = projectStore.selectedStudio;
+  const personal = studio.name === 'Personal';
+  const template = selectedProjectTemplate.value === t('modals.noTemplate') ? '' : selectedProjectTemplate.value;
+  const options = {
+    name: projectName.value,
+    location_id: selectedLocation.value.id,
+    storage_mode: isHostedStudio.value ? selectedStorageMode.value : '',
   };
-  notificationStore.cancleFunction = SyncService.CancelSync;
-  notificationStore.canCancel = true;
+  isAwaitingResponse.value = true;
+  stage.operationActive = true;
   try {
-    await SyncService.CloneProject(projectUrl, studioDisplayName, workingDirectory.value, syncOptions);
-    const updatedProject = await projectStore.refreshClonedProjectInfo(project);
-    await projectStore.refreshProjects();
-    if (selectedProjectTemplate.value && selectedProjectTemplate.value !== t('modals.noTemplate')) {
-      const localProjectPath = updatedProject.uri;
+    const request = ProjectService.CreateAndPrepareProject(
+      personal ? 'personal' : studio.id, creationKey, options, !!existingFolderPath.value, template,
+    );
+    notificationStore.canCancel = true;
+    notificationStore.cancleFunction = () => request.cancel();
+    const project = await request;
+    notificationStore.canCancel = false;
+    projectIsCreated.value = true;
+    resetProjectData();
+    await projectStore.loadProjects();
+    projectStore.activeProject = projectStore.projects.find(item => item.id === project.id) || project;
+    if (!personal && template) {
       try {
-        await ProjectService.ApplyTemplate(localProjectPath, selectedProjectTemplate.value);
-        const templateSyncOptions = {
-          only_latest_checkpoints: false,
-          asset_dependencies: false,
-          assets: false,
-          templates: false,
-        };
+        await ProjectService.ApplyTemplate(project.uri, template);
         try {
-          await SyncService.SyncData(localProjectPath, projectUrl, false, templateSyncOptions);
+          await SyncService.SyncData(project.uri, project.remote, false, {
+            only_latest_checkpoints: false, asset_dependencies: false, assets: false, templates: false,
+          });
         } catch (error) {
-          console.error('Failed to sync template changes:', error);
-          notificationStore.addNotification(t('notifications.templateAppliedSyncFailed'), 'warning');
+          notificationStore.errorNotification(t('notifications.templateAppliedSyncFailed'), error);
         }
       } catch (error) {
-        console.error('Failed to apply template:', error);
         notificationStore.errorNotification(t('notifications.failedToApplyTemplate'), error);
       }
     }
-    await projectStore.refreshProjectsPreview();
-    refreshEntitlements();
-    closeModal();
+    if (personal && makeRemote.value) {
+      await makeProjectRemote(project);
+    } else {
+      await projectStore.refreshProjectsPreview();
+      refreshEntitlements();
+      closeModal();
+    }
   } catch (error) {
-    console.error(error);
-    notificationStore.errorNotification(t('notifications.errorCloningProject'), error);
+    notificationStore.errorNotification(t('notifications.errorCreatingProject'), error);
   } finally {
+    notificationStore.canCancel = false;
     stage.operationActive = false;
-    isCloning.value = false;
+    isAwaitingResponse.value = false;
   }
 };
 

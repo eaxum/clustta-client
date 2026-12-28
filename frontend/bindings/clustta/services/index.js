@@ -135,6 +135,7 @@ export {
     PlanPriceSummary,
     PreLaunchTrustInfo,
     ProfileUpdateData,
+    ProjectCreationOptions,
     PurgeRecursiveUntrackedItemsResult,
     RecycleItem,
     RunnerSummary,

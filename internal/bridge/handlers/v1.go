@@ -166,6 +166,7 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 		APIVersion: bridgeAPIVersion,
 		Operations: []string{
 			"dcc.bootstrap",
+			"projects.create",
 			"project.workspace",
 			"assets.list",
 			"assets.context",
@@ -195,6 +196,34 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 			"jobs.cancel",
 		},
 	})
+}
+
+func V1CreateProject(w http.ResponseWriter, r *http.Request) {
+	studioID := r.PathValue("studioId")
+	user, err := auth_service.GetActiveUser()
+	if err != nil {
+		jsonError(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+	key, ok := requiredOperationKey(w, r, user.Id, studioID, "projects.create")
+	if !ok {
+		return
+	}
+	var options services.ProjectCreationOptions
+	if err := decodeBody(r, &options); err != nil || strings.TrimSpace(options.Name) == "" {
+		jsonError(w, http.StatusBadRequest, "a project name is required")
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	job := startJobWithCancel("project-create", key, true, cancel, func(update func(string, int)) (any, error) {
+		defer cancel()
+		info, err := services.PrepareStudioProject(ctx, user.Id, studioID, key, options, false, "", update)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"project_id": info.Id, "studio_id": studioID, "working_directory": info.WorkingDirectory}, nil
+	})
+	jsonResponse(w, http.StatusAccepted, job)
 }
 
 func V1TrackAsset(w http.ResponseWriter, r *http.Request) {
