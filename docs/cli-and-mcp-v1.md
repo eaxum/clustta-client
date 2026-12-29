@@ -42,4 +42,5 @@ Global flags: `--json`, `--studio <studio>`, `--project <id>`, `--timeout <durat
 
 - Auto-spawns a detached headless Bridge (`clst bridge serve`) when Desktop is not running unless `--no-autostart` is set.
 - Progress and prompts go to `stderr`; `--json` payloads go strictly to `stdout`.
-- Core commands: `bridge status|start|stop|serve`, `studios list`, `projects list|create`, `dcc list`, `context`, `track`, `status`, `checkpoint`, `checkpoint-group`, `history`, `sync`, `build` (`--dry-run`, `--allow-modified`), `tags list|set|delete`, `get-latest`, `revert`, `deps list|add`, `query`, `audit`, `batch list|<cmd>|execute`, and `mcp`.
+- Core commands: `auth login|status|logout`, `clone <studio/project|url> [dir]`, `init`, `add`, `sync`, `update`, `check`, `bridge status|start|stop|serve`, `studios list`, `projects list|create|clone`, `dcc list`, `context`, `track`, `status`, `checkpoint` (alias: `commit`), `checkpoint-group`, `history` (alias: `log`), `pull` (alias: `get-latest`), `revert`, `build` (`--dry-run`, `--allow-modified`), `tag list|set|delete` (alias: `tags`), `deps list|add`, `query`, `audit`, `batch list|<cmd>|execute`, and `mcp`.
+- Run `clst --help` for the grouped overview or `clst --help --verbose` for detailed usage and examples.

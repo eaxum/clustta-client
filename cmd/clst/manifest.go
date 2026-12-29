@@ -14,6 +14,7 @@ import (
 	"clustta/internal/auth_service"
 	"clustta/internal/constants"
 	"clustta/internal/manifest"
+	projectindex "clustta/internal/project_index"
 	"clustta/internal/repository/sync_service"
 	"clustta/internal/settings"
 )
@@ -147,8 +148,79 @@ func runAuth(args []string, opts globalOptions, stdout, stderr io.Writer, stdin 
 	}
 }
 
+func slugifyStudio(value string) string {
+	s := strings.ToLower(strings.TrimSpace(value))
+	s = strings.ReplaceAll(s, "_", "-")
+	s = strings.ReplaceAll(s, " ", "-")
+	return s
+}
+
+func resolveLocalStudio(ref string) (studioID, studioURL string, ok bool) {
+	studios, err := projectindex.ListStudios(false)
+	if err != nil {
+		return "", "", false
+	}
+	wantSlug := slugifyStudio(ref)
+	for _, s := range studios {
+		if strings.EqualFold(s.Id, ref) || strings.EqualFold(s.Name, ref) || slugifyStudio(s.Name) == wantSlug {
+			id := s.Id
+			if id == "" {
+				id = s.Name
+			}
+			if s.HostingMode == "cloud" {
+				return id, "", true
+			}
+			return id, s.Url, true
+		}
+	}
+	return "", "", false
+}
+
+func parseCloneTarget(target string) (studio, project, studioURL string, err error) {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return "", "", "", errors.New("clone target is required")
+	}
+	if strings.HasPrefix(target, "https://") || strings.HasPrefix(target, "http://") {
+		u, parseErr := url.Parse(target)
+		if parseErr != nil || u.Host == "" {
+			return "", "", "", fmt.Errorf("invalid clone URL %q", target)
+		}
+		trimmedPath := strings.Trim(u.Path, "/")
+		if trimmedPath == "" {
+			return "", "", "", fmt.Errorf("clone URL %q is missing a project name", target)
+		}
+		parts := strings.Split(trimmedPath, "/")
+		if len(parts) >= 3 && parts[0] == "studio" {
+			studio = parts[1]
+			project = parts[2]
+			studioURL = u.Scheme + "://" + u.Host + "/studio/" + studio
+			return studio, project, studioURL, nil
+		}
+		project = parts[len(parts)-1]
+		prefix := ""
+		if len(parts) > 1 {
+			prefix = "/" + strings.Join(parts[:len(parts)-1], "/")
+		}
+		return u.Host, project, u.Scheme + "://" + u.Host + prefix, nil
+	}
+
+	parts := strings.Split(target, "/")
+	if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+		return "", "", "", fmt.Errorf("invalid clone target %q (expected <studio>/<project> or https://.../project)", target)
+	}
+	studio = strings.TrimSpace(parts[0])
+	project = strings.TrimSpace(parts[1])
+	if resolvedID, resolvedURL, ok := resolveLocalStudio(studio); ok {
+		studio = resolvedID
+		studioURL = resolvedURL
+	}
+	return studio, project, studioURL, nil
+}
+
 func runProjectsClone(ctx context.Context, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	studio, project, studioURL, destDB, workDir := opts.studio, opts.project, "", "", ""
+	positional := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -177,12 +249,35 @@ func runProjectsClone(ctx context.Context, args []string, opts globalOptions, st
 			workDir = args[i]
 		case strings.HasPrefix(arg, "--working-dir="):
 			workDir = strings.TrimPrefix(arg, "--working-dir=")
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown clone flag: %s", arg)
 		default:
-			return fmt.Errorf("unknown projects clone flag: %s", arg)
+			positional = append(positional, arg)
+		}
+	}
+	if len(positional) >= 1 && (studio == "" || project == "") {
+		parsedStudio, parsedProject, parsedURL, err := parseCloneTarget(positional[0])
+		if err != nil {
+			return err
+		}
+		if studio == "" {
+			studio = parsedStudio
+		}
+		if project == "" {
+			project = parsedProject
+		}
+		if studioURL == "" {
+			studioURL = parsedURL
+		}
+		if len(positional) >= 2 && workDir == "" {
+			workDir = positional[1]
+			if destDB == "" {
+				destDB = filepath.Join(workDir, manifest.LocalDataDirName, project+".clst")
+			}
 		}
 	}
 	if studio == "" || project == "" {
-		return errors.New("usage: clst projects clone --studio <id> --project <id> [--studio-url url] [--dest path.clst] [--working-dir dir]")
+		return errors.New("usage: clst clone <studio/project | url> [dir]  (or --studio <id> --project <id>)")
 	}
 	user, err := auth_service.GetActiveUser()
 	if err != nil {

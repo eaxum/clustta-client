@@ -288,4 +288,54 @@ func TestBuildPlanTagsAndRevertContracts(t *testing.T) {
 	if deletedTag != "tag-9" {
 		t.Fatalf("expected tag-9 to be deleted, got %q", deletedTag)
 	}
+
+	// Verify singular tag and log aliases work identically.
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "tag", "list", "a1"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("tag list alias failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "approved") {
+		t.Fatalf("unexpected tag list output: %s", out.String())
+	}
+}
+
+func TestParseCloneTargetAndHelpOutput(t *testing.T) {
+	studio, project, studioURL, err := parseCloneTarget("https://studio.example.com/hoops")
+	if err != nil || studio != "studio.example.com" || project != "hoops" || studioURL != "https://studio.example.com" {
+		t.Fatalf("self-hosted URL parsed as (%q, %q, %q, %v)", studio, project, studioURL, err)
+	}
+
+	studio, project, studioURL, err = parseCloneTarget("https://app.clustta.com/studio/s-1/hoops")
+	if err != nil || studio != "s-1" || project != "hoops" || studioURL != "https://app.clustta.com/studio/s-1" {
+		t.Fatalf("cloud URL parsed as (%q, %q, %q, %v)", studio, project, studioURL, err)
+	}
+
+	studio, project, _, err = parseCloneTarget("eaxum-creative/hoops")
+	if err != nil || studio == "" || project != "hoops" {
+		t.Fatalf("shorthand parsed as (%q, %q, %v)", studio, project, err)
+	}
+
+	if _, _, _, err := parseCloneTarget("not-a-valid-target"); err == nil {
+		t.Fatal("expected error for invalid clone target")
+	}
+
+	var shortHelp, verboseHelp, errBuf bytes.Buffer
+	if err := run(context.Background(), []string{"--help"}, &shortHelp, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("--help failed: %v", err)
+	}
+	for _, header := range []string{"GETTING STARTED & AUTH", "MANIFEST SYNC & VERIFICATION", "ASSET WORKFLOWS", "BRIDGE & AI INTEGRATIONS"} {
+		if !strings.Contains(shortHelp.String(), header) {
+			t.Fatalf("short help missing header %q", header)
+		}
+	}
+	if strings.Contains(shortHelp.String(), "Details:") {
+		t.Fatal("short help should not include verbose Details lines")
+	}
+
+	if err := run(context.Background(), []string{"--help", "--verbose"}, &verboseHelp, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("--help --verbose failed: %v", err)
+	}
+	if !strings.Contains(verboseHelp.String(), "Usage:") || !strings.Contains(verboseHelp.String(), "Details:") {
+		t.Fatal("verbose help should include Usage and Details sections")
+	}
 }

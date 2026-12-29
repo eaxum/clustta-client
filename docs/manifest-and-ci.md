@@ -16,7 +16,7 @@ This document covers RFC 061: using `clst` and MCP inside a Git repository or CI
   - `clst auth status`
   - `clst auth logout`
 - CI / build servers: set `CLUSTTA_TOKEN` (and optional `CLUSTTA_HOST` for self-hosted studios). No keyring or Desktop files are needed.
-- Explicit clone: `clst projects clone --studio <id> --project <id> [--studio-url <url>] [--dest <path.clst>]`
+- Explicit clone: `clst clone <studio/project | url> [dir]` (also available as `clst projects clone --studio <id> --project <id> [--studio-url <url>] [--dest <path.clst>]`).
 - `.clst` resolution order: `--cache-dir` / `CLUSTTA_DATA_DIR`, then an existing central Desktop `.clst` if present, then `<repo-root>/.clustta/<project>.clst`.
 
 ## Manifest Commands

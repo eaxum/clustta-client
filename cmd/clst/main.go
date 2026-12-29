@@ -32,6 +32,7 @@ type globalOptions struct {
 	project     string
 	timeout     time.Duration
 	noAutoStart bool
+	verbose     bool
 }
 
 func main() {
@@ -54,6 +55,8 @@ func parseGlobalFlags(args []string) (globalOptions, []string, error) {
 			opts.jsonOutput = true
 		case arg == "--no-autostart":
 			opts.noAutoStart = true
+		case arg == "--verbose" || arg == "-v":
+			opts.verbose = true
 		case arg == "--studio" && i+1 < len(args):
 			i++
 			opts.studio = args[i]
@@ -185,7 +188,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 		return err
 	}
 	if len(rest) == 0 || rest[0] == "help" || rest[0] == "--help" || rest[0] == "-h" {
-		printUsage(stdout)
+		printUsage(stdout, opts.verbose)
 		return nil
 	}
 
@@ -199,6 +202,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 	switch cmd {
 	case "auth":
 		return runAuth(subArgs, opts, stdout, stderr, stdin)
+	case "clone":
+		return runProjectsClone(ctx, subArgs, opts, stdout, stderr)
 	case "init":
 		return runInit(subArgs, opts, stdout)
 	case "add":
@@ -287,19 +292,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 		return runTrack(ctx, client, subArgs, opts, stdout, stderr)
 	case "status":
 		return runStatus(ctx, client, subArgs, opts, stdout)
-	case "checkpoint":
+	case "checkpoint", "commit":
 		return runCheckpoint(ctx, client, subArgs, opts, stdout, stderr)
 	case "checkpoint-group":
 		return runCheckpointGroup(ctx, client, subArgs, opts, stdout, stderr)
-	case "history":
+	case "history", "log":
 		return runAssetGet(ctx, client, subArgs, opts, stdout, "checkpoints")
 	case "sync":
 		return runAssetJob(ctx, client, subArgs, opts, stdout, stderr, "sync", map[string]any{})
 	case "build":
 		return runBuild(ctx, client, subArgs, opts, stdout, stderr)
-	case "tags":
+	case "tag", "tags":
 		return runTags(ctx, client, subArgs, opts, stdout)
-	case "get-latest":
+	case "pull", "get-latest":
 		return runGetLatest(ctx, client, subArgs, opts, stdout, stderr)
 	case "revert":
 		return runRevert(ctx, client, subArgs, opts, stdout, stderr)
@@ -760,7 +765,7 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 			}
 		}
 		if len(positional) < 1 || strings.TrimSpace(tagName) == "" {
-			return errors.New("usage: clst tags set <checkpoint-id> --name <tag> [--tag-id <id>]")
+			return errors.New("usage: clst tag set <checkpoint-id> --name <tag> [--tag-id <id>]")
 		}
 		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
 		if err != nil {
@@ -778,7 +783,7 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		return printCheckpointTagSaved(stdout, opts.jsonOutput, out)
 	case "delete":
 		if len(args) < 2 {
-			return errors.New("usage: clst tags delete <tag-id>")
+			return errors.New("usage: clst tag delete <tag-id>")
 		}
 		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
 		if err != nil {
@@ -795,7 +800,7 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		_, err = fmt.Fprintf(stdout, "Deleted tag %s\n", shortID(tagID))
 		return err
 	default:
-		return fmt.Errorf("unknown tags subcommand: %s", args[0])
+		return fmt.Errorf("unknown tag subcommand: %s", args[0])
 	}
 }
 
@@ -981,42 +986,4 @@ func hasPositionalArg(args []string) bool {
 		return true
 	}
 	return false
-}
-
-func printUsage(w io.Writer) {
-	fmt.Fprintln(w, `clst - Clustta CLI and MCP stdio shim
-
-Global flags:
-  --json               Output machine-readable JSON on stdout
-  --studio <studio>    Override studio name or ID
-  --project <id>       Override project ID
-  --timeout <duration> Command timeout (default 5m)
-  --no-autostart       Fail instead of auto-spawning headless Bridge
-
-Commands:
-  auth login|status|logout
-  init --studio <id> --project <id> [--studio-url url] [--output-dir assets]
-  add <asset-id> (--tag <name> | --checkpoint <id>)
-  check
-  update [asset-id...] [--dry-run] [--allow-modified] [--cache-dir dir]
-  bridge status|start|stop|serve
-  studios list
-  projects list | create --studio <studio> --name <name> | clone --studio <id> --project <id>
-  dcc list
-  context [path]
-  track <file> [-m msg] [--preview path] [--assign] [--sync]
-  status [file|asset] [--set status]
-  checkpoint <file> -m msg [--preview path] [--sync]
-  checkpoint-group <files...> -m msg [--sync]
-  history [file|asset]
-  sync [file|asset] | [--dry-run] [--allow-modified] [--cache-dir dir]
-  build [file|asset] [--dry-run] [--allow-modified]
-  tags list [file|asset] | set <checkpoint-id> --name <tag> [--tag-id <id>] | delete <tag-id>
-  get-latest [file|asset] [--allow-modified]
-  revert [file|asset] --to <checkpoint-id> [--allow-modified]
-  deps list|add [file|asset] [--target dep_id]
-  query [--args json]
-  audit [--args json]
-  batch list | <cmd> --args json [--dry-run] [--yes] [--sync] | execute --command name --plan-id id [--sync]
-  mcp                  Run MCP stdio server proxying to Bridge`)
 }
