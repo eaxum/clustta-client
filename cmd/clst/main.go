@@ -118,13 +118,9 @@ func printOutput(w io.Writer, asJSON bool, value any) error {
 	}
 }
 
-func progressPrinter(stderr io.Writer, silent bool) func(string, int) {
-	if silent {
-		return nil
-	}
-	return func(stage string, progress int) {
-		fmt.Fprintf(stderr, "[%3d%%] %s\n", progress, stage)
-	}
+func progressPrinter(stderr io.Writer, silent bool) (*progressReporter, func(string, int)) {
+	pr := newProgressReporter(stderr, silent)
+	return pr, pr.Callback()
 }
 
 func resolveProjectAndAsset(
@@ -214,10 +210,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 		if len(subArgs) > 0 && subArgs[0] == "clone" {
 			return runProjectsClone(ctx, subArgs[1:], opts, stdout, stderr)
 		}
+	case "pull", "get-latest":
+		if !hasPositionalArg(subArgs) {
+			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
+				if repoRoot, manifestPath, found, mErr := manifest.FindManifest(cwd); mErr == nil && found {
+					return runManifestSyncOrUpdate(ctx, repoRoot, manifestPath, false, subArgs, opts, stdout, stderr)
+				}
+			}
+		}
 	case "sync":
 		if !hasPositionalArg(subArgs) {
 			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
 				if repoRoot, manifestPath, found, mErr := manifest.FindManifest(cwd); mErr == nil && found {
+					if !opts.jsonOutput {
+						fmt.Fprintln(stderr, "Note: 'clst pull' is the primary command for manifest downloads.")
+					}
 					return runManifestSyncOrUpdate(ctx, repoRoot, manifestPath, false, subArgs, opts, stdout, stderr)
 				}
 			}
@@ -410,7 +417,9 @@ func runProjects(ctx context.Context, client *bridgeclient.Client, args []string
 		if strings.TrimSpace(*studio) == "" || strings.TrimSpace(*name) == "" {
 			return errors.New("usage: clst projects create --studio <studio> --name <name>")
 		}
-		job, err := client.CreateProject(ctx, *studio, *name, progressPrinter(stderr, opts.jsonOutput))
+		pr, cb := progressPrinter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		job, err := client.CreateProject(ctx, *studio, *name, cb)
 		if err != nil {
 			return err
 		}
@@ -448,7 +457,9 @@ func runTrack(ctx context.Context, client *bridgeclient.Client, args []string, o
 		body["sync"] = true
 	}
 	path := fmt.Sprintf("/v1/projects/%s/assets", url.PathEscape(projectID))
-	job, err := client.PostJob(ctx, path, body, progressPrinter(stderr, opts.jsonOutput))
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	job, err := client.PostJob(ctx, path, body, cb)
 	if err != nil {
 		return err
 	}
@@ -572,7 +583,9 @@ func runCheckpoint(ctx context.Context, client *bridgeclient.Client, args []stri
 		body["sync"] = true
 	}
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/checkpoints", url.PathEscape(projectID), url.PathEscape(assetID))
-	job, err := client.PostJob(ctx, path, body, progressPrinter(stderr, opts.jsonOutput))
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	job, err := client.PostJob(ctx, path, body, cb)
 	if err != nil {
 		return err
 	}
@@ -604,7 +617,9 @@ func runCheckpointGroup(ctx context.Context, client *bridgeclient.Client, args [
 		body["sync"] = true
 	}
 	path := fmt.Sprintf("/v1/projects/%s/checkpoint-groups", url.PathEscape(projectID))
-	job, err := client.PostJob(ctx, path, body, progressPrinter(stderr, opts.jsonOutput))
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	job, err := client.PostJob(ctx, path, body, cb)
 	if err != nil {
 		return err
 	}
@@ -651,7 +666,9 @@ func runAssetJob(ctx context.Context, client *bridgeclient.Client, args []string
 		return errors.New("asset could not be resolved")
 	}
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/%s", url.PathEscape(projectID), url.PathEscape(assetID), suffix)
-	job, err := client.PostJob(ctx, path, body, progressPrinter(stderr, opts.jsonOutput))
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	job, err := client.PostJob(ctx, path, body, cb)
 	if err != nil {
 		return err
 	}
@@ -709,7 +726,9 @@ func runBuild(ctx context.Context, client *bridgeclient.Client, args []string, o
 	}
 	body := map[string]any{"plan_fingerprint": fp, "allow_modified": allowModified}
 	buildPath := fmt.Sprintf("/v1/projects/%s/assets/%s/build", url.PathEscape(projectID), url.PathEscape(assetID))
-	job, err := client.PostJob(ctx, buildPath, body, progressPrinter(stderr, opts.jsonOutput))
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	job, err := client.PostJob(ctx, buildPath, body, cb)
 	if err != nil {
 		return err
 	}

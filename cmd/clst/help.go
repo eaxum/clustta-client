@@ -51,10 +51,10 @@ var helpGroups = []helpGroup{
 		title: "MANIFEST SYNC & VERIFICATION",
 		commands: []helpCommand{
 			{
-				name:    "sync",
-				summary: "Sync manifest from lockfile, or sync a single asset",
-				usage:   "clst sync [--dry-run] [--allow-modified] [--cache-dir <dir>] | clst sync <file|asset>",
-				details: "Inside a manifest repo (no asset arg), restores the exact checkpoints pinned in clustta.lock (safe for old Git commits and CI). If no lockfile exists yet, resolves the manifest and writes clustta.lock. Mirrors Clustta's asset_path under output_dir.",
+				name:    "pull",
+				summary: "Download from clustta.lock, or pull latest for an asset  (alias: get-latest)",
+				usage:   "clst pull [--dry-run] [--allow-modified] [--cache-dir <dir>] | clst pull <file|asset>",
+				details: "One-way download to disk. Inside a manifest repo (no asset arg), restores exact checkpoints pinned in clustta.lock (safe for old Git commits and CI). With a file/asset arg, fetches its latest checkpoint.",
 			},
 			{
 				name:    "update",
@@ -110,10 +110,10 @@ var helpGroups = []helpGroup{
 				details: "Lists checkpoint short ID, timestamp, file size, local availability, and comment.",
 			},
 			{
-				name:    "pull",
-				summary: "Download the latest checkpoint of an asset  (alias: get-latest)",
-				usage:   "clst pull [file|asset] [--allow-modified]",
-				details: "Restores the asset's latest checkpoint locally. Refuses to overwrite locally modified files unless --allow-modified is passed.",
+				name:    "sync",
+				summary: "Two-way sync of a tracked asset with the studio",
+				usage:   "clst sync <file|asset>",
+				details: "Pushes local checkpoints and pulls remote updates (matching Desktop's Sync button). Use 'clst pull' for one-way downloads.",
 			},
 			{
 				name:    "revert",

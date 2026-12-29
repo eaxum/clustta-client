@@ -339,3 +339,33 @@ func TestParseCloneTargetAndHelpOutput(t *testing.T) {
 		t.Fatal("verbose help should include Usage and Details sections")
 	}
 }
+
+func TestProgressReporterModes(t *testing.T) {
+	var buf bytes.Buffer
+	pr := newProgressReporter(&buf, false)
+	pr.tty = true
+	pr.Update("Downloading", 50)
+	if !strings.Contains(buf.String(), "[==========>         ]  50% Downloading") {
+		t.Fatalf("unexpected TTY progress output: %q", buf.String())
+	}
+	pr.Finish()
+	if !strings.HasSuffix(buf.String(), "\r") {
+		t.Fatalf("expected Finish() to clear TTY line, got: %q", buf.String())
+	}
+
+	buf.Reset()
+	nonTTY := newProgressReporter(&buf, false)
+	nonTTY.tty = false
+	nonTTY.Update("Working", 40)
+	nonTTY.Update("Working", 40)
+	if strings.Count(buf.String(), "\n") != 1 {
+		t.Fatalf("expected duplicate non-TTY update to be skipped, got: %q", buf.String())
+	}
+
+	buf.Reset()
+	silent := newProgressReporter(&buf, true)
+	silent.Update("Hidden", 50)
+	if buf.Len() != 0 {
+		t.Fatalf("expected silent progress reporter to write nothing, got: %q", buf.String())
+	}
+}

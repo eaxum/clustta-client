@@ -298,14 +298,17 @@ func runProjectsClone(ctx context.Context, args []string, opts globalOptions, st
 		return err
 	}
 	remote := remoteProjectURL(studio, studioURL, project)
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
 	err = sync_service.CloneProject(ctx, remote, destDB, studio, workDir, user, sync_service.SyncOptions{
 		OnlyLatestCheckpoints: false,
 		AssetDependencies:     true,
 	}, func(current, total int, message, _ string) {
-		if !opts.jsonOutput && total > 0 {
-			fmt.Fprintf(stderr, "[%3d%%] %s\n", (current*100)/total, message)
+		if total > 0 {
+			pr.Update(message, (current*100)/total)
 		}
 	})
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -518,6 +521,8 @@ func runManifestSyncOrUpdate(
 		userID = user.Id
 	}
 
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
 	if _, statErr := os.Stat(dbPath); os.IsNotExist(statErr) {
 		if dryRun {
 			return fmt.Errorf("local project DB %s not found; run without --dry-run to clone", dbPath)
@@ -528,14 +533,15 @@ func runManifestSyncOrUpdate(
 		if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
 			return err
 		}
-		if !opts.jsonOutput {
-			fmt.Fprintf(stderr, "Cloning project %s into %s...\n", m.Project, dbPath)
-		}
 		user := auth_service.User{Id: userID}
 		if err := sync_service.CloneProject(ctx, remote, dbPath, m.Studio, repoRoot, user, sync_service.SyncOptions{
 			OnlyLatestCheckpoints: false,
 			AssetDependencies:     true,
-		}, nil); err != nil {
+		}, func(current, total int, message, _ string) {
+			if total > 0 {
+				pr.Update(message, (current*100)/total)
+			}
+		}); err != nil {
 			return err
 		}
 	}
@@ -551,6 +557,7 @@ func runManifestSyncOrUpdate(
 		return err
 	}
 	if dryRun {
+		pr.Finish()
 		if opts.jsonOutput {
 			return printOutput(stdout, true, plan)
 		}
@@ -562,7 +569,8 @@ func runManifestSyncOrUpdate(
 		return tw.Flush()
 	}
 
-	newLock, err := manifest.Materialize(ctx, repoRoot, plan, remote, userID, allowModified, progressPrinter(stderr, opts.jsonOutput))
+	newLock, err := manifest.Materialize(ctx, repoRoot, plan, remote, userID, allowModified, pr.Callback())
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -572,6 +580,6 @@ func runManifestSyncOrUpdate(
 	if opts.jsonOutput {
 		return printOutput(stdout, true, newLock)
 	}
-	_, err = fmt.Fprintf(stdout, "Synced %d file(s) to %s (mode: %s, lockfile updated).\n", len(newLock.Entries), plan.OutputDir, plan.Mode)
+	_, err = fmt.Fprintf(stdout, "Pulled %d file(s) to %s (mode: %s, lockfile updated).\n", len(newLock.Entries), plan.OutputDir, plan.Mode)
 	return err
 }
