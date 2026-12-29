@@ -179,6 +179,96 @@ func ResolveFromDB(dbPath string, m Manifest, filterAssetIDs []string) ([]LockEn
 	return entries, nil
 }
 
+// ResolveAllFromDB resolves every non-trashed asset in a .clst DB to its latest checkpoint.
+func ResolveAllFromDB(dbPath string) ([]LockEntry, error) {
+	dbConn, err := utils.OpenDb(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	defer dbConn.Close()
+	tx, err := dbConn.Beginx()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	ids := []string{}
+	if err := tx.Select(&ids, `SELECT id FROM asset WHERE trashed = 0 ORDER BY id`); err != nil {
+		return nil, err
+	}
+	entries := make([]LockEntry, 0, len(ids))
+	for _, id := range ids {
+		cp, cpErr := repository.GetLatestCheckpoint(tx, id)
+		if cpErr != nil {
+			continue
+		}
+		asset, aErr := repository.GetAsset(tx, id)
+		if aErr != nil {
+			continue
+		}
+		entries = append(entries, LockEntry{
+			AssetID:      id,
+			AssetPath:    fullAssetRelPath(asset),
+			CheckpointID: cp.Id,
+			Size:         int64(cp.FileSize),
+		})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].AssetPath < entries[j].AssetPath
+	})
+	return entries, nil
+}
+
+// BuildPullAllPlan builds a mirrored materialization plan for all tracked assets in dbPath.
+func BuildPullAllPlan(repoRoot, dbPath, studio, project, outputDir string) (SyncPlan, error) {
+	entries, err := ResolveAllFromDB(dbPath)
+	if err != nil {
+		return SyncPlan{}, err
+	}
+	if strings.TrimSpace(outputDir) == "" {
+		outputDir = "."
+	}
+	outputRoot, err := OutputRoot(repoRoot, outputDir)
+	if err != nil {
+		return SyncPlan{}, err
+	}
+	plan := SyncPlan{
+		Studio:    studio,
+		Project:   project,
+		DBPath:    dbPath,
+		OutputDir: outputDir,
+		Mode:      "all",
+		Items:     make([]PlanItem, 0, len(entries)),
+	}
+	for _, entry := range entries {
+		target, err := SafeTargetPath(outputRoot, entry.AssetPath)
+		if err != nil {
+			return SyncPlan{}, err
+		}
+		item := PlanItem{
+			AssetID:      entry.AssetID,
+			AssetPath:    entry.AssetPath,
+			TargetPath:   target,
+			CheckpointID: entry.CheckpointID,
+			ExpectedSize: entry.Size,
+			Action:       ActionFetch,
+		}
+		if info, statErr := os.Stat(target); statErr == nil && !info.IsDir() {
+			if info.Size() == entry.Size {
+				item.Action = ActionUnchanged
+			} else {
+				item.LocalModified = true
+				item.Action = ActionConflict
+				plan.Conflicts = append(plan.Conflicts, entry.AssetPath)
+			}
+		} else if statErr != nil && !os.IsNotExist(statErr) {
+			return SyncPlan{}, statErr
+		}
+		plan.Items = append(plan.Items, item)
+	}
+	return plan, nil
+}
+
 // BuildSyncPlan constructs a mirrored materialization plan using either an existing lockfile or fresh manifest resolution.
 func BuildSyncPlan(
 	repoRoot, dbPath string,
@@ -329,9 +419,25 @@ func Materialize(
 			return Lockfile{}, fmt.Errorf("%d checkpoint(s) are missing chunks locally and no remote URL is configured", len(missingCPs))
 		}
 		if onProgress != nil {
-			onProgress("Downloading missing chunks", 20)
+			onProgress("Downloading missing chunks", 10)
 		}
-		if err := sync_service.DownloadCheckpoints(ctx, plan.DBPath, remoteURL, missingCPs, userID, nil); err != nil {
+		if err := sync_service.DownloadCheckpoints(ctx, plan.DBPath, remoteURL, missingCPs, userID, func(current, total int, message, extra string) {
+			if onProgress == nil {
+				return
+			}
+			pct := 10
+			if total > 0 {
+				pct = 10 + (30*current)/total
+			}
+			label := message
+			if label == "" {
+				label = "Downloading chunks"
+			}
+			if extra != "" {
+				label = label + " | " + extra
+			}
+			onProgress(label, pct)
+		}); err != nil {
 			return Lockfile{}, err
 		}
 	}

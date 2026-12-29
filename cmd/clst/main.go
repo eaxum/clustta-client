@@ -205,12 +205,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 	case "add":
 		return runAdd(subArgs, opts, stdout)
 	case "check":
-		return runCheck(opts, stdout)
+		return runCheck(opts, stdout, stderr)
 	case "projects":
 		if len(subArgs) > 0 && subArgs[0] == "clone" {
 			return runProjectsClone(ctx, subArgs[1:], opts, stdout, stderr)
 		}
 	case "pull", "get-latest":
+		if hasFlag(subArgs, "--all") {
+			return runPullAll(ctx, subArgs, opts, stdout, stderr)
+		}
 		if !hasPositionalArg(subArgs) {
 			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
 				if repoRoot, manifestPath, found, mErr := manifest.FindManifest(cwd); mErr == nil && found {
@@ -248,11 +251,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 
 	// Bridge serve does not dial an existing bridge.
 	if cmd == "bridge" {
-		return runBridge(ctx, client, subArgs, opts, stdout)
+		return runBridge(ctx, client, subArgs, opts, stdout, stderr)
 	}
 
-	if err := client.EnsureRunning(ctx); err != nil {
-		return err
+	if cmd == "mcp" {
+		if err := client.EnsureRunning(ctx); err != nil {
+			return err
+		}
+	} else {
+		connPR := newProgressReporter(stderr, opts.jsonOutput)
+		connPR.Start("Connecting to Clustta Bridge...")
+		err = client.EnsureRunning(ctx)
+		connPR.Finish()
+		if err != nil {
+			return err
+		}
 	}
 
 	switch cmd {
@@ -261,7 +274,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 		return srv.Run(ctx, &mcp.StdioTransport{})
 	case "studios":
 		if len(subArgs) == 0 || subArgs[0] == "list" {
+			pr := newProgressReporter(stderr, opts.jsonOutput)
+			defer pr.Finish()
+			pr.Start("Loading studios...")
 			items, err := client.ListStudios(ctx)
+			pr.Finish()
 			if err != nil {
 				return err
 			}
@@ -270,7 +287,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 		return fmt.Errorf("unknown studios subcommand: %s", subArgs[0])
 	case "dcc":
 		if len(subArgs) == 0 || subArgs[0] == "list" {
+			pr := newProgressReporter(stderr, opts.jsonOutput)
+			defer pr.Finish()
+			pr.Start("Detecting local DCCs...")
 			items, err := client.ListDCCs(ctx)
+			pr.Finish()
 			if err != nil {
 				return err
 			}
@@ -290,7 +311,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 			}
 			target = cwd
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Resolving context...")
 		out, err := client.ResolveContext(ctx, target)
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -298,29 +323,29 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 	case "track":
 		return runTrack(ctx, client, subArgs, opts, stdout, stderr)
 	case "status":
-		return runStatus(ctx, client, subArgs, opts, stdout)
+		return runStatus(ctx, client, subArgs, opts, stdout, stderr)
 	case "checkpoint", "commit":
 		return runCheckpoint(ctx, client, subArgs, opts, stdout, stderr)
 	case "checkpoint-group":
 		return runCheckpointGroup(ctx, client, subArgs, opts, stdout, stderr)
 	case "history", "log":
-		return runAssetGet(ctx, client, subArgs, opts, stdout, "checkpoints")
+		return runAssetGet(ctx, client, subArgs, opts, stdout, stderr, "checkpoints")
 	case "sync":
 		return runAssetJob(ctx, client, subArgs, opts, stdout, stderr, "sync", map[string]any{})
 	case "build":
 		return runBuild(ctx, client, subArgs, opts, stdout, stderr)
 	case "tag", "tags":
-		return runTags(ctx, client, subArgs, opts, stdout)
+		return runTags(ctx, client, subArgs, opts, stdout, stderr)
 	case "pull", "get-latest":
 		return runGetLatest(ctx, client, subArgs, opts, stdout, stderr)
 	case "revert":
 		return runRevert(ctx, client, subArgs, opts, stdout, stderr)
 	case "deps":
-		return runDeps(ctx, client, subArgs, opts, stdout)
+		return runDeps(ctx, client, subArgs, opts, stdout, stderr)
 	case "query":
-		return runDirectCommand(ctx, client, "query_entities", subArgs, opts, stdout)
+		return runDirectCommand(ctx, client, "query_entities", subArgs, opts, stdout, stderr)
 	case "audit":
-		return runDirectCommand(ctx, client, "audit_entities", subArgs, opts, stdout)
+		return runDirectCommand(ctx, client, "audit_entities", subArgs, opts, stdout, stderr)
 	case "batch":
 		return runBatch(ctx, client, subArgs, opts, stdout, stderr, stdin)
 	default:
@@ -336,7 +361,7 @@ func bridgePIDPath() (string, error) {
 	return filepath.Join(filepath.Dir(tokenPath), ".bridge-headless.pid"), nil
 }
 
-func runBridge(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer) error {
+func runBridge(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	sub := "status"
 	if len(args) > 0 {
 		sub = args[0]
@@ -354,7 +379,12 @@ func runBridge(ctx context.Context, client *bridgeclient.Client, args []string, 
 		return nil
 	case "start":
 		client.AutoStart = true
-		if err := client.EnsureRunning(ctx); err != nil {
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Starting Clustta Bridge...")
+		err := client.EnsureRunning(ctx)
+		pr.Finish()
+		if err != nil {
 			return err
 		}
 		return printBridgeStatus(stdout, opts.jsonOutput, "running", client.BaseURL)
@@ -400,7 +430,11 @@ func runBridge(ctx context.Context, client *bridgeclient.Client, args []string, 
 
 func runProjects(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	if len(args) == 0 || args[0] == "list" {
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Loading projects...")
 		items, err := client.ListProjects(ctx)
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -419,7 +453,9 @@ func runProjects(ctx context.Context, client *bridgeclient.Client, args []string
 		}
 		pr, cb := progressPrinter(stderr, opts.jsonOutput)
 		defer pr.Finish()
+		pr.Start("Creating project " + *name + "...")
 		job, err := client.CreateProject(ctx, *studio, *name, cb)
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -459,7 +495,9 @@ func runTrack(ctx context.Context, client *bridgeclient.Client, args []string, o
 	path := fmt.Sprintf("/v1/projects/%s/assets", url.PathEscape(projectID))
 	pr, cb := progressPrinter(stderr, opts.jsonOutput)
 	defer pr.Finish()
+	pr.Start("Tracking " + filePath + "...")
 	job, err := client.PostJob(ctx, path, body, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -498,12 +536,15 @@ func resolveStatusID(ctx context.Context, client *bridgeclient.Client, projectID
 	return "", "", fmt.Errorf("unknown status %q (available: %s)", ref, strings.Join(validNames, ", "))
 }
 
-func runStatus(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer) error {
+func runStatus(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	setStatus := ""
+	mineOnly := false
 	positional := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
+		case arg == "--mine":
+			mineOnly = true
 		case arg == "--set" && i+1 < len(args):
 			i++
 			setStatus = args[i]
@@ -519,16 +560,30 @@ func runStatus(ctx context.Context, client *bridgeclient.Client, args []string, 
 	if len(positional) > 0 {
 		target = positional[0]
 	}
-	projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
-	if err != nil {
-		return err
-	}
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
 	if setStatus == "" {
-		ws, err := client.Workspace(ctx, projectID)
+		pr.Start("Loading workspace status...")
+		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, target)
+		if err != nil {
+			return err
+		}
+		var ws map[string]any
+		if mineOnly {
+			ws, err = client.Workspace(ctx, projectID)
+		} else {
+			ws, err = client.WorkspaceAll(ctx, projectID)
+		}
+		pr.Finish()
 		if err != nil {
 			return err
 		}
 		return printWorkspace(stdout, opts.jsonOutput, ws)
+	}
+	pr.Start("Updating status...")
+	projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
+	if err != nil {
+		return err
 	}
 	if assetID == "" {
 		return errors.New("asset could not be resolved; pass a tracked file path or asset ID")
@@ -539,7 +594,8 @@ func runStatus(ctx context.Context, client *bridgeclient.Client, args []string, 
 	}
 	var out any
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/status", url.PathEscape(projectID), url.PathEscape(assetID))
-	job, err := client.PostJob(ctx, path, map[string]any{"statusId": statusID}, nil)
+	job, err := client.PostJob(ctx, path, map[string]any{"statusId": statusID}, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -585,7 +641,9 @@ func runCheckpoint(ctx context.Context, client *bridgeclient.Client, args []stri
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/checkpoints", url.PathEscape(projectID), url.PathEscape(assetID))
 	pr, cb := progressPrinter(stderr, opts.jsonOutput)
 	defer pr.Finish()
+	pr.Start("Creating checkpoint...")
 	job, err := client.PostJob(ctx, path, body, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -619,18 +677,30 @@ func runCheckpointGroup(ctx context.Context, client *bridgeclient.Client, args [
 	path := fmt.Sprintf("/v1/projects/%s/checkpoint-groups", url.PathEscape(projectID))
 	pr, cb := progressPrinter(stderr, opts.jsonOutput)
 	defer pr.Finish()
+	pr.Start("Creating checkpoint group...")
 	job, err := client.PostJob(ctx, path, body, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
 	return printCheckpointGroupCreated(stdout, opts.jsonOutput, job.Result)
 }
 
-func runAssetGet(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer, suffix string) error {
+func runAssetGet(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer, suffix string) error {
 	target := ""
 	if len(args) > 0 {
 		target = args[0]
 	}
+	label := "Loading " + suffix + "..."
+	switch suffix {
+	case "checkpoints":
+		label = "Loading history..."
+	case "dependencies":
+		label = "Loading dependencies..."
+	}
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	pr.Start(label)
 	projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
 	if err != nil {
 		return err
@@ -640,7 +710,9 @@ func runAssetGet(ctx context.Context, client *bridgeclient.Client, args []string
 	}
 	var out any
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/%s", url.PathEscape(projectID), url.PathEscape(assetID), suffix)
-	if err := client.GetJSON(ctx, path, &out); err != nil {
+	err = client.GetJSON(ctx, path, &out)
+	pr.Finish()
+	if err != nil {
 		return err
 	}
 	switch suffix {
@@ -668,7 +740,9 @@ func runAssetJob(ctx context.Context, client *bridgeclient.Client, args []string
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/%s", url.PathEscape(projectID), url.PathEscape(assetID), suffix)
 	pr, cb := progressPrinter(stderr, opts.jsonOutput)
 	defer pr.Finish()
+	pr.Start(fmt.Sprintf("Running %s...", suffix))
 	job, err := client.PostJob(ctx, path, body, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -705,6 +779,9 @@ func runBuild(ctx context.Context, client *bridgeclient.Client, args []string, o
 	if len(positional) > 0 {
 		target = positional[0]
 	}
+	pr, cb := progressPrinter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	pr.Start("Resolving build plan...")
 	projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
 	if err != nil {
 		return err
@@ -718,6 +795,7 @@ func runBuild(ctx context.Context, client *bridgeclient.Client, args []string, o
 		return err
 	}
 	if dryRun {
+		pr.Finish()
 		return printBuildPlan(stdout, opts.jsonOutput, plan)
 	}
 	fp := strField(plan, "plan_fingerprint")
@@ -726,16 +804,16 @@ func runBuild(ctx context.Context, client *bridgeclient.Client, args []string, o
 	}
 	body := map[string]any{"plan_fingerprint": fp, "allow_modified": allowModified}
 	buildPath := fmt.Sprintf("/v1/projects/%s/assets/%s/build", url.PathEscape(projectID), url.PathEscape(assetID))
-	pr, cb := progressPrinter(stderr, opts.jsonOutput)
-	defer pr.Finish()
+	pr.Start("Building dependencies...")
 	job, err := client.PostJob(ctx, buildPath, body, cb)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
 	return printAssetActionResult(stdout, opts.jsonOutput, "build", body, job.Result)
 }
 
-func runTags(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer) error {
+func runTags(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	if len(args) == 0 || args[0] == "list" {
 		rest := args
 		if len(args) > 0 && args[0] == "list" {
@@ -745,6 +823,9 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		if len(rest) > 0 {
 			target = rest[0]
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Loading tags...")
 		projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
 		if err != nil {
 			return err
@@ -754,7 +835,9 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		}
 		var out any
 		path := fmt.Sprintf("/v1/projects/%s/assets/%s/checkpoint-tags", url.PathEscape(projectID), url.PathEscape(assetID))
-		if err := client.GetJSON(ctx, path, &out); err != nil {
+		err = client.GetJSON(ctx, path, &out)
+		pr.Finish()
+		if err != nil {
 			return err
 		}
 		return printCheckpointTags(stdout, opts.jsonOutput, out)
@@ -786,6 +869,9 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		if len(positional) < 1 || strings.TrimSpace(tagName) == "" {
 			return errors.New("usage: clst tag set <checkpoint-id> --name <tag> [--tag-id <id>]")
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Saving tag...")
 		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
 		if err != nil {
 			return err
@@ -796,7 +882,9 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 			path += "/" + url.PathEscape(tagID)
 		}
 		var out any
-		if err := client.PostJSON(ctx, path, map[string]any{"name": strings.TrimSpace(tagName)}, &out); err != nil {
+		err = client.PostJSON(ctx, path, map[string]any{"name": strings.TrimSpace(tagName)}, &out)
+		pr.Finish()
+		if err != nil {
 			return err
 		}
 		return printCheckpointTagSaved(stdout, opts.jsonOutput, out)
@@ -804,13 +892,18 @@ func runTags(ctx context.Context, client *bridgeclient.Client, args []string, op
 		if len(args) < 2 {
 			return errors.New("usage: clst tag delete <tag-id>")
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Deleting tag...")
 		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
 		if err != nil {
 			return err
 		}
 		tagID := args[1]
 		path := fmt.Sprintf("/v1/projects/%s/checkpoint-tags/%s", url.PathEscape(projectID), url.PathEscape(tagID))
-		if err := client.DoJSON(ctx, "DELETE", path, nil, nil, ""); err != nil {
+		err = client.DoJSON(ctx, "DELETE", path, nil, nil, "")
+		pr.Finish()
+		if err != nil {
 			return err
 		}
 		if opts.jsonOutput {
@@ -852,13 +945,13 @@ func runRevert(ctx context.Context, client *bridgeclient.Client, args []string, 
 	})
 }
 
-func runDeps(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer) error {
+func runDeps(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	if len(args) == 0 || args[0] == "list" {
 		rest := args
 		if len(args) > 0 && args[0] == "list" {
 			rest = args[1:]
 		}
-		return runAssetGet(ctx, client, rest, opts, stdout, "dependencies")
+		return runAssetGet(ctx, client, rest, opts, stdout, stderr, "dependencies")
 	}
 	if args[0] == "add" {
 		fs := flag.NewFlagSet("deps add", flag.ContinueOnError)
@@ -874,13 +967,18 @@ func runDeps(ctx context.Context, client *bridgeclient.Client, args []string, op
 		if fs.NArg() > 0 {
 			target = fs.Arg(0)
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Adding dependency...")
 		projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
 		if err != nil {
 			return err
 		}
 		var out any
 		path := fmt.Sprintf("/v1/projects/%s/assets/%s/dependencies", url.PathEscape(projectID), url.PathEscape(assetID))
-		if err := client.PostJSON(ctx, path, map[string]any{"dependency_id": *depID, "resolution_mode": *mode}, &out); err != nil {
+		err = client.PostJSON(ctx, path, map[string]any{"dependency_id": *depID, "resolution_mode": *mode}, &out)
+		pr.Finish()
+		if err != nil {
 			return err
 		}
 		return printDependencyAdded(stdout, opts.jsonOutput, out)
@@ -888,21 +986,32 @@ func runDeps(ctx context.Context, client *bridgeclient.Client, args []string, op
 	return fmt.Errorf("unknown deps subcommand: %s", args[0])
 }
 
-func runDirectCommand(ctx context.Context, client *bridgeclient.Client, name string, args []string, opts globalOptions, stdout io.Writer) error {
+func runDirectCommand(ctx context.Context, client *bridgeclient.Client, name string, args []string, opts globalOptions, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	rawArgs := fs.String("args", `{"scope":{"source":"project"}}`, "JSON arguments for the command")
 	if err := fs.Parse(args); err != nil {
-		return err
-	}
-	projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
-	if err != nil {
 		return err
 	}
 	var parsed map[string]any
 	if err := json.Unmarshal([]byte(*rawArgs), &parsed); err != nil {
 		return fmt.Errorf("invalid --args JSON: %w", err)
 	}
+	label := "Running " + name + "..."
+	switch name {
+	case "query_entities":
+		label = "Running query..."
+	case "audit_entities":
+		label = "Running audit..."
+	}
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	pr.Start(label)
+	projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
+	if err != nil {
+		return err
+	}
 	out, err := client.RunCommand(ctx, projectID, name, parsed)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -911,7 +1020,11 @@ func runDirectCommand(ctx context.Context, client *bridgeclient.Client, name str
 
 func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer, stdin io.Reader) error {
 	if len(args) == 0 || args[0] == "list" {
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Loading batch commands...")
 		items, err := client.ListCommands(ctx)
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -929,10 +1042,6 @@ func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, o
 		if *command == "" || *planID == "" {
 			return errors.New("usage: clst batch execute --command <name> --plan-id <id> [--select k1,k2] [--sync]")
 		}
-		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
-		if err != nil {
-			return err
-		}
 		var keys []string
 		if strings.TrimSpace(*selectKeys) != "" {
 			for _, k := range strings.Split(*selectKeys, ",") {
@@ -941,7 +1050,15 @@ func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, o
 				}
 			}
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Executing batch command...")
+		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
+		if err != nil {
+			return err
+		}
 		out, err := client.ExecuteCommand(ctx, projectID, *command, *planID, keys, *syncAfter)
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -957,17 +1074,21 @@ func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, o
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
-	if err != nil {
-		return err
-	}
 	parsed := map[string]any{}
 	if strings.TrimSpace(*rawArgs) != "" {
 		if err := json.Unmarshal([]byte(*rawArgs), &parsed); err != nil {
 			return fmt.Errorf("invalid --args JSON: %w", err)
 		}
 	}
+	planPR := newProgressReporter(stderr, opts.jsonOutput)
+	defer planPR.Finish()
+	planPR.Start("Planning " + command + "...")
+	projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
+	if err != nil {
+		return err
+	}
 	plan, err := client.PlanCommand(ctx, projectID, command, parsed)
+	planPR.Finish()
 	if err != nil {
 		return err
 	}
@@ -985,7 +1106,11 @@ func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, o
 		}
 	}
 	planID, _ := plan["plan_id"].(string)
+	execPR := newProgressReporter(stderr, opts.jsonOutput)
+	defer execPR.Finish()
+	execPR.Start("Executing " + command + "...")
 	out, err := client.ExecuteCommand(ctx, projectID, command, planID, nil, *syncAfter)
+	execPR.Finish()
 	if err != nil {
 		return err
 	}

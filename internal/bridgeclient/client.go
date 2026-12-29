@@ -360,6 +360,12 @@ func (c *Client) Workspace(ctx context.Context, projectID string) (map[string]an
 	return out, err
 }
 
+func (c *Client) WorkspaceAll(ctx context.Context, projectID string) (map[string]any, error) {
+	var out map[string]any
+	err := c.GetJSON(ctx, "/v1/projects/"+url.PathEscape(projectID)+"/workspace?assigned=false", &out)
+	return out, err
+}
+
 func (c *Client) ListCommands(ctx context.Context) ([]map[string]any, error) {
 	var out []map[string]any
 	err := c.GetJSON(ctx, "/v1/commands", &out)

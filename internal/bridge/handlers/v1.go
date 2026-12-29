@@ -590,10 +590,12 @@ func V1ProjectWorkspace(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusUnauthorized, err.Error())
 		return
 	}
+	assignedOnly := !strings.EqualFold(r.URL.Query().Get("assigned"), "false")
 	workspace, err := loadProjectWorkspace(
 		project,
 		user.Id,
 		strings.ToLower(r.URL.Query().Get("ext")),
+		assignedOnly,
 	)
 	if err != nil {
 		jsonError(w, http.StatusInternalServerError, err.Error())
@@ -606,6 +608,7 @@ func loadProjectWorkspace(
 	project repository.ProjectInfo,
 	userID string,
 	extension string,
+	assignedOnly bool,
 ) (workspaceResponse, error) {
 	dbConn, err := sqlx.Connect("sqlite3", project.Uri)
 	if err != nil {
@@ -628,7 +631,7 @@ func loadProjectWorkspace(
 	}
 	result := make([]assetResponse, 0, len(assets))
 	for _, asset := range assets {
-		if asset.AssigneeId != userID {
+		if assignedOnly && asset.AssigneeId != userID {
 			continue
 		}
 		if extension != "" && strings.ToLower(asset.Extension) != extension {
@@ -884,8 +887,39 @@ func resolveContextProject(
 			return projectindex.Entry{}, repository.ProjectInfo{}, "", false, err
 		}
 		entry, canonicalFile, found, err = projectindex.ResolveCanonicalForAccount(user.Id, canonicalFile)
-		if err != nil || !found {
-			return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, found, err
+		if err != nil {
+			return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, err
+		}
+		if !found {
+			repoRoot, dbPath, localFound := findLocalDotClusttaDB(canonicalFile)
+			if !localFound {
+				return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, nil
+			}
+			project, infoErr := repository.GetProjectInfo(dbPath, user)
+			if infoErr != nil {
+				return projectindex.Entry{}, repository.ProjectInfo{}, canonicalFile, false, infoErr
+			}
+			project.IsDownloaded = true
+			if project.WorkingDirectory == "" {
+				project.WorkingDirectory = repoRoot
+			}
+			studioName := ""
+			if dbConn, openErr := utils.OpenDb(dbPath); openErr == nil {
+				if tx, txErr := dbConn.Beginx(); txErr == nil {
+					studioName, _ = utils.GetStudioName(tx)
+					_ = tx.Rollback()
+				}
+				_ = dbConn.Close()
+			}
+			rememberLocalDotClustta(project.Id, dbPath)
+			localEntry := projectindex.Entry{
+				ProjectID:        project.Id,
+				ProjectName:      project.Name,
+				StudioName:       studioName,
+				DatabasePath:     dbPath,
+				WorkingDirectory: project.WorkingDirectory,
+			}
+			return localEntry, project, canonicalFile, true, nil
 		}
 	}
 

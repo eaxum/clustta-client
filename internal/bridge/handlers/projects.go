@@ -4,6 +4,10 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -176,6 +180,88 @@ func ResetDCCCache() {
 	activeProjectMu.Lock()
 	activeProject = nil
 	activeProjectMu.Unlock()
+	localDotClusttaMu.Lock()
+	localDotClusttaDBs = map[string]string{}
+	localDotClusttaMu.Unlock()
+}
+
+var (
+	localDotClusttaMu  sync.RWMutex
+	localDotClusttaDBs = map[string]string{}
+)
+
+func rememberLocalDotClustta(projectID, dbPath string) {
+	if projectID == "" || dbPath == "" {
+		return
+	}
+	localDotClusttaMu.Lock()
+	localDotClusttaDBs[projectID] = dbPath
+	localDotClusttaMu.Unlock()
+}
+
+func lookupLocalDotClustta(projectID string) (string, bool) {
+	localDotClusttaMu.RLock()
+	dbPath, ok := localDotClusttaDBs[projectID]
+	localDotClusttaMu.RUnlock()
+	return dbPath, ok
+}
+
+// findLocalDotClusttaDB walks up from startPath looking for <dir>/.clustta/*.clst.
+func findLocalDotClusttaDB(startPath string) (string, string, bool) {
+	dir := canonicalPath(startPath)
+	if info, err := os.Stat(dir); err == nil && !info.IsDir() {
+		dir = filepath.Dir(dir)
+	}
+	for {
+		dotDir := filepath.Join(dir, ".clustta")
+		entries, err := os.ReadDir(dotDir)
+		if err == nil {
+			matches := make([]string, 0, len(entries))
+			for _, e := range entries {
+				if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".clst") {
+					continue
+				}
+				matches = append(matches, filepath.Join(dotDir, e.Name()))
+			}
+			if len(matches) > 0 {
+				sort.Strings(matches)
+				return dir, matches[0], true
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", "", false
+		}
+		dir = parent
+	}
+}
+
+func slugifyRef(value string) string {
+	s := strings.ToLower(strings.TrimSpace(value))
+	s = strings.ReplaceAll(s, "_", "-")
+	s = strings.ReplaceAll(s, " ", "-")
+	return s
+}
+
+func matchesProjectRef(project repository.ProjectInfo, ref string) bool {
+	if project.Id == ref || strings.EqualFold(project.Name, ref) {
+		return true
+	}
+	return slugifyRef(project.Name) == slugifyRef(ref)
+}
+
+func resolveStudioRefName(ref string) string {
+	studios, err := listStudiosCached(false)
+	if err != nil {
+		return ref
+	}
+	wantSlug := slugifyRef(ref)
+	for _, s := range studios {
+		if strings.EqualFold(s.Id, ref) || strings.EqualFold(s.Name, ref) || slugifyRef(s.Name) == wantSlug {
+			return s.Name
+		}
+	}
+	return ref
 }
 
 func resolveProject(
@@ -187,13 +273,13 @@ func resolveProject(
 	if studioName == "" {
 		projects, err = listStudioProjects()
 	} else {
-		projects, err = getNamedStudioProjects(studioName, false)
+		projects, err = getNamedStudioProjects(resolveStudioRefName(studioName), false)
 	}
 	if err != nil {
-		return repository.ProjectInfo{}, err
+		projects = nil
 	}
 	for _, project := range projects {
-		if project.Id != projectID {
+		if !matchesProjectRef(project, projectID) {
 			continue
 		}
 		if !project.IsDownloaded {
@@ -211,6 +297,42 @@ func resolveProject(
 			return repository.ProjectInfo{}, errProjectNotFound
 		}
 		return project, nil
+	}
+	if dbPath, ok := lookupLocalDotClustta(projectID); ok {
+		if _, statErr := os.Stat(dbPath); statErr == nil {
+			user, userErr := auth_service.GetActiveUser()
+			if userErr != nil {
+				return repository.ProjectInfo{}, userErr
+			}
+			project, infoErr := repository.GetProjectInfo(dbPath, user)
+			if infoErr == nil && matchesProjectRef(project, projectID) {
+				project.IsDownloaded = true
+				return project, nil
+			}
+		}
+	}
+	localDotClusttaMu.RLock()
+	candidates := make([]string, 0, len(localDotClusttaDBs))
+	for _, p := range localDotClusttaDBs {
+		candidates = append(candidates, p)
+	}
+	localDotClusttaMu.RUnlock()
+	if len(candidates) > 0 {
+		if user, userErr := auth_service.GetActiveUser(); userErr == nil {
+			for _, dbPath := range candidates {
+				if _, statErr := os.Stat(dbPath); statErr != nil {
+					continue
+				}
+				project, infoErr := repository.GetProjectInfo(dbPath, user)
+				if infoErr == nil && matchesProjectRef(project, projectID) {
+					project.IsDownloaded = true
+					return project, nil
+				}
+			}
+		}
+	}
+	if err != nil {
+		return repository.ProjectInfo{}, err
 	}
 	return repository.ProjectInfo{}, errProjectNotFound
 }

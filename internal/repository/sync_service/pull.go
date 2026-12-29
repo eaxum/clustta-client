@@ -261,6 +261,15 @@ func PullLatestCheckpoints(ctx context.Context, projectPath, remoteUrl string, u
 }
 
 func CloneProject(ctx context.Context, remoteProjectUri string, projectUri string, studioDisplayName, workingDir string, user auth_service.User, syncOptions SyncOptions, callback func(int, int, string, string)) error {
+	return cloneProject(ctx, remoteProjectUri, projectUri, studioDisplayName, workingDir, user, true, syncOptions, callback)
+}
+
+// CloneProjectMetadataOnly clones project metadata without downloading file chunks.
+func CloneProjectMetadataOnly(ctx context.Context, remoteProjectUri string, projectUri string, studioDisplayName, workingDir string, user auth_service.User, syncOptions SyncOptions, callback func(int, int, string, string)) error {
+	return cloneProject(ctx, remoteProjectUri, projectUri, studioDisplayName, workingDir, user, false, syncOptions, callback)
+}
+
+func cloneProject(ctx context.Context, remoteProjectUri string, projectUri string, studioDisplayName, workingDir string, user auth_service.User, pullChunks bool, syncOptions SyncOptions, callback func(int, int, string, string)) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -330,7 +339,7 @@ func CloneProject(ctx context.Context, remoteProjectUri string, projectUri strin
 		return err
 	}
 
-	err = PullData(ctx, projectUri, remoteProjectUri, user.Id, true, syncOptions, callback)
+	err = PullData(ctx, projectUri, remoteProjectUri, user.Id, pullChunks, syncOptions, callback)
 	if err != nil {
 		return err
 	}

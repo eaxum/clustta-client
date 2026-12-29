@@ -67,7 +67,7 @@ func runManifestTool(
 		if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
 			return toolErrorResult(err), nil, nil
 		}
-		if err := sync_service.CloneProject(ctx, remote, dbPath, m.Studio, repoRoot, auth_service.User{Id: userID}, sync_service.SyncOptions{
+		if err := sync_service.CloneProjectMetadataOnly(ctx, remote, dbPath, m.Studio, repoRoot, auth_service.User{Id: userID}, sync_service.SyncOptions{
 			OnlyLatestCheckpoints: false,
 			AssetDependencies:     true,
 		}, nil); err != nil {

@@ -21,8 +21,9 @@ This document covers RFC 061: using `clst` and MCP inside a Git repository or CI
 
 ## Manifest Commands
 
-- `clst init --studio <id> --project <id> [--studio-url <url>] [--output-dir assets]`
+- `clst init <studio/project | url> [--output-dir assets]` (also accepts `--studio <name-or-id> --project <name-or-id> [--studio-url <url>]`)
 - `clst add <asset-id> (--tag approved | --checkpoint <id>)`
+- `clst pull --all [--dry-run] [--allow-modified] [--output-dir <dir>]` - materializes the latest checkpoint of every tracked asset from a repo-local `.clustta/*.clst` (or manifest DB).
 - `clst pull [--dry-run] [--allow-modified] [--cache-dir <dir>]` - reproducible one-way install from `clustta.lock` when present (safe for old Git commits and CI); resolves the manifest and writes `clustta.lock` when no lockfile exists. (`clst sync` with no argument still delegates to `pull` for backwards compatibility.)
 - `clst update [asset-id...] [--dry-run] [--allow-modified] [--cache-dir <dir>]` - re-resolves moving tags, materializes updates, and updates `clustta.lock`.
 - `clst check [--json]` - offline SHA-256 verification against `clustta.lock`; exits non-zero on missing or modified files.

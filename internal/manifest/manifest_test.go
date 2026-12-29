@@ -195,4 +195,23 @@ func TestResolveMaterializeCheckAndConflictGuard(t *testing.T) {
 	if b, _ := os.ReadFile(bearDisk); string(b) != "bear-v1" {
 		t.Fatalf("expected bear restored to bear-v1, got %q", string(b))
 	}
+
+	// FindLocalDB and pull-all plan should discover .clustta/proj-1.clst and both assets.
+	foundRoot, foundDB, ok, err := FindLocalDB(filepath.Join(repoRoot, "assets", "characters"))
+	if err != nil || !ok || foundRoot != repoRoot || foundDB != dbPath {
+		t.Fatalf("FindLocalDB got (%q, %q, %v, %v), want (%q, %q, true, nil)", foundRoot, foundDB, ok, err, repoRoot, dbPath)
+	}
+	allPlan, err := BuildPullAllPlan(repoRoot, dbPath, "studio-1", "proj-1", "all-out")
+	if err != nil {
+		t.Fatalf("BuildPullAllPlan: %v", err)
+	}
+	if len(allPlan.Items) != 2 || allPlan.Mode != "all" {
+		t.Fatalf("unexpected allPlan: %#v", allPlan)
+	}
+	if _, err := Materialize(context.Background(), repoRoot, allPlan, "", "u1", false, nil); err != nil {
+		t.Fatalf("Materialize allPlan: %v", err)
+	}
+	if b, err := os.ReadFile(filepath.Join(repoRoot, "all-out", "characters", "bear.blend")); err != nil || string(b) != "bear-v1" {
+		t.Fatalf("all-out bear = %q (err=%v), want bear-v1", string(b), err)
+	}
 }

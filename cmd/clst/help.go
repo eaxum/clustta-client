@@ -36,8 +36,8 @@ var helpGroups = []helpGroup{
 			{
 				name:    "init",
 				summary: "Create clustta.manifest.json in the current directory",
-				usage:   "clst init --studio <id> --project <id> [--studio-url <url>] [--output-dir assets]",
-				details: "Initializes a manifest repo for IDE/Git workflows so developers never need to open Clustta Desktop.",
+				usage:   "clst init <studio/project | url> [--output-dir assets]  (or --studio <name-or-id> --project <name-or-id>)",
+				details: "Initializes a manifest repo for IDE/Git workflows so developers never need to open Clustta Desktop. Resolves local studio names/slugs automatically.",
 			},
 			{
 				name:    "add",
@@ -52,9 +52,9 @@ var helpGroups = []helpGroup{
 		commands: []helpCommand{
 			{
 				name:    "pull",
-				summary: "Download from clustta.lock, or pull latest for an asset  (alias: get-latest)",
-				usage:   "clst pull [--dry-run] [--allow-modified] [--cache-dir <dir>] | clst pull <file|asset>",
-				details: "One-way download to disk. Inside a manifest repo (no asset arg), restores exact checkpoints pinned in clustta.lock (safe for old Git commits and CI). With a file/asset arg, fetches its latest checkpoint.",
+				summary: "Download from lockfile, pull all assets, or pull one asset  (alias: get-latest)",
+				usage:   "clst pull [--all] [--dry-run] [--allow-modified] [--output-dir <dir>] [--cache-dir <dir>] | clst pull <file|asset>",
+				details: "One-way download to disk. Use --all inside a cloned .clustta/ repo to materialize every tracked asset's latest checkpoint. Inside a manifest repo (no asset arg), restores exact checkpoints from clustta.lock. With a file/asset arg, fetches its latest checkpoint.",
 			},
 			{
 				name:    "update",
@@ -82,8 +82,8 @@ var helpGroups = []helpGroup{
 			{
 				name:    "status",
 				summary: "List project assets/states, or change an asset's status",
-				usage:   "clst status [file|asset] [--set <status>]",
-				details: "Shows asset workflow status and local file state (modified/clean). --set accepts a status ID, short name (e.g. WIP), or full name.",
+				usage:   "clst status [file|asset] [--mine] [--set <status>]",
+				details: "Shows all visible project assets with workflow status and local file state (modified/clean). Pass --mine for assigned assets only. --set accepts a status ID, short name (e.g. WIP), or full name.",
 			},
 			{
 				name:    "track",

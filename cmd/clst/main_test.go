@@ -356,6 +356,10 @@ func TestProgressReporterModes(t *testing.T) {
 	buf.Reset()
 	nonTTY := newProgressReporter(&buf, false)
 	nonTTY.tty = false
+	nonTTY.Start("Loading...")
+	if buf.Len() != 0 {
+		t.Fatalf("expected non-TTY Start() to stay silent, got: %q", buf.String())
+	}
 	nonTTY.Update("Working", 40)
 	nonTTY.Update("Working", 40)
 	if strings.Count(buf.String(), "\n") != 1 {
@@ -367,5 +371,54 @@ func TestProgressReporterModes(t *testing.T) {
 	silent.Update("Hidden", 50)
 	if buf.Len() != 0 {
 		t.Fatalf("expected silent progress reporter to write nothing, got: %q", buf.String())
+	}
+
+	buf.Reset()
+	spin := newProgressReporter(&buf, false)
+	spin.tty = true
+	spin.Start("Cloning hoops...")
+	if !strings.Contains(buf.String(), "Cloning hoops...") {
+		t.Fatalf("expected Start() to render indeterminate spinner stage, got: %q", buf.String())
+	}
+	spin.Update("Receiving 20 MB/40 MB | Data saved: 20 MB (50.00%)", 50)
+	if !strings.Contains(buf.String(), ansiBlue) || !strings.Contains(buf.String(), ansiGreen) {
+		t.Fatalf("expected split blue/green ANSI progress bar, got: %q", buf.String())
+	}
+	spin.Finish()
+}
+
+func TestStatusMineFlagAndInitShorthand(t *testing.T) {
+	var seenQueries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/health" {
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+			return
+		}
+		if r.URL.Path == "/v1/projects/p1/workspace" {
+			seenQueries = append(seenQueries, r.URL.RawQuery)
+			_, _ = w.Write([]byte(`{"statuses":[],"assets":[]}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	t.Setenv("CLUSTTA_BRIDGE_URL", srv.URL)
+	t.Setenv("CLUSTTA_BRIDGE_TOKEN", "test-tok")
+
+	var out, errBuf bytes.Buffer
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "status"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("status failed: %v", err)
+	}
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "status", "--mine"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("status --mine failed: %v", err)
+	}
+	if len(seenQueries) != 2 || seenQueries[0] != "assigned=false" || seenQueries[1] != "" {
+		t.Fatalf("unexpected workspace queries: %#v", seenQueries)
+	}
+
+	if got := parseSavedPercent("Receiving 10 MB/40 MB | Data saved: 30 MB (75.00%)"); got != 75.0 {
+		t.Fatalf("parseSavedPercent = %v, want 75.0", got)
 	}
 }

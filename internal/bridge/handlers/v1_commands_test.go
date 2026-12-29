@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"clustta/internal/repository"
 )
 
 func TestValidateTrackAssetPathResolvesRelativeToWorkingDir(t *testing.T) {
@@ -85,5 +87,37 @@ func TestV1ListDCCsReturnsJSONArray(t *testing.T) {
 	var items []dccExecutableResponse
 	if err := json.Unmarshal(bytes.TrimSpace(rec.Body.Bytes()), &items); err != nil {
 		t.Fatalf("unmarshal dccs: %v", err)
+	}
+}
+
+func TestFindLocalDotClusttaDB(t *testing.T) {
+	root := t.TempDir()
+	dbPath := filepath.Join(root, ".clustta", "hoops.clst")
+	nested := filepath.Join(root, "assets", "models")
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(nested, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dbPath, []byte("sqlite"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	gotRoot, gotDB, ok := findLocalDotClusttaDB(nested)
+	if !ok || !samePath(gotRoot, root) || !samePath(gotDB, dbPath) {
+		t.Fatalf("findLocalDotClusttaDB got (%q, %q, %v), want (%q, %q, true)", gotRoot, gotDB, ok, root, dbPath)
+	}
+}
+
+func TestMatchesProjectRef(t *testing.T) {
+	info := repository.ProjectInfo{Id: "uuid-1", Name: "My Cool Game"}
+	for _, ref := range []string{"uuid-1", "My Cool Game", "my cool game", "my-cool-game"} {
+		if !matchesProjectRef(info, ref) {
+			t.Fatalf("expected matchesProjectRef to match %q", ref)
+		}
+	}
+	if matchesProjectRef(info, "other-game") {
+		t.Fatal("expected other-game not to match")
 	}
 }

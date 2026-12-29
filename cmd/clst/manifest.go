@@ -17,6 +17,7 @@ import (
 	projectindex "clustta/internal/project_index"
 	"clustta/internal/repository/sync_service"
 	"clustta/internal/settings"
+	"clustta/internal/utils"
 )
 
 func remoteProjectURL(studio, studioURL, project string) string {
@@ -123,7 +124,11 @@ func runAuth(args []string, opts globalOptions, stdout, stderr io.Writer, stdin 
 		if username == "" || password == "" {
 			return errors.New("username and password are required")
 		}
+		pr := newProgressReporter(stderr, opts.jsonOutput)
+		defer pr.Finish()
+		pr.Start("Signing in...")
 		tok, err := auth_service.LoginWithHost(username, password, host, auth_service.AuthModeGlobal, "")
+		pr.Finish()
 		if err != nil {
 			return err
 		}
@@ -300,12 +305,17 @@ func runProjectsClone(ctx context.Context, args []string, opts globalOptions, st
 	remote := remoteProjectURL(studio, studioURL, project)
 	pr := newProgressReporter(stderr, opts.jsonOutput)
 	defer pr.Finish()
-	err = sync_service.CloneProject(ctx, remote, destDB, studio, workDir, user, sync_service.SyncOptions{
+	pr.Start("Cloning " + project + "...")
+	err = sync_service.CloneProjectMetadataOnly(ctx, remote, destDB, studio, workDir, user, sync_service.SyncOptions{
 		OnlyLatestCheckpoints: false,
 		AssetDependencies:     true,
-	}, func(current, total int, message, _ string) {
+	}, func(current, total int, message, extra string) {
 		if total > 0 {
-			pr.Update(message, (current*100)/total)
+			label := message
+			if extra != "" {
+				label = label + " | " + extra
+			}
+			pr.Update(label, (current*100)/total)
 		}
 	})
 	pr.Finish()
@@ -321,6 +331,7 @@ func runProjectsClone(ctx context.Context, args []string, opts globalOptions, st
 
 func runInit(args []string, opts globalOptions, stdout io.Writer) error {
 	studio, project, studioURL, outputDir := opts.studio, opts.project, "", "assets"
+	positional := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -344,12 +355,36 @@ func runInit(args []string, opts globalOptions, stdout io.Writer) error {
 			outputDir = args[i]
 		case strings.HasPrefix(arg, "--output-dir="):
 			outputDir = strings.TrimPrefix(arg, "--output-dir=")
-		default:
+		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown init flag: %s", arg)
+		default:
+			positional = append(positional, arg)
+		}
+	}
+	if len(positional) >= 1 && (studio == "" || project == "") {
+		parsedStudio, parsedProject, parsedURL, err := parseCloneTarget(positional[0])
+		if err != nil {
+			return err
+		}
+		if studio == "" {
+			studio = parsedStudio
+		}
+		if project == "" {
+			project = parsedProject
+		}
+		if studioURL == "" {
+			studioURL = parsedURL
+		}
+	} else if studio != "" {
+		if resolvedID, resolvedURL, ok := resolveLocalStudio(studio); ok {
+			studio = resolvedID
+			if studioURL == "" {
+				studioURL = resolvedURL
+			}
 		}
 	}
 	if studio == "" || project == "" {
-		return errors.New("usage: clst init --studio <id> --project <id> [--studio-url url] [--output-dir assets]")
+		return errors.New("usage: clst init <studio/project | url> [--output-dir assets]  (or --studio <name-or-id> --project <name-or-id>)")
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -430,7 +465,7 @@ func runAdd(args []string, opts globalOptions, stdout io.Writer) error {
 	return err
 }
 
-func runCheck(opts globalOptions, stdout io.Writer) error {
+func runCheck(opts globalOptions, stdout, stderr io.Writer) error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -447,7 +482,11 @@ func runCheck(opts globalOptions, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	pr.Start("Checking files against lockfile...")
 	report, err := manifest.CheckLockfile(repoRoot, lock)
+	pr.Finish()
 	if err != nil {
 		return err
 	}
@@ -523,6 +562,11 @@ func runManifestSyncOrUpdate(
 
 	pr := newProgressReporter(stderr, opts.jsonOutput)
 	defer pr.Finish()
+	if isUpdate {
+		pr.Start("Updating manifest...")
+	} else {
+		pr.Start("Pulling assets...")
+	}
 	if _, statErr := os.Stat(dbPath); os.IsNotExist(statErr) {
 		if dryRun {
 			return fmt.Errorf("local project DB %s not found; run without --dry-run to clone", dbPath)
@@ -534,12 +578,16 @@ func runManifestSyncOrUpdate(
 			return err
 		}
 		user := auth_service.User{Id: userID}
-		if err := sync_service.CloneProject(ctx, remote, dbPath, m.Studio, repoRoot, user, sync_service.SyncOptions{
+		if err := sync_service.CloneProjectMetadataOnly(ctx, remote, dbPath, m.Studio, repoRoot, user, sync_service.SyncOptions{
 			OnlyLatestCheckpoints: false,
 			AssetDependencies:     true,
-		}, func(current, total int, message, _ string) {
+		}, func(current, total int, message, extra string) {
 			if total > 0 {
-				pr.Update(message, (current*100)/total)
+				label := message
+				if extra != "" {
+					label = label + " | " + extra
+				}
+				pr.Update(label, (current*100)/total)
 			}
 		}); err != nil {
 			return err
@@ -581,5 +629,108 @@ func runManifestSyncOrUpdate(
 		return printOutput(stdout, true, newLock)
 	}
 	_, err = fmt.Fprintf(stdout, "Pulled %d file(s) to %s (mode: %s, lockfile updated).\n", len(newLock.Entries), plan.OutputDir, plan.Mode)
+	return err
+}
+
+func hasFlag(args []string, flagName string) bool {
+	for _, arg := range args {
+		if arg == flagName {
+			return true
+		}
+	}
+	return false
+}
+
+func runPullAll(ctx context.Context, args []string, opts globalOptions, stdout, stderr io.Writer) error {
+	dryRun := false
+	allowModified := false
+	cacheDir := ""
+	outputDir := ""
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--all":
+		case arg == "--dry-run":
+			dryRun = true
+		case arg == "--allow-modified":
+			allowModified = true
+		case arg == "--cache-dir" && i+1 < len(args):
+			i++
+			cacheDir = args[i]
+		case strings.HasPrefix(arg, "--cache-dir="):
+			cacheDir = strings.TrimPrefix(arg, "--cache-dir=")
+		case arg == "--output-dir" && i+1 < len(args):
+			i++
+			outputDir = args[i]
+		case strings.HasPrefix(arg, "--output-dir="):
+			outputDir = strings.TrimPrefix(arg, "--output-dir=")
+		default:
+			return fmt.Errorf("unknown pull flag: %s", arg)
+		}
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	var repoRoot, dbPath, studio, project string
+	if mRoot, mPath, found, mErr := manifest.FindManifest(cwd); mErr == nil && found {
+		m, loadErr := manifest.LoadManifest(mPath)
+		if loadErr != nil {
+			return loadErr
+		}
+		repoRoot = mRoot
+		dbPath = manifest.ResolveDBPath(mRoot, m, cacheDir)
+		studio = m.Studio
+		project = m.Project
+		if outputDir == "" {
+			outputDir = m.NormalizedOutputDir()
+		}
+	} else if lRoot, lDB, lFound, lErr := manifest.FindLocalDB(cwd); lErr == nil && lFound {
+		repoRoot = lRoot
+		dbPath = lDB
+		project = strings.TrimSuffix(filepath.Base(lDB), filepath.Ext(lDB))
+		if outputDir == "" {
+			outputDir = "."
+		}
+	} else {
+		return errors.New("no clustta.manifest.json or .clustta/*.clst found in this directory or parent directories")
+	}
+
+	pr := newProgressReporter(stderr, opts.jsonOutput)
+	defer pr.Finish()
+	pr.Start("Resolving all project assets...")
+	plan, err := manifest.BuildPullAllPlan(repoRoot, dbPath, studio, project, outputDir)
+	if err != nil {
+		return err
+	}
+	if dryRun {
+		pr.Finish()
+		if opts.jsonOutput {
+			return printOutput(stdout, true, plan)
+		}
+		tw := newTabWriter(stdout)
+		fmt.Fprintln(tw, "ACTION\tCHECKPOINT\tPATH")
+		for _, item := range plan.Items {
+			fmt.Fprintf(tw, "%s\t%s\t%s\n", item.Action, shortID(item.CheckpointID), item.AssetPath)
+		}
+		return tw.Flush()
+	}
+
+	remoteURL, _ := utils.ResolveProjectRemoteURL(dbPath)
+	userID := ""
+	if user, uErr := auth_service.GetActiveUser(); uErr == nil {
+		userID = user.Id
+	}
+	pr.Start("Pulling all assets...")
+	result, err := manifest.Materialize(ctx, repoRoot, plan, remoteURL, userID, allowModified, pr.Callback())
+	pr.Finish()
+	if err != nil {
+		return err
+	}
+	if opts.jsonOutput {
+		return printOutput(stdout, true, result)
+	}
+	_, err = fmt.Fprintf(stdout, "Pulled %d asset(s) to %s.\n", len(result.Entries), plan.OutputDir)
 	return err
 }

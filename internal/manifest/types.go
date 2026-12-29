@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"clustta/internal/settings"
@@ -154,6 +155,36 @@ func FindManifest(startDir string) (repoRoot string, manifestPath string, found 
 		candidate := filepath.Join(dir, ManifestFilename)
 		if info, statErr := os.Stat(candidate); statErr == nil && !info.IsDir() {
 			return dir, candidate, true, nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", "", false, nil
+		}
+		dir = parent
+	}
+}
+
+// FindLocalDB walks up from startDir looking for a repo-local <dir>/.clustta/*.clst database.
+func FindLocalDB(startDir string) (repoRoot string, dbPath string, found bool, err error) {
+	dir, err := filepath.Abs(startDir)
+	if err != nil {
+		return "", "", false, err
+	}
+	for {
+		dotDir := filepath.Join(dir, LocalDataDirName)
+		entries, readErr := os.ReadDir(dotDir)
+		if readErr == nil {
+			matches := make([]string, 0, len(entries))
+			for _, e := range entries {
+				if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".clst") {
+					continue
+				}
+				matches = append(matches, filepath.Join(dotDir, e.Name()))
+			}
+			if len(matches) > 0 {
+				sort.Strings(matches)
+				return dir, matches[0], true, nil
+			}
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
