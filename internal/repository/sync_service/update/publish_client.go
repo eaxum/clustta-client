@@ -81,7 +81,11 @@ func publishRemoteMetadata(
 	// Retry persisted uncertain operations before submitting a new one.
 	for _, p := range pending {
 		var prevReq pb.ReplicaPublishRequest
-		if err := proto.Unmarshal(p.IntentBlob, &prevReq); err != nil {
+		if err := proto.Unmarshal(p.IntentBlob, &prevReq); err != nil || prevReq.ProjectId == "" || prevReq.OperationId == "" || prevReq.ExpectedSyncToken == "" {
+			if dtx, derr := dbConn.Beginx(); derr == nil {
+				_, _ = dtx.Exec("DELETE FROM replica_pending_publish WHERE account_id = ? AND operation_id = ?", userID, p.OperationID)
+				_ = dtx.Commit()
+			}
 			continue
 		}
 		receipt, sendErr := SendPublish(ctx, remoteURL, &prevReq)
@@ -102,6 +106,14 @@ func publishRemoteMetadata(
 			_, _ = UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
 		}
 		return true, nil
+	}
+
+	if expectedToken == "" {
+		res, updErr := UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
+		if updErr != nil || res.SyncToken == "" {
+			return false, nil
+		}
+		expectedToken = res.SyncToken
 	}
 
 	req := BuildPublishRequest(nil, projectID, expectedToken, data)
