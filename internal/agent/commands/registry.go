@@ -10,12 +10,19 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"sync"
 
 	"github.com/google/uuid"
+)
+
+var (
+	ErrPlanNotFound      = errors.New("approved plan not found or expired; please re-plan")
+	ErrPlanScopeMismatch = errors.New("approved plan does not match the requested account, studio, or project")
+	ErrPlanStale         = errors.New("scope changed since plan was created; please re-plan")
 )
 
 type Definition struct {
@@ -78,6 +85,13 @@ func DefinitionFor(name string) (Definition, bool) {
 // Prepare resolves and stores an immutable plan. It mutates args only to bind
 // the approved tool call to the stored plan ID.
 func Prepare(projectPath, name string, args map[string]interface{}) (planning.Plan, error) {
+	return PrepareScoped("", "", "", projectPath, name, args)
+}
+
+// PrepareScoped resolves and stores an immutable plan bound to an account,
+// studio, and project identifier so external callers cannot replay plans across
+// scopes.
+func PrepareScoped(accountID, studio, projectID, projectPath, name string, args map[string]interface{}) (planning.Plan, error) {
 	def, ok := DefinitionFor(name)
 	if !ok {
 		return planning.Plan{}, fmt.Errorf("unknown command %q", name)
@@ -89,6 +103,9 @@ func Prepare(projectPath, name string, args map[string]interface{}) (planning.Pl
 	plan.ID = uuid.NewString()
 	plan.Command = name
 	plan.Fingerprint = fingerprint(plan.Scope)
+	plan.AccountID = accountID
+	plan.Studio = studio
+	plan.ProjectID = projectID
 	if err := authorize(projectPath, name, plan); err != nil {
 		return planning.Plan{}, err
 	}
@@ -140,7 +157,7 @@ func PrepareSelection(projectPath, name string, args map[string]interface{}, sel
 		preserveSelectedRenameTargets(args, selectedChanges)
 	}
 	delete(args, "_plan_id")
-	_, err := Prepare(projectPath, name, args)
+	_, err := PrepareScoped(approved.AccountID, approved.Studio, approved.ProjectID, projectPath, name, args)
 	return err
 }
 
@@ -277,6 +294,58 @@ func ExecutePrepared(ctx context.Context, projectPath, name string, args map[str
 		return def.ExecuteContext(ctx, projectPath, plan)
 	}
 	return def.Execute(projectPath, plan)
+}
+
+// ExecutePreparedScoped validates plan ownership, optional selection narrowing,
+// and scope fingerprint before executing a previously prepared plan.
+func ExecutePreparedScoped(
+	ctx context.Context,
+	accountID, studio, projectID, projectPath, name, planID string,
+	selectedKeys []string,
+) (planning.Result, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return planning.Result{}, err
+	}
+	plan, ok := planStore.Get(planID)
+	if !ok || plan.Command != name {
+		return planning.Result{}, ErrPlanNotFound
+	}
+	if plan.AccountID != accountID || plan.Studio != studio || plan.ProjectID != projectID {
+		return planning.Result{}, ErrPlanScopeMismatch
+	}
+	current, err := scope.Resolve(projectPath, plan.Scope.Request)
+	if err != nil {
+		return planning.Result{}, err
+	}
+	if fingerprint(current) != plan.Fingerprint {
+		return planning.Result{}, ErrPlanStale
+	}
+	if len(selectedKeys) > 0 {
+		args := map[string]interface{}{"_plan_id": planID}
+		if err := PrepareSelection(projectPath, name, args, selectedKeys); err != nil {
+			return planning.Result{}, err
+		}
+		planID, _ = args["_plan_id"].(string)
+		return ExecutePreparedScoped(ctx, accountID, studio, projectID, projectPath, name, planID, nil)
+	}
+	taken, ok := planStore.Take(planID)
+	if !ok || taken.Command != name {
+		return planning.Result{}, ErrPlanNotFound
+	}
+	if taken.AccountID != accountID || taken.Studio != studio || taken.ProjectID != projectID {
+		return planning.Result{}, ErrPlanScopeMismatch
+	}
+	if !taken.Executable() {
+		return planning.Result{}, fmt.Errorf("plan contains validation errors")
+	}
+	def, _ := DefinitionFor(name)
+	if def.ExecuteContext != nil {
+		return def.ExecuteContext(ctx, projectPath, taken)
+	}
+	return def.Execute(projectPath, taken)
 }
 
 func ParseScope(args map[string]interface{}, defaultTypes []scope.EntityType) (scope.Request, error) {

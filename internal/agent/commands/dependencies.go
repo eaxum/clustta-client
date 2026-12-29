@@ -592,7 +592,16 @@ func applyDependency(tx txLike, targetID, dependencyID string, dependencyType sc
 	switch dependencyType {
 	case scope.TypeAsset:
 		if adding {
-			_, err := repository.AddDependency(tx.Tx(), "", targetID, dependencyID, typeID)
+			_, err := repository.AddDependencyWithSelector(
+				tx.Tx(),
+				"",
+				targetID,
+				dependencyID,
+				typeID,
+				repository.DependencyResolutionFloating,
+				nil,
+				nil,
+			)
 			return err
 		}
 		return repository.RemoveAssetDependency(tx.Tx(), targetID, dependencyID)

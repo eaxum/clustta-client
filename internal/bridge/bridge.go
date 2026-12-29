@@ -17,11 +17,44 @@ import (
 	"clustta/internal/bridge/handlers"
 )
 
-const bridgePort = "1173"
+const (
+	bridgePort     = "1173"
+	DefaultAddress = "127.0.0.1:" + bridgePort
+)
 
-var server *http.Server
-var bridgeToken string
-var serverMu sync.Mutex
+// BridgeTokenPath returns the OS-specific path for the bridge bearer token file.
+func BridgeTokenPath() (string, error) {
+	return getBridgeTokenPath()
+}
+
+var (
+	server      *http.Server
+	bridgeToken string
+	serverMu    sync.Mutex
+	mcpHandler  http.Handler
+)
+
+// SetMCPHandler installs an HTTP handler mounted at /mcp behind Bridge auth.
+func SetMCPHandler(handler http.Handler) {
+	serverMu.Lock()
+	defer serverMu.Unlock()
+	mcpHandler = handler
+}
+
+// NewHandler constructs the authenticated Bridge HTTP handler for tests or embedding.
+func NewHandler(token string) http.Handler {
+	mux := newMux()
+	serverMu.Lock()
+	mountedMCP := mcpHandler
+	serverMu.Unlock()
+	if mountedMCP != nil {
+		mux.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+			mountedMCP.ServeHTTP(w, r)
+		}))
+	}
+	return corsMiddleware(mux, token)
+}
 
 // Start launches the bridge HTTP server in the background (non-blocking).
 // Safe to call multiple times; does nothing if the server is already running.
@@ -36,7 +69,7 @@ func Start() {
 		return
 	}
 
-	address := "127.0.0.1:" + bridgePort
+	address := DefaultAddress
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Printf("Failed to start Clustta Bridge on %s: %v", address, err)
@@ -58,6 +91,35 @@ func Start() {
 		return
 	}
 
+	mux := newMux()
+	if mcpHandler != nil {
+		mountedMCP := mcpHandler
+		mux.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+			mountedMCP.ServeHTTP(w, r)
+		}))
+	}
+	handler := corsMiddleware(mux, bridgeToken)
+
+	server = &http.Server{
+		Addr:         address,
+		Handler:      handler,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+	activeServer := server
+
+	go func() {
+		log.Printf("Clustta Bridge listening on %s", address)
+		if err := activeServer.Serve(listener); err != nil && err != http.ErrServerClosed {
+			log.Printf("Bridge server error: %v", err)
+		}
+	}()
+	go handlers.WarmDCCCache()
+}
+
+func newMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Health
@@ -88,8 +150,15 @@ func Start() {
 	mux.HandleFunc("GET /v1/capabilities", handlers.V1Capabilities)
 	mux.HandleFunc("GET /v1/bootstrap", handlers.V1Bootstrap)
 	mux.HandleFunc("GET /v1/context", handlers.V1ResolveContext)
+	mux.HandleFunc("GET /v1/studios", handlers.V1ListStudios)
+	mux.HandleFunc("GET /v1/dccs", handlers.V1ListDCCs)
+	mux.HandleFunc("POST /v1/projects", handlers.V1CreateProjectFromBody)
 	mux.HandleFunc("POST /v1/studios/{studioId}/projects", handlers.V1CreateProject)
 	mux.HandleFunc("GET /v1/projects", handlers.V1ListProjects)
+	mux.HandleFunc("GET /v1/commands", handlers.V1ListCommands)
+	mux.HandleFunc("POST /v1/projects/{projectId}/commands/{name}/run", handlers.V1RunCommand)
+	mux.HandleFunc("POST /v1/projects/{projectId}/commands/{name}/plan", handlers.V1PlanCommand)
+	mux.HandleFunc("POST /v1/projects/{projectId}/commands/execute", handlers.V1ExecuteCommand)
 	mux.HandleFunc("GET /v1/projects/{projectId}/workspace", handlers.V1ProjectWorkspace)
 	mux.HandleFunc("GET /v1/projects/{projectId}/assets", handlers.V1ListAssignedAssets)
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets", handlers.V1TrackAsset)
@@ -123,25 +192,7 @@ func Start() {
 	mux.HandleFunc("POST /v1/projects/{projectId}/assets/{assetId}/revert", handlers.V1RevertAsset)
 	mux.HandleFunc("GET /v1/jobs/{jobId}", handlers.V1GetJob)
 	mux.HandleFunc("POST /v1/jobs/{jobId}/cancel", handlers.V1CancelJob)
-
-	handler := corsMiddleware(mux, bridgeToken)
-
-	server = &http.Server{
-		Addr:         address,
-		Handler:      handler,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  60 * time.Second,
-	}
-	activeServer := server
-
-	go func() {
-		log.Printf("Clustta Bridge listening on %s", address)
-		if err := activeServer.Serve(listener); err != nil && err != http.ErrServerClosed {
-			log.Printf("Bridge server error: %v", err)
-		}
-	}()
-	go handlers.WarmDCCCache()
+	return mux
 }
 
 // Stop gracefully shuts down the bridge server.
@@ -234,7 +285,7 @@ func corsMiddleware(next http.Handler, expectedToken string) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 		w.Header().Set(
 			"Access-Control-Allow-Headers",
-			"Content-Type, Authorization, Idempotency-Key, X-Clustta-Studio",
+			"Content-Type, Authorization, Idempotency-Key, X-Clustta-Studio, Mcp-Session-Id",
 		)
 
 		if r.Method == http.MethodOptions {

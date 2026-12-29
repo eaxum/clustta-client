@@ -2,6 +2,7 @@ package main
 
 import (
 	"clustta/internal/bridge"
+	mcpserver "clustta/internal/bridge/mcp"
 	"clustta/internal/extensions"
 	"clustta/internal/integrations"
 	"clustta/internal/project_index"
@@ -151,6 +152,7 @@ func main() {
 	bridgeEnabled, err := settings.GetBridgeEnabled()
 	log.Printf("Bridge enabled: %v (err: %v)", bridgeEnabled, err)
 	if err == nil && bridgeEnabled {
+		mcpserver.MountDefault()
 		bridge.Start()
 	}
 	defer projectindex.Reset()

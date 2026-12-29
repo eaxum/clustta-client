@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"clustta/internal/auth_service"
+	"clustta/internal/dcc"
 	"clustta/internal/error_service"
 	"clustta/internal/project_index"
 	"clustta/internal/repository"
@@ -36,13 +37,35 @@ type capabilitiesResponse struct {
 	Operations []string `json:"operations"`
 }
 
+type dccExecutableResponse struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
 type bootstrapResponse struct {
-	APIVersion    string               `json:"api_version"`
-	Accounts      []accountResponse    `json:"accounts"`
-	Studios       []studioResponse     `json:"studios"`
-	Projects      []dccProjectResponse `json:"projects"`
-	ActiveAccount *accountResponse     `json:"active_account,omitempty"`
-	ActiveStudio  string               `json:"active_studio"`
+	APIVersion    string                  `json:"api_version"`
+	Accounts      []accountResponse       `json:"accounts"`
+	Studios       []studioResponse        `json:"studios"`
+	Projects      []dccProjectResponse    `json:"projects"`
+	DCCs          []dccExecutableResponse `json:"dccs,omitempty"`
+	ActiveAccount *accountResponse        `json:"active_account,omitempty"`
+	ActiveStudio  string                  `json:"active_studio"`
+}
+
+type v1StudioResponse struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	URL         string `json:"url"`
+	HostingMode string `json:"hosting_mode,omitempty"`
+	Active      bool   `json:"active"`
+}
+
+type createProjectBodyRequest struct {
+	Studio      string `json:"studio"`
+	StudioID    string `json:"studio_id"`
+	Name        string `json:"name"`
+	LocationID  string `json:"location_id,omitempty"`
+	StorageMode string `json:"storage_mode,omitempty"`
 }
 
 type workspaceResponse struct {
@@ -166,6 +189,8 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 		APIVersion: bridgeAPIVersion,
 		Operations: []string{
 			"dcc.bootstrap",
+			"dccs.list",
+			"studios.list",
 			"projects.create",
 			"project.workspace",
 			"assets.list",
@@ -194,12 +219,119 @@ func V1Capabilities(w http.ResponseWriter, _ *http.Request) {
 			"checkpoint_tags.manage",
 			"jobs.get",
 			"jobs.cancel",
+			"commands",
+			"mcp",
 		},
 	})
 }
 
+func V1ListStudios(w http.ResponseWriter, r *http.Request) {
+	studios, err := listStudiosCached(refreshRequested(r))
+	if err != nil {
+		jsonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	items := make([]v1StudioResponse, 0, len(studios))
+	for _, s := range studios {
+		items = append(items, v1StudioResponse{
+			ID:          s.Id,
+			Name:        s.Name,
+			URL:         s.Url,
+			HostingMode: s.HostingMode,
+			Active:      bool(s.Active),
+		})
+	}
+	jsonResponse(w, http.StatusOK, items)
+}
+
+var knownDCCNames = []string{"blender", "maya", "cavalry", "houdini", "nuke", "unreal"}
+
+func detectInstalledDCCs() []dccExecutableResponse {
+	found := make([]dccExecutableResponse, 0, len(knownDCCNames))
+	for _, name := range knownDCCNames {
+		path, err := dcc.FindExecutable(name, "")
+		if err != nil {
+			continue
+		}
+		found = append(found, dccExecutableResponse{Name: name, Path: path})
+	}
+	return found
+}
+
+func V1ListDCCs(w http.ResponseWriter, _ *http.Request) {
+	jsonResponse(w, http.StatusOK, detectInstalledDCCs())
+}
+
+func V1CreateProjectFromBody(w http.ResponseWriter, r *http.Request) {
+	var body createProjectBodyRequest
+	if err := decodeBody(r, &body); err != nil || strings.TrimSpace(body.Name) == "" {
+		jsonError(w, http.StatusBadRequest, "a project name is required")
+		return
+	}
+	studioRef := strings.TrimSpace(body.StudioID)
+	if studioRef == "" {
+		studioRef = strings.TrimSpace(body.Studio)
+	}
+	if studioRef == "" {
+		studioRef = strings.TrimSpace(r.Header.Get("X-Clustta-Studio"))
+	}
+	if studioRef == "" {
+		jsonError(w, http.StatusBadRequest, "studio or studio_id is required")
+		return
+	}
+	studioID, studioName, err := resolveStudioIDAndName(studioRef)
+	if err != nil {
+		jsonError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	options := services.ProjectCreationOptions{
+		Name:        strings.TrimSpace(body.Name),
+		LocationID:  strings.TrimSpace(body.LocationID),
+		StorageMode: strings.TrimSpace(body.StorageMode),
+	}
+	startCreateProjectJob(w, r, studioID, studioName, options)
+}
+
+func resolveStudioIDAndName(ref string) (string, string, error) {
+	if strings.EqualFold(ref, services.PersonalStudioID) {
+		return services.PersonalStudioID, "Personal", nil
+	}
+	studios, err := listStudiosCached(false)
+	if err != nil {
+		return "", "", err
+	}
+	for _, s := range studios {
+		if (s.Id != "" && strings.EqualFold(s.Id, ref)) || strings.EqualFold(s.Name, ref) {
+			if s.Id == "" && strings.EqualFold(s.Name, "Personal") {
+				return services.PersonalStudioID, s.Name, nil
+			}
+			return s.Id, s.Name, nil
+		}
+	}
+	return "", "", errors.New("studio not found for active account")
+}
+
 func V1CreateProject(w http.ResponseWriter, r *http.Request) {
 	studioID := r.PathValue("studioId")
+	var options services.ProjectCreationOptions
+	if err := decodeBody(r, &options); err != nil || strings.TrimSpace(options.Name) == "" {
+		jsonError(w, http.StatusBadRequest, "a project name is required")
+		return
+	}
+	_, studioName, err := resolveStudioIDAndName(studioID)
+	if err != nil {
+		studioName = studioID
+	}
+	startCreateProjectJob(w, r, studioID, studioName, options)
+}
+
+func startCreateProjectJob(
+	w http.ResponseWriter,
+	r *http.Request,
+	studioID string,
+	studioName string,
+	options services.ProjectCreationOptions,
+) {
 	user, err := auth_service.GetActiveUser()
 	if err != nil {
 		jsonError(w, http.StatusUnauthorized, err.Error())
@@ -209,11 +341,6 @@ func V1CreateProject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var options services.ProjectCreationOptions
-	if err := decodeBody(r, &options); err != nil || strings.TrimSpace(options.Name) == "" {
-		jsonError(w, http.StatusBadRequest, "a project name is required")
-		return
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	job := startJobWithCancel("project-create", key, true, cancel, func(update func(string, int)) (any, error) {
 		defer cancel()
@@ -221,7 +348,13 @@ func V1CreateProject(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]string{"project_id": info.Id, "studio_id": studioID, "working_directory": info.WorkingDirectory}, nil
+		return map[string]string{
+			"project_id":        info.Id,
+			"studio_id":         studioID,
+			"studio_name":       studioName,
+			"uri":               info.Uri,
+			"working_directory": info.WorkingDirectory,
+		}, nil
 	})
 	jsonResponse(w, http.StatusAccepted, job)
 }
@@ -288,7 +421,11 @@ func validateTrackAssetPath(
 	workingDirectory string,
 	requestedPath string,
 ) (string, bool) {
-	filePath := canonicalPath(requestedPath)
+	candidate := requestedPath
+	if !filepath.IsAbs(candidate) {
+		candidate = filepath.Join(workingDirectory, candidate)
+	}
+	filePath := canonicalPath(candidate)
 	if !pathWithin(filePath, workingDirectory) {
 		jsonError(w, http.StatusBadRequest, "filePath must be inside the project working directory")
 		return "", false
@@ -418,6 +555,7 @@ func V1Bootstrap(w http.ResponseWriter, r *http.Request) {
 		Accounts:      accountItems,
 		Studios:       studiosToResponse(studios),
 		Projects:      projectItems,
+		DCCs:          detectInstalledDCCs(),
 		ActiveAccount: activeAccount,
 		ActiveStudio:  activeStudio,
 	})

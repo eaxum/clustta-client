@@ -29,6 +29,9 @@ type Plan struct {
 	LocalOnly    bool                   `json:"local_only"`
 	RequiresSync bool                   `json:"requires_sync"`
 	Options      map[string]interface{} `json:"options,omitempty"`
+	AccountID    string                 `json:"-"`
+	Studio       string                 `json:"-"`
+	ProjectID    string                 `json:"-"`
 }
 
 func (p Plan) Executable() bool {

@@ -339,6 +339,9 @@ func authorizeTrackAssetCollectionScope(
 
 func trackAssetPaths(workingDirectory, filePath string) (string, string, error) {
 	workingDirectory = canonicalTrackPath(workingDirectory)
+	if !filepath.IsAbs(filePath) {
+		filePath = filepath.Join(workingDirectory, filePath)
+	}
 	filePath = canonicalTrackPath(filePath)
 	relativePath, err := filepath.Rel(workingDirectory, filePath)
 	if err != nil {
