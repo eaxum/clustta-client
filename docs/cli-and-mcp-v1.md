@@ -30,8 +30,8 @@ All routes except `GET /health` require:
 
 - Streamable HTTP endpoint mounted at `http://127.0.0.1:1173/mcp` behind Bearer auth (also available over stdio via `clst mcp`).
 - Curated tools:
-  - Read-only (`readOnlyHint: true`): `resolve_context`, `list_studios`, `list_projects`, `get_workspace`, `query_entities`, `audit_entities`, `list_checkpoints`, `list_dependencies`, `list_batch_commands`, `plan_batch_command`.
-  - Project/file/versioning/sync: `create_project`, `track_file`, `create_checkpoint`, `create_checkpoint_group`, `set_asset_status`, `manage_dependencies`, `sync_asset`, `build_asset`, `get_latest` (`allow_modified` guard), `revert_asset` (`allow_modified` guard).
+  - Read-only (`readOnlyHint: true`): `resolve_context`, `list_studios`, `list_projects`, `get_workspace`, `query_entities`, `audit_entities`, `list_checkpoints`, `list_dependencies`, `list_checkpoint_tags`, `list_batch_commands`, `plan_batch_command`.
+  - Project/file/versioning/sync: `create_project`, `track_file`, `create_checkpoint`, `create_checkpoint_group`, `set_asset_status`, `set_checkpoint_tag`, `manage_dependencies`, `sync_asset`, `build_asset`, `get_latest` (`allow_modified` guard), `revert_asset` (`allow_modified` guard).
   - Batch execution (`destructiveHint: true`): `execute_batch_plan` (requires `plan_id`, optional `selected_keys` and `sync`).
 - Resources: `clustta://bootstrap` (includes `dccs`) and `clustta://projects/{projectId}/workspace`.
 - Async Bridge jobs forward progress updates via MCP `notifications/progress` when a `progressToken` is supplied and cancel on request cancellation.
@@ -42,4 +42,4 @@ Global flags: `--json`, `--studio <studio>`, `--project <id>`, `--timeout <durat
 
 - Auto-spawns a detached headless Bridge (`clst bridge serve`) when Desktop is not running unless `--no-autostart` is set.
 - Progress and prompts go to `stderr`; `--json` payloads go strictly to `stdout`.
-- Core commands: `bridge status|start|stop|serve`, `studios list`, `projects list|create`, `dcc list`, `context`, `track`, `status`, `checkpoint`, `checkpoint-group`, `history`, `sync`, `build`, `get-latest`, `revert`, `deps list|add`, `query`, `audit`, `batch list|<cmd>|execute`, and `mcp`.
+- Core commands: `bridge status|start|stop|serve`, `studios list`, `projects list|create`, `dcc list`, `context`, `track`, `status`, `checkpoint`, `checkpoint-group`, `history`, `sync`, `build` (`--dry-run`, `--allow-modified`), `tags list|set|delete`, `get-latest`, `revert`, `deps list|add`, `query`, `audit`, `batch list|<cmd>|execute`, and `mcp`.

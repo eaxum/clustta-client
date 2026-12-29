@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -59,8 +60,21 @@ func AttachBearerToken(req *http.Request) {
 	AttachSpecificBearerToken(req, GetActiveBearerToken())
 }
 
+const (
+	EnvClusttaToken = "CLUSTTA_TOKEN"
+	EnvClusttaHost  = "CLUSTTA_HOST"
+)
+
+// HasEnvToken reports whether CI token auth is configured via CLUSTTA_TOKEN.
+func HasEnvToken() bool {
+	return strings.TrimSpace(os.Getenv(EnvClusttaToken)) != ""
+}
+
 // GetActiveBearerToken returns the current session bearer token string, if any.
 func GetActiveBearerToken() string {
+	if envToken := strings.TrimSpace(os.Getenv(EnvClusttaToken)); envToken != "" {
+		return envToken
+	}
 	token, err := GetToken()
 	if err != nil {
 		return ""
@@ -84,6 +98,9 @@ func GetActiveUser() (User, error) {
 
 	token, err := GetToken()
 	if err != nil {
+		if HasEnvToken() {
+			return User{Id: "ci-token", Username: "ci-token"}, nil
+		}
 		return User{}, err
 	}
 	return token.User, nil

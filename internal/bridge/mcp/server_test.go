@@ -45,10 +45,11 @@ func TestMCPServerListsCuratedToolsAndResources(t *testing.T) {
 	required := []string{
 		"resolve_context", "list_studios", "list_projects", "get_workspace",
 		"query_entities", "audit_entities", "list_checkpoints", "list_dependencies",
-		"create_project", "track_file", "create_checkpoint", "create_checkpoint_group",
-		"set_asset_status", "manage_dependencies", "sync_asset", "get_latest",
-		"build_asset", "revert_asset", "list_batch_commands", "plan_batch_command",
-		"execute_batch_plan",
+		"list_checkpoint_tags", "create_project", "track_file", "create_checkpoint",
+		"create_checkpoint_group", "set_asset_status", "set_checkpoint_tag",
+		"manage_dependencies", "sync_asset", "get_latest", "build_asset",
+		"revert_asset", "list_batch_commands", "plan_batch_command",
+		"execute_batch_plan", "check_manifest", "sync_manifest", "update_manifest",
 	}
 	for _, name := range required {
 		if _, ok := tools[name]; !ok {

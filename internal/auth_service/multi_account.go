@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 	"sync"
 
 	"github.com/zalando/go-keyring"
@@ -279,6 +281,9 @@ func IsOfflineMode() bool {
 // GetAuthHost returns the authentication host for the active account
 // Returns empty string if in offline mode
 func GetAuthHost() string {
+	if envHost := strings.TrimSpace(os.Getenv(EnvClusttaHost)); envHost != "" {
+		return strings.TrimRight(envHost, "/")
+	}
 	accountToken, err := GetActiveAccountToken()
 	if err != nil {
 		return DefaultAuthHost

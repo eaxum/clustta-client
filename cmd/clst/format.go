@@ -545,7 +545,11 @@ func printAssetActionResult(w io.Writer, asJSON bool, suffix string, body map[st
 	case "get-latest":
 		msg = "Updated asset to latest checkpoint."
 	case "revert":
-		if to := strField(body, "checkpoint_id"); to != "" {
+		to := strField(body, "checkpointId")
+		if to == "" {
+			to = strField(body, "checkpoint_id")
+		}
+		if to != "" {
 			msg = fmt.Sprintf("Reverted asset to checkpoint %s.", shortID(to))
 		} else {
 			msg = "Reverted asset."
@@ -646,4 +650,77 @@ func firstSlice(m map[string]any, keys ...string) []any {
 		}
 	}
 	return nil
+}
+
+func printBuildPlan(w io.Writer, asJSON bool, plan map[string]any) error {
+	if asJSON {
+		return printOutput(w, true, plan)
+	}
+	fp := strField(plan, "plan_fingerprint")
+	items := firstSlice(plan, "items", "dependencies", "assets", "entries")
+	fmt.Fprintf(w, "Build plan (%d item(s), fingerprint: %s)\n", len(items), shortID(fp))
+	if len(items) == 0 {
+		return nil
+	}
+	tw := newTabWriter(w)
+	fmt.Fprintln(tw, "ASSET\tACTION\tSTATE\tPATH")
+	for _, raw := range items {
+		item, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		name := strField(item, "asset_name")
+		if name == "" {
+			name = strField(item, "name")
+		}
+		if name == "" {
+			name = shortID(strField(item, "asset_id"))
+		}
+		action := strField(item, "action")
+		if action == "" {
+			action = "-"
+		}
+		state := strField(item, "file_status")
+		if state == "" {
+			state = strField(item, "state")
+		}
+		if state == "" {
+			state = "-"
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, action, state, strField(item, "asset_path"))
+	}
+	return tw.Flush()
+}
+
+func printCheckpointTags(w io.Writer, asJSON bool, data any) error {
+	if asJSON {
+		return printOutput(w, true, data)
+	}
+	items, _ := data.([]any)
+	if len(items) == 0 {
+		_, err := fmt.Fprintln(w, "No checkpoint tags found.")
+		return err
+	}
+	tw := newTabWriter(w)
+	fmt.Fprintln(tw, "TAG\tCHECKPOINT\tID")
+	for _, raw := range items {
+		tag, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", strField(tag, "name"), shortID(strField(tag, "checkpoint_id")), shortID(strField(tag, "id")))
+	}
+	return tw.Flush()
+}
+
+func printCheckpointTagSaved(w io.Writer, asJSON bool, data any) error {
+	if asJSON {
+		return printOutput(w, true, data)
+	}
+	if m, ok := data.(map[string]any); ok {
+		_, err := fmt.Fprintf(w, "Set tag %q on checkpoint %s (%s)\n", strField(m, "name"), shortID(strField(m, "checkpoint_id")), shortID(strField(m, "id")))
+		return err
+	}
+	_, err := fmt.Fprintln(w, "Tag updated.")
+	return err
 }

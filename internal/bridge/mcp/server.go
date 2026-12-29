@@ -100,6 +100,7 @@ func NewServer(baseClient *bridgeclient.Client) *mcp.Server {
 	registerReadTools(srv, baseClient)
 	registerMutationTools(srv, baseClient)
 	registerBatchTools(srv, baseClient)
+	registerManifestTools(srv)
 	registerResources(srv, baseClient)
 	return srv
 }
@@ -244,6 +245,19 @@ func registerReadTools(srv *mcp.Server, base *bridgeclient.Client) {
 		}
 		return jsonResult(out)
 	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "list_checkpoint_tags",
+		Description: "List checkpoint tags (such as approved) for an asset.",
+		Annotations: readOnlyAnnotations("List Checkpoint Tags"),
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args assetArgs) (*mcp.CallToolResult, any, error) {
+		var out any
+		path := fmt.Sprintf("/v1/projects/%s/assets/%s/checkpoint-tags", url.PathEscape(args.ProjectID), url.PathEscape(args.AssetID))
+		if err := clientWithStudio(base, args.Studio).GetJSON(ctx, path, &out); err != nil {
+			return toolErrorResult(err), nil, nil
+		}
+		return jsonResult(out)
+	})
 }
 
 func registerMutationTools(srv *mcp.Server, base *bridgeclient.Client) {
@@ -354,11 +368,33 @@ func registerMutationTools(srv *mcp.Server, base *bridgeclient.Client) {
 		Name:        "set_asset_status",
 		Description: "Change the status of a single tracked asset.",
 		Annotations: mutatingAnnotations("Set Asset Status", false),
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
-		var out any
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
 		path := fmt.Sprintf("/v1/projects/%s/assets/%s/status", url.PathEscape(args.ProjectID), url.PathEscape(args.AssetID))
-		err := clientWithStudio(base, args.Studio).PostJSON(ctx, path, map[string]any{"status_id": args.StatusID}, &out)
+		job, err := clientWithStudio(base, args.Studio).PostJob(ctx, path, map[string]any{"statusId": args.StatusID}, progressCallback(ctx, req))
 		if err != nil {
+			return toolErrorResult(err), nil, nil
+		}
+		return jsonResult(json.RawMessage(job.Result))
+	})
+
+	type setTagArgs struct {
+		ProjectID    string `json:"project_id" jsonschema:"Clustta project ID"`
+		CheckpointID string `json:"checkpoint_id" jsonschema:"Checkpoint ID to tag"`
+		Name         string `json:"name" jsonschema:"Tag name (e.g. approved)"`
+		TagID        string `json:"tag_id,omitempty" jsonschema:"Optional existing tag ID to move or rename"`
+		Studio       string `json:"studio,omitempty" jsonschema:"Optional studio name"`
+	}
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "set_checkpoint_tag",
+		Description: "Create or move a checkpoint tag (such as approved) onto a checkpoint.",
+		Annotations: mutatingAnnotations("Set Checkpoint Tag", false),
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args setTagArgs) (*mcp.CallToolResult, any, error) {
+		var out any
+		path := fmt.Sprintf("/v1/projects/%s/checkpoints/%s/tags", url.PathEscape(args.ProjectID), url.PathEscape(args.CheckpointID))
+		if strings.TrimSpace(args.TagID) != "" {
+			path += "/" + url.PathEscape(strings.TrimSpace(args.TagID))
+		}
+		if err := clientWithStudio(base, args.Studio).PostJSON(ctx, path, map[string]any{"name": args.Name}, &out); err != nil {
 			return toolErrorResult(err), nil, nil
 		}
 		return jsonResult(out)
@@ -410,13 +446,34 @@ func registerMutationTools(srv *mcp.Server, base *bridgeclient.Client) {
 		return jsonResult(json.RawMessage(job.Result))
 	})
 
+	type buildAssetArgs struct {
+		ProjectID     string `json:"project_id" jsonschema:"Clustta project ID"`
+		AssetID       string `json:"asset_id" jsonschema:"Clustta asset ID"`
+		Studio        string `json:"studio,omitempty" jsonschema:"Optional studio name"`
+		AllowModified bool   `json:"allow_modified,omitempty" jsonschema:"Explicitly allow overwriting locally modified dependencies"`
+		DryRun        bool   `json:"dry_run,omitempty" jsonschema:"Return the dependency build plan without writing files"`
+	}
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "build_asset",
-		Description: "Fetch and build all dependencies required for an asset.",
+		Description: "Resolve the dependency build plan and fetch/build all dependencies required for an asset.",
 		Annotations: mutatingAnnotations("Build Asset", false),
-	}, func(ctx context.Context, req *mcp.CallToolRequest, args assetOpArgs) (*mcp.CallToolResult, any, error) {
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args buildAssetArgs) (*mcp.CallToolResult, any, error) {
+		c := clientWithStudio(base, args.Studio)
+		var plan map[string]any
+		planPath := fmt.Sprintf("/v1/projects/%s/assets/%s/build-plan", url.PathEscape(args.ProjectID), url.PathEscape(args.AssetID))
+		if err := c.GetJSON(ctx, planPath, &plan); err != nil {
+			return toolErrorResult(err), nil, nil
+		}
+		if args.DryRun {
+			return jsonResult(plan)
+		}
+		fp, _ := plan["plan_fingerprint"].(string)
+		if fp == "" {
+			return toolErrorResult(errors.New("build-plan did not return plan_fingerprint")), nil, nil
+		}
+		body := map[string]any{"plan_fingerprint": fp, "allow_modified": args.AllowModified}
 		path := fmt.Sprintf("/v1/projects/%s/assets/%s/build", url.PathEscape(args.ProjectID), url.PathEscape(args.AssetID))
-		job, err := clientWithStudio(base, args.Studio).PostJob(ctx, path, map[string]any{}, progressCallback(ctx, req))
+		job, err := c.PostJob(ctx, path, body, progressCallback(ctx, req))
 		if err != nil {
 			return toolErrorResult(err), nil, nil
 		}
@@ -455,7 +512,7 @@ func registerMutationTools(srv *mcp.Server, base *bridgeclient.Client) {
 		Annotations: mutatingAnnotations("Revert Asset", true),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args revertArgs) (*mcp.CallToolResult, any, error) {
 		path := fmt.Sprintf("/v1/projects/%s/assets/%s/revert", url.PathEscape(args.ProjectID), url.PathEscape(args.AssetID))
-		body := map[string]any{"checkpoint_id": args.CheckpointID, "allow_modified": args.AllowModified}
+		body := map[string]any{"checkpointId": args.CheckpointID, "allow_modified": args.AllowModified}
 		job, err := clientWithStudio(base, args.Studio).PostJob(ctx, path, body, progressCallback(ctx, req))
 		if err != nil {
 			return toolErrorResult(err), nil, nil

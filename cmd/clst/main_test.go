@@ -151,8 +151,10 @@ func TestStatusNameResolutionAndStateColumn(t *testing.T) {
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/projects/p1/assets/a1/status":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
-			gotStatusID, _ = body["status_id"].(string)
-			_, _ = w.Write([]byte(`{"status_id":"st-wip"}`))
+			gotStatusID, _ = body["statusId"].(string)
+			_, _ = w.Write([]byte(`{"id":"job-status","status":"completed","result":{"status_id":"st-wip"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/jobs/job-status":
+			_, _ = w.Write([]byte(`{"id":"job-status","status":"completed","result":{"status_id":"st-wip"}}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -189,5 +191,101 @@ func TestStatusNameResolutionAndStateColumn(t *testing.T) {
 	errBuf.Reset()
 	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "status", "a1", "--set", "unknown"}, &out, &errBuf, strings.NewReader("")); err == nil {
 		t.Fatal("expected error for unknown status name")
+	}
+}
+
+func TestBuildPlanTagsAndRevertContracts(t *testing.T) {
+	var gotFingerprint, gotRevertCP, gotTagName, deletedTag string
+	var gotAllowModified bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Path == "/health":
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/projects/p1/assets/a1/build-plan":
+			_, _ = w.Write([]byte(`{"plan_fingerprint":"fp-12345678","items":[{"asset_name":"ball.blend","action":"fetch","file_status":"missing","asset_path":"props/ball.blend"}]}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/projects/p1/assets/a1/build":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotFingerprint, _ = body["plan_fingerprint"].(string)
+			gotAllowModified, _ = body["allow_modified"].(bool)
+			_, _ = w.Write([]byte(`{"id":"job-build","status":"completed","result":{"fetched":1}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/jobs/job-build":
+			_, _ = w.Write([]byte(`{"id":"job-build","status":"completed","result":{"fetched":1}}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/projects/p1/assets/a1/revert":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotRevertCP, _ = body["checkpointId"].(string)
+			_, _ = w.Write([]byte(`{"id":"job-revert","status":"completed","result":{}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/jobs/job-revert":
+			_, _ = w.Write([]byte(`{"id":"job-revert","status":"completed","result":{}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/projects/p1/assets/a1/checkpoint-tags":
+			_, _ = w.Write([]byte(`[{"id":"tag-12345678","name":"approved","checkpoint_id":"cp-12345678"}]`))
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/projects/p1/checkpoints/cp-1/tags":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotTagName, _ = body["name"].(string)
+			_, _ = w.Write([]byte(`{"id":"tag-new","name":"approved","checkpoint_id":"cp-1"}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/v1/projects/p1/checkpoint-tags/tag-9":
+			deletedTag = "tag-9"
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	t.Setenv("CLUSTTA_BRIDGE_URL", srv.URL)
+	t.Setenv("CLUSTTA_BRIDGE_TOKEN", "test-tok")
+
+	var out, errBuf bytes.Buffer
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "build", "a1", "--dry-run"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("build --dry-run failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "ball.blend") || !strings.Contains(out.String(), "fp-12345") {
+		t.Fatalf("unexpected build plan output: %s", out.String())
+	}
+	if gotFingerprint != "" {
+		t.Fatal("build --dry-run should not POST /build")
+	}
+
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "build", "a1", "--allow-modified"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("build failed: %v", err)
+	}
+	if gotFingerprint != "fp-12345678" || !gotAllowModified {
+		t.Fatalf("unexpected build body: fp=%q allow=%v", gotFingerprint, gotAllowModified)
+	}
+
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "revert", "a1", "--to", "cp-99"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("revert failed: %v", err)
+	}
+	if gotRevertCP != "cp-99" {
+		t.Fatalf("revert sent checkpointId=%q, want cp-99", gotRevertCP)
+	}
+
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "tags", "list", "a1"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("tags list failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "TAG") || !strings.Contains(out.String(), "approved") {
+		t.Fatalf("unexpected tags list output: %s", out.String())
+	}
+
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "tags", "set", "cp-1", "--name", "approved"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("tags set failed: %v", err)
+	}
+	if gotTagName != "approved" {
+		t.Fatalf("tags set sent name=%q, want approved", gotTagName)
+	}
+
+	out.Reset()
+	if err := run(context.Background(), []string{"--no-autostart", "--project", "p1", "tags", "delete", "tag-9"}, &out, &errBuf, strings.NewReader("")); err != nil {
+		t.Fatalf("tags delete failed: %v", err)
+	}
+	if deletedTag != "tag-9" {
+		t.Fatalf("expected tag-9 to be deleted, got %q", deletedTag)
 	}
 }

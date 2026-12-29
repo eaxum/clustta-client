@@ -21,6 +21,7 @@ import (
 	"clustta/internal/bridge"
 	mcpserver "clustta/internal/bridge/mcp"
 	"clustta/internal/bridgeclient"
+	"clustta/internal/manifest"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -193,6 +194,44 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 
 	cmd := rest[0]
 	subArgs := rest[1:]
+
+	// Offline / standalone commands do not need Bridge running.
+	switch cmd {
+	case "auth":
+		return runAuth(subArgs, opts, stdout, stderr, stdin)
+	case "init":
+		return runInit(subArgs, opts, stdout)
+	case "add":
+		return runAdd(subArgs, opts, stdout)
+	case "check":
+		return runCheck(opts, stdout)
+	case "projects":
+		if len(subArgs) > 0 && subArgs[0] == "clone" {
+			return runProjectsClone(ctx, subArgs[1:], opts, stdout, stderr)
+		}
+	case "sync":
+		if !hasPositionalArg(subArgs) {
+			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
+				if repoRoot, manifestPath, found, mErr := manifest.FindManifest(cwd); mErr == nil && found {
+					return runManifestSyncOrUpdate(ctx, repoRoot, manifestPath, false, subArgs, opts, stdout, stderr)
+				}
+			}
+		}
+	case "update":
+		cwd, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		repoRoot, manifestPath, found, err := manifest.FindManifest(cwd)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return fmt.Errorf("%s not found; run 'clst init' first", manifest.ManifestFilename)
+		}
+		return runManifestSyncOrUpdate(ctx, repoRoot, manifestPath, true, subArgs, opts, stdout, stderr)
+	}
+
 	client := newClient(opts, stderr)
 
 	// Bridge serve does not dial an existing bridge.
@@ -257,7 +296,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, stdin io.
 	case "sync":
 		return runAssetJob(ctx, client, subArgs, opts, stdout, stderr, "sync", map[string]any{})
 	case "build":
-		return runAssetJob(ctx, client, subArgs, opts, stdout, stderr, "build", map[string]any{})
+		return runBuild(ctx, client, subArgs, opts, stdout, stderr)
+	case "tags":
+		return runTags(ctx, client, subArgs, opts, stdout)
 	case "get-latest":
 		return runGetLatest(ctx, client, subArgs, opts, stdout, stderr)
 	case "revert":
@@ -482,8 +523,12 @@ func runStatus(ctx context.Context, client *bridgeclient.Client, args []string, 
 	}
 	var out any
 	path := fmt.Sprintf("/v1/projects/%s/assets/%s/status", url.PathEscape(projectID), url.PathEscape(assetID))
-	if err := client.PostJSON(ctx, path, map[string]any{"status_id": statusID}, &out); err != nil {
+	job, err := client.PostJob(ctx, path, map[string]any{"statusId": statusID}, nil)
+	if err != nil {
 		return err
+	}
+	if len(job.Result) > 0 {
+		_ = json.Unmarshal(job.Result, &out)
 	}
 	return printStatusUpdated(stdout, opts.jsonOutput, statusLabel, out)
 }
@@ -617,19 +662,169 @@ func runGetLatest(ctx context.Context, client *bridgeclient.Client, args []strin
 	return runAssetJob(ctx, client, fs.Args(), opts, stdout, stderr, "get-latest", map[string]any{"allow_modified": *allowModified})
 }
 
-func runRevert(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
-	fs := flag.NewFlagSet("revert", flag.ContinueOnError)
-	to := fs.String("to", "", "checkpoint ID")
-	allowModified := fs.Bool("allow-modified", false, "allow overwriting locally modified files")
-	if err := fs.Parse(args); err != nil {
+func runBuild(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
+	dryRun := false
+	allowModified := false
+	positional := make([]string, 0, len(args))
+	for _, arg := range args {
+		switch arg {
+		case "--dry-run":
+			dryRun = true
+		case "--allow-modified":
+			allowModified = true
+		default:
+			if strings.HasPrefix(arg, "-") {
+				return fmt.Errorf("unknown build flag: %s", arg)
+			}
+			positional = append(positional, arg)
+		}
+	}
+	target := ""
+	if len(positional) > 0 {
+		target = positional[0]
+	}
+	projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
+	if err != nil {
 		return err
 	}
-	if *to == "" {
+	if assetID == "" {
+		return errors.New("asset could not be resolved")
+	}
+	var plan map[string]any
+	planPath := fmt.Sprintf("/v1/projects/%s/assets/%s/build-plan", url.PathEscape(projectID), url.PathEscape(assetID))
+	if err := client.GetJSON(ctx, planPath, &plan); err != nil {
+		return err
+	}
+	if dryRun {
+		return printBuildPlan(stdout, opts.jsonOutput, plan)
+	}
+	fp := strField(plan, "plan_fingerprint")
+	if fp == "" {
+		return errors.New("build-plan did not return plan_fingerprint")
+	}
+	body := map[string]any{"plan_fingerprint": fp, "allow_modified": allowModified}
+	buildPath := fmt.Sprintf("/v1/projects/%s/assets/%s/build", url.PathEscape(projectID), url.PathEscape(assetID))
+	job, err := client.PostJob(ctx, buildPath, body, progressPrinter(stderr, opts.jsonOutput))
+	if err != nil {
+		return err
+	}
+	return printAssetActionResult(stdout, opts.jsonOutput, "build", body, job.Result)
+}
+
+func runTags(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout io.Writer) error {
+	if len(args) == 0 || args[0] == "list" {
+		rest := args
+		if len(args) > 0 && args[0] == "list" {
+			rest = args[1:]
+		}
+		target := ""
+		if len(rest) > 0 {
+			target = rest[0]
+		}
+		projectID, assetID, err := resolveProjectAndAsset(ctx, client, opts, target)
+		if err != nil {
+			return err
+		}
+		if assetID == "" {
+			return errors.New("asset could not be resolved")
+		}
+		var out any
+		path := fmt.Sprintf("/v1/projects/%s/assets/%s/checkpoint-tags", url.PathEscape(projectID), url.PathEscape(assetID))
+		if err := client.GetJSON(ctx, path, &out); err != nil {
+			return err
+		}
+		return printCheckpointTags(stdout, opts.jsonOutput, out)
+	}
+	switch args[0] {
+	case "set":
+		tagName := ""
+		tagID := ""
+		positional := make([]string, 0, len(args)-1)
+		for i := 1; i < len(args); i++ {
+			arg := args[i]
+			switch {
+			case arg == "--name" && i+1 < len(args):
+				i++
+				tagName = args[i]
+			case strings.HasPrefix(arg, "--name="):
+				tagName = strings.TrimPrefix(arg, "--name=")
+			case arg == "--tag-id" && i+1 < len(args):
+				i++
+				tagID = args[i]
+			case strings.HasPrefix(arg, "--tag-id="):
+				tagID = strings.TrimPrefix(arg, "--tag-id=")
+			case strings.HasPrefix(arg, "-"):
+				return fmt.Errorf("unknown tags set flag: %s", arg)
+			default:
+				positional = append(positional, arg)
+			}
+		}
+		if len(positional) < 1 || strings.TrimSpace(tagName) == "" {
+			return errors.New("usage: clst tags set <checkpoint-id> --name <tag> [--tag-id <id>]")
+		}
+		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
+		if err != nil {
+			return err
+		}
+		checkpointID := positional[0]
+		path := fmt.Sprintf("/v1/projects/%s/checkpoints/%s/tags", url.PathEscape(projectID), url.PathEscape(checkpointID))
+		if tagID != "" {
+			path += "/" + url.PathEscape(tagID)
+		}
+		var out any
+		if err := client.PostJSON(ctx, path, map[string]any{"name": strings.TrimSpace(tagName)}, &out); err != nil {
+			return err
+		}
+		return printCheckpointTagSaved(stdout, opts.jsonOutput, out)
+	case "delete":
+		if len(args) < 2 {
+			return errors.New("usage: clst tags delete <tag-id>")
+		}
+		projectID, _, err := resolveProjectAndAsset(ctx, client, opts, "")
+		if err != nil {
+			return err
+		}
+		tagID := args[1]
+		path := fmt.Sprintf("/v1/projects/%s/checkpoint-tags/%s", url.PathEscape(projectID), url.PathEscape(tagID))
+		if err := client.DoJSON(ctx, "DELETE", path, nil, nil, ""); err != nil {
+			return err
+		}
+		if opts.jsonOutput {
+			return printOutput(stdout, true, map[string]any{"deleted": tagID})
+		}
+		_, err = fmt.Fprintf(stdout, "Deleted tag %s\n", shortID(tagID))
+		return err
+	default:
+		return fmt.Errorf("unknown tags subcommand: %s", args[0])
+	}
+}
+
+func runRevert(ctx context.Context, client *bridgeclient.Client, args []string, opts globalOptions, stdout, stderr io.Writer) error {
+	to := ""
+	allowModified := false
+	positional := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--to" && i+1 < len(args):
+			i++
+			to = args[i]
+		case strings.HasPrefix(arg, "--to="):
+			to = strings.TrimPrefix(arg, "--to=")
+		case arg == "--allow-modified":
+			allowModified = true
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown revert flag: %s", arg)
+		default:
+			positional = append(positional, arg)
+		}
+	}
+	if to == "" {
 		return errors.New("usage: clst revert <file|asset> --to <checkpoint-id> [--allow-modified]")
 	}
-	return runAssetJob(ctx, client, fs.Args(), opts, stdout, stderr, "revert", map[string]any{
-		"checkpoint_id":  *to,
-		"allow_modified": *allowModified,
+	return runAssetJob(ctx, client, positional, opts, stdout, stderr, "revert", map[string]any{
+		"checkpointId":   to,
+		"allow_modified": allowModified,
 	})
 }
 
@@ -773,6 +968,21 @@ func runBatch(ctx context.Context, client *bridgeclient.Client, args []string, o
 	return printExecResult(stdout, opts.jsonOutput, out)
 }
 
+func hasPositionalArg(args []string) bool {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--cache-dir" && i+1 < len(args) {
+			i++
+			continue
+		}
+		if strings.HasPrefix(arg, "-") {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
 func printUsage(w io.Writer) {
 	fmt.Fprintln(w, `clst - Clustta CLI and MCP stdio shim
 
@@ -784,18 +994,24 @@ Global flags:
   --no-autostart       Fail instead of auto-spawning headless Bridge
 
 Commands:
+  auth login|status|logout
+  init --studio <id> --project <id> [--studio-url url] [--output-dir assets]
+  add <asset-id> (--tag <name> | --checkpoint <id>)
+  check
+  update [asset-id...] [--dry-run] [--allow-modified] [--cache-dir dir]
   bridge status|start|stop|serve
   studios list
-  projects list | create --studio <studio> --name <name>
+  projects list | create --studio <studio> --name <name> | clone --studio <id> --project <id>
   dcc list
   context [path]
   track <file> [-m msg] [--preview path] [--assign] [--sync]
-  status [file|asset] [--set status_id]
+  status [file|asset] [--set status]
   checkpoint <file> -m msg [--preview path] [--sync]
   checkpoint-group <files...> -m msg [--sync]
   history [file|asset]
-  sync [file|asset]
-  build [file|asset]
+  sync [file|asset] | [--dry-run] [--allow-modified] [--cache-dir dir]
+  build [file|asset] [--dry-run] [--allow-modified]
+  tags list [file|asset] | set <checkpoint-id> --name <tag> [--tag-id <id>] | delete <tag-id>
   get-latest [file|asset] [--allow-modified]
   revert [file|asset] --to <checkpoint-id> [--allow-modified]
   deps list|add [file|asset] [--target dep_id]
