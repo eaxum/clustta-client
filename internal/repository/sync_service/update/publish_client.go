@@ -79,13 +79,11 @@ func publishRemoteMetadata(
 	_ = rtx.Rollback()
 
 	// Retry persisted uncertain operations before submitting a new one.
+	refreshed := false
 	for _, p := range pending {
 		var prevReq pb.ReplicaPublishRequest
 		if err := proto.Unmarshal(p.IntentBlob, &prevReq); err != nil || prevReq.ProjectId == "" || prevReq.OperationId == "" || prevReq.ExpectedSyncToken == "" {
-			if dtx, derr := dbConn.Beginx(); derr == nil {
-				_, _ = dtx.Exec("DELETE FROM replica_pending_publish WHERE account_id = ? AND operation_id = ?", userID, p.OperationID)
-				_ = dtx.Commit()
-			}
+			deletePendingPublish(dbConn, userID, p.OperationID)
 			continue
 		}
 		receipt, sendErr := SendPublish(ctx, remoteURL, &prevReq)
@@ -94,7 +92,13 @@ func publishRemoteMetadata(
 		}
 		if sendErr != nil {
 			if errors.Is(sendErr, ErrRevisionConflict) {
+				deletePendingPublish(dbConn, userID, p.OperationID)
 				_, _ = UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
+				refreshed = true
+				continue
+			}
+			if isDefinitivePublishRejection(sendErr) {
+				deletePendingPublish(dbConn, userID, p.OperationID)
 			}
 			return true, sendErr
 		}
@@ -108,54 +112,112 @@ func publishRemoteMetadata(
 		return true, nil
 	}
 
-	if expectedToken == "" {
-		res, updErr := UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
-		if updErr != nil || res.SyncToken == "" {
+	if refreshed {
+		reloadedToken, reloadedConflicts, reloadErr := loadExpectedTokenAndConflicts(dbConn, userID)
+		if reloadErr != nil {
+			return true, reloadErr
+		}
+		expectedToken = reloadedToken
+		conflicts = reloadedConflicts
+	}
+
+	for attempt := 0; attempt <= maxRevisionConflictRetries; attempt++ {
+		if expectedToken == "" {
+			res, updErr := UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
+			if updErr != nil || res.SyncToken == "" {
+				return false, nil
+			}
+			expectedToken = res.SyncToken
+		}
+
+		req := BuildPublishRequest(nil, projectID, expectedToken, data)
+		stripConflictedRows(req, conflicts)
+		if isEmptyPublishRequest(req) {
+			return true, nil
+		}
+
+		ptx, err := dbConn.Beginx()
+		if err != nil {
+			return true, err
+		}
+		if err := RecordPendingPublish(ptx, userID, req); err != nil {
+			_ = ptx.Rollback()
+			return true, err
+		}
+		if err := ptx.Commit(); err != nil {
+			return true, err
+		}
+
+		receipt, sendErr := SendPublish(ctx, remoteURL, req)
+		if errors.Is(sendErr, ErrUnsupportedRoute) {
+			deletePendingPublish(dbConn, userID, req.OperationId)
 			return false, nil
 		}
-		expectedToken = res.SyncToken
-	}
-
-	req := BuildPublishRequest(nil, projectID, expectedToken, data)
-	stripConflictedRows(req, conflicts)
-	if isEmptyPublishRequest(req) {
-		return true, nil
-	}
-
-	ptx, err := dbConn.Beginx()
-	if err != nil {
-		return true, err
-	}
-	if err := RecordPendingPublish(ptx, userID, req); err != nil {
-		_ = ptx.Rollback()
-		return true, err
-	}
-	if err := ptx.Commit(); err != nil {
-		return true, err
-	}
-
-	receipt, sendErr := SendPublish(ctx, remoteURL, req)
-	if errors.Is(sendErr, ErrUnsupportedRoute) {
-		if dtx, derr := dbConn.Beginx(); derr == nil {
-			_, _ = dtx.Exec("DELETE FROM replica_pending_publish WHERE account_id = ? AND operation_id = ?", userID, req.OperationId)
-			_ = dtx.Commit()
+		if sendErr != nil {
+			if errors.Is(sendErr, ErrRevisionConflict) {
+				deletePendingPublish(dbConn, userID, req.OperationId)
+				res, updErr := UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
+				if attempt < maxRevisionConflictRetries && updErr == nil && res.SyncToken != "" && res.SyncToken != expectedToken {
+					if reloadedToken, reloadedConflicts, reloadErr := loadExpectedTokenAndConflicts(dbConn, userID); reloadErr == nil {
+						expectedToken = reloadedToken
+						conflicts = reloadedConflicts
+					} else {
+						expectedToken = res.SyncToken
+					}
+					continue
+				}
+				return true, sendErr
+			}
+			if isDefinitivePublishRejection(sendErr) {
+				deletePendingPublish(dbConn, userID, req.OperationId)
+			}
+			return true, sendErr
 		}
-		return false, nil
-	}
-	if sendErr != nil {
-		if errors.Is(sendErr, ErrRevisionConflict) {
+		needsSnap, recErr := commitReconcileReceipt(ctx, dbConn, userID, req, receipt)
+		if recErr != nil {
+			return true, recErr
+		}
+		if needsSnap {
 			_, _ = UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
 		}
-		return true, sendErr
+		return true, nil
 	}
-	needsSnap, recErr := commitReconcileReceipt(ctx, dbConn, userID, req, receipt)
-	if recErr != nil {
-		return true, recErr
+	return true, ErrRevisionConflict
+}
+
+func deletePendingPublish(dbConn *sqlx.DB, accountID, operationID string) {
+	if dtx, derr := dbConn.Beginx(); derr == nil {
+		_, _ = dtx.Exec("DELETE FROM replica_pending_publish WHERE account_id = ? AND operation_id = ?", accountID, operationID)
+		_ = dtx.Commit()
 	}
-	if needsSnap {
-		_, _ = UpdateProjectWithResult(ctx, projectPath, remoteURL, userID)
+}
+
+func isDefinitivePublishRejection(err error) bool {
+	if errors.Is(err, ErrRevisionConflict) ||
+		errors.Is(err, ErrOperationConflict) ||
+		errors.Is(err, ErrAccessRevoked) ||
+		errors.Is(err, ErrProjectNotFound) {
+		return true
 	}
-	return true, nil
+	var conflictErr *sync_service.SyncConflictError
+	return errors.As(err, &conflictErr)
+}
+
+func loadExpectedTokenAndConflicts(dbConn *sqlx.DB, userID string) (string, map[string]bool, error) {
+	rtx, err := dbConn.Beginx()
+	if err != nil {
+		return "", nil, err
+	}
+	defer rtx.Rollback()
+	token, err := utils.GetProjectSyncToken(rtx)
+	if err != nil {
+		return "", nil, err
+	}
+	conflicts, err := loadConflictKeys(rtx, userID)
+	if err != nil {
+		return "", nil, err
+	}
+	return token, conflicts, nil
 }
 
 func commitReconcileReceipt(ctx context.Context, dbConn *sqlx.DB, userID string, req *pb.ReplicaPublishRequest, receipt *pb.ReplicaPublishReceipt) (bool, error) {
@@ -260,7 +322,10 @@ func isEmptyPublishRequest(req *pb.ReplicaPublishRequest) bool {
 	return true
 }
 
-const publishTimeout = 2 * time.Minute
+const (
+	publishTimeout             = 2 * time.Minute
+	maxRevisionConflictRetries = 1
+)
 
 var (
 	ErrRevisionConflict  = errors.New("revision_conflict")
