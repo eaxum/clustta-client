@@ -22,21 +22,21 @@ import (
 var ErrCancelled = errors.New("agent run cancelled")
 
 const (
-	maxIterations       = 25
-	openAIModelTerra    = "gpt-6.1-terra"
-	openAIModelSol      = "gpt-6.2-sol"
-	openAIModelLuna     = "gpt-6-luna"
-	reasoningEffortNone = "none"
+	maxIterations         = 25
+	openAIModelTerra      = "gpt-6.1-terra"
+	openAIModelSol        = "gpt-6.2-sol"
+	openAIModelLuna       = "gpt-6-luna"
+	reasoningEffortMedium = "medium"
 )
 
 // llmHTTPClient is the shared client for LLM API calls. Bounded timeouts at
 // every layer prevent a slow or hung provider from leaking goroutines.
 var llmHTTPClient = &http.Client{
-	Timeout: 120 * time.Second,
+	Timeout: 180 * time.Second,
 	Transport: &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		TLSHandshakeTimeout:   10 * time.Second,
-		ResponseHeaderTimeout: 60 * time.Second,
+		ResponseHeaderTimeout: 120 * time.Second,
 		ExpectContinueTimeout: 2 * time.Second,
 		IdleConnTimeout:       90 * time.Second,
 	},
@@ -75,12 +75,13 @@ func (u TokenUsage) nonZero() *TokenUsage {
 
 // Message represents a chat message in the conversation.
 type Message struct {
-	Role           string      `json:"role"`
-	Content        interface{} `json:"content"`
-	DisplayContent string      `json:"display_content,omitempty"`
-	ToolCallID     string      `json:"tool_call_id,omitempty"`
-	ToolCalls      []ToolCall  `json:"tool_calls,omitempty"`
-	Usage          *TokenUsage `json:"usage,omitempty"`
+	Role           string            `json:"role"`
+	Content        interface{}       `json:"content"`
+	DisplayContent string            `json:"display_content,omitempty"`
+	ToolCallID     string            `json:"tool_call_id,omitempty"`
+	ToolCalls      []ToolCall        `json:"tool_calls,omitempty"`
+	ResponseOutput []json.RawMessage `json:"response_output,omitempty"`
+	Usage          *TokenUsage       `json:"usage,omitempty"`
 }
 
 // ToolCall represents a tool invocation requested by the LLM.
@@ -158,7 +159,7 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 
 		response, err := callLLM(ctx, apiKey, provider, model, messages, tools)
 		if err != nil {
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
 				return finalizeCancelled(messages, executedTools, turnUsage.nonZero(), emit), mutated, ErrCancelled
 			}
 			return stripSystemMessages(messages), mutated, err
@@ -171,9 +172,10 @@ func RunAgent(ctx context.Context, projectPath string, history []Message, userMe
 
 		if len(choice.Message.ToolCalls) > 0 {
 			messages = append(messages, Message{
-				Role:      "assistant",
-				Content:   choice.Message.Content,
-				ToolCalls: choice.Message.ToolCalls,
+				Role:           "assistant",
+				Content:        choice.Message.Content,
+				ToolCalls:      choice.Message.ToolCalls,
+				ResponseOutput: choice.Message.ResponseOutput,
 			})
 
 			for _, tc := range choice.Message.ToolCalls {
@@ -564,10 +566,9 @@ func buildSystemPrompt(projectContext string) string {
 // --- OpenAI API types ---
 
 type openAIRequest struct {
-	Model           string       `json:"model"`
-	Messages        []Message    `json:"messages"`
-	Tools           []openAITool `json:"tools,omitempty"`
-	ReasoningEffort string       `json:"reasoning_effort,omitempty"`
+	Model    string       `json:"model"`
+	Messages []Message    `json:"messages"`
+	Tools    []openAITool `json:"tools,omitempty"`
 }
 
 type openAITool struct {
@@ -604,9 +605,10 @@ type openAIChoice struct {
 }
 
 type openAIMessage struct {
-	Role      string      `json:"role"`
-	Content   interface{} `json:"content"`
-	ToolCalls []ToolCall  `json:"tool_calls,omitempty"`
+	Role           string            `json:"role"`
+	Content        interface{}       `json:"content"`
+	ToolCalls      []ToolCall        `json:"tool_calls,omitempty"`
+	ResponseOutput []json.RawMessage `json:"-"`
 }
 
 type openAIError struct {
@@ -643,7 +645,7 @@ type providerConfig struct {
 }
 
 var providers = map[string]providerConfig{
-	"openai":    {URL: "https://api.openai.com/v1/chat/completions", Model: openAIModelTerra},
+	"openai":    {URL: "https://api.openai.com/v1/responses", Model: openAIModelTerra},
 	"anthropic": {URL: "https://api.anthropic.com/v1/messages", Model: "claude-sonnet-4-20250514"},
 	"gemini":    {URL: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", Model: "gemini-2.5-flash"},
 	"groq":      {URL: "https://api.groq.com/openai/v1/chat/completions", Model: "llama-3.3-70b-versatile"},
@@ -758,6 +760,8 @@ func ResolveProviderModel(provider, model string) string {
 // Falls back to the provider default when model is empty.
 func callLLM(ctx context.Context, apiKey, provider, model string, messages []Message, tools []openAITool) (openAIResponse, error) {
 	switch provider {
+	case "openai":
+		return callOpenAIResponses(ctx, apiKey, providers["openai"].URL, ResolveProviderModel(provider, model), messages, tools)
 	case "anthropic":
 		return callAnthropic(ctx, apiKey, ResolveProviderModel(provider, model), messages, tools)
 	default:
@@ -765,6 +769,7 @@ func callLLM(ctx context.Context, apiKey, provider, model string, messages []Mes
 		if !ok {
 			cfg = providers["openai"]
 			provider = "openai"
+			return callOpenAIResponses(ctx, apiKey, cfg.URL, ResolveProviderModel(provider, model), messages, tools)
 		}
 		return callOpenAICompat(ctx, apiKey, cfg.URL, ResolveProviderModel(provider, model), messages, tools)
 	}
@@ -850,24 +855,250 @@ func buildOpenAIRequest(model string, messages []Message, tools []openAITool) op
 	copy(providerMessages, messages)
 	for index := range providerMessages {
 		providerMessages[index].DisplayContent = ""
+		providerMessages[index].ResponseOutput = nil
 		providerMessages[index].Usage = nil
 	}
 
 	return openAIRequest{
-		Model:           model,
-		Messages:        providerMessages,
-		Tools:           tools,
-		ReasoningEffort: reasoningEffortForModel(model),
+		Model:    model,
+		Messages: providerMessages,
+		Tools:    tools,
 	}
 }
 
-func reasoningEffortForModel(model string) string {
-	switch model {
-	case openAIModelTerra, openAIModelSol, openAIModelLuna:
-		return reasoningEffortNone
-	default:
-		return ""
+// --- OpenAI Responses API types ---
+
+type openAIResponsesRequest struct {
+	Model        string                    `json:"model"`
+	Instructions string                    `json:"instructions,omitempty"`
+	Input        []interface{}             `json:"input"`
+	Tools        []openAIResponsesTool     `json:"tools,omitempty"`
+	Reasoning    *openAIResponsesReasoning `json:"reasoning,omitempty"`
+}
+
+type openAIResponsesReasoning struct {
+	Effort string `json:"effort"`
+}
+
+type openAIResponsesTool struct {
+	Type        string                 `json:"type"`
+	Name        string                 `json:"name"`
+	Description string                 `json:"description,omitempty"`
+	Parameters  map[string]interface{} `json:"parameters,omitempty"`
+}
+
+type openAIResponsesResponse struct {
+	Output []json.RawMessage     `json:"output"`
+	Usage  *openAIResponsesUsage `json:"usage,omitempty"`
+	Error  *openAIError          `json:"error,omitempty"`
+}
+
+type openAIResponsesUsage struct {
+	InputTokens        int                                `json:"input_tokens"`
+	OutputTokens       int                                `json:"output_tokens"`
+	TotalTokens        int                                `json:"total_tokens"`
+	InputTokensDetails *openAIResponsesInputTokensDetails `json:"input_tokens_details,omitempty"`
+}
+
+type openAIResponsesInputTokensDetails struct {
+	CachedTokens int `json:"cached_tokens"`
+}
+
+type openAIResponsesOutputItem struct {
+	Type      string                         `json:"type"`
+	Content   []openAIResponsesOutputContent `json:"content,omitempty"`
+	CallID    string                         `json:"call_id,omitempty"`
+	Name      string                         `json:"name,omitempty"`
+	Arguments string                         `json:"arguments,omitempty"`
+}
+
+type openAIResponsesOutputContent struct {
+	Type string `json:"type"`
+	Text string `json:"text,omitempty"`
+}
+
+func buildOpenAIResponsesRequest(model string, messages []Message, tools []openAITool) openAIResponsesRequest {
+	var instructionParts []string
+	input := make([]interface{}, 0, len(messages))
+
+	for _, m := range messages {
+		if m.Role == "system" {
+			instructionParts = append(instructionParts, fmt.Sprintf("%v", m.Content))
+			continue
+		}
+		if m.Role == "tool" {
+			input = append(input, map[string]interface{}{
+				"type":    "function_call_output",
+				"call_id": m.ToolCallID,
+				"output":  fmt.Sprintf("%v", m.Content),
+			})
+			continue
+		}
+		if m.Role == "assistant" {
+			if len(m.ResponseOutput) > 0 {
+				// Echo raw reasoning and function_call items verbatim so tool continuation stays valid.
+				for _, item := range m.ResponseOutput {
+					input = append(input, item)
+				}
+				continue
+			}
+			if m.Content != nil && fmt.Sprintf("%v", m.Content) != "" {
+				input = append(input, map[string]interface{}{
+					"role":    "assistant",
+					"content": fmt.Sprintf("%v", m.Content),
+				})
+			}
+			for _, tc := range m.ToolCalls {
+				input = append(input, map[string]interface{}{
+					"type":      "function_call",
+					"call_id":   tc.ID,
+					"name":      tc.Function.Name,
+					"arguments": tc.Function.Arguments,
+				})
+			}
+			continue
+		}
+		input = append(input, map[string]interface{}{
+			"role":    m.Role,
+			"content": fmt.Sprintf("%v", m.Content),
+		})
 	}
+
+	var responseTools []openAIResponsesTool
+	if len(tools) > 0 {
+		responseTools = make([]openAIResponsesTool, 0, len(tools))
+		for _, t := range tools {
+			responseTools = append(responseTools, openAIResponsesTool{
+				Type:        t.Type,
+				Name:        t.Function.Name,
+				Description: t.Function.Description,
+				Parameters:  t.Function.Parameters,
+			})
+		}
+	}
+
+	return openAIResponsesRequest{
+		Model:        model,
+		Instructions: strings.Join(instructionParts, "\n\n"),
+		Input:        input,
+		Tools:        responseTools,
+		Reasoning:    &openAIResponsesReasoning{Effort: reasoningEffortMedium},
+	}
+}
+
+func convertOpenAIResponsesResponse(resp openAIResponsesResponse) (openAIResponse, error) {
+	if resp.Error != nil {
+		return openAIResponse{}, fmt.Errorf("LLM API error: %s", resp.Error.Message)
+	}
+
+	var textContent string
+	var toolCalls []ToolCall
+
+	for _, rawItem := range resp.Output {
+		var item openAIResponsesOutputItem
+		if err := json.Unmarshal(rawItem, &item); err != nil {
+			return openAIResponse{}, fmt.Errorf("failed to parse LLM output item: %w", err)
+		}
+		switch item.Type {
+		case "message":
+			for _, part := range item.Content {
+				if part.Type == "output_text" || part.Type == "" {
+					textContent += part.Text
+				}
+			}
+		case "function_call":
+			toolCalls = append(toolCalls, ToolCall{
+				ID:   item.CallID,
+				Type: "function",
+				Function: FunctionCall{
+					Name:      item.Name,
+					Arguments: item.Arguments,
+				},
+			})
+		}
+	}
+
+	if textContent == "" && len(toolCalls) == 0 {
+		return openAIResponse{}, fmt.Errorf("LLM returned no choices")
+	}
+
+	var content interface{} = textContent
+	if textContent == "" && len(toolCalls) > 0 {
+		content = nil
+	}
+
+	var tokenUsage *TokenUsage
+	if resp.Usage != nil {
+		total := resp.Usage.TotalTokens
+		if total == 0 {
+			total = resp.Usage.InputTokens + resp.Usage.OutputTokens
+		}
+		cached := 0
+		if resp.Usage.InputTokensDetails != nil {
+			cached = resp.Usage.InputTokensDetails.CachedTokens
+		}
+		tokenUsage = &TokenUsage{
+			InputTokens:  resp.Usage.InputTokens,
+			CachedTokens: cached,
+			OutputTokens: resp.Usage.OutputTokens,
+			TotalTokens:  total,
+			Calls:        1,
+		}
+	}
+
+	return openAIResponse{
+		Choices: []openAIChoice{{
+			Message: openAIMessage{
+				Role:           "assistant",
+				Content:        content,
+				ToolCalls:      toolCalls,
+				ResponseOutput: resp.Output,
+			},
+		}},
+		TokenUsage: tokenUsage,
+	}, nil
+}
+
+func callOpenAIResponses(ctx context.Context, apiKey, endpoint, model string, messages []Message, tools []openAITool) (openAIResponse, error) {
+	reqBody := buildOpenAIResponsesRequest(model, messages, tools)
+
+	body, err := json.Marshal(reqBody)
+	if err != nil {
+		return openAIResponse{}, err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
+	if err != nil {
+		return openAIResponse{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+
+	resp, err := llmHTTPClient.Do(req)
+	if err != nil {
+		return openAIResponse{}, err
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return openAIResponse{}, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return openAIResponse{}, parseAPIError(resp.StatusCode, respBody, model)
+	}
+
+	var parsed openAIResponsesResponse
+	if err := json.Unmarshal(respBody, &parsed); err != nil {
+		snippet := string(respBody)
+		if len(snippet) > 200 {
+			snippet = snippet[:200]
+		}
+		return openAIResponse{}, fmt.Errorf("failed to parse LLM response: %w\nBody: %s", err, snippet)
+	}
+
+	return convertOpenAIResponsesResponse(parsed)
 }
 
 // parseAPIError extracts a user-friendly message from an LLM API error response.

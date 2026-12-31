@@ -372,6 +372,19 @@ func pairSameParent(targets, dependencies []scope.Entity) []dependencyPair {
 		}
 		candidates[parentKey] = append(candidates[parentKey], dependency)
 	}
+
+	ancestorTargets := make(map[string]map[string]bool)
+	for _, target := range targets {
+		ancestor := strings.ToLower(parentCollectionPath(target.ParentPath))
+		if ancestor == "" {
+			continue
+		}
+		if ancestorTargets[ancestor] == nil {
+			ancestorTargets[ancestor] = make(map[string]bool)
+		}
+		ancestorTargets[ancestor][strings.TrimSpace(target.ParentID)] = true
+	}
+
 	pairs := make([]dependencyPair, 0, len(targets))
 	for _, target := range targets {
 		parentKey := strings.TrimSpace(target.ParentID)
@@ -384,10 +397,40 @@ func pairSameParent(targets, dependencies []scope.Entity) []dependencyPair {
 			matches++
 		}
 		if matches == 0 {
+			// Fall back to the parent shot folder when department subfolders hold one target folder per shot.
+			ancestor := strings.ToLower(parentCollectionPath(target.ParentPath))
+			if ancestor != "" && len(ancestorTargets[ancestor]) == 1 {
+				prefix := ancestor + "/"
+				for _, dependency := range dependencies {
+					if dependency.Type == scope.TypeAsset && dependency.ID == target.ID {
+						continue
+					}
+					depPath := strings.ToLower(normalizeCollectionPath(dependency.ParentPath))
+					if depPath == ancestor || strings.HasPrefix(depPath, prefix) {
+						pairs = append(pairs, dependencyPair{Target: target, Dependency: dependency})
+						matches++
+					}
+				}
+			}
+		}
+		if matches == 0 {
 			pairs = append(pairs, dependencyPair{Target: target, Warning: "no matching dependency found in the same collection"})
 		}
 	}
 	return pairs
+}
+
+func normalizeCollectionPath(p string) string {
+	return strings.Trim(strings.ReplaceAll(strings.TrimSpace(p), "\\", "/"), "/")
+}
+
+func parentCollectionPath(p string) string {
+	normalized := normalizeCollectionPath(p)
+	idx := strings.LastIndex(normalized, "/")
+	if idx <= 0 {
+		return ""
+	}
+	return normalized[:idx]
 }
 
 func siblingNameKey(parentID, name string) string {

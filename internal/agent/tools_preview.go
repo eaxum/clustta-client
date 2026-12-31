@@ -58,6 +58,9 @@ func buildToolPreview(projectPath, toolName string, args map[string]interface{})
 		preview.Blocked = !plan.Executable()
 		preview.Notes = append(preview.Notes, plan.Warnings...)
 		preview.Notes = append(preview.Notes, plan.Errors...)
+		if preview.Blocked && len(plan.Warnings) == 0 && len(plan.Errors) == 0 {
+			preview.Notes = append(preview.Notes, collectBlockedPlanNotes(plan.Changes)...)
+		}
 		if plan.LocalOnly && plan.RequiresSync {
 			preview.Notes = append(preview.Notes, "These changes are local and require a manual sync.")
 		}
@@ -238,6 +241,30 @@ func verifyToolPreview(projectPath, toolName string, args map[string]interface{}
 		return agentcommands.Verify(projectPath, toolName, args)
 	}
 	return nil
+}
+
+func collectBlockedPlanNotes(changes []planning.Change) []string {
+	seen := map[string]bool{}
+	var notes []string
+	add := func(msg string) {
+		msg = strings.TrimSpace(msg)
+		if msg == "" || seen[msg] {
+			return
+		}
+		seen[msg] = true
+		notes = append(notes, msg)
+	}
+	for _, change := range changes {
+		for _, errMsg := range change.Errors {
+			add(errMsg)
+		}
+	}
+	for _, change := range changes {
+		for _, warnMsg := range change.Warnings {
+			add(warnMsg)
+		}
+	}
+	return notes
 }
 
 func humanizeCommand(name string) string {

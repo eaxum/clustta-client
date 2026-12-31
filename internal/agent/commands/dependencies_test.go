@@ -140,3 +140,71 @@ func TestDependencyPairingStrategyAcceptsSameParent(t *testing.T) {
 		t.Fatalf("strategy = %q, want %q", strategy, dependencyStrategySameParent)
 	}
 }
+
+func TestPairSameParentMatchesDepartmentSubfoldersWithinEachShot(t *testing.T) {
+	targets := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-light", Name: "0010-lighting", ParentID: "s10-light-dir", ParentPath: "Production/SQ01/0010/Lighting"},
+		{Type: scope.TypeAsset, ID: "shot20-light", Name: "0020-lighting", ParentID: "s20-light-dir", ParentPath: "Production/SQ01/0020/Lighting"},
+		{Type: scope.TypeAsset, ID: "shot30-light", Name: "0030-lighting", ParentID: "s30-light-dir", ParentPath: "Production/SQ01/0030/Lighting"},
+	}
+	dependencies := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-anim", Name: "0010-anim", ParentID: "s10-anim-dir", ParentPath: "Production/SQ01/0010/Anim"},
+		{Type: scope.TypeAsset, ID: "shot10-fx", Name: "0010-fx", ParentID: "s10-fx-dir", ParentPath: "Production/SQ01/0010/FX"},
+		{Type: scope.TypeAsset, ID: "shot20-anim", Name: "0020-anim", ParentID: "s20-anim-dir", ParentPath: "Production/SQ01/0020/Anim"},
+	}
+
+	pairs := pairSameParent(targets, dependencies)
+
+	if len(pairs) != 4 {
+		t.Fatalf("pairSameParent() created %d pairs, want 4: %#v", len(pairs), pairs)
+	}
+	got := map[string]bool{}
+	var warnings int
+	for _, pair := range pairs {
+		if pair.Warning != "" {
+			if pair.Target.ID != "shot30-light" || pair.Dependency.ID != "" {
+				t.Fatalf("unexpected warning pair: %#v", pair)
+			}
+			warnings++
+			continue
+		}
+		got[pair.Target.ID+"->"+pair.Dependency.ID] = true
+	}
+	for _, want := range []string{
+		"shot10-light->shot10-anim",
+		"shot10-light->shot10-fx",
+		"shot20-light->shot20-anim",
+	} {
+		if !got[want] {
+			t.Fatalf("missing expected pair %q in %#v", want, got)
+		}
+	}
+	if warnings != 1 {
+		t.Fatalf("warnings = %d, want 1", warnings)
+	}
+}
+
+func TestPairSameParentFlatShotsDoNotCrossPairViaSequence(t *testing.T) {
+	targets := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-light", Name: "0010-lighting", ParentID: "shot-0010", ParentPath: "Production/SQ01/0010"},
+		{Type: scope.TypeAsset, ID: "shot20-light", Name: "0020-lighting", ParentID: "shot-0020", ParentPath: "Production/SQ01/0020"},
+		{Type: scope.TypeAsset, ID: "shot30-light", Name: "0030-lighting", ParentID: "shot-0030", ParentPath: "Production/SQ01/0030"},
+	}
+	dependencies := []scope.Entity{
+		{Type: scope.TypeAsset, ID: "shot10-anim", Name: "0010-anim", ParentID: "shot-0010", ParentPath: "Production/SQ01/0010"},
+		{Type: scope.TypeAsset, ID: "shot20-anim", Name: "0020-anim", ParentID: "shot-0020", ParentPath: "Production/SQ01/0020"},
+	}
+
+	pairs := pairSameParent(targets, dependencies)
+
+	if len(pairs) != 3 {
+		t.Fatalf("pairSameParent() created %d pairs, want 3: %#v", len(pairs), pairs)
+	}
+	for _, pair := range pairs {
+		if pair.Target.ID == "shot30-light" {
+			if pair.Dependency.ID != "" || pair.Warning == "" {
+				t.Fatalf("shot30-light should warn instead of cross-pairing: %#v", pair)
+			}
+		}
+	}
+}
