@@ -196,20 +196,20 @@ const noHeaders = [];
 const placeholder = computed(() => t('components.detailsPane.searchCollaborators'));
 
 const assetDetailPanes = [
-  { name: "Details", nameKey: "panes.detailsTab", tab_name: "assetDetails", icon: "info" },
-  { name: "Checkpoints", nameKey: "panes.checkpointsTab", tab_name: "checkpoints", icon: "checkpoint-stone" },
-  { name: "Dependencies", nameKey: "panes.dependenciesTab", tab_name: "dependencies", icon: "dependency" },
+  { name: "Details", nameKey: "panes.detailsTab", tab_name: "assetDetails", icon: "info", shortcut: "viewDetails" },
+  { name: "Checkpoints", nameKey: "panes.checkpointsTab", tab_name: "checkpoints", icon: "checkpoint-stone", shortcut: "viewCheckpoints" },
+  { name: "Dependencies", nameKey: "panes.dependenciesTab", tab_name: "dependencies", icon: "dependency", shortcut: "viewDependencies" },
   { name: "Console", nameKey: "panes.consoleTab", tab_name: "console", icon: "console" },
 ];
 
 const collectionDetailPanes = [
-  { name: "Details", nameKey: "panes.detailsTab", tab_name: "collectionDetails", icon: "info" },
+  { name: "Details", nameKey: "panes.detailsTab", tab_name: "collectionDetails", icon: "info", shortcut: "viewDetails" },
   { name: "Console", nameKey: "panes.consoleTab", tab_name: "console", icon: "console" }
 ];
 
 const linkDetailPanes = [
-  { name: "Details", nameKey: "panes.detailsTab", tab_name: "assetDetails", icon: "info" },
-  { name: "Dependencies", nameKey: "panes.dependenciesTab", tab_name: "dependencies", icon: "dependency" },
+  { name: "Details", nameKey: "panes.detailsTab", tab_name: "assetDetails", icon: "info", shortcut: "viewDetails" },
+  { name: "Dependencies", nameKey: "panes.dependenciesTab", tab_name: "dependencies", icon: "dependency", shortcut: "viewDependencies" },
 ];
 
 const paneComponents = {
@@ -226,7 +226,7 @@ const paneComponents = {
 };
 
 const projectDetailPanes = [
-  { name: "Details", nameKey: "panes.detailsTab", tab_name: "projectDetails", icon: "info" },
+  { name: "Details", nameKey: "panes.detailsTab", tab_name: "projectDetails", icon: "info", shortcut: "viewDetails" },
   { name: "Timeline", nameKey: "panes.timelineTab", tab_name: "projectCheckpoints", icon: "activity" },
   { name: "Changes", nameKey: "panes.changesTab", tab_name: "changes", icon: "revert" },
   { name: "Collaborators", nameKey: "panes.collaboratorsTab", tab_name: "collaborators", icon: "person" },
@@ -236,7 +236,7 @@ const projectDetailPanes = [
 const remoteOnlyTabs = ['changes', 'collaborators', 'dependencies'];
 
 const untrackedDetailPanes = [
-  { name: "Details", nameKey: "panes.detailsTab", tab_name: "untrackedItemDetails", icon: "info" },
+  { name: "Details", nameKey: "panes.detailsTab", tab_name: "untrackedItemDetails", icon: "info", shortcut: "viewDetails" },
 ];
 
 // refs

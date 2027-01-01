@@ -14,7 +14,7 @@
       :data-tab-key="dataType.id || dataType.name"
       role="button"
       :aria-label="[dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name), dataType.badgeLabel].filter(Boolean).join(', ')"
-      v-tooltip="(filterIndex !== index || iconsOnly || (compactTabs && selectedTab !== (dataType.id || dataType.name))) ? (dataType.nameKey ? $t(dataType.nameKey) : utils.capitalizeStr(dataType.name)) : ''"
+      v-tooltip="getTabTooltip(dataType, index)"
       @click="filterList(index, dataType.id || dataType.name)" class="tab-button"
       :class="{
         'selected-tab-button': selectedTab === (dataType.id || dataType.name),
@@ -52,8 +52,10 @@ const getIconName = (path) => {
 };
 
 import { computed, ref, onMounted, watch, nextTick, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import utils from '@/services/utils';
 
+const { t } = useI18n();
 const emit = defineEmits(['filter']);
 
 const props = defineProps({
@@ -132,6 +134,17 @@ const updateTabLayout = () => {
   if (!tabRoot.value) return;
   tabWidth.value = tabRoot.value.clientWidth;
   return scheduleSelectionIndicatorUpdate();
+};
+
+const getTabTooltip = (dataType, index) => {
+  const showTooltip = props.selectedTab !== (dataType.id || dataType.name)
+    || filterIndex.value !== index
+    || props.iconsOnly
+    || compactTabs.value;
+  if (!showTooltip && !dataType.shortcut) return '';
+  const text = dataType.nameKey ? t(dataType.nameKey) : utils.capitalizeStr(dataType.name);
+  if (dataType.shortcut) return { text, shortcut: dataType.shortcut };
+  return text;
 };
 
 const filterList = (index, dataType) => {

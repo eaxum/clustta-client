@@ -39,7 +39,7 @@
       :fullWidth="true" :label="$t('menus.buildWithDependencies')" :buttonFunction="buildWithDependencies" />
 
     <ActionButton v-if="isRemoteProject && canManageDependencies && !isWebLinkAsset" :icon="getAppIcon('dependency')" :showLabel="true"
-      :fullWidth="true" :label="$t('menus.dependencyGraph')" :buttonFunction="goToDependencyGraph" />
+      :fullWidth="true" :label="$t('menus.dependencyGraph')" shortcut="openDependencyGraph" :buttonFunction="goToDependencyGraph" />
 
     <!-- Go to Location -->
     <ActionButton v-if="hideOnFilter" :icon="getAppIcon('file-search')" :showLabel="true" :fullWidth="true"
@@ -77,11 +77,11 @@
 
     <!-- Watch / Unwatch Asset -->
     <ActionButton v-if="isRemoteProject && asset?.id" :icon="getAppIcon(isAssetWatched ? 'eye-cancel' : 'eye')" :showLabel="true" :fullWidth="true"
-      :label="isAssetWatched ? $t('menus.unwatch') : $t('menus.watch')" :buttonFunction="toggleWatchAsset" />
+      :label="isAssetWatched ? $t('menus.unwatch') : $t('menus.watch')" shortcut="toggleWatch" :buttonFunction="toggleWatchAsset" />
 
     <!-- Free space -->
     <ActionButton :icon="getAppIcon('star')" :showLabel="true" :fullWidth="true"
-      :label="isAssetStarred ? $t('menus.unstar') : $t('menus.star')" :buttonFunction="toggleStarAsset" />
+      :label="isAssetStarred ? $t('menus.unstar') : $t('menus.star')" shortcut="toggleStar" :buttonFunction="toggleStarAsset" />
 
     <ActionButton :icon="getAppIcon('two-drives')" :confirmIcon="getAppIcon('info')" v-if="!platformStore.isWeb && !isNotOnDisk" :showLabel="true" :fullWidth="true" :confirmInline="true" confirmationId="asset-free-space"
       :label="$t('common.freeUpSpace')" shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
@@ -101,6 +101,7 @@ import { Clipboard } from '@wailsio/runtime';
 import emitter from '@/lib/mitt';
 import { navigateToBrowserItem } from '@/lib/itemNavigation';
 import { canActOnAsset } from '@/lib/permissions';
+import { buildStarPayload } from '@/lib/browserShortcuts';
 import { isValidWeblink } from '@/lib/pointer';
 import { useI18n } from 'vue-i18n';
 
@@ -235,21 +236,9 @@ const isAssetStarred = computed(() => (
 ));
 
 const toggleStarAsset = async () => {
-  const item = asset.value;
-  if (!item?.id) return;
-  const project = projectStore.activeProject;
-  const studio = projectStore.selectedStudio;
-  await dashboardStore.toggleStar({
-    id: item.id,
-    item_type: 'asset',
-    studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),
-    studio_name: studio?.name || 'Personal',
-    project_id: project?.id || '',
-    project_name: project?.name || '',
-    name: item.name ? `${item.name}${item.extension || ''}` : 'Untitled',
-    local_path: item.pointer || item.file_path || '',
-    remote_uri: project?.uri || '',
-  });
+  const payload = buildStarPayload(asset.value, projectStore.activeProject, projectStore.selectedStudio);
+  if (!payload) return;
+  await dashboardStore.toggleStar(payload);
   menu.hideContextMenu();
 };
 

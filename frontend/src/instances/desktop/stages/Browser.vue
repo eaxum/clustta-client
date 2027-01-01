@@ -58,6 +58,7 @@ import { getBrowserItemKey } from '@/lib/browserTree';
 import { getRelativePath } from '@/lib/pathlib';
 import { canActInCollection, canActInNavigatedCollection, canActOnAssets, canCreateAssetHere, canCreateCollectionHere } from '@/lib/permissions';
 import { useDebounce } from '@/lib/debounce';
+import { useBrowserShortcuts } from '@/composables/useBrowserShortcuts';
 import { useFsWatch } from '@/composables/useFsWatch';
 import { invalidateAssetThumbnailsForItems } from '@/composables/useAssetThumbnail';
 
@@ -208,6 +209,8 @@ const isWideScreen = computed(() => screenWidth.value >= 1000);
 const operationsActive = computed(() => {
 	return stage.operationActive || !!modals.activeModal || !!menu.activeMenu || !assetStore.assetsLoaded || stage.activeStage !== 'browser'
 });
+
+useBrowserShortcuts({ isWideScreen, kanbanView });
 
 // methods
 

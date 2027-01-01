@@ -871,16 +871,27 @@ watch(() => contextAsset.value?.asset_type_id, () => {
 });
 
 
+const handleSubscriptionChanged = (payload) => {
+  const projectId = projectStore.activeProject?.id || '';
+  const assetId = contextAsset.value?.id || '';
+  if (!projectId || !assetId) return;
+  if (payload?.project_id && payload.project_id !== projectId) return;
+  if (payload?.asset_id && payload.asset_id !== assetId) return;
+  loadAssetWatchState();
+};
+
 // onMounted
 onMounted(() => {
   stage.markedAssets = [];
   
   getProjectData();
 	emitter.on('get-project-data', getProjectData);
+	emitter.on('activity-subscription-changed', handleSubscriptionChanged);
 });
 
 onBeforeUnmount(() => {
 	emitter.off('get-project-data', getProjectData);
+	emitter.off('activity-subscription-changed', handleSubscriptionChanged);
 });
 
 

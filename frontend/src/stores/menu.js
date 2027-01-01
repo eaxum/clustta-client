@@ -198,6 +198,50 @@ export const useMenu = defineStore("useMenu", {
       }
     },
 
+    async showMenuAtElement(element, menuName, options = { anchor: true, position: 'bottom' }) {
+      this.clearInlineConfirmation();
+      this.setMenuVisibility(menuName, true);
+
+      const position = options?.position || 'bottom';
+      const rect = element && typeof element.getBoundingClientRect === 'function'
+        ? element.getBoundingClientRect()
+        : null;
+
+      let x = Math.round(window.innerWidth / 2);
+      let y = Math.round(window.innerHeight / 3);
+      let anchor = false;
+
+      if (rect && (rect.width > 0 || rect.height > 0)) {
+        anchor = options?.anchor !== false;
+        if (position === 'right') {
+          x = rect.x + rect.width + 15;
+          y = rect.y;
+        } else if (position === 'left') {
+          x = rect.x - 15;
+          y = rect.y;
+        } else if (position === 'top') {
+          x = rect.x;
+          y = rect.y - 15;
+        } else {
+          x = rect.x;
+          y = rect.y + rect.height + 15;
+        }
+      }
+
+      this.anchorMenu = anchor;
+      const newPosition = { x, y };
+
+      if (this.contextMenuVisible && !this.isAnimating) {
+        this.contextMenuVisible = false;
+        await nextTick();
+        this.position = newPosition;
+        this.contextMenuVisible = true;
+      } else {
+        this.position = newPosition;
+        this.contextMenuVisible = true;
+      }
+    },
+
     async showCheckpointSelectionMenu(event, data) {
       this.checkpointSelectionMenuData = {
         key: data.key || '',

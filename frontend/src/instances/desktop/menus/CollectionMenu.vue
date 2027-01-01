@@ -79,7 +79,7 @@
       shortcut="freeUpSpace" :buttonFunction="freeUpSpace" />
 
     <ActionButton :icon="getAppIcon('star')" :isActive="isCollectionStarred" :showLabel="true" :fullWidth="true"
-      :label="isCollectionStarred ? $t('menus.unstar') : $t('menus.star')" :buttonFunction="toggleStarCollection" />
+      :label="isCollectionStarred ? $t('menus.unstar') : $t('menus.star')" shortcut="toggleStar" :buttonFunction="toggleStarCollection" />
 
     <!-- Delete Asset -->
     <ActionButton :icon="getAppIcon('trash')" :confirmIcon="getAppIcon('info')" :showLabel="true" :fullWidth="true" :label="$t('common.delete')" :confirmInline="true" confirmationId="collection-delete"
@@ -95,6 +95,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Clipboard } from '@wailsio/runtime';
 import emitter from '@/lib/mitt';
+import { buildStarPayload } from '@/lib/browserShortcuts';
 import { canActInCollection, canCreateAssetInCollection, canCreateCheckpointInCollection } from '@/lib/permissions';
 
 // components
@@ -217,21 +218,9 @@ const isCollectionStarred = computed(() => (
 ));
 
 const toggleStarCollection = async () => {
-  const item = collectionStore.selectedCollection;
-  if (!item?.id) return;
-  const project = projectStore.activeProject;
-  const studio = projectStore.selectedStudio;
-  await dashboardStore.toggleStar({
-    id: item.id,
-    item_type: 'collection',
-    studio_id: studio?.id || (studio?.name === 'Personal' ? 'personal' : ''),
-    studio_name: studio?.name || 'Personal',
-    project_id: project?.id || '',
-    project_name: project?.name || '',
-    name: item.name || 'Collection',
-    local_path: item.file_path || '',
-    remote_uri: project?.uri || '',
-  });
+  const payload = buildStarPayload(collectionStore.selectedCollection, projectStore.activeProject, projectStore.selectedStudio);
+  if (!payload) return;
+  await dashboardStore.toggleStar(payload);
   menu.hideContextMenu();
 };
 

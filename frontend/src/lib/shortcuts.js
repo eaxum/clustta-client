@@ -17,6 +17,8 @@ export const SHORTCUTS = Object.freeze({
   newCollection: [MODIFIER_KEY, 'K'],
   newLink: [MODIFIER_KEY, 'L'],
   newProject: [MODIFIER_KEY, 'N'],
+  openAssignMenu: ['A'],
+  openDependencyGraph: ['G'],
   refresh: ['F5'],
   find: [MODIFIER_KEY, 'F'],
   redo: [MODIFIER_KEY, 'Shift', 'Z'],
@@ -29,8 +31,13 @@ export const SHORTCUTS = Object.freeze({
   toggleDetails: [MODIFIER_KEY, 'P'],
   toggleExtensions: [MODIFIER_KEY, 'E'],
   togglePathVisibility: [MODIFIER_KEY, 'P'],
+  toggleStar: ['S'],
   toggleUILock: [MODIFIER_KEY, 'U'],
+  toggleWatch: ['W'],
   undo: [MODIFIER_KEY, 'Z'],
+  viewCheckpoints: ['C'],
+  viewDependencies: ['D'],
+  viewDetails: ['I'],
 });
 
 export const getShortcutKeys = (shortcut, isMac = false) => {
